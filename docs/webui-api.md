@@ -1,10 +1,8 @@
 # WebUI 연결 가이드
 
-[서버 API](server.md) · [제품 명세](../SYSTEM.md)
+[문서 목록](README.md) · [서버 API](server.md) · [화면 사용](webui-design.md)
 
-내장 WebUI는 동일 출처 HTTP JSON과 쿠키 인증 WebSocket으로 인증·작업 관찰·조회·복구를 수행한다. [기동과 외부 클라이언트 계약](server.md) · [화면 사용](webui-design.md)
-
-팀의 공개 응답·도구·승인은 스트리밍하고 팀원별 Thinking은 개인 이력에 보관한다. 명시적 스킬 호출은 `start.text`에 `#스킬명`으로 보낸다. [팀 실행](team.md) · [스킬 호출](skills.md#사용자-호출과-호스트-함수)
+내장 WebUI는 동일 출처 HTTP JSON과 쿠키 인증 WebSocket으로 작업·조회·복구를 처리한다. 서버는 접수된 작업을, 브라우저는 미제출 초안·예약·선택·표시 상태를 보유한다.
 
 ## 화면과 API의 대응
 
@@ -35,19 +33,33 @@
 | 사용량·시간·처리량 표시 | `execution.startedAt`·`execution.statistics`, usage 이벤트와 `HistoryItem.completion.statistics` |
 | 스킬 탐색 | `listSkills`(최대 32), `suggestSkills`, `getSkill`, `readSkillFile` |
 
-탭·선택 메시지·접기·스크롤·입력 초안·클립보드·예약 입력 편집은 클라이언트가 소유한다. TUI의 예약 입력도 화면 수명의 큐다. 브라우저 종료 후에도 실행해야 하는 요청은 `start`로 접수한 작업이어야 한다. 관찰을 중단해도 이미 접수한 작업은 서버에서 계속된다.
+- 탭·선택·접기·스크롤·클립보드·예약 편집은 클라이언트 상태.
+- 브라우저 종료 후에도 실행할 요청은 `start`로 접수. 관찰 종료는 작업 취소가 아님.
+- 팀의 공개 응답·도구·승인은 스트리밍, 개인 Thinking은 개인 이력 보관.
+- 명시적 스킬은 `start.text`의 `#스킬명`으로 전달.
 
-파일 선택 시 `editorRead`로 전체 편집 문서를 한 번 읽으며 편집 가능한 파일에 `previewFile`을 중복 요청하지 않는다. 편집 불가 응답일 때만 `previewFile`의 읽기 전용 페이지를 사용한다. Preview/Raw와 미리보기 본문 클릭은 클라이언트 표시 상태이며 Markdown 미리보기는 현재 초안을 사용한다. 전환 자체로 서버에 저장하지 않으며 `editorSave`의 revision 검사와 저장 확인을 유지한다.
+파일 읽기·변경:
 
-파일 이름 변경·이동·삭제는 `mutateFile`을 사용한다. 호출마다 고유한 `key`(8..128바이트), 목록에서 받은 부모 디렉터리 `revision`, 현재 대화의 `sessionId`를 보낸다. 서버는 파일 효과 전에 작업 의도를 영구 접수한다. 같은 키·의도는 기존 결과만 조회하고 다른 의도에 키를 재사용하면 거절한다. 응답 유실 시 `lookupMutation {sessionId,key}`로 확인하며 파일 효과를 재전송하지 않는다. `state`는 `pending`·`applied`·`rejected`·`partial`·`uncertain`이다. 중단된 서버가 완료를 기록하지 못한 작업은 `uncertain`으로 반환하므로 실제 파일 상태를 확인해야 한다.
+- 편집 가능한 파일은 `editorRead` 한 번으로 전체 조회. 편집 불가일 때만 `previewFile` 페이지 사용.
+- Preview/Raw는 현재 초안의 표시 전환. 저장은 `editorSave`의 revision 확인 후 수행.
+- `mutateFile`: 고유 key(8~128바이트), 부모 목록 revision, 현재 sessionId 전달. 효과 전에 영구 접수.
+- 같은 키·의도는 기존 결과 조회, 다른 의도 재사용은 거절. 응답 유실은 `lookupMutation:{sessionId,key}` 사용.
+- 상태: pending·applied·rejected·partial·uncertain. 완료 불명은 실제 파일 상태 확인.
+- 영향을 받은 대화의 참조는 DB별 트랜잭션으로 갱신. `file_references_changed.mutationKey`를 받아 보유 입력의 참조 재조회.
+- 응답 path는 이동 결과, paths는 현재 대화의 확정 참조. `referencesReady`일 때 전송에 반영.
+- `errorCode`·`errorMessage`는 부분 완료도 확인. 파일시스템·여러 DB는 단일 트랜잭션이 아니므로 미확인 참조 전송 차단.
+- 같은 이름의 별도 대상은 덮어쓰지 않음. 폴더 삭제 취소는 일부 삭제 가능.
 
-서버는 해당 작업공간의 모든 대화에서 영향을 받은 참조를 각 DB의 트랜잭션으로 바꾼다. 변경한 대화에는 원인 `mutationKey`를 포함한 `file_references_changed` 이벤트를 보내며 클라이언트는 보유한 입력의 참조만 다시 조회한다. 응답 `path`는 이동 결과, `paths`는 현재 대화의 확정 참조다. `referencesReady`가 참일 때 전송 입력에 반영한다. `errorCode`·`errorMessage`가 있으면 부분 완료 여부를 확인한다. 파일시스템과 여러 대화 DB는 하나의 원자적 트랜잭션이 아니며, 확인하지 못한 참조를 사용한 전송은 차단한다. 같은 이름의 별도 대상은 덮어쓰지 않는다. 폴더 삭제는 항목 사이에서 취소를 확인하므로 일부 항목만 삭제될 수 있다.
-
-`sessionUsage`는 저장된 사용량 이벤트의 누적 합계다. 사용량 이벤트·요청 완료·재연결 snapshot에서 다시 조회하며 대화 삭제 시 해당 캐시도 제거한다. 전역 모델 폼은 전역 기본 모델만 조회하고 변경되지 않은 값은 저장하지 않는다.
+`sessionUsage`는 저장 사용량의 합계다. usage·완료·재연결 snapshot에서 갱신하고 대화 삭제 시 캐시를 제거한다. 전역 모델 폼은 기본 모델만 읽고 변경된 값만 저장한다.
 
 ## 대상과 동시성
 
-`listWorkspaces`의 id와 대화 생성 응답의 `session.id`를 화면에 보관한다. 프로젝트별 명령에는 최상위 `workspaceId`를 지정하며 생략 시 시작 프로젝트를 사용한다. 잘못된 workspaceId를 다른 프로젝트로 대체하지 않는다. `--concurrency`는 모든 프로젝트를 합친 프로세스 상한이다. 대화별 모델·팀 변경과 세션 닫기에는 `sessionId`를 명시한다. 전역 기본 모델의 조회·저장은 `defaultModel:true`로 요청한다. state에 taskId도 지정할 때는 같은 세션의 작업이어야 한다. 권한·언어는 전역 설정이다. 전역 `selectSession`을 탭 전환마다 호출하지 않는다. 미선택 대화의 읽기와 작업 시작도 sessionId로 직접 수행한다.
+- 작업공간: `listWorkspaces.id`, 명령 최상위 `workspaceId`. 생략 시 시작 프로젝트, 잘못된 ID는 오류.
+- 대화: 생성 응답의 session.id. 조회·모델·팀·닫기·작업에 sessionId 명시.
+- state의 taskId·sessionId는 같은 대화에 속해야 함.
+- 모델 기본값: `defaultModel:true`. 승인·언어는 전역 설정.
+- 탭 전환 시 전역 selectSession 호출 불필요. 미선택 대화도 sessionId로 조회·실행.
+- `--concurrency`: 모든 작업공간을 합친 프로세스 상한.
 
 ```json
 {"id":"models","discoverModels":{"provider":"ollama"}}
@@ -61,115 +73,194 @@
 {"id":"start","start":{"sessionId":"session_XXXXXXXXXXXXXXXXXXXXXXXXXX","key":"client-generated-stable-key","text":"선택한 파일을 검토해 주세요","paths":["src/main.go"]}}
 ```
 
-응답을 잃으면 `lookupRequest:{sessionId,key}`로 기존 작업부터 조회한다. 같은 논리 요청을 재시도할 때 key와 입력을 그대로 보낸다. 첨부를 다시 업로드한 새 ID는 새 입력이므로 새 key를 사용한다. 만료·해제된 업로드 ID라도 이미 접수된 동일 요청의 중복 확인은 가능하다. 모델 작업과 파일 효과를 새 key로 무조건 재실행하지 않는다.
+- 응답 유실: `lookupRequest:{sessionId,key}`로 기존 작업 확인.
+- 같은 요청 재시도: 같은 키·입력 유지. 재업로드한 새 첨부 ID는 새 입력이므로 새 키 사용.
+- 만료·해제된 첨부 ID도 이미 접수된 요청의 중복 확인에는 사용 가능.
+- 모델 작업·파일 효과를 새 키로 무조건 재실행하지 않음.
 
 ## 내장 브라우저 인증
 
-`--ui`에서 GET `/ui/`는 정적 접속 화면이다. 서버 토큰을 `POST /v1/ui/login`의 Bearer 헤더로 한 번 전달하면 8시간 HttpOnly·SameSite=Strict 쿠키를 발급한다. TLS 연결에서는 Secure도 설정한다. 쿠키는 `/v1`에만 전송하며 서버는 최대 64개 세션의 해시·만료·취소 수명을 보관한다. 로그아웃·쿠키 교체·만료·서버 종료는 이미 접수한 쿠키 인증 SSE·파일 감시·UI WebSocket 관찰도 취소한다. 이미 접수한 엔진 작업과 별도 Bearer 인증 클라이언트의 수명은 유지한다.
+| API | 계약 |
+| --- | --- |
+| `GET /ui/` | 정적 접속 화면 |
+| `POST /v1/ui/login` | 서버 토큰을 Bearer 헤더로 제출, 8시간 쿠키 발급 |
+| `GET /v1/ui/session` | authenticated·buildId 반환. 인증 전에도 Host·Origin 검사 |
+| `POST /v1/ui/pick-folder` | 로컬 OS 폴더 선택창 |
 
-로컬 브라우저는 POST `/v1/ui/pick-folder`로 OS 폴더 선택창을 연다. 동일 출처 쿠키와 loopback Host·peer가 필요하다. 성공 시 `{"path":"절대 경로"}`, 취소 시 `{"path":""}`를 반환한다. 데스크톱 선택창을 쓸 수 없으면 503이며 폴더 탐색 모달을 연다. 동시에 하나만 실행하며 다른 요청은 409로 거절한다. 원격 접속은 폴더 탐색 모달에서 서버 폴더를 탐색한다. 선택 후 `addWorkspace`가 정책 검사·중복 제거·저장을 수행하며 정규화한 등록 항목의 `workspaces.selectedId`를 반환한다.
+- 쿠키: HttpOnly·SameSite=Strict, TLS에서는 Secure. `/v1`에만 전송, 주소별 이름 사용.
+- 서버 보관: 최대 64개 세션의 해시·만료·취소 상태.
+- 로그아웃·쿠키 교체·만료·서버 종료: 해당 쿠키 관찰 취소. 접수된 엔진 작업·별도 Bearer 클라이언트 유지.
+- 쿠키 POST·DELETE: 정확한 동일 Origin·`X-Meca-UI: 1` 필수, Host·TLS 검사 적용.
+- 로그인 토큰은 URL·localStorage·HTML에 저장하지 않음. 재시작·만료 후 재로그인.
 
-선택창 실행 실패는 500, 2분 시간 초과는 504다. 서버는 원시 OS 오류나 경로를 기록하지 않고 `folder_selection_failed` 진단과 오류 코드를 남긴다. 브라우저는 실패 안내와 폴더 탐색 모달을 제공한다. 브라우저 연결 해제·로그아웃·서버 종료는 선택창 작업을 취소한다.
+폴더 선택:
 
-GET `/v1/ui/session`은 `{"authenticated":true|false,"buildId":"..."}`를 반환하는 읽기 전용 접속 상태 조회다. 인증 전에도 Host·Origin 검사를 적용하며 보호된 명령을 실행하지 않는다. 첫 접속의 쿠키 복원과 로그인 후 쿠키 수신 확인에 사용한다. 쿠키 이름은 접속 주소별로 구분하므로 같은 호스트의 다른 포트에서 실행한 서버끼리 덮어쓰지 않는다. 서버 재시작·만료 뒤에는 다시 로그인한다.
+- 동일 출처 쿠키와 loopback Host·peer 필요. 동시에 하나, 추가 요청은 409.
+- 성공: `{"path":"절대 경로"}`. 취소: `{"path":""}`.
+- 데스크톱 미지원: 503, 서버 탐색 모달 사용. 원격 접속도 모달 사용.
+- 실행 실패: 500. 2분 시간 초과: 504. 원시 OS 오류·경로 대신 `folder_selection_failed`·오류 코드 기록.
+- 연결 해제·로그아웃·종료 시 선택 작업 취소.
+- 선택 후 `addWorkspace`가 정책·중복·저장을 처리하고 `workspaces.selectedId` 반환.
 
-쿠키를 사용하는 POST·DELETE는 정확한 동일 Origin과 `X-Meca-UI: 1`이 필요하다. Host·Origin·TLS 검사도 적용한다. 로그인 토큰을 URL·localStorage·HTML에 넣지 않는다. 다른 클라이언트의 Bearer 인증은 계속 사용할 수 있다.
-
-업로드·해제와 기본 작업 제어/이미지 HTTP에 `X-Meca-Workspace`를 지정할 수 있다. 이미지·작업 전용 namespace URL은 경로의 작업공간을 사용한다. 파일 감시는 GET `/v1/files/events?workspace_id=...&path=...`이며 change 이벤트의 refresh가 true이면 해당 폴더 목록을 다시 읽는다. 감시는 재귀 트리 저장이나 파일 본문 스트림이 아니다.
+업로드·해제·기본 작업 제어·이미지 HTTP는 `X-Meca-Workspace`를 지정할 수 있다. namespace URL은 경로의 작업공간을 사용한다. 파일 감시는 `/v1/files/events?workspace_id=...&path=...`; refresh 알림은 해당 폴더 재조회다.
 
 ## 내장 UI 관찰과 복구
 
-`--ui`는 외부 `--protocol` 선택과 무관하게 `/v1/ui/events` WebSocket을 제공한다. 정확한 동일 Origin과 브라우저 쿠키가 필요하며 Bearer 첫 프레임 인증을 사용하는 외부 `/v1/socket`과 별도 경계다. 한 페이지가 작업·파일 관찰을 한 연결로 합쳐 HTTP/1 일반 요청 슬롯을 점유하지 않는다. 연결마다 구독은 최대 두 개다.
+`/v1/ui/events`는 `--protocol`과 무관하게 제공하는 동일 출처·쿠키 인증 WebSocket이다. 한 페이지의 작업·파일 관찰을 한 연결로 결합하며 연결당 구독은 최대 두 개다.
 
-클라이언트는 `{"id":"observer_1","url":"/v1/events?workspace_id=...&session_id=...&cursor=..."}` 또는 `/v1/files/events?workspace_id=...&path=...`를 보낸다. 같은 id는 이전 구독을 취소·합류한 뒤 교체하고 `{"id":"observer_1"}`은 해제한다. 서버 프레임은 `{"id":"observer_1","messages":[{"event":"event","payload":{...}}]}`다. payload는 native Notification 또는 FileChange이며 `snapshot`·`heartbeat`·`error`도 같은 봉투로 전달한다. error payload는 native Error다.
+| 프레임 | 동작 |
+| --- | --- |
+| `{"id":"observer_1","url":"/v1/events?workspace_id=...&session_id=...&cursor=..."}` | 작업 구독 |
+| 같은 형식의 `/v1/files/events?workspace_id=...&path=...` | 파일 구독 |
+| 같은 id의 새 url | 기존 구독 취소·합류 후 교체 |
+| `{"id":"observer_1"}` | 구독 해제 |
+| `{"id":"ack","ack":true}` | 처리 또는 해제된 프레임 폐기 후 확인 |
 
-프레임을 처리하거나 해제된 구독의 프레임을 버린 뒤 `{"id":"ack","ack":true}`로 확인한다. 서버는 미확인 프레임 네 개까지만 전송한다. 델타는 최대 128건·약 256KiB 단위로 묶고 제어 사건은 즉시 전달한다. 단일 native 메시지가 이 목표 크기를 넘을 수 있으며 원본 메시지를 자르지 않는다. 원본 저장 순서·승인·완료 계약은 바꾸지 않는다. 구독 종료·로그아웃·연결 종료는 읽기와 쓰기를 취소하고 합류한다.
+- 서버 봉투: `id`, `messages:[{event,payload}]`. event는 event·snapshot·heartbeat·error.
+- payload는 native Notification·FileChange, error는 native Error.
+- 미확인 프레임 최대 4개. 델타는 128건·약 256KiB 묶음, 제어는 즉시 전송.
+- 단일 메시지가 목표 크기를 넘으면 원본 그대로 전송.
+- 구독 해제·로그아웃·연결 종료 시 읽기·쓰기 취소·합류.
+- 페이지 이탈·offline: 관찰 종료. pageshow·online: 인증 확인·새 snapshot.
+- 재접속 대기: 1~5초 기준 ±25%. 일반 읽기 15초, 인증·handshake 10초.
+- Query 네트워크 상태와 인증 상태 분리. 접수 명령 재제출 없음.
 
-페이지 이탈·offline 때 관찰을 닫고 pageshow·online에서 인증 확인과 최신 snapshot으로 재동기화한다. 브라우저 관찰 재접속에는 1~5초 기준의 ±25% 분산을 사용한다. 모델 연결의 1·3·5초 재시도와 별개다. 일반 읽기는 15초, 인증 확인과 WebSocket handshake는 10초 제한이며 이미 접수한 명령을 다시 제출하지 않는다. Query의 네트워크 상태와 인증 상태를 혼용하지 않는다.
+복구 화면:
 
-JS 모듈 로딩 실패 화면은 실패한 모듈을 import하지 않는다. 서버 buildId와 현재 번들 ID를 비교해 갱신 여부를 안내하고 문서 재로드로 복구한다. 입력·미저장 파일이 있을 때만 이탈 경고를 등록한다. 미저장 파일은 메모리에 한 건만 유지하며 복구 화면에서 내려받거나 명시적으로 버릴 수 있다. 인증 만료는 API Key 입력·보호된 조회 캐시·관찰·진행 중 읽기를 정리하되 미전송 입력과 편집 초안은 유지한다.
+- 실패한 JS 모듈을 import하지 않고 서버 buildId·번들 ID 비교 후 재로드 안내.
+- 입력·미저장 파일이 있을 때만 이탈 경고.
+- 미저장 파일 한 건을 메모리에 유지, 다운로드 또는 명시적 폐기 가능.
+- 인증 만료 시 API Key 입력·보호 조회 캐시·관찰·진행 읽기 정리. 미전송 입력·편집 초안 유지.
 
 ## 상태와 스트림 복원
 
-내장 화면은 HTTP 응답·스트림·snapshot 수신 시 본문 종류와 통계를 검증한다. `notice.code`로 번역 문구를 선택하고 `completion`에는 상태와 통계를 표시한다. [공개 이력과 표시 사건](server.md#공개-이력과-표시-사건)
+HTTP·스트림·snapshot의 본문 종류·통계·식별자를 검증한 뒤 적용한다.
 
-`tool.batchId`는 같은 run·agent 안에서 코어가 계획한 하나의 병렬 wave를 식별한다. 개별 `executionId`는 유지하며 저장 결과와 실시간 멤버를 합칠 때 사용한다. 단일·직렬 실행을 호출 시각이나 이름만으로 병렬 묶음에 합치지 않는다. 팀 입·퇴장 이벤트는 제어 정보이며 사용자 응답·통계 행으로 표시하지 않는다.
+1. 최초 snapshot의 cursor 확보. nextTask가 있으면 state.afterTask로 읽고 중간 이벤트를 task ID로 병합.
+2. 작업 화면은 state.taskId·구독 taskId 필터 사용. 다른 작업의 초안·승인·모델 제외.
+3. 순서는 cursor·작업별 sequence, 초안 식별은 taskId·agent·generation 사용. heartbeat는 cursor 유지.
+4. truncated 초안은 draft로 조회. 기본·최대 64KiB, 같은 revision과 nextOffset 사용.
+5. generation/reset 변경 시 기존 페이지 폐기. 종료와 겹치면 taskStatus·history/detail로 전환.
+6. history.through가 historyThrough에 도달한 뒤 live 초안·활동 해제. 조회 시작 revision을 확인해 오래된 응답의 최신 초안 삭제 방지.
 
-`tool.phase`의 값은 `TOOL_PHASE_PENDING`·`TOOL_PHASE_RUNNING`·`TOOL_PHASE_SUCCEEDED`·`TOOL_PHASE_FAILED`·`TOOL_PHASE_INTERRUPTED`·`TOOL_PHASE_SKIPPED`이며 코어가 결정한다. 기본값은 `TOOL_PHASE_UNSPECIFIED`다. `tool_succeeded`는 도구 호출이 관측 결과를 반환했음을 뜻하므로 백그라운드 명령이 계속 실행 중이면 phase는 `TOOL_PHASE_RUNNING`이다. 프론트는 이벤트 이름에서 성공을 추정하지 않는다. 저장 이력과 실시간 관측을 합칠 때 같은 원본 참조의 sequence를 비교하고, 더 오래된 관측이나 순서를 확인할 수 없는 관측이 확정 상태를 덮어쓰지 않게 한다.
+- 상태 페이지는 조회 시점별 값. 원자적 전체 작업 목록으로 취급하지 않음.
+- draft의 textBytes·thinkingBytes는 실제 수신 길이. offset은 마스킹된 문자열 길이가 아닌 원문 바이트·nextOffset 기준.
+- committed는 generation 출력 저장 완료. 새 history와 필요 시 historySequence까지 확인한 후 해제.
+- progress·team_progress·tool_started도 이력 인계 경계. 공개 팀 사건은 historySequence, 스킬은 originalReference로 중복 제거.
+- 완료 본문은 이력 확인 전까지 유지. 메모리 회수 snapshot은 같은 task·agent·presentation·historySequence의 공개 미리보기 사용 가능.
+- 같은 epoch·대화 재연결은 미확인 완료 출력을 표시 한도 안에서 유지. 다른 epoch·대화에는 이월하지 않음.
+- 선택한 팀원의 live 출력이 사라지면 전체 보기로 복귀.
+- 이미 처리한 cursor·다른 epoch의 지연 프레임은 델타·캐시·예약 처리 전에 폐기. 새 snapshot은 수신 커서 교체.
+- usage·usage_progress·request_finished의 마지막 통계는 live 정리 후에도 작은 값으로 유지.
 
-1. 최초 snapshot으로 현재 커서를 확보한다. `nextTask`가 있으면 `state.afterTask`로 후속 페이지를 읽는다. 이 페이지들은 조회 시점의 상태이며 하나의 원자적인 전체 작업 목록은 아니다. 중간 이벤트를 같은 커서 구독에서 함께 반영하고 task ID로 병합한다.
-2. task별 화면은 `state.taskId`와 스트림의 taskId 필터를 사용한다. 다른 작업의 draft·승인·모델이 섞이지 않는다.
-3. 스트림 순서는 cursor와 작업별 sequence를 따른다. heartbeat는 커서를 갱신하지 않는다. source는 taskId·agent·generation으로 식별한다.
-4. snapshot의 draft는 작은 접두부다. `textBytes`·`thinkingBytes`가 실제 수신 길이를 알리고, `truncated`면 `draft`로 원문을 읽는다. offset·limit은 소스 바이트 기준이며 기본/최대 페이지는 64KiB다. draft 첫 페이지의 revision도 후속 요청에 넣는다. 마스킹으로 text 길이가 달라질 수 있으므로 text 길이가 아닌 nextOffset으로 진행한다. UTF-8 경계를 자르지 않으므로 다음 offset을 그대로 사용한다.
-5. draft 페이지와 스냅샷의 generation이 달라지면 기존 조립 내용을 폐기한다. reset은 새 generation의 시작이며 같은 팀원이 퇴장 후 복귀해도 이전 generation을 재사용하지 않는다. draft 조회가 작업 종료와 겹치면 taskStatus와 history/detail로 전환한다.
-6. 완료된 대화는 history로 읽는다. 메시지 sequence와 도구 reference가 원문 조회 키다. 종료 사건의 `historyThrough`에 이력 페이지의 `through`가 도달한 뒤 해당 작업의 초안·활동을 해제하고 마지막 완료 측정을 표시한다. 조회 시작 시의 이력 revision도 확인해 더 오래된 요청의 응답으로 최신 초안을 지우지 않는다.
+도구와 표시 순서:
 
-snapshot draft의 committed는 해당 generation의 출력이 이력에 저장됐음을 뜻한다. 작업 전체가 끝났다는 뜻은 아니다. 새 history 조회로 저장 출력을 확인한 뒤 해당 draft를 해제하며 `historySequence`가 있으면 그 위치까지 확인한다. progress·team_progress·tool_started도 이력으로 넘기는 경계이며 progress·팀 공개 응답을 완료 통계나 별도 시스템 문장으로 다시 표시하지 않는다. 공개 팀 사건은 `historySequence`, 스킬 읽기는 `originalReference`로 실시간 표시와 저장 표시를 합친다. 같은 runId·agent·tool.executionId의 상태와 저장 결과는 하나의 도구 실행으로 표시한다. provider가 callId를 재사용해도 서로 다른 실행을 합치지 않는다.
+- `tool.batchId`: 같은 run·agent의 병렬 wave. 직렬 실행을 시각·이름으로 합치지 않음.
+- 개별 실행은 runId·agent·executionId로 연결. Provider callId 재사용은 별도 실행.
+- `tool.phase`: UNSPECIFIED·PENDING·RUNNING·SUCCEEDED·FAILED·INTERRUPTED·SKIPPED(`TOOL_PHASE_` 접두부).
+- tool_succeeded여도 백그라운드 명령이 실행 중이면 phase는 RUNNING. 이름으로 성공 추정 금지.
+- 같은 원본 참조의 sequence를 비교해 오래되거나 순서 불명인 관측이 확정 상태를 덮지 않게 처리.
+- `presentation`: 요청 범위의 불투명 ID와 20자리 십진 순번을 점으로 연결. 팀이 순번 발급기 공유, 저장·완료·재연결에서도 유지.
+- 같은 요청의 표시 순서는 presentation, 요청 간 순서는 대화 이력. 없는 기록은 이력 순서 유지.
+- cursor·historySequence는 전달·조회·확정 확인용. 표시 순번과 별도.
+- draft.startSequence·activity.sequence로 발행 순서 확인. 도구 완료는 시작 행 갱신.
+- activityTruncated이면 작업 state로 좁혀 조회. 통계는 서버 execution.statistics 사용, 미보고 비용과 0 구분.
 
-같은 epoch의 이미 처리한 cursor와 다른 epoch의 지연 프레임은 델타 결합 전에 버린다. 같은 검사를 캐시 갱신·후속 예약 처리에도 적용하며 종료 작업의 늦은 본문을 다시 초안으로 만들지 않는다. 새 snapshot은 수신 커서를 해당 서버 상태로 바꾼다.
+SSE 본문 범위는 workspace_id·session_id로 지정한다. 빈 session_id는 본문 미구독이다. 작업·승인·사용량·설정·삭제·generation·참조 전이는 전역 수신한다. 생략 구간의 `event: cursor`는 재접속 위치만 갱신한다. 내장 UI는 재연결마다 새 snapshot을 읽는다.
 
-완료된 공개 응답의 본문은 이력 조회가 끝날 때까지 실시간 행에 표시한다. 서버가 저장된 초안 메모리를 회수한 snapshot은 같은 task·agent·presentation·historySequence의 공개 응답 미리보기를 사용할 수 있다. 팀원 필터에서 선택한 팀원의 실시간 출력이 사라지면 전체 보기로 돌아간다.
-
-같은 서버 epoch와 대화로 다시 연결할 때는 이미 완료된 이전 출력도 새 이력 조회로 확인할 때까지 표시 한도 안에서 유지한다. 다른 서버 epoch 또는 다른 대화로 전환하면 이전 출력을 넘겨받지 않는다.
-
-`usage`·`usage_progress`·`request_finished` 이벤트의 statistics는 서버가 집계한 최신 측정이다. 브라우저는 완료 뒤 live 사건을 정리해도 마지막 통계를 별도 작은 값으로 유지한다.
-
-`presentation`은 `Event`·`Draft`·`HistoryItem`에 전달되는 표시 식별자다. 요청 범위의 불투명 ID와 20자리 십진 순번을 점으로 구분하며, 한 요청의 팀 참여자가 같은 순번 발급기를 공유한다. 추론·답변 세대와 도구 후보를 만들 때 발급하고 저장·완료·재연결에서도 유지한다. 같은 요청 내 표시 순서는 이 값을 사용하며 서로 다른 요청은 대화 이력 순서를 따른다. 커서와 history sequence는 전달·조회·확정 확인에 사용하므로 표시 순번으로 대체하지 않는다. 표시 식별자가 없는 기록은 이력 순서를 유지한다.
-
-작업 내 `draft.startSequence`와 `activity.sequence`로 발행 순서를 확인한다. 진행 중 요청의 저장된 행과 실시간 행을 공통 표시 순서로 합치고, 도구 완료는 시작 행을 갱신한다. `activityTruncated`이면 해당 작업의 `state`로 좁혀 조회한다. 사용량은 서버가 집계한 `execution.statistics`를 사용하고 비용 미보고와 0을 구분한다. [상태 응답 계약](server.md#요청-상태와-복원)
-
-SSE의 `workspace_id`·`session_id`는 표시할 본문 범위를 정한다. 빈 session_id를 명시하면 본문을 구독하지 않는다. 작업 시작·완료·승인·사용량·설정·삭제·generation·파일 참조 변경 전이는 전역으로 수신한다. 선택 범위의 본문을 생략한 구간은 `event: cursor`와 SSE id로 재접속 위치를 알리며 도메인 사건·heartbeat가 아니다. 외부 EventSource 클라이언트는 id를 보관하고 이 프레임을 본문으로 렌더링하지 않는다. 내장 UI는 매 재연결에서 새 snapshot을 읽는다.
+[공개 이력](server.md#공개-이력과-표시-사건) · [상태 응답](server.md#요청-상태와-복원)
 
 ## 파일·이미지 페이지
 
-파일 목록은 반환된 nextOffset과 more를 사용한다. 파일 미리보기 첫 요청은 offset 0이며 revision을 받는다. 다음 페이지에 같은 path와 revision을 전달한다. revision은 원문과 마스킹 기준을 함께 고정하는 불투명 토큰이다. 캐시는 원문이 바뀌어도 해당 revision의 불변 미리보기를 반환할 수 있다. 캐시가 없고 현재 파일이 달라졌거나 마스킹 기준이 바뀌었으면 conflict이며 첫 페이지부터 새로 읽는다. 파일 접근 정책은 캐시 적중에서도 다시 검사한다.
+- 디렉터리: nextOffset·more와 첫 revision 사용. 목록 변경은 conflict·처음부터 재조회. 캐시 적중도 현재 정책·경로·항목 확인.
+- 파일 감시 첫 refresh 후 목록 조회를 시작해 초기 중복 조회 방지.
+- 미리보기: offset 0의 revision을 같은 path의 후속 페이지에 전달. 불변 캐시는 해당 원문 유지 가능.
+- 캐시 부재·원문 변경·마스킹 변경은 conflict. 접근 정책은 캐시 적중에도 재검사.
+- 참조 해제: fileSelections의 저장 경로와 selected:false. 실제 파일이 없어도 해제 가능.
 
-이미지는 제출 직전에 업로드하고 받은 ID를 요청에 넣는다. 실행 대기 중인 예약 입력은 브라우저의 원본 File/Blob을 보유하고 제출 시 업로드해 임시 ID 만료를 피한다. 업로드의 expires_at과 lifetime_seconds는 임시 참조의 수명이다. 실행이 빌린 바이트나 이미 저장된 첨부의 수명을 바꾸지 않는다. HTTP GET `/v1/attachments/{id}`는 메타데이터만 반환한다.
+이미지:
 
-저장 첨부는 history의 이미지 index로 GET `/v1/workspaces/{workspaceId}/sessions/{sessionId}/images/{sequence}/{index}`를 호출한다. 응답은 실제 이미지 MIME의 바이너리이고 인증이 필요하다. 메타데이터는 픽셀을 포함하지 않으며 알려지지 않은 bytes 값은 0이다.
-
-디렉터리 목록은 첫 응답의 `revision`을 후속 `directory` 요청에 전달한다. 정렬된 목록이 바뀌면 conflict이며 첫 페이지에서 다시 시작한다. 목록 캐시가 적중해도 현재 정책·경로와 각 표시 항목을 확인한다. 파일 감시의 첫 refresh 뒤 조회를 시작하면 최초 목록을 중복 조회하지 않는다.
-
-저장 이미지 GET에 `?thumbnail=1`을 붙이면 최대 변 256px의 PNG를 반환한다. 원본과 동일한 인증·작업공간·세션 읽기 경계를 사용하며 Cache-Control은 no-store다. 원본을 요청할 때는 query를 생략한다. capabilities의 `promptBytes`와 `commandBytes`는 단일 UTF-8 본문과 JSON 전송 한도이며 브라우저의 전체 초안 보관 예산과 다르다.
-
-저장한 참조를 해제할 때는 fileSelections가 반환한 경로를 selected:false로 보낸다. 실제 파일이 사라졌더라도 저장된 선택은 제거할 수 있다.
+- 예약은 원본 File/Blob 보유, 실제 제출 직전에 업로드·ID 전달.
+- expires_at·lifetime_seconds는 임시 업로드 참조 수명. 실행 대여·저장 첨부는 별도.
+- `GET /v1/attachments/{id}`: 메타데이터만 반환.
+- 저장 원본: `/v1/workspaces/{workspaceId}/sessions/{sessionId}/images/{sequence}/{index}`, 인증된 실제 MIME 바이너리.
+- `?thumbnail=1`: 최대 변 256px PNG, 같은 접근 경계·no-store. query 생략 시 원본.
+- 메타데이터는 픽셀 제외, 알 수 없는 bytes는 0.
+- promptBytes·commandBytes는 단일 본문·전송 상한이며 전체 초안 보관 예산과 별도.
 
 ## 의미 단위 원문과 검색
 
-상세 원문 detail도 offset 0에서 받은 revision을 후속 페이지에 넣는다. 서버 재시작·source 변경·비밀값 마스킹 revision 변경은 conflict이며 기존 페이지를 폐기하고 다시 읽는다. 원문 페이지를 서로 다른 revision으로 합치지 않는다.
+**detail은 UTF-8 바이트 페이지다.** offset 0의 revision을 후속 요청에 전달하고 서버·source·마스킹 변경 시 기존 페이지를 폐기한다.
 
-detail 응답은 UTF-8 원문 조각인 `text`와 바이트 기준 `offset`·`nextOffset`·`totalBytes`를 사용한다. `nextOffset`은 완전한 UTF-8 문자 끝을 가리키며 요청한 limit 안에서 진행 가능한 문자가 없으면 invalid_argument다. 클라이언트는 문자열 길이로 offset을 계산하지 않는다.
+| view | source·결과 |
+| --- | --- |
+| 생략·`DOCUMENT` | 구조화된 JSON 문서. approval은 이 view만 허용 |
+| `TOOL_REQUEST`·`TOOL_RESULT` | tool 참조 필수, 인자·결과 JSON 각각 조회 |
+| `TEXT`·`THINKING` | historySequence 필수, 해당 본문을 text/plain으로 조회 |
 
-`detail.view`는 선택한 원문의 표현을 지정한다. 생략 또는 `DOCUMENT`는 구조화된 JSON 문서를 반환한다. `TOOL_REQUEST`·`TOOL_RESULT`는 `tool` 참조가 필요하며 각각 인자 JSON과 결과 JSON만 반환한다. `TEXT`·`THINKING`은 `historySequence`가 필요하며 해당 본문만 `text/plain; charset=utf-8`로 반환한다. approval 참조는 `DOCUMENT`만 허용한다. view도 revision과 캐시 키의 일부이므로 다른 view의 revision을 재사용하지 않는다. 요청 조회는 결과 payload를, 결과 조회는 원본 인자 payload를 복원하지 않는다. JSON 페이지는 문서의 조각이므로 각 페이지가 독립적인 JSON임을 가정하지 않는다.
+- 응답: text·offset·nextOffset·totalBytes. nextOffset은 완전한 UTF-8 문자 끝.
+- limit 안에서 진행 가능한 문자가 없으면 invalid_argument. 문자열 길이로 offset 계산 금지.
+- view도 revision·캐시 키에 포함. 서로 다른 revision/view 페이지를 합치지 않음.
+- 요청 조회는 결과 payload 복원 생략, 결과 조회는 인자 payload 복원 생략.
+- JSON 페이지는 문서 조각이며 개별 페이지의 독립 JSON 파싱을 전제하지 않음.
+- 내장 UI는 32KiB씩 읽기. 펼침·모달 닫기 시 요청 취소·캐시 해제. conflict는 첫 페이지부터 갱신.
+- API 최대 페이지 64KiB·원문 복원 예산 적용.
 
-내장 UI는 필요한 view를 32KiB씩 읽고 툴 펼침·모달을 닫으면 페이지 질의를 취소하고 캐시를 해제한다. 후속 페이지가 conflict이면 첫 페이지에서 다시 읽어 revision을 갱신한다. API 자체의 페이지 최대값 64KiB와 원문 복원 예산은 유지한다.
+JSON 필드 조회:
 
-`detail.listFields:true`는 TOOL_REQUEST/TOOL_RESULT JSON의 최상위 필드명을 반환한다. `detail.field:"stdout"`은 해당 필드만 페이지로 읽는다. field 응답의 Content-Type은 text/plain이다. 문자열 값은 디코딩한 텍스트, 다른 값은 JSON 텍스트로 표현한다. 목록은 최대 64개·이름 합계 4096바이트이고 필드명은 512바이트 이하이다. 중복 키·마스킹으로 바뀐 키·표현 불가능한 목록은 빈 목록으로 반환하므로 전체 원문 페이지를 사용한다. field와 listFields는 함께 사용할 수 없으며 선택 필드도 revision의 일부다. UI는 큰 도구 결과에 이 계약을 사용하고 동시에 펼친 필드는 네 개까지만 유지한다.
+- `listFields:true`: TOOL_REQUEST/TOOL_RESULT의 최상위 필드명.
+- `field`: 반환된 필드명 한 개만 페이지 조회. 문자열은 디코딩한 텍스트, 나머지는 JSON 텍스트로 반환.
+- Content-Type: text/plain. field와 listFields 동시 사용 불가, field도 revision에 포함.
+- 목록: 64개·이름 합계 4096바이트, 이름별 512바이트.
+- 중복·마스킹 변경·표현 불가 키는 빈 목록 반환, 전체 문서 조회 사용.
+- UI는 큰 결과에 필드 조회 적용, 동시에 펼친 필드 최대 4개.
 
-`searchHistory`는 저장된 메시지와 추론에서 부분 문자열을 찾는다. query는 UTF-8 1~256바이트이며 대소문자를 구분하지 않는다. 도구 원문은 검색 대상이 아니다. 요청당 최대 16개 이력·512KiB를 검사하고 후속 cursor를 반환하므로 결과가 비어 있어도 cursor가 있으면 계속할 수 있다. cursor는 작업공간·대화·검색어·원문 revision에 묶인다. 마스킹한 내용만 검색하며 별도 색인 DB나 원문 사본을 저장하지 않는다. 결과의 sequence·thinking·offset·revision을 detail로 넘겨 DOM에 없는 기록으로 이동한다.
+`searchHistory`:
+
+- 저장 메시지·추론의 대소문자 무시 부분 문자열 검색. 도구 원문 제외.
+- query: UTF-8 1~256바이트. 요청당 16개 이력·512KiB 검사.
+- 빈 결과여도 cursor가 있으면 계속 조회. cursor는 작업공간·대화·검색어·원문 revision에 바인딩.
+- 마스킹 후 검색, 별도 색인 DB·원문 사본 없음.
+- 결과 sequence·thinking·offset·revision을 detail에 전달해 미마운트 이력으로 이동.
 
 ## 승인과 운영 상태
 
-approval의 `reasons`는 표시용 승인 사유이며 최대 16개, 항목별 512바이트로 제한된다. 작업명·대상·사유를 기본 안내에 쓰고, 상세 명령·diff는 `detail:{approvalId}`로 필요할 때 조회한다. expiresAt으로 만료 안내를 표시한다. `approve`는 taskId와 approvalId에 바인딩되며 이미 결정·만료된 승인은 conflict다. `approval_closed.status`는 approved·denied·expired·canceled·failed 중 하나다. 승인 응답 성공을 파일 효과 완료로 해석하지 않는다.
-
-큰 원문 읽기는 자원 부족 시 즉시 resource_exhausted를 반환한다. 프론트는 사용자가 보고 있는 읽기 하나를 우선하고, 화면 전환 시 이전 요청을 취소하며 무제한 재시도 큐를 만들지 않는다. 작업 제어 REST는 일반 HTTP 요청과 별도 입장을 사용한다. 내장 UI는 `/v1/workspaces/{workspaceId}/tasks/{taskId}/cancel`과 `/approvals/{approvalId}`를 사용한다.
-
-capabilities의 requestRecords·requestCapacity는 프로세스 간 보수적인 접수 기록 할당량이다. 90%부터 운영 로그에 용량 안내가 기록되며 한도에 도달하면 새 할당만 거절한다. 기존 작업 조회·중복 확인·완료 기록은 유지한다. 운영 백업은 세션·접수 DB·필요한 복구 자원을 함께 보존해야 하며 counter나 중복 방지 기록을 임의로 삭제하지 않는다.
+- 승인 기본 표시: 작업명·대상·reasons. 최대 16개, 항목별 512바이트.
+- 상세 명령·diff: detail.approvalId. 만료 표시는 expiresAt.
+- approve는 taskId·approvalId에 바인딩, 이미 결정·만료된 요청은 conflict.
+- approval_closed.status: approved·denied·expired·canceled·failed. 승인 성공과 파일 효과 완료는 별도.
+- 원문 자원 부족은 즉시 resource_exhausted. 현재 읽기 우선, 화면 전환 시 이전 요청 취소.
+- 제어는 별도 입장의 `/v1/workspaces/{workspaceId}/tasks/{taskId}/cancel`·`/approvals/{approvalId}` 사용.
+- requestRecords·requestCapacity는 보수적인 접수 할당량. 90%부터 로그, 한도 도달은 새 할당만 거절.
+- 기존 조회·중복 확인·완료 기록 유지. 백업에 세션·접수 DB·복구 자원 포함, counter·중복 기록 임의 삭제 금지.
 
 ## 완료·예약·편집
 
-완료 통계에는 `HistoryItem.completion`의 상태와 통계만 사용한다. 종료 사유가 필요하면 해당 이력 sequence를 지정해 원문을 조회한다. 후속 예약은 `request_finished.outcome` 또는 복원한 작업의 `outcome`으로 실제 성공을 확인한 뒤 제출한다. 재연결 후 성공을 확인하지 못하면 예약을 멈춘다. [공개 완료 계약](server.md#공개-이력과-표시-사건)
+- 완료 표시는 HistoryItem.completion의 상태·통계 사용. 종료 사유는 해당 sequence의 detail.
+- 후속 예약은 request_finished.outcome 또는 복원 작업 outcome의 성공 확인 후 제출. 확인 불가이면 예약 중지.
+- Code Mode 그룹은 runId·agent·부모 실행 ID로 연결. 각 도구 상태는 자신의 executionId로 갱신.
+- 부모 call ID는 Provider, 내부 call ID는 실행기가 발급. 시작·완료·백그라운드는 같은 실행 ID 사용.
+- 부모 결과의 fallback.outputs와 개별 도구 원문은 별도.
+- HTTP 결과는 명령의 단일 결과·요청·작업공간 식별자 검증 후 적용.
 
-`editorRead:{path}`는 전체 문서·revision·editable·reason을 반환한다. `editorSave:{path,text,revision}`는 전체 텍스트를 받아 현재 파일을 다시 확인한다. UTF-8 일반 파일 최대 2MiB만 편집하며 마스킹된 내용·경로, 바이너리·잘못된 UTF-8은 저장하지 않는다. 브라우저도 `capabilities.editorBytes`의 같은 UTF-8 바이트 한도를 입력·붙여넣기 전에 적용한다. 저장 응답은 본문을 다시 적재하지 않고 새 revision을 반환한다. 같은 본문은 파일을 다시 쓰지 않는다. 미리보기 페이지를 편집 원본으로 저장하지 않는다.
+편집:
 
-파일 감시 `FileChange`는 변경된 직접 자식 이름 `changedNames`와 전체 재확인이 필요한 `rescan`을 보낸다. 이것은 변경 힌트다. 편집 문서의 실제 충돌 여부는 `editorProbe {path,watchRevision}`로 확인한다. 읽기·저장 응답의 `watchRevision`을 전달하면 같은 파일 버전은 본문 없이 확인하며, 변경 시에만 내용 revision을 비교한다. 저장의 최종 충돌 방지는 실제 원본 바이트 검사로 수행한다.
+- `editorRead`: 전체 text·revision·editable·reason.
+- `editorSave`: 전체 text·revision을 받아 실제 원본 재검사·원자적 교체. 같은 본문은 쓰기 생략, 응답은 새 revision만 반환.
+- UTF-8 일반 파일 최대 2MiB. 마스킹·바이너리·잘못된 UTF-8은 저장 거절.
+- 브라우저도 capabilities.editorBytes를 입력·붙여넣기 전에 검사. 미리보기 페이지를 편집 원본으로 저장하지 않음.
+- FileChange.changedNames·rescan은 변경 힌트. 실제 충돌은 editorProbe의 path·watchRevision으로 확인.
+- 같은 watchRevision은 본문 없이 확인, 변경 시 내용 revision 비교. 저장은 실제 바이트로 최종 검사.
 
-Code Mode 그룹은 runId·agent·부모 실행 ID로 구분한다. 내부 도구의 `tool.parentExecutionId`와 부모 `codemode`의 `tool.executionId`를 연결하며, 개별 도구 상태는 자신의 실행 ID로 갱신한다. 응답 검증은 부모 ID와 코드·도구 실행 통계 필드의 형식도 확인한다. 모델용 `fallback.outputs`는 부모 결과의 일부이며 개별 도구 원문을 대체하지 않는다. [모델 결과와 원문 조회](server.md#요청-상태와-복원)
-
-도구 이벤트의 `tool.executionId`는 엔진이 실행마다 정한 식별자이며 호출 관계를 나타내는 `tool.callId`와 구분한다. 부모 `codemode`의 call ID는 Provider에서, 내부 호출의 call ID는 실행기에서 부여한다. 시작·완료·백그라운드 명령은 같은 실행 식별자로 연결한다. Provider가 다음 응답에 같은 call ID를 사용해도 서로 다른 실행이다. HTTP 응답은 해당 명령의 단일 결과와 요청·작업공간 식별자를 확인한 뒤 상태에 반영한다.
+[완료 계약](server.md#공개-이력과-표시-사건) · [실행 식별자](server.md#요청-상태와-복원)
 
 ## 첨부 미리보기와 정적 자산
 
-capabilities의 imagePixels(64Mi 픽셀)·previewDecodePixels(8Mi 픽셀)·thumbnailEdge(256px)와 imageTypes를 함께 사용한다. 브라우저는 헤더를 확인하고 작은 입력만 직렬로 축소·디코딩한다. 크거나 지원되지 않는 형식은 인증된 `POST /v1/ui/thumbnail`에 원본 바이너리를 보내 최대 256px PNG를 받는다. 이 요청은 DB에 첨부를 저장하지 않으며 서버 픽셀·메모리 입장 한도를 따른다. 애니메이션은 대표 프레임으로 표시하고 실제 모델 전송용 원본 File은 보존한다. 카드가 사라지면 표시용 URL을 해제한다.
-
-해시가 있는 `/ui/assets/`만 immutable 캐시를 사용한다. index·favicon·build 메타데이터는 재검증한다. 정적 UI는 object-src 차단·동일 출처 CORP·기능별 Permissions-Policy를 적용한다. Trusted Types는 보고 전용 정책이며 강제하지 않는다. 외부 보고 endpoint나 prompt·키·파일 내용을 포함한 보고를 전송하지 않는다. 쿠키/Origin·CSP와 외부 API의 Bearer 계약을 독립적으로 유지한다.
+- capabilities: imageTypes, imagePixels(64Mi픽셀), previewDecodePixels(8Mi픽셀), thumbnailEdge(256px).
+- 헤더 검사 후 작은 이미지만 직렬 로컬 축소·디코딩.
+- 큰/미지원 형식은 인증된 `POST /v1/ui/thumbnail`에 원본 바이너리 전송, 최대 256px PNG 수신. DB 저장 없음.
+- 서버 픽셀·메모리 입장 적용. 애니메이션은 대표 프레임 표시, 모델용 원본 File 유지.
+- 카드 제거 시 표시 URL 해제.
+- `/ui/assets/`의 해시 자산만 immutable 캐시. index·favicon·build 메타데이터는 재검증.
+- 보안 헤더: object-src 차단·동일 출처 CORP·기능별 Permissions-Policy. Trusted Types는 보고 전용.
+- 외부 보고 endpoint·프롬프트·키·파일 내용 전송 없음. 쿠키/Origin·CSP와 외부 Bearer 계약은 독립.
