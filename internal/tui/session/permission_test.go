@@ -24,13 +24,13 @@ func TestPermissionSaveAndKeymap(t *testing.T) {
 		typeInput(a, "!permission")
 		a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
 		a.render()
-		if a.page != "permission" || !strings.Contains(screenLine(a.screen, 2, 80), "All Mighty") || keymapLabels(t, a)["←→"] != language.Text("Select") {
+		if a.page != "permission" || !strings.Contains(screenLine(a.screen, 2, 80), "All Mighty") || keymapLabels(t, a)["←/→"] != language.Text("Select") {
 			t.Fatal("permission screen or selector hint missing")
 		}
 		a.compose.editor.Set("draft")
 		a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
 		a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
-		if labels := keymapLabels(t, a); labels["y"] != language.Text("Save") || labels["←→"] != "" {
+		if labels := keymapLabels(t, a); labels["Y"] != language.Text("Save") || labels["←/→"] != "" {
 			t.Fatal("confirmation keymap did not replace the selector", labels)
 		}
 		a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "y", 0))

@@ -1,5 +1,5 @@
 diff --git a/dist/Chat/ChatContext.d.ts b/dist/Chat/ChatContext.d.ts
-index 0551cc48..f80599ec 100644
+index 0551cc48b15883d3aad371c1738d7017038de8fd..f80599ec472b248682249856457d91bb695e745e 100644
 --- a/dist/Chat/ChatContext.d.ts
 +++ b/dist/Chat/ChatContext.d.ts
 @@ -57,6 +57,7 @@ export interface ChatComposerContextValue {
@@ -11,7 +11,7 @@ index 0551cc48..f80599ec 100644
      scrollContainerRef: React.RefObject<HTMLElement | null>;
      /** Callback ref for the message list content element — layout observes it for size changes. */
 diff --git a/dist/Chat/ChatLayout.js b/dist/Chat/ChatLayout.js
-index bc4c4c85..ea001601 100644
+index bc4c4c85922329b88aa71160c3190d9e75cb201f..ea0016012a6ac6e421357aa38df0e184b99ce3fe 100644
 --- a/dist/Chat/ChatLayout.js
 +++ b/dist/Chat/ChatLayout.js
 @@ -310,7 +310,7 @@ export function ChatLayout({
@@ -36,7 +36,7 @@ index bc4c4c85..ea001601 100644
    // --- Derived styles ---
    const showEmpty = !hasVisibleContent(children);
 diff --git a/dist/Chat/useChatStreamScroll.d.ts b/dist/Chat/useChatStreamScroll.d.ts
-index bb7b0cee..72018ce0 100644
+index bb7b0cee313cebc1f58377ec17b86f56e61dda56..72018ce0293692a3da3c3c69764e2625f20b4830 100644
 --- a/dist/Chat/useChatStreamScroll.d.ts
 +++ b/dist/Chat/useChatStreamScroll.d.ts
 @@ -49,6 +49,7 @@ export interface UseChatStreamScrollOptions {
@@ -48,7 +48,7 @@ index bb7b0cee..72018ce0 100644
      isScrolledUp: boolean;
      /** Whether auto-scroll is locked (following content). */
 diff --git a/dist/Chat/useChatStreamScroll.js b/dist/Chat/useChatStreamScroll.js
-index e4e326a0..2f110a42 100644
+index e4e326a04ffa57d4c7e0743aa254a0aebea727d1..2f110a42c56156061a164d7d764688a66d37aedb 100644
 --- a/dist/Chat/useChatStreamScroll.js
 +++ b/dist/Chat/useChatStreamScroll.js
 @@ -1,67 +1,21 @@
@@ -448,70 +448,118 @@ index e4e326a0..2f110a42 100644
      isScrolledUp,
      isLocked,
      scrollToBottom,
-@@ -337,4 +312,8 @@ export function useChatStreamScroll({
-     scrollIfLocked,
+@@ -338,3 +313,7 @@ export function useChatStreamScroll({
      scrollToLastMessage
    };
--}
-\ No newline at end of file
-+}
+ }
 +export {
 +  isFollowingNewest,
 +  useChatStreamScroll
 +};
 diff --git a/dist/Markdown/Markdown.d.ts b/dist/Markdown/Markdown.d.ts
-index 87920630..90657961 100644
+index 87920630aee929a9d352b601066bb87a0e66d7d8..eda322a08afd60f92d5360a4d10f9880b96f7cf1 100644
 --- a/dist/Markdown/Markdown.d.ts
 +++ b/dist/Markdown/Markdown.d.ts
-@@ -131,6 +131,8 @@ export interface MarkdownProps<Plugins extends ReadonlyArray<MarkdownPluginEntry
+@@ -131,6 +131,10 @@ export interface MarkdownProps<Plugins extends ReadonlyArray<MarkdownPluginEntry
       * @default false
       */
      isStreaming?: boolean;
 +    /** Controls reveal independently of incremental parsing. */
 +    isRevealing?: boolean;
++    /** Called after the complete current text is committed, including instant rendering. */
++    onRevealComplete?: (text: string) => void;
      /**
       * Called when a default link is clicked. Return `false` to prevent the
       * default navigation. A custom `link` renderer replaces the default link
-@@ -220,7 +222,7 @@ export interface MarkdownProps<Plugins extends ReadonlyArray<MarkdownPluginEntry
+@@ -220,7 +224,7 @@ export interface MarkdownProps<Plugins extends ReadonlyArray<MarkdownPluginEntry
   * </Markdown>
   * ```
   */
 -export declare function Markdown<const Plugins extends ReadonlyArray<MarkdownPluginEntry> = readonly []>({ ref, children, display, density, headingLevelStart, isStreaming, onLinkClick, sources, citationStyle, contentWidth, contentAlign, components, plugins, inlinePlugins, autolink, codeLanguages: codeLanguagesProp, xstyle, className, style, id: rootId, 'data-testid': testId, ...props }: MarkdownProps<Plugins>): React.ReactElement;
-+export declare function Markdown<const Plugins extends ReadonlyArray<MarkdownPluginEntry> = readonly []>({ ref, children, display, density, headingLevelStart, isStreaming, isRevealing, onLinkClick, sources, citationStyle, contentWidth, contentAlign, components, plugins, inlinePlugins, autolink, codeLanguages: codeLanguagesProp, xstyle, className, style, id: rootId, 'data-testid': testId, ...props }: MarkdownProps<Plugins>): React.ReactElement;
++export declare function Markdown<const Plugins extends ReadonlyArray<MarkdownPluginEntry> = readonly []>({ ref, children, display, density, headingLevelStart, isStreaming, isRevealing, onRevealComplete, onLinkClick, sources, citationStyle, contentWidth, contentAlign, components, plugins, inlinePlugins, autolink, codeLanguages: codeLanguagesProp, xstyle, className, style, id: rootId, 'data-testid': testId, ...props }: MarkdownProps<Plugins>): React.ReactElement;
  export declare namespace Markdown {
      var displayName: string;
  }
 diff --git a/dist/Markdown/Markdown.js b/dist/Markdown/Markdown.js
-index 3f0e4a37..da55a3a9 100644
+index 3f0e4a374ebf97b9730edbf6d4defaa89c6b6f03..9797770325dd479515c6249c6d0553119e4feace 100644
 --- a/dist/Markdown/Markdown.js
 +++ b/dist/Markdown/Markdown.js
-@@ -1394,6 +1394,7 @@ export function Markdown({
+@@ -1394,6 +1394,8 @@ export function Markdown({
    density = 'default',
    headingLevelStart = 1,
    isStreaming = false,
 +  isRevealing = true,
++  onRevealComplete,
    onLinkClick,
    sources,
    citationStyle = 'label',
-@@ -1462,7 +1463,7 @@ export function Markdown({
+@@ -1462,37 +1464,50 @@ export function Markdown({
  
    // Smooth bursty streamed chunks into a steady character-by-character reveal.
    // When not streaming, the hook returns children unchanged (no-op).
 -  const smoothedText = useStreamingText(children, isStreaming);
-+  const smoothedText = useStreamingText(children, isStreaming, isRevealing, {speed: isRevealing ? 'natural' : 'instant'});
++  const smoothedText = useStreamingText(children, isStreaming, {speed: isRevealing ? 'natural' : 'instant'});
++  useIsomorphicLayoutEffect(() => {
++    if (smoothedText === children) onRevealComplete?.(children);
++  }, [smoothedText, children, onRevealComplete]);
  
-   // A discarded render can change this cache, as it can change the option
-   // flags below. The parser reuses settled blocks only while the input starts
-@@ -1492,7 +1493,7 @@ export function Markdown({
-       return (hasMathRenderer ? parseMarkdownAstIncremental(input, incrementalStateRef.current, mathParseOptions) : parseMarkdownAstIncremental(input, incrementalStateRef.current, legacyParseOptions)).children;
+-  // A discarded render can change this cache, as it can change the option
+-  // flags below. The parser reuses settled blocks only while the input starts
+-  // with their text. So the output never shows text that only a discarded
+-  // render had (Markdown.test.tsx: "a streamed render that React discards").
+-  const incrementalStateRef = useRef(createIncrementalState());
+-  // Reset incremental cache when parser-affecting component options toggle —
+-  // cached settled blocks were parsed with the previous setting.
++  const incrementalStateRef = useRef(null);
+   const prevAutolinkRef = useRef(autolink);
+   const prevMathRef = useRef(hasMathRenderer);
+   if (prevAutolinkRef.current !== autolink || prevMathRef.current !== hasMathRenderer) {
+-    incrementalStateRef.current = createIncrementalState();
++    incrementalStateRef.current = null;
+     prevAutolinkRef.current = autolink;
+     prevMathRef.current = hasMathRenderer;
+   }
+   const parsedBlocks = useMemo(() => {
+-    if (display === 'inline') {
++    if (display === "inline") {
++      incrementalStateRef.current = null;
+       return [];
+     }
++    const options = hasMathRenderer ? mathParseOptions : legacyParseOptions;
+     if (isStreaming) {
+-      if (smoothedText === '') {
+-        incrementalStateRef.current = createIncrementalState();
++      if (smoothedText === "") {
++        incrementalStateRef.current = null;
+         return [];
+       }
+-      const options = hasMathRenderer ? mathParseOptions : legacyParseOptions;
+       const input = trimStreamingArtifacts(smoothedText, options);
+-      return (hasMathRenderer ? parseMarkdownAstIncremental(input, incrementalStateRef.current, mathParseOptions) : parseMarkdownAstIncremental(input, incrementalStateRef.current, legacyParseOptions)).children;
++      const state = incrementalStateRef.current ??= createIncrementalState();
++      return parseMarkdownAstIncremental(input, state, options).children;
++    }
++    const state = incrementalStateRef.current;
++    if (state != null) {
++      incrementalStateRef.current = null;
++      return parseMarkdownAstIncremental(children, state, { ...options, isFinal: true }).children;
      }
      return (hasMathRenderer ? parseMarkdownAst(children, mathParseOptions) : parseMarkdownAst(children, legacyParseOptions)).children;
 -  }, [display, smoothedText, children, isStreaming, hasMathRenderer, mathParseOptions, legacyParseOptions]);
-+  }, [display, smoothedText, children, isStreaming, isRevealing, hasMathRenderer, mathParseOptions, legacyParseOptions]);
++  }, [
++    display,
++    smoothedText,
++    children,
++    isStreaming,
++    hasMathRenderer,
++    mathParseOptions,
++    legacyParseOptions
++  ]);
++
    const transformSource = isStreaming ? trimStreamingArtifacts(smoothedText, hasMathRenderer ? mathParseOptions : legacyParseOptions) : children;
    const blocks = useMemo(() => applyMarkdownTransforms({
      type: 'root',
-@@ -1518,7 +1519,7 @@ export function Markdown({
+@@ -1518,7 +1533,7 @@ export function Markdown({
      const options = hasMathRenderer ? mathParseOptions : legacyParseOptions;
      const input = isStreaming ? trimStreamingArtifacts(smoothedText, options) : children;
      return hasMathRenderer ? parseInlineAst(input, mathParseOptions) : parseInlineAst(input, legacyParseOptions);
@@ -520,7 +568,7 @@ index 3f0e4a37..da55a3a9 100644
    const inlineTransformSource = isStreaming ? trimStreamingArtifacts(smoothedText, hasMathRenderer ? mathParseOptions : legacyParseOptions) : children;
    const inlineNodes = useMemo(() => {
      if (display !== 'inline') {
-@@ -1581,7 +1582,7 @@ export function Markdown({
+@@ -1581,7 +1596,7 @@ export function Markdown({
      const blockCursor = {
        offset: 0,
        boundaries,
@@ -529,7 +577,7 @@ index 3f0e4a37..da55a3a9 100644
      };
      // Numbers are assigned in encounter order during rendering.
      const blockCitationCtx = sources ? {
-@@ -1594,12 +1595,12 @@ export function Markdown({
+@@ -1594,12 +1609,12 @@ export function Markdown({
        provider: direction,
        around: direction
      }));
@@ -544,8 +592,70 @@ index 3f0e4a37..da55a3a9 100644
      };
      // Numbers are assigned in encounter order during rendering.
      const citationCtx = sources ? {
+diff --git a/dist/Markdown/parser.js b/dist/Markdown/parser.js
+index 411f0d2b0fb5ffdd055c12f90655ff18f517bcc9..f6fba64cf07b530762f94a6ebdbc117ebc7731cc 100644
+--- a/dist/Markdown/parser.js
++++ b/dist/Markdown/parser.js
+@@ -3822,15 +3822,19 @@ export function parseMarkdownIncremental(input, state, arg) {
+   return projected;
+ }
+ 
+-/** @internal Canonical incremental parse used by Markdown rendering. */
+ export function parseMarkdownAstIncremental(input, state, arg) {
+   const opts = resolveOptions(arg, true);
++  if (opts.isFinal && ((opts.plugins?.inlineByFirstCharacter.size ?? 0) > 0 || (opts.plugins?.blockByFirstCharacter.size ?? 0) > 0)) {
++    resetIncrementalCache(state, incrementalCaches.get(state) ?? makeIncrementalCache(state));
++    return parseMarkdownAstInternal(input, arg, true);
++  }
+   const root = {
+-    type: 'root',
++    type: "root",
+     children: parseMarkdownIncrementalAstBlocks(input, state, opts)
+   };
+-  return applyMarkdownTransforms(root, opts.plugins, input, opts.isFinal, 'block');
++  return applyMarkdownTransforms(root, opts.plugins, input, opts.isFinal, "block");
+ }
++
+ function parseMarkdownIncrementalAstBlocks(input, state, opts) {
+   const cache = incrementalCaches.get(state) ?? makeIncrementalCache(state);
+   let reparseSettled = false;
+@@ -3943,31 +3947,17 @@ function parseMarkdownIncrementalAstBlocks(input, state, opts) {
+   // table, which inside a fence is ordinary code: a TypeScript union or a `- `
+   // would disappear from the code block as it streams. And an open fence's
+   // trailing blank lines are code, as in a full parse of the same text.
+-  const unsettledText = openFence ? unsettledInput.replace(/^(?:[ \t]*\r?\n)+/, '') : openMath ? trimOpenDisplayMath(unsettledRaw) : trimUnsettledStructural(unsettledRaw);
+-  const legacyRanges = opts.sourceRanges === true;
++  const unsettledText = opts.isFinal ? unsettledInput : openFence ? unsettledInput.replace(/^(?:[ \t]*\r?\n)+/, "") : openMath ? trimOpenDisplayMath(unsettledRaw) : trimUnsettledStructural(unsettledRaw);
+   let parsedSettledBlocks = 0;
+   if (reparseSettled) {
+     cache.settledAstBlocks = state.settledText ? parseMarkdownImpl(state.settledText, parseOpts) : [];
+     parsedSettledBlocks = cache.settledAstBlocks.length;
+     cache.settledRevision++;
+-    cache.projectedSettledBlocks = cache.settledAstBlocks.map(block => projectBlockNode(block, cache.projectionCache, legacyRanges));
+-    cache.projectedRevision = cache.settledRevision;
+-  } else if (settledDelta !== '') {
++  } else if (settledDelta !== "") {
+     const deltaBlocks = parseMarkdownImpl(settledDelta, atOffset(parseOpts, oldSettledEnd, oldSettledLine));
+-    const mergeIndex = cache.settledAstBlocks.length - 1;
+-    const mergedList = appendSettledBlocks(cache.settledAstBlocks, deltaBlocks);
++    appendSettledBlocks(cache.settledAstBlocks, deltaBlocks);
+     parsedSettledBlocks = deltaBlocks.length;
+     cache.settledRevision++;
+-    const projectedDelta = deltaBlocks.map(block => projectBlockNode(block, cache.projectionCache, legacyRanges));
+-    if (mergedList) {
+-      const canonicalMerged = cache.settledAstBlocks[mergeIndex];
+-      const projectedMerged = projectBlockNode(canonicalMerged, cache.projectionCache, legacyRanges);
+-      cache.projectedSettledBlocks[mergeIndex] = projectedMerged;
+-      cache.projectedSettledBlocks.push(...projectedDelta.slice(1));
+-    } else {
+-      cache.projectedSettledBlocks.push(...projectedDelta);
+-    }
+-    cache.projectedRevision = cache.settledRevision;
+   }
+ 
+   // The unsettled tail is trimmed before parsing, so its offset in the
 diff --git a/dist/hooks/useStreamingText.js b/dist/hooks/useStreamingText.js
-index 46c7eb2b..9e59e8fe 100644
+index 46c7eb2bda03324b8df54565edd5de6be60abb18..9e59e8fe3dbe3a828adf51a39101d6a082802547 100644
 --- a/dist/hooks/useStreamingText.js
 +++ b/dist/hooks/useStreamingText.js
 @@ -1,37 +1,12 @@
@@ -782,15 +892,13 @@ index 46c7eb2b..9e59e8fe 100644
      return targetText;
    }
    return targetText.slice(0, snapToGraphemeBoundary(targetText, displayedLen));
--}
-\ No newline at end of file
-+}
+ }
 +export {
 +  snapToGraphemeBoundary,
 +  useStreamingText
 +};
 diff --git a/src/Chat/ChatContext.tsx b/src/Chat/ChatContext.tsx
-index c457cc47..db9b040a 100644
+index c457cc476f5a86bd388269a5261bd75d9d6e87cb..db9b040abbbe9dfd75d6d6097078941ec8cf172d 100644
 --- a/src/Chat/ChatContext.tsx
 +++ b/src/Chat/ChatContext.tsx
 @@ -108,6 +108,7 @@ export function useChatComposerContext(): ChatComposerContextValue | null {
@@ -802,7 +910,7 @@ index c457cc47..db9b040a 100644
    scrollContainerRef: React.RefObject<HTMLElement | null>;
    /** Callback ref for the message list content element — layout observes it for size changes. */
 diff --git a/src/Chat/ChatLayout.tsx b/src/Chat/ChatLayout.tsx
-index b2c2b325..47b492ce 100644
+index b2c2b3255e9242d34e2a201d8f958ca7a867150e..47b492ce10e6f34b49d1408ecba389b52ffdbf00 100644
 --- a/src/Chat/ChatLayout.tsx
 +++ b/src/Chat/ChatLayout.tsx
 @@ -385,7 +385,7 @@ export function ChatLayout({
@@ -826,7 +934,7 @@ index b2c2b325..47b492ce 100644
  
    // --- Derived styles ---
 diff --git a/src/Chat/useChatStreamScroll.ts b/src/Chat/useChatStreamScroll.ts
-index 342408df..145369e7 100644
+index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb036042ef7 100644
 --- a/src/Chat/useChatStreamScroll.ts
 +++ b/src/Chat/useChatStreamScroll.ts
 @@ -109,6 +109,9 @@ export interface UseChatStreamScrollReturn {
@@ -987,36 +1095,103 @@ index 342408df..145369e7 100644
      isLocked,
      scrollToBottom,
 diff --git a/src/Markdown/Markdown.tsx b/src/Markdown/Markdown.tsx
-index 358e6a68..f23ba16c 100644
+index 358e6a6806fb4b605cf89f180d6ae7f7633e84f1..f6aa5fe470e5234f42ec057eeadaea795e94c118 100644
 --- a/src/Markdown/Markdown.tsx
 +++ b/src/Markdown/Markdown.tsx
-@@ -299,6 +299,8 @@ export interface MarkdownProps<
+@@ -299,6 +299,10 @@ export interface MarkdownProps<
     * @default false
     */
    isStreaming?: boolean;
 +  /** Controls reveal independently of incremental parsing. */
 +  isRevealing?: boolean;
++  /** Called after the complete current text is committed, including instant rendering. */
++  onRevealComplete?: (text: string) => void;
    /**
     * Called when a default link is clicked. Return `false` to prevent the
     * default navigation. A custom `link` renderer replaces the default link
-@@ -2255,6 +2257,7 @@ export function Markdown<
+@@ -2255,6 +2259,8 @@ export function Markdown<
    density = 'default',
    headingLevelStart = 1,
    isStreaming = false,
 +  isRevealing = true,
++  onRevealComplete,
    onLinkClick,
    sources,
    citationStyle = 'label',
-@@ -2338,7 +2341,7 @@ export function Markdown<
+@@ -2338,52 +2344,45 @@ export function Markdown<
  
    // Smooth bursty streamed chunks into a steady character-by-character reveal.
    // When not streaming, the hook returns children unchanged (no-op).
 -  const smoothedText = useStreamingText(children, isStreaming);
-+  const smoothedText = useStreamingText(children, isStreaming, isRevealing, {speed: isRevealing ? 'natural' : 'instant'});
+-
+-  // A discarded render can change this cache, as it can change the option
+-  // flags below. The parser reuses settled blocks only while the input starts
+-  // with their text. So the output never shows text that only a discarded
+-  // render had (Markdown.test.tsx: "a streamed render that React discards").
+-  const incrementalStateRef = useRef<IncrementalState<boolean>>(
+-    createIncrementalState<boolean>(),
+-  );
+-  // Reset incremental cache when parser-affecting component options toggle —
+-  // cached settled blocks were parsed with the previous setting.
++  const smoothedText = useStreamingText(children, isStreaming, {speed: isRevealing ? 'natural' : 'instant'});
++  useIsomorphicLayoutEffect(() => {
++    if (smoothedText === children) onRevealComplete?.(children);
++  }, [smoothedText, children, onRevealComplete]);
++
++  // Only live parsing owns a builder. Source-prefix checks remain in the
++  // parser; option changes reset document-global definition ownership too.
++  const incrementalStateRef = useRef<IncrementalState<boolean> | null>(null);
+   const prevAutolinkRef = useRef(autolink);
+   const prevMathRef = useRef(hasMathRenderer);
+   if (
+     prevAutolinkRef.current !== autolink ||
+     prevMathRef.current !== hasMathRenderer
+   ) {
+-    incrementalStateRef.current = createIncrementalState<boolean>();
++    incrementalStateRef.current = null;
+     prevAutolinkRef.current = autolink;
+     prevMathRef.current = hasMathRenderer;
+   }
  
-   // A discarded render can change this cache, as it can change the option
-   // flags below. The parser reuses settled blocks only while the input starts
-@@ -2395,6 +2398,7 @@ export function Markdown<
+   const parsedBlocks = useMemo(() => {
+     if (display === 'inline') {
++      incrementalStateRef.current = null;
+       return [];
+     }
++    const options = hasMathRenderer ? mathParseOptions : legacyParseOptions;
+     if (isStreaming) {
+       if (smoothedText === '') {
+-        incrementalStateRef.current = createIncrementalState<boolean>();
++        incrementalStateRef.current = null;
+         return [];
+       }
+-      const options = hasMathRenderer ? mathParseOptions : legacyParseOptions;
+       const input = trimStreamingArtifacts(smoothedText, options);
+-      return (
+-        hasMathRenderer
+-          ? parseMarkdownAstIncremental(
+-              input,
+-              incrementalStateRef.current,
+-              mathParseOptions,
+-            )
+-          : parseMarkdownAstIncremental(
+-              input,
+-              incrementalStateRef.current,
+-              legacyParseOptions,
+-            )
+-      ).children;
++      const state = (incrementalStateRef.current ??= createIncrementalState<boolean>());
++      return parseMarkdownAstIncremental(input, state, options).children;
++    }
++    const state = incrementalStateRef.current;
++    if (state != null) {
++      // Finalize raw source, then retain only immutable rendered nodes.
++      incrementalStateRef.current = null;
++      return parseMarkdownAstIncremental(children, state, {...options, isFinal: true}).children;
+     }
+     return (
+       hasMathRenderer
+@@ -2447,6 +2446,7 @@ export function Markdown<
      smoothedText,
      children,
      isStreaming,
@@ -1024,15 +1199,7 @@ index 358e6a68..f23ba16c 100644
      hasMathRenderer,
      mathParseOptions,
      legacyParseOptions,
-@@ -2447,6 +2451,7 @@ export function Markdown<
-     smoothedText,
-     children,
-     isStreaming,
-+    isRevealing,
-     hasMathRenderer,
-     mathParseOptions,
-     legacyParseOptions,
-@@ -2482,6 +2487,7 @@ export function Markdown<
+@@ -2482,6 +2482,7 @@ export function Markdown<
      preparedPlugins,
      inlineTransformSource,
      isStreaming,
@@ -1040,7 +1207,7 @@ index 358e6a68..f23ba16c 100644
    ]);
  
    // Track recent boundaries for stacked fade-in animation.
-@@ -2536,7 +2542,7 @@ export function Markdown<
+@@ -2536,7 +2537,7 @@ export function Markdown<
      const blockCursor: StreamingCursor = {
        offset: 0,
        boundaries,
@@ -1049,7 +1216,7 @@ index 358e6a68..f23ba16c 100644
      };
      // Numbers are assigned in encounter order during rendering.
      const blockCitationCtx: CitationContext | null = sources
-@@ -2570,6 +2576,7 @@ export function Markdown<
+@@ -2570,6 +2571,7 @@ export function Markdown<
      blocks,
      boundaries,
      isStreaming,
@@ -1057,7 +1224,7 @@ index 358e6a68..f23ba16c 100644
      sources,
      citationStyle,
      density,
-@@ -2591,7 +2598,7 @@ export function Markdown<
+@@ -2591,7 +2593,7 @@ export function Markdown<
      const cursor: StreamingCursor = {
        offset: 0,
        boundaries,
@@ -1066,8 +1233,96 @@ index 358e6a68..f23ba16c 100644
      };
      // Numbers are assigned in encounter order during rendering.
      const citationCtx: CitationContext | null = sources
+diff --git a/src/Markdown/parser.ts b/src/Markdown/parser.ts
+index 3d11657279d40a7f9a2c30b1d0efd7d07c49671d..46cb45f9ef6ce092e51722cab6ab27353b0295bd 100644
+--- a/src/Markdown/parser.ts
++++ b/src/Markdown/parser.ts
+@@ -5019,6 +5019,20 @@ export function parseMarkdownAstIncremental(
+   arg?: ReadonlySet<string> | RuntimeParseOptions,
+ ): MarkdownAstRoot<RuntimeExtensionNode> {
+   const opts = resolveOptions(arg, true);
++  // Extension tokenizers can change settled nodes when the whole document
++  // becomes final. Built-in syntax reuses settled nodes; extensions get the
++  // complete source with the same final contract as a static parse.
++  if (
++    opts.isFinal &&
++    ((opts.plugins?.inlineByFirstCharacter.size ?? 0) > 0 ||
++      (opts.plugins?.blockByFirstCharacter.size ?? 0) > 0)
++  ) {
++    resetIncrementalCache(
++      state,
++      incrementalCaches.get(state) ?? makeIncrementalCache(state),
++    );
++    return parseMarkdownAstInternal(input, arg, true);
++  }
+   const root: MarkdownAstRoot<RuntimeExtensionNode> = {
+     type: 'root',
+     children: parseMarkdownIncrementalAstBlocks(input, state, opts),
+@@ -5174,13 +5188,18 @@ function parseMarkdownIncrementalAstBlocks(
+   // table, which inside a fence is ordinary code: a TypeScript union or a `- `
+   // would disappear from the code block as it streams. And an open fence's
+   // trailing blank lines are code, as in a full parse of the same text.
+-  const unsettledText = openFence
+-    ? unsettledInput.replace(/^(?:[ \t]*\r?\n)+/, '')
+-    : openMath
+-      ? trimOpenDisplayMath(unsettledRaw)
+-      : trimUnsettledStructural(unsettledRaw);
+-
+-  const legacyRanges = opts.sourceRanges === true;
++  // Terminal source has no incomplete structural tokens to hide. Preserve
++  // trailing whitespace too: an empty list item is real completed Markdown.
++  const unsettledText = opts.isFinal
++    ? unsettledInput
++    : openFence
++      ? unsettledInput.replace(/^(?:[ \t]*\r?\n)+/, '')
++      : openMath
++        ? trimOpenDisplayMath(unsettledRaw)
++        : trimUnsettledStructural(unsettledRaw);
++
++  // Compatibility projection belongs to parseMarkdownIncremental, only when
++  // that representation is requested. Rendering consumes canonical nodes.
+   let parsedSettledBlocks = 0;
+   if (reparseSettled) {
+     cache.settledAstBlocks = state.settledText
+@@ -5188,35 +5207,14 @@ function parseMarkdownIncrementalAstBlocks(
+       : [];
+     parsedSettledBlocks = cache.settledAstBlocks.length;
+     cache.settledRevision++;
+-    cache.projectedSettledBlocks = cache.settledAstBlocks.map(block =>
+-      projectBlockNode(block, cache.projectionCache, legacyRanges),
+-    );
+-    cache.projectedRevision = cache.settledRevision;
+   } else if (settledDelta !== '') {
+     const deltaBlocks = parseMarkdownImpl(
+       settledDelta,
+       atOffset(parseOpts, oldSettledEnd, oldSettledLine),
+     );
+-    const mergeIndex = cache.settledAstBlocks.length - 1;
+-    const mergedList = appendSettledBlocks(cache.settledAstBlocks, deltaBlocks);
++    appendSettledBlocks(cache.settledAstBlocks, deltaBlocks);
+     parsedSettledBlocks = deltaBlocks.length;
+     cache.settledRevision++;
+-    const projectedDelta = deltaBlocks.map(block =>
+-      projectBlockNode(block, cache.projectionCache, legacyRanges),
+-    );
+-    if (mergedList) {
+-      const canonicalMerged = cache.settledAstBlocks[mergeIndex];
+-      const projectedMerged = projectBlockNode(
+-        canonicalMerged,
+-        cache.projectionCache,
+-        legacyRanges,
+-      );
+-      cache.projectedSettledBlocks[mergeIndex] = projectedMerged;
+-      cache.projectedSettledBlocks.push(...projectedDelta.slice(1));
+-    } else {
+-      cache.projectedSettledBlocks.push(...projectedDelta);
+-    }
+-    cache.projectedRevision = cache.settledRevision;
+   }
+ 
+   // The unsettled tail is trimmed before parsing, so its offset in the
 diff --git a/src/hooks/useStreamingText.ts b/src/hooks/useStreamingText.ts
-index acc340c8..f47f3cc3 100644
+index acc340c81b41706c2db6234dbefcd302cbbd69ce..f47f3cc35eee3f8c0c44eb83066b6ebf76ebeb4c 100644
 --- a/src/hooks/useStreamingText.ts
 +++ b/src/hooks/useStreamingText.ts
 @@ -145,6 +145,14 @@ export function useStreamingText(

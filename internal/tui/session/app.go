@@ -25,6 +25,7 @@ const (
 
 func Run(ctx context.Context, screen tcell.Screen, opts Options) (action Action, err error) {
 	app := &app{opts: opts, language: locale.Resolve(ctx, opts.Config.Language), screen: screen, events: make(chan notice, 64), page: "chat", chat: chatState{output: viewport.View{Follow: true, Collapsed: true}}}
+	app.chat.output.AutoCollapseThinking = opts.Config.UI.AutoCollapseThinking
 	app.ctx, app.cancel = context.WithCancel(ctx)
 	defer app.shutdown()
 	if err = app.restore(); err != nil {
@@ -70,6 +71,9 @@ func (a *app) requestExit() {
 
 func (a *app) shutdown() {
 	a.requestExit()
+	for a.thinkingSave.done != nil {
+		a.receiveThinkingSave(<-a.thinkingSave.done)
+	}
 	a.workers.Wait()
 	a.fail(a.files.reads.Close())
 	// A connection worker may have transferred a client to a notice just before

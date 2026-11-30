@@ -38,6 +38,15 @@ func (e *Editor) String() string {
 }
 func (e *Editor) Revision() uint64 { return e.revision }
 func (e *Editor) Len() int         { return len(e.runes) }
+
+// Restore adopts a saved draft as a new revision, so observers cannot confuse
+// edits made after restoration with revisions from the temporary editor.
+func (e *Editor) Restore(draft Editor) {
+	revision := e.revision + 1
+	*e = draft
+	e.revision = revision
+}
+
 func (e *Editor) Before() string {
 	if e.Cursor == len(e.runes) {
 		return e.String()

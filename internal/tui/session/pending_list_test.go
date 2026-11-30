@@ -208,7 +208,7 @@ func TestPendingEditDeleteShortcutWithTextSelection(t *testing.T) {
 		if !slices.Equal(queuedTexts(a.compose.queued.Messages), []string{"first", "third"}) || a.compose.queued.Edit != nil || a.compose.editor.String() != "draft" || a.textSelection.Active() {
 			t.Fatal("delete shortcut only edited selected text or reordered the surviving queue")
 		}
-		if labels := keymapLabels(t, a); labels["Enter"] != a.language.Text("Steer") || labels["Ctrl/Cmd+Backspace"] != "" {
+		if labels := keymapLabels(t, a); labels["Enter"] != a.language.Text("Steer") || labels["Ctrl+Backspace"] != "" {
 			t.Fatal("queue editing keymap remained after deletion", labels)
 		}
 	}

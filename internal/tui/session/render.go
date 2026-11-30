@@ -46,7 +46,7 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
-	body, shortcuts := a.footerLayout(w, h)
+	body, footer := a.footerLayout(w, h)
 	a.footerRows = h - body
 	switch page {
 	case "files":
@@ -65,6 +65,6 @@ func (a *app) render() {
 	a.captureInputSources()
 	a.reanchorInputSelection(body)
 	a.textSelection.Draw(a.screen)
-	view.Footer(a.screen, view.Status{Language: a.language, Model: a.footerModel()}, shortcuts, body, w)
+	footer.Draw(a.screen, view.Status{Language: a.language, Model: a.footerModel()}, body)
 	a.screen.Show()
 }

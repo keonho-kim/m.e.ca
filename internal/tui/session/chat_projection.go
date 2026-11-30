@@ -27,6 +27,9 @@ func (a *app) chatLayout(width int) *viewport.Transcript {
 		}
 	}
 	p.thinking.Text, p.thinking.Thinking, p.thinking.Markdown = a.chat.thinking, true, true
+	if a.chat.output.AutoCollapseThinking && a.chat.hasThinking && a.chat.hasAnswer {
+		p.thinking.Text = a.language.Text("Thinking · collapsed")
+	}
 	p.stream.Text, p.stream.Markdown = a.chat.stream, true
 	p.tools.Text = a.liveToolActivity()
 	p.status.Text = a.status

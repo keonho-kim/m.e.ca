@@ -51,12 +51,12 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 	for {
 		screen.Clear()
 		w, totalHeight := screen.Size()
-		shortcuts := []view.Shortcut{{Key: "^C", Label: "종료"}, {Key: "↑↓", Label: "선택"}, {Key: "Enter", Label: "선택"}, {Key: "Esc", Label: "취소"}}
+		shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}, {Key: "↑/↓", Label: "선택"}, {Key: "Enter", Label: "선택"}, {Key: "Esc", Label: "취소"}}
 		for i := range shortcuts {
 			shortcuts[i].Label = lang.Text(shortcuts[i].Label)
 		}
-		footer := view.KeymapRows(shortcuts, w, min(view.MaxKeymapRows, max(0, totalHeight-5)))
-		h := totalHeight - footer
+		footer := view.LayoutKeymap(shortcuts, w, min(view.MaxKeymapRows, max(0, totalHeight-5)))
+		h := totalHeight - footer.Rows()
 		view.Text(screen, 0, 0, w, lang.Text("대화 선택"), tcell.StyleDefault)
 		first := 0
 		if offset == 0 {
@@ -86,7 +86,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 		if status != "" {
 			view.Text(screen, 0, h-1, w, status, tcell.StyleDefault)
 		}
-		view.Keymap(screen, shortcuts, h, w, footer)
+		footer.Draw(screen, h)
 		screen.Show()
 		select {
 		case <-ctx.Done():

@@ -5,6 +5,8 @@
 package session
 
 import (
+	"strings"
+
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
@@ -23,6 +25,7 @@ type chatState struct {
 	runSummary                      *viewport.Block
 	output                          viewport.View
 	stream, thinking                string
+	hasAnswer, hasThinking          bool
 	historyCursor                   int64
 	historyRevision                 int
 }
@@ -35,18 +38,32 @@ func (c *chatState) receiveTranscript(e *runrecord.Event, formatter transcript.F
 	}
 	switch e.Kind {
 	case "progress":
-		c.stream, c.thinking = "", ""
-		c.output.AppendBlock(transcript.Answer(e.Text))
+		c.output.Complete(transcript.Answer(e.Text), &c.chatProjection.stream)
+		c.setStream("", "")
 	case "thinking":
-		c.thinking = ""
-		c.output.AppendBlock(transcript.Thought(e.Thinking))
+		c.output.Complete(formatter.Thought(e.Thinking), &c.chatProjection.thinking)
+		c.setStream(c.stream, "")
 	case "stream":
-		c.stream, c.thinking = e.Text, e.Thinking
+		c.setStream(e.Text, e.Thinking)
 	case "response":
-		c.stream, c.thinking = "", ""
-		c.output.AppendBlock(transcript.Thought(e.Thinking))
-		c.output.AppendBlock(transcript.Answer(e.Text))
+		c.complete(e.Thinking, e.Text, formatter)
 	default:
 		c.output.Append(e.Text, false)
 	}
+}
+
+func (c *chatState) setStream(text, thinking string) {
+	if c.stream != text {
+		c.hasAnswer = strings.TrimSpace(text) != ""
+	}
+	if c.thinking != thinking {
+		c.hasThinking = strings.TrimSpace(thinking) != ""
+	}
+	c.stream, c.thinking = text, thinking
+}
+
+func (c *chatState) complete(thinking, text string, formatter transcript.Formatter) {
+	c.output.Complete(formatter.Thought(thinking), &c.chatProjection.thinking)
+	c.output.Complete(transcript.Answer(text), &c.chatProjection.stream)
+	c.setStream("", "")
 }

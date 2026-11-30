@@ -23,7 +23,7 @@ func TestCommandHints(t *testing.T) {
 	typeInput(a, "!")
 	a.render()
 	for i, command := range []string{"!model", "!language", "!permission", "!dir", "!new", "!quit", "!team"} {
-		if !strings.Contains(screenLine(a.screen, 14+i, 80), command) {
+		if !strings.Contains(screenLine(a.screen, a.inputRegion.y-7+i, 80), command) {
 			t.Fatalf("command missing above editor: %s", command)
 		}
 	}
@@ -38,7 +38,7 @@ func TestCommandHints(t *testing.T) {
 	a.page = "chat"
 	typeInput(a, "!dir")
 	a.render()
-	if !strings.Contains(screenLine(a.screen, 20, 80), "!dir") || strings.Contains(screenLine(a.screen, 4, 80), "!model") {
+	if !strings.Contains(screenLine(a.screen, a.inputRegion.y-1, 80), "!dir") || strings.Contains(screenLine(a.screen, 4, 80), "!model") {
 		t.Fatal("prefix did not filter commands")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))

@@ -7,7 +7,7 @@ package view
 import "testing"
 
 func TestFooterRowsWrapOnlyWhenNeeded(t *testing.T) {
-	keys := []Shortcut{{"^C", "Quit"}, {"Esc", "Close"}, {"Enter", "Send"}, {"Tab", "Choose"}}
+	keys := []Shortcut{{"Ctrl+C", "Quit"}, {"Esc", "Close"}, {"Enter", "Send"}, {"Tab", "Choose"}}
 	for _, test := range []struct{ width, height, rows int }{
 		{64, 24, 2},
 		{24, 24, 3},
@@ -15,7 +15,7 @@ func TestFooterRowsWrapOnlyWhenNeeded(t *testing.T) {
 		{24, 3, 1},
 		{24, 0, 0},
 	} {
-		if got := FooterRows(keys, test.width, test.height); got != test.rows {
+		if got := LayoutFooter(keys, test.width, test.height).Rows(); got != test.rows {
 			t.Errorf("%+v: footer rows=%d", test, got)
 		}
 	}
@@ -35,7 +35,7 @@ func TestFooterRowsWrapOnlyWhenNeeded(t *testing.T) {
 	if count != len(keys) {
 		t.Fatal("wrapped footer lost a keyboard hint")
 	}
-	if rows := KeymapRows(keys, 12, 20); rows > 2 {
+	if rows := LayoutKeymap(keys, 12, 20).Rows(); rows > 2 {
 		t.Fatalf("keyboard hints exceeded two rows: %d", rows)
 	}
 }

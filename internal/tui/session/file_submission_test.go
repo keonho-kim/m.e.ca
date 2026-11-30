@@ -26,11 +26,11 @@ func TestFileSendRequiresExplicitConfirmation(t *testing.T) {
 		a.compose.editor.Set("review the selected files")
 		a.files.browser.Selected = map[string]bool{"src/main.py": true}
 		a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
-		if !a.files.fileSendConfirm || a.page != "files" || !strings.Contains(modelScreen(a), "Send this request? (y/N)") {
+		if !a.files.fileSendConfirm || a.page != "files" || !strings.Contains(modelScreen(a), "Send this request? (Y / Shift+N)") {
 			t.Fatal("Enter did not ask for confirmation")
 		}
 		labels := keymapLabels(t, a)
-		if labels["y"] != "Send" || labels["N"] != "Cancel" || labels["Esc"] != "Keep writing" || labels["Enter"] != "" {
+		if labels["Y"] != "Send" || labels["Shift+N"] != "Cancel" || labels["Esc"] != "Keep writing" || labels["Enter"] != "" {
 			t.Fatal(labels)
 		}
 		a.pasteBoundary(true)

@@ -10,12 +10,12 @@ import (
 )
 
 func TestKeymapGroups(t *testing.T) {
-	keys := []Shortcut{{"PgUp/Dn", "Scroll"}, {"^U", "Clear before cursor"}, {"↑↓", "Select"}, {"Enter", "Apply"}, {"^C", "Exit"}, {"Esc", "Cancel"}}
+	keys := []Shortcut{{"PgUp/PgDn", "Scroll"}, {"Ctrl+U", "Clear before cursor"}, {"↑/↓", "Select"}, {"Enter", "Apply"}, {"Ctrl+C", "Exit"}, {"Esc", "Cancel"}}
 	rows := keymapLines(keys, 64, 2)
 	if len(rows) != 2 {
 		t.Fatalf("expected two rows: %+v", rows)
 	}
-	for i, want := range [][]string{{"^C", "Esc", "Enter", "↑↓"}, {"^U", "PgUp/Dn"}} {
+	for i, want := range [][]string{{"Ctrl+C", "Esc", "Enter", "↑/↓"}, {"Ctrl+U", "PgUp/PgDn"}} {
 		var got []string
 		for _, hint := range rows[i] {
 			got = append(got, hint.Key)
@@ -27,7 +27,7 @@ func TestKeymapGroups(t *testing.T) {
 	if rows := keymapLines(keys, 160, 2); len(rows) != 1 {
 		t.Fatalf("fitting hints were unnecessarily split: %+v", rows)
 	}
-	if rows := keymapLines(keys, 64, 1); len(rows) != 1 || rows[0][3].Key != "↑↓" {
+	if rows := keymapLines(keys, 64, 1); len(rows) != 1 || rows[0][3].Key != "↑/↓" {
 		t.Fatalf("short screen lost primary navigation: %+v", rows)
 	}
 }

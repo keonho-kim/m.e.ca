@@ -85,12 +85,12 @@ func (a *app) languageShortcuts() []view.Shortcut {
 	if a.languageConfirm {
 		return settingsConfirmationShortcuts()
 	}
-	keys := []view.Shortcut{{Key: "^C", Label: "종료"}}
+	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
 	if a.menuInput.String() != "" {
 		if command, err := commands.Parse(a.menuInput.String()); err == nil && (command.Kind == commands.Quit || command.Kind == commands.Exit || command.Kind == commands.NewSession) {
 			keys = append(keys, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(command.Kind)})
 		}
-		return append(keys, view.Shortcut{Key: "Esc", Label: "취소"}, view.Shortcut{Key: "^U", Label: "앞부분 지우기"})
+		return append(keys, view.Shortcut{Key: "Esc", Label: "취소"}, view.Shortcut{Key: "Ctrl+U", Label: "앞부분 지우기"})
 	}
 	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "닫기"})
 }

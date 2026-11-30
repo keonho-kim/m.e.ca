@@ -19,8 +19,8 @@ func TestFooterWrapAndCollapse(t *testing.T) {
 	a.compose.editor.Set("draft")
 	for _, test := range []struct{ width, height, status int }{
 		{240, 24, 22},
-		{60, 24, 21},
-		{60, 12, 9},
+		{100, 24, 21},
+		{100, 12, 9},
 		{240, 24, 22},
 	} {
 		a.screen.SetSize(test.width, test.height)
@@ -35,7 +35,7 @@ func TestFooterWrapAndCollapse(t *testing.T) {
 		for y := test.status + 1; y < test.height; y++ {
 			keys.WriteString(screenLine(a.screen, y, test.width))
 		}
-		for _, key := range []string{"^C", "Enter", "Shift+Enter", "Ctrl/Cmd+↑↓", "PgUp/Dn", "!"} {
+		for _, key := range []string{"Ctrl+C", "Enter", "Shift+Enter", "Ctrl+↑/↓", "Ctrl+G", "PgUp/PgDn", "!"} {
 			if !strings.Contains(keys.String(), key) {
 				t.Fatalf("missing hint %s: %s", key, keys.String())
 			}
@@ -88,12 +88,12 @@ func TestFooterWrapKeepsInputSelectionAnchored(t *testing.T) {
 
 func TestFooterWrapIgnoresStaleScrollbarGeometry(t *testing.T) {
 	a := screenFixture(t)
-	a.screen.SetSize(100, 24)
+	a.screen.SetSize(180, 24)
 	a.connection.selection.Model = "chosen"
 	a.chat.output.Append(strings.Repeat("line\n", 18)+"line", false)
 	a.scrollbar.bar = viewport.NewScrollbar(200, 18, 0)
 	a.render()
-	if a.scrollbar.bar.Visible() || strings.TrimSpace(screenLine(a.screen, 22, 100)) != "chosen" {
+	if a.scrollbar.bar.Visible() || strings.TrimSpace(screenLine(a.screen, 22, 180)) != "chosen" {
 		t.Fatal("scrollbar geometry affected the keyboard footer height")
 	}
 }

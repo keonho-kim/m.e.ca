@@ -24,23 +24,26 @@ func (a *app) composerNotice() string {
 
 func (a *app) pendingEditShortcuts() []view.Shortcut {
 	keys := []view.Shortcut{
-		{Key: "^C", Label: "Exit"},
+		{Key: "Ctrl+C", Label: "Exit"},
 		{Key: "Esc", Label: "Cancel edit"},
-		{Key: "Ctrl/Cmd+Backspace", Label: "Cancel reservation"},
+		{Key: "Ctrl+Backspace", Label: "Cancel reservation"},
 		{Key: "Enter", Label: "Save edit"},
 		{Key: "Shift+Enter", Label: "Newline"},
-		{Key: "PgUp/Dn", Label: "Scroll"},
+		{Key: "PgUp/PgDn", Label: "Scroll"},
 	}
 	if !a.pendingEditChanged() {
-		keys = append(keys, view.Shortcut{Key: "Shift+↑↓/←→", Label: "Browse queue"})
+		keys = append(keys, view.Shortcut{Key: "Shift+↑/↓/←/→", Label: "Browse queue"})
 	}
 	keys = a.appendImageShortcuts(keys)
+	if a.canToggleThinking() {
+		keys = append(keys, a.thinkingShortcut())
+	}
 	if a.hasToolDetails() {
 		label := "Fold tools"
 		if a.chat.output.Collapsed {
 			label = "Expand tools"
 		}
-		keys = append(keys, view.Shortcut{Key: "^O", Label: label})
+		keys = append(keys, view.Shortcut{Key: "Ctrl+O", Label: label})
 	}
 	return keys
 }

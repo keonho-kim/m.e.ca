@@ -5,7 +5,7 @@
 import { defineConfig } from '@playwright/test';
 
 const portable =
-  /(browser-(contracts|quality|features|policy)|new-chat|chat-stream-order|team-(filter|presentation))\.spec\.ts/;
+  /(browser-(contracts|quality|features|policy)|new-chat|chat-stream-order|thinking-presentation|team-(filter|presentation))\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'e2e',

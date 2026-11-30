@@ -36,15 +36,14 @@ func (a *app) finishWorker(n notice) {
 	a.clearToolActivity()
 	a.work.cancel = nil
 	if n.Err != nil {
-		a.chat.output.AppendBlock(transcript.Thought(a.chat.thinking))
-		a.chat.output.AppendBlock(transcript.Answer(a.chat.stream))
+		a.chat.complete(a.chat.thinking, a.chat.stream, transcript.Formatter{Language: a.language})
 	}
 	if active && a.chat.runSummary != nil {
 		a.chat.output.AppendBlock(*a.chat.runSummary)
 	}
 	a.chat.runSummary = nil
 	a.chat.retry = retryNotice{}
-	a.chat.stream, a.chat.thinking = "", ""
+	a.chat.setStream("", "")
 	a.status = ""
 	if n.Err != nil && !(stopped && errors.Is(n.Err, context.Canceled)) {
 		a.status = a.opts.Vault.Redact(n.Err.Error())

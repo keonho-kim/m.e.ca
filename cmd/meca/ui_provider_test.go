@@ -182,7 +182,11 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 				_ = http.NewResponseController(w).Flush()
 				return
 			}
-			chunk("reasoning", "Stable subsequent reasoning\n\n"+strings.Repeat("long_identifier_", 160), nil)
+			reasoning := "Stable subsequent reasoning\n\n" + strings.Repeat("long_identifier_", 160)
+			if strings.Contains(text, "THINKING_ORDER_FIXTURE") {
+				reasoning += strings.Repeat(" thinking_segment", 512) + " ORDER_REASONING_END [TODO]"
+			}
+			chunk("reasoning", reasoning, nil)
 			chunk("content", "Intermediate response before final completion.\n\n```text\n"+strings.Repeat("unbroken_code_", 160)+"\n```", nil)
 			select {
 			case <-finishTool:
@@ -217,7 +221,7 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			case <-r.Context().Done():
 				return
 			}
-			chunk("reasoning", " and verify the result.", nil)
+			chunk("reasoning", " and verify the result. [TODO]", nil)
 		} else if request.Template["enable_thinking"] {
 			chunk("reasoning", "Fixture reasoning", nil)
 		}

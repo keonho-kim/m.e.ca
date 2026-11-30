@@ -20,7 +20,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 	a := screenFixture(t)
 	a.language = locale.English
 	a.openLanguage()
-	if labels := keymapLabels(t, a); labels["→"] != "Next value" || labels["←"] != "Previous value" || labels["↑↓"] != "" {
+	if labels := keymapLabels(t, a); labels["→"] != "Next value" || labels["←"] != "Previous value" || labels["↑/↓"] != "" {
 		t.Fatal(labels)
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyLeft, "", 0))
@@ -33,7 +33,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 	if a.page != "language" || a.opts.Config.Language != config.LanguageAuto || !strings.Contains(modelScreen(a), "Save current settings?") {
 		t.Fatal("language changed before save confirmation")
 	}
-	if labels := keymapLabels(t, a); labels["y"] != "Save" || labels["N"] != "Discard" || labels["Esc"] != "Keep editing" {
+	if labels := keymapLabels(t, a); labels["Y"] != "Save" || labels["Shift+N"] != "Discard" || labels["Esc"] != "Keep editing" {
 		t.Fatal(labels)
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
@@ -45,7 +45,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 	if a.page != "language" || !a.languageConfirm {
 		t.Fatal("lowercase n dismissed confirmation")
 	}
-	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "N", tcell.ModShift))
+	a.keyEvent(tcell.NewEventKeyEx(tcell.KeyRune, "n", tcell.ModShift, true, tcell.KeyN, 1))
 	if a.page != "chat" || a.opts.Config.Language != config.LanguageAuto || a.language != locale.English {
 		t.Fatal("N applied the language draft")
 	}

@@ -57,6 +57,8 @@ func (a *app) loop() error {
 				fullUpdate = false
 			case n := <-a.events:
 				fullUpdate = a.receiveFrame(n)
+			case result := <-a.thinkingSave.done:
+				a.receiveThinkingSave(result)
 			case event, ok := <-a.files.reads.Watch.Events:
 				if ok {
 					a.observeFileChange(event)

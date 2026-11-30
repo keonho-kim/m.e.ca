@@ -1,4 +1,4 @@
-// Purpose: Render model and file Markdown with Astryx while keeping remote media explicit.
+// Purpose: Render bounded Markdown and report when character reveal catches up with its source.
 // Pattern: Restricted content renderer.
 // Usage: Conversation and skill/file reading share this component.
 // Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/src/pages/workspace/ui/skills/skills.tsx.
@@ -68,17 +68,19 @@ export const MarkdownText = memo(function MarkdownText({
   streaming = false,
   tone,
   onReference,
+  onRevealComplete,
 }: {
   text: string;
   streaming?: boolean;
   tone?: 'thinking';
   onReference?: (href: string) => void;
+  onRevealComplete?: (text: string) => void;
 }) {
   const [tail] = useState(streaming);
   const [page, setPage] = useState(tail ? Number.MAX_SAFE_INTEGER : 0);
   const follow = tail && page === Number.MAX_SAFE_INTEGER;
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const reveal = useRevealDuringBurst(text, streaming && follow && !reducedMotion);
+  const revealing = useRevealDuringBurst(text, streaming && follow && !reducedMotion);
   const plugins = useMemo(() => [markdownBudget(page, setPage)], [page]);
   const renderers = useMemo(
     () => ({
@@ -110,7 +112,8 @@ export const MarkdownText = memo(function MarkdownText({
       <Markdown
         className="meca-prose min-w-0 max-w-full [overflow-wrap:anywhere]"
         isStreaming={streaming}
-        isRevealing={follow && reveal && !reducedMotion}
+        isRevealing={follow && revealing && !reducedMotion}
+        onRevealComplete={onRevealComplete}
         headingLevelStart={2}
         components={renderers}
         plugins={plugins}

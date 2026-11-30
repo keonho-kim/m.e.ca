@@ -18,10 +18,10 @@ func TestFixedFooterContainsStatusAndKeys(t *testing.T) {
 		a.render()
 		status := screenLine(a.screen, size[1]-a.footerRows, size[0])
 		keys := footerKeyText(a)
-		if !strings.Contains(status, "chosen") || strings.Contains(status, "전체 시스템") || strings.Contains(status, "^C") {
+		if !strings.Contains(status, "chosen") || strings.Contains(status, "전체 시스템") || strings.Contains(status, "Ctrl+C") {
 			t.Fatalf("status=%q", status)
 		}
-		if !strings.Contains(keys, "^C") || strings.Contains(keys, "전체 시스템") || strings.Contains(keys, "chosen") {
+		if !strings.Contains(keys, "Ctrl+C") || strings.Contains(keys, "전체 시스템") || strings.Contains(keys, "chosen") {
 			t.Fatalf("keys=%q", keys)
 		}
 		for row := 0; row < size[1]-a.footerRows; row++ {

@@ -1,4 +1,4 @@
-// Purpose: Interpret explicit y/N/Esc confirmation choices and project settings confirmation hints.
+// Purpose: Interpret explicit Y/Shift+N/Esc confirmation choices and project settings confirmation hints.
 // Pattern: Simple Module.
 // Usage: Settings and file submission share confirmation keys; settings also share save labels.
 // Related: internal/tui/session/model_form_keys.go, internal/tui/session/language.go, internal/tui/session/file_submission.go.
@@ -28,11 +28,15 @@ func confirmationKey(e *tcell.EventKey) confirmationDecision {
 			return confirmAccept
 		case "N":
 			return confirmReject
+		case "n":
+			if e.Modifiers()&tcell.ModShift != 0 {
+				return confirmReject
+			}
 		}
 	}
 	return confirmUndecided
 }
 
 func settingsConfirmationShortcuts() []view.Shortcut {
-	return []view.Shortcut{{Key: "^C", Label: "종료"}, {Key: "y", Label: "Save"}, {Key: "N", Label: "Discard"}, {Key: "Esc", Label: "Keep editing"}}
+	return []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}, {Key: "Y", Label: "Save"}, {Key: "Shift+N", Label: "Discard"}, {Key: "Esc", Label: "Keep editing"}}
 }

@@ -44,7 +44,7 @@ func (a *app) navigatePending(delta int) {
 
 func (a *app) savePendingEdit() {
 	if !a.compose.queued.Save(a.compose.editor.String(), a.compose.images...) {
-		a.stopNotice = a.language.Text("Enter a request or use Ctrl/Cmd+Backspace to delete it from the queue")
+		a.stopNotice = a.language.Text("Enter a request or use Ctrl+Backspace to delete it from the queue")
 		return
 	}
 	a.closePendingEdit()

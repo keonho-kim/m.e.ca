@@ -35,16 +35,14 @@ func (f Formatter) Message(m modelapi.Message) []viewport.Block {
 }
 
 func (f Formatter) User(text string) string { return "> " + text + "\n\n" + f.Language.Text("Agent") }
-func Reply(text string) string {
-	if strings.TrimSpace(text) == "" {
-		return ""
-	}
-	return strings.TrimRight(text, "\n") + "\n\n"
+func Answer(text string) viewport.Block {
+	return viewport.Block{Text: text, Markdown: true, SpaceAfter: 2}
 }
 
-func Answer(text string) viewport.Block { return viewport.Block{Text: Reply(text), Markdown: true} }
-
-// Thought projects model reasoning as dimmed Markdown without changing its source.
-func Thought(text string) viewport.Block {
-	return viewport.Block{Text: text, Markdown: true, Thinking: true}
+// Thought keeps the original reasoning alongside its localized folded presentation.
+func (f Formatter) Thought(text string) viewport.Block {
+	if strings.TrimSpace(text) == "" {
+		return viewport.Block{}
+	}
+	return viewport.Block{Text: text, Details: text, Summary: f.Language.Text("Thinking · collapsed"), Markdown: true, Thinking: true, Reasoning: true}
 }

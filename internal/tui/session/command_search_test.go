@@ -26,7 +26,7 @@ func TestCommandSearchFiltersAsYouType(t *testing.T) {
 	if len(a.compose.commandHints) != 1 || a.compose.commandHints[0].Name != "!model" {
 		t.Fatalf("search=%v", a.compose.commandHints)
 	}
-	line := screenLine(a.screen, 20, 80)
+	line := screenLine(a.screen, a.inputRegion.y-1, 80)
 	if !strings.Contains(line, "!model") {
 		t.Fatalf("candidate row=%q", line)
 	}

@@ -23,17 +23,6 @@ func (a *app) submit() {
 	a.submitCommand(command)
 }
 
-func (a *app) inputCommand() (commands.Command, error) {
-	command, err := commands.Parse(a.compose.editor.String())
-	if err == nil && command.Kind == commands.Empty && len(a.compose.images) > 0 {
-		command.Kind = commands.Message
-	}
-	if err == nil && a.page == "files" && a.files.browser.Input && command.Kind == commands.Quit {
-		command = commands.Command{Kind: commands.Message, Argument: a.compose.editor.String()}
-	}
-	return command, err
-}
-
 func (a *app) submitCommand(command commands.Command) {
 	if command.Kind == commands.Empty {
 		if a.page == "chat" && a.compose.queued.Paused && !a.work.state.active() && len(a.compose.queued.Messages) > 0 {

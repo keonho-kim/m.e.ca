@@ -91,7 +91,7 @@ func TestKeymapActionsFieldReturn(t *testing.T) {
 	a := screenFixture(t)
 	a.openModel()
 	a.menuInput.Set(":q")
-	if labels := keymapLabels(t, a); labels["Enter"] != "복귀" || labels["Tab"] != "" || labels["↑↓"] != "" {
+	if labels := keymapLabels(t, a); labels["Enter"] != "복귀" || labels["Tab"] != "" || labels["↑/↓"] != "" {
 		t.Fatal(labels)
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
@@ -142,7 +142,7 @@ func TestKeymapActionsDeleteSelection(t *testing.T) {
 				a.compose.editor.Set("new draft")
 			}
 			labels := keymapLabels(t, a)
-			if got := labels["Backspace/Del"] != ""; got != (scope == "input") {
+			if got := labels["Backspace/Delete"] != ""; got != (scope == "input") {
 				t.Fatal(labels)
 			}
 			before := a.compose.editor.String()
@@ -161,7 +161,7 @@ func TestKeymapActionsFooterOrder(t *testing.T) {
 	a.compose.editor.Set("direction")
 	a.render()
 	footer := screenLine(a.screen, 23, 160)
-	keys := []string{"^C", "Esc", "Enter", "Tab"}
+	keys := []string{"Ctrl+C", "Esc", "Enter", "Tab"}
 	last := -1
 	for _, key := range keys {
 		at := strings.Index(footer, key)

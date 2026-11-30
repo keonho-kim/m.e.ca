@@ -26,6 +26,6 @@ func (a *app) toggleToolDetails() {
 		a.cancelToolDetail()
 		a.stopNotice = a.language.Text("도구 결과 접음 · Ctrl+O로 펼치기")
 	} else {
-		a.stopNotice = a.language.Text("도구 결과 펼침 · PgUp/Dn으로 스크롤")
+		a.stopNotice = a.language.Text("도구 결과 펼침 · PgUp/PgDn으로 스크롤")
 	}
 }

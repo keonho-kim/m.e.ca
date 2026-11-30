@@ -43,7 +43,7 @@ func TestOutputToggleTerminalProtocols(t *testing.T) {
 			if a.chat.output.Collapsed || !strings.Contains(visible, "detail row") || a.compose.editor.String() != "draft" {
 				t.Fatalf("enhanced=%t restored=%t collapsed=%t draft=%q: %s", enhanced, restored, a.chat.output.Collapsed, a.compose.editor.String(), visible)
 			}
-			if keymapLabels(t, a)["^O"] != "도구 접기" {
+			if keymapLabels(t, a)["Ctrl+O"] != "도구 접기" {
 				t.Fatal("output advertised the wrong key action")
 			}
 			a.keyEvent(key)
@@ -51,7 +51,7 @@ func TestOutputToggleTerminalProtocols(t *testing.T) {
 			if !a.chat.output.Collapsed || strings.Contains(strings.Join(screenRows(a, 22), "\n"), "detail row") {
 				t.Fatal("output did not collapse on the second keypress")
 			}
-			if keymapLabels(t, a)["^O"] != "도구 펴기" {
+			if keymapLabels(t, a)["Ctrl+O"] != "도구 펴기" {
 				t.Fatal("output advertised the wrong key action")
 			}
 		}
@@ -78,7 +78,7 @@ func screenRows(a *app, count int) []string {
 
 func TestOutputToggleHintRequiresOutput(t *testing.T) {
 	a := screenFixture(t)
-	if keymapLabels(t, a)["^O"] != "" {
+	if keymapLabels(t, a)["Ctrl+O"] != "" {
 		t.Fatal("fold hint advertised without any foldable output")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlO, "", 0))

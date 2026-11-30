@@ -51,7 +51,7 @@ func (f Formatter) Event(event runrecord.Event) []viewport.Block {
 		return nil
 	}
 	if event.Kind == "thinking" {
-		return []viewport.Block{Thought(f.Redact(event.Thinking))}
+		return []viewport.Block{f.Thought(f.Redact(event.Thinking))}
 	}
 	if event.Text != "" {
 		return []viewport.Block{{Text: f.Redact(event.Text)}}

@@ -112,7 +112,7 @@ func (s *State) RestoreEditor(editor *input.Editor) Completion {
 		return Running
 	}
 	s.Edit = nil
-	*editor = edit.Draft
+	editor.Restore(edit.Draft)
 	return edit.Completion
 }
 

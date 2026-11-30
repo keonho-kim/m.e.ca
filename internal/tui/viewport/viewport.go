@@ -21,6 +21,7 @@ type Block struct {
 	Changes          *Changes
 	stream           markdown.Stream
 	layout           blockLayout
+	foldLayout       *blockLayout // Inactive summary/full height index, without parsing resources.
 	visible          bool
 	live             bool
 	Markdown         bool
@@ -29,6 +30,7 @@ type Block struct {
 	ID               int
 	Text             string
 	Thinking         bool
+	Reasoning        bool  // Model reasoning, distinct from dimmed status and completion statistics.
 	KeepWithNext     bool  // Retain an attribution header together with its following body.
 	SpaceAfter       uint8 // Exact trailing blank rows when positive, capped by the chat boundary budget.
 }
@@ -41,16 +43,17 @@ type Line struct {
 	Change   byte
 }
 type View struct {
-	layoutRevision      uint64
-	dirtyID             int
-	sourceBytes         int
-	bytesReady          bool
-	streams             map[int]bool
-	Collapsed           bool
-	Blocks              []Block
-	Next                int
-	Follow              bool
-	AnchorID, AnchorRow int
+	layoutRevision       uint64
+	dirtyID              int
+	sourceBytes          int
+	bytesReady           bool
+	streams              map[int]bool
+	Collapsed            bool
+	AutoCollapseThinking bool
+	Blocks               []Block
+	Next                 int
+	Follow               bool
+	AnchorID, AnchorRow  int
 }
 
 type blockKey struct {

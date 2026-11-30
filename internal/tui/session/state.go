@@ -49,6 +49,7 @@ type app struct {
 	files                       fileBrowserState
 	compose                     requestState
 	chat                        chatState
+	thinkingSave                thinkingPreferenceSave
 	connection                  connectionState
 	work                        workerActivity
 	memory                      memoryUsage

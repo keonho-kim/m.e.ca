@@ -7,6 +7,7 @@ package viewport
 // Prepare consumes history owned by View; callers change its blocks through
 // AppendBlock, Update, Prepend and ToggleDetails so unchanged prefixes remain reusable.
 func (t *Transcript) Prepare(width int, view *View, live []*Block) {
+	t.releasePrepared()
 	t.live = live
 	t.activeStreams(view)
 	history := view.Blocks
@@ -23,7 +24,6 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	if reset {
 		for _, block := range t.visible {
 			block.visible = false
-			block.releaseParsed()
 		}
 		clear(t.visible)
 		t.visible = t.visible[:0]
@@ -62,7 +62,7 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 		history[i].live = history[i].Streaming
 		add(&history[i])
 		if !history[i].visible && !history[i].live {
-			history[i].releaseParsed()
+			t.retainPrepared(&history[i])
 		}
 	}
 	t.historyHead, t.historyRevision, t.historyLength = head, view.layoutRevision, len(history)
@@ -80,4 +80,5 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	if changed {
 		t.rows = nil
 	}
+	t.enforceCacheBudget()
 }

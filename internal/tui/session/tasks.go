@@ -27,7 +27,7 @@ func (a *app) startRequest(input requestinput.Request) {
 		a.team.begin()
 	}
 	a.chat.output.Follow = true
-	a.chat.stream, a.chat.thinking = "", ""
+	a.chat.setStream("", "")
 	clear(a.chat.attempts)
 	a.chat.runSummary = nil
 	a.chat.retry = retryNotice{}

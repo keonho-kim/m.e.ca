@@ -6,15 +6,15 @@ package session
 
 import "github.com/keonho-kim/meca/internal/tui/view"
 
-func (a *app) footerLayout(width, height int) (int, []view.Shortcut) {
+func (a *app) footerLayout(width, height int) (int, view.FooterLayout) {
+	keys := a.shortcuts()
 	if a.textSelection.Dragging() && a.footerRows > 0 {
 		// Keep mouse coordinates stable until the drag finishes.
 		rows := min(a.footerRows, max(1, height-2))
-		return max(0, height-rows), a.shortcuts()
+		return max(0, height-rows), view.LayoutFooter(keys, width, rows+2)
 	}
-	keys := a.shortcuts()
-	body := max(0, height-view.FooterRows(keys, width, height))
-	return body, keys
+	footer := view.LayoutFooter(keys, width, height)
+	return max(0, height-footer.Rows()), footer
 }
 
 func (a *app) bodyHeight(height int) int {

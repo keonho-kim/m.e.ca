@@ -1,6 +1,6 @@
-// Purpose: Keep tool results compact and release on-demand detail bodies when collapsed.
+// Purpose: Fold reasoning and tool results independently while preserving their originals.
 // Pattern: Presentation state transition.
-// Usage: AppendBlock, Prepend and terminal Ctrl+O share this preference, including live tool rows.
+// Usage: History projection and Ctrl+O/Ctrl+G apply the corresponding display preference.
 // Related: internal/tui/viewport/viewport.go, internal/tui/transcript/events.go.
 package viewport
 
@@ -12,6 +12,14 @@ import (
 )
 
 func (v *View) showDetails(block *Block) {
+	if block.Reasoning {
+		text := block.Details
+		if v.AutoCollapseThinking {
+			text = block.Summary
+		}
+		block.showReasoning(text)
+		return
+	}
 	if block.DetailRef != nil && v.Collapsed {
 		block.releaseDetails()
 	}
@@ -47,7 +55,7 @@ func (v *View) releaseColdDetails() {
 
 func (v *View) HasDetails() bool {
 	for _, block := range v.Blocks {
-		if block.Details != "" || block.DetailRef != nil {
+		if !block.Reasoning && (block.Details != "" || block.DetailRef != nil) {
 			return true
 		}
 	}
@@ -60,10 +68,32 @@ func (v *View) ToggleDetails() {
 	v.layoutRevision++
 	for i := range v.Blocks {
 		block := &v.Blocks[i]
+		if block.Reasoning {
+			continue
+		}
 		before := block.bytes()
 		v.showDetails(block)
 		v.sourceBytes += block.bytes() - before
 		if block.Details != "" && block.ID == v.AnchorID {
+			v.AnchorRow = 0
+		}
+	}
+}
+
+// SetThinkingCollapsed updates completed reasoning without changing tool presentation.
+func (v *View) SetThinkingCollapsed(collapsed bool) {
+	if v.AutoCollapseThinking == collapsed {
+		return
+	}
+	v.AutoCollapseThinking = collapsed
+	v.layoutRevision++
+	for i := range v.Blocks {
+		block := &v.Blocks[i]
+		if !block.Reasoning {
+			continue
+		}
+		v.showDetails(block)
+		if block.ID == v.AnchorID {
 			v.AnchorRow = 0
 		}
 	}

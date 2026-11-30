@@ -1,12 +1,11 @@
-// Purpose: Place primary actions before supporting hints in one or two bounded footer rows.
-// Pattern: Presentation renderer with pure row layout.
-// Usage: Session and startup supply key-label pairs and a reserved bottom row range.
+// Purpose: Measure keyboard hints once and share their bounded row placement with drawing.
+// Pattern: Immutable per-frame presentation plan.
+// Usage: Session and startup create a KeymapLayout and use its Rows and Draw methods.
 // Related: internal/tui/session/keymap.go, internal/tui/startup/resume.go, internal/tui/view/cells.go.
 package view
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/rivo/uniseg"
@@ -14,85 +13,112 @@ import (
 
 type Shortcut struct{ Key, Label string }
 
+type keymapHint struct {
+	Shortcut
+	keyWidth, width, rank int
+}
+
+type KeymapLayout struct {
+	rows  [][]keymapHint
+	width int
+}
+
 // MaxKeymapRows applies to both session screens and the conversation picker.
 const MaxKeymapRows = 2
 
-var primaryKeys = []string{"^C", "Esc", "Enter", "Ctrl/Cmd+Backspace", "Tab", "Shift+R", "Shift+↑↓/←→", "Shift+↑/←", "↑↓", "←→", "←", "→", "Space", "Shift+Tab", "!", ":q"}
-var supportingKeys = []string{"Backspace/Del", "^U", "Shift+Enter", "Ctrl/Cmd+↑↓", "^O", "PgUp/Dn", "PgUp", "Home/End"}
+var primaryKeys = []string{"Ctrl+C", "Esc", "Enter", "Y", "Shift+N", "Ctrl+Backspace", "Tab", "Shift+R", "Shift+↑/↓/←/→", "Shift+↑/←", "↑/↓", "←/→", "←", "→", "Space", "Shift+Tab", "!", ":q"}
+var supportingKeys = []string{"Backspace/Delete", "Ctrl+U", "Shift+Enter", "Ctrl+↑/↓", "Ctrl+G", "Ctrl+O", "PgUp/PgDn", "PgUp", "Home/End"}
 
-func KeymapRows(shortcuts []Shortcut, width, maxRows int) int {
-	return len(keymapLines(shortcuts, width, maxRows))
+func LayoutKeymap(shortcuts []Shortcut, width, maxRows int) KeymapLayout {
+	return KeymapLayout{rows: keymapLines(shortcuts, width, maxRows), width: width}
 }
 
-func Keymap(screen tcell.Screen, shortcuts []Shortcut, y, width, maxRows int) {
-	for row, shortcuts := range keymapLines(shortcuts, width, maxRows) {
-		drawShortcuts(screen, shortcuts, 0, y+row, width)
+func (l KeymapLayout) Rows() int { return len(l.rows) }
+
+func (l KeymapLayout) Draw(screen tcell.Screen, y int) {
+	for row, shortcuts := range l.rows {
+		drawShortcuts(screen, shortcuts, 0, y+row, l.width)
 	}
 }
 
-func drawShortcuts(screen tcell.Screen, shortcuts []Shortcut, x, y, end int) {
+func drawShortcuts(screen tcell.Screen, shortcuts []keymapHint, x, y, end int) {
 	for _, shortcut := range shortcuts {
 		Text(screen, x, y, end-x, shortcut.Key, tcell.StyleDefault.Bold(true))
-		x += uniseg.StringWidth(shortcut.Key) + 1
-		if x < end {
-			Text(screen, x, y, end-x, shortcut.Label, tcell.StyleDefault.Dim(true))
+		labelX := x + shortcut.keyWidth + 1
+		if labelX < end {
+			Text(screen, labelX, y, end-labelX, shortcut.Label, tcell.StyleDefault.Dim(true))
 		}
-		x += uniseg.StringWidth(shortcut.Label) + 2
+		x += shortcut.width + 2
 	}
 }
 
-func keymapLines(shortcuts []Shortcut, width, maxRows int) [][]Shortcut {
+func keymapLines(shortcuts []Shortcut, width, maxRows int) [][]keymapHint {
 	if width < 1 || maxRows < 1 || len(shortcuts) == 0 {
 		return nil
 	}
 	maxRows = min(maxRows, MaxKeymapRows)
-	ordered := orderedShortcuts(shortcuts)
+	ordered := measureShortcuts(shortcuts)
 	needed := -2
 	for _, shortcut := range ordered {
-		needed += uniseg.StringWidth(shortcut.Key) + 1 + uniseg.StringWidth(shortcut.Label) + 2
+		needed += shortcut.width + 2
 	}
 	separate := maxRows > 1 && needed > width
-	rows := [][]Shortcut{{}}
-	cells := 0
-	for _, shortcut := range ordered {
-		count := uniseg.StringWidth(shortcut.Key) + 1 + uniseg.StringWidth(shortcut.Label)
-		if count > width {
-			continue
+	rows := packShortcuts(ordered, width, maxRows, separate)
+	if separate && shortcutCount(rows) < len(shortcuts) {
+		packed := packShortcuts(ordered, width, maxRows, false)
+		if shortcutCount(packed) > shortcutCount(rows) {
+			rows = packed
 		}
-		if cells > 0 && (cells+count > width || separate && len(rows) == 1 && supportingShortcut(shortcut.Key)) {
-			if len(rows) == maxRows {
-				continue
-			}
-			rows = append(rows, []Shortcut{})
-			cells = 0
-		}
-		rows[len(rows)-1] = append(rows[len(rows)-1], shortcut)
-		cells += count + 2
 	}
 	if len(rows[0]) == 0 {
 		return nil
 	}
-	count := 0
-	for _, row := range rows {
-		count += len(row)
-	}
-	if count < len(shortcuts) {
+	if shortcutCount(rows) < len(shortcuts) {
 		last := len(rows) - 1
 		used := 0
 		for _, shortcut := range rows[last] {
-			used += uniseg.StringWidth(shortcut.Key+" "+shortcut.Label) + 2
+			used += shortcut.width + 2
 		}
 		if used+1 <= width {
-			rows[last] = append(rows[last], Shortcut{Key: "…"})
+			rows[last] = append(rows[last], keymapHint{Shortcut: Shortcut{Key: "…"}, keyWidth: 1, width: 1})
 		}
 	}
 	return rows
 }
 
-func shortcutRank(key string) int {
-	if strings.HasPrefix(key, "^C") {
-		return 0
+func shortcutCount(rows [][]keymapHint) int {
+	count := 0
+	for _, row := range rows {
+		count += len(row)
 	}
+	return count
+}
+
+// Keep priority order, using spare first-row space when separating groups
+// would hide controls that can fit within the same two-row budget.
+func packShortcuts(ordered []keymapHint, width, maxRows int, separate bool) [][]keymapHint {
+	rows := [][]keymapHint{{}}
+	cells := 0
+	for _, shortcut := range ordered {
+		count := shortcut.width
+		if count > width {
+			continue
+		}
+		supporting := shortcut.rank >= len(primaryKeys) && shortcut.rank < len(primaryKeys)+len(supportingKeys)
+		if cells > 0 && (cells+count > width || separate && len(rows) == 1 && supporting) {
+			if len(rows) == maxRows {
+				continue
+			}
+			rows = append(rows, []keymapHint{})
+			cells = 0
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], shortcut)
+		cells += count + 2
+	}
+	return rows
+}
+
+func shortcutRank(key string) int {
 	if n := slices.Index(primaryKeys, key); n >= 0 {
 		return n
 	}
@@ -102,12 +128,12 @@ func shortcutRank(key string) int {
 	return len(primaryKeys) + len(supportingKeys)
 }
 
-func supportingShortcut(key string) bool {
-	return slices.Contains(supportingKeys, key)
-}
-
-func orderedShortcuts(shortcuts []Shortcut) []Shortcut {
-	ordered := slices.Clone(shortcuts)
-	slices.SortStableFunc(ordered, func(a, b Shortcut) int { return shortcutRank(a.Key) - shortcutRank(b.Key) })
+func measureShortcuts(shortcuts []Shortcut) []keymapHint {
+	ordered := make([]keymapHint, len(shortcuts))
+	for i, shortcut := range shortcuts {
+		keyWidth := uniseg.StringWidth(shortcut.Key)
+		ordered[i] = keymapHint{Shortcut: shortcut, keyWidth: keyWidth, width: keyWidth + 1 + uniseg.StringWidth(shortcut.Label), rank: shortcutRank(shortcut.Key)}
+	}
+	slices.SortStableFunc(ordered, func(a, b keymapHint) int { return a.rank - b.rank })
 	return ordered
 }

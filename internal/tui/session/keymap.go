@@ -20,9 +20,9 @@ func (a *app) shortcuts() []view.Shortcut {
 func (a *app) screenShortcuts() []view.Shortcut {
 	focus := a.focus()
 	if a.textSelection.Active() {
-		keys := []view.Shortcut{{Key: "^C / Cmd+C", Label: "복사"}, {Key: "Esc", Label: "선택 해제"}}
+		keys := []view.Shortcut{{Key: "Ctrl+C", Label: "복사"}, {Key: "Esc", Label: "선택 해제"}}
 		if _, _, ok := a.selectedInputRange(); ok {
-			keys = append(keys, view.Shortcut{Key: "Backspace/Del", Label: "선택 삭제"})
+			keys = append(keys, view.Shortcut{Key: "Backspace/Delete", Label: "선택 삭제"})
 		}
 		return keys
 	}
@@ -38,10 +38,10 @@ func (a *app) screenShortcuts() []view.Shortcut {
 	if focus == focusQueue {
 		return a.pendingEditShortcuts()
 	}
-	shortcuts := []view.Shortcut{{Key: "^C", Label: "종료"}}
+	shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
 	if focus == focusFileConfirmation {
 		_, label := a.fileInputAction()
-		return append(shortcuts, view.Shortcut{Key: "y", Label: label}, view.Shortcut{Key: "N", Label: "취소"}, view.Shortcut{Key: "Esc", Label: "Keep writing"})
+		return append(shortcuts, view.Shortcut{Key: "Y", Label: label}, view.Shortcut{Key: "Shift+N", Label: "취소"}, view.Shortcut{Key: "Esc", Label: "Keep writing"})
 	}
 	if focus == focusFilePreview {
 		controls := []view.Shortcut{{Key: "Esc", Label: "닫기"}}
@@ -57,7 +57,7 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 			controls = append(controls, view.Shortcut{Key: "Shift+R", Label: label})
 		}
-		controls = append(controls, view.Shortcut{Key: "↑↓", Label: "스크롤"}, view.Shortcut{Key: "PgUp/Dn", Label: "페이지"}, view.Shortcut{Key: "Home/End", Label: "처음/끝"})
+		controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "스크롤"}, view.Shortcut{Key: "PgUp/PgDn", Label: "페이지"}, view.Shortcut{Key: "Home/End", Label: "처음/끝"})
 		return append(shortcuts, controls...)
 	}
 	var controls []view.Shortcut
@@ -76,11 +76,11 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 			controls = []view.Shortcut{{Key: "Esc", Label: "닫기"}, {Key: "Shift+Enter", Label: "줄바꿈"}}
 			if len(a.compose.commandHints) > 0 {
-				controls = append(controls, view.Shortcut{Key: "Enter", Label: label}, view.Shortcut{Key: "↑↓", Label: "선택"}, view.Shortcut{Key: "Tab", Label: "삽입"})
+				controls = append(controls, view.Shortcut{Key: "Enter", Label: label}, view.Shortcut{Key: "↑/↓", Label: "선택"}, view.Shortcut{Key: "Tab", Label: "삽입"})
 			}
 		} else {
 			controls = a.inputShortcuts()
-			controls = append(controls, view.Shortcut{Key: "PgUp/Dn", Label: "스크롤"}, view.Shortcut{Key: "!", Label: "명령"})
+			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "스크롤"}, view.Shortcut{Key: "!", Label: "명령"})
 		}
 	case focusFileInput, focusFileNavigation:
 		if focus == focusFileInput {
@@ -93,7 +93,7 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 			path, directory := a.files.browser.Target()
 			if path != "" {
-				controls = append(controls, view.Shortcut{Key: "↑↓", Label: "이동"}, view.Shortcut{Key: "Space", Label: "선택 표시"})
+				controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "이동"}, view.Shortcut{Key: "Space", Label: "선택 표시"})
 				if directory {
 					controls = append(controls, view.Shortcut{Key: "→", Label: "열기"})
 				} else {
@@ -108,11 +108,11 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 		}
 	case focusApproval:
-		controls = []view.Shortcut{{Key: "↑↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "PgUp/Dn", Label: "변경 내용"}, {Key: "Esc", Label: "거부"}}
+		controls = []view.Shortcut{{Key: "↑/↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "PgUp/PgDn", Label: "변경 내용"}, {Key: "Esc", Label: "거부"}}
 	default:
-		controls = []view.Shortcut{{Key: "↑↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "Esc", Label: "닫기"}}
+		controls = []view.Shortcut{{Key: "↑/↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "Esc", Label: "닫기"}}
 		if a.page == "skills" && a.skills.document != nil {
-			controls = append(controls, view.Shortcut{Key: "PgUp/Dn", Label: "스크롤"})
+			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "스크롤"})
 		}
 	}
 	if focus == focusChat && a.compose.fileSubmission != nil {
@@ -136,32 +136,35 @@ func (a *app) screenShortcuts() []view.Shortcut {
 		if a.chat.output.Collapsed {
 			label = "도구 펴기"
 		}
-		controls = append(controls, view.Shortcut{Key: "^O", Label: label})
+		controls = append(controls, view.Shortcut{Key: "Ctrl+O", Label: label})
 	}
 	if a.canEditPending() {
 		controls = append(controls, view.Shortcut{Key: "Shift+↑/←", Label: "Edit queue"})
+	}
+	if a.canToggleThinking() {
+		controls = append(controls, a.thinkingShortcut())
 	}
 	return append(shortcuts, controls...)
 }
 
 func (a *app) inputShortcuts() []view.Shortcut {
-	controls := []view.Shortcut{{Key: "Shift+Enter", Label: "줄바꿈"}, {Key: "Ctrl/Cmd+↑↓", Label: "입력 기록"}}
+	controls := []view.Shortcut{{Key: "Shift+Enter", Label: "줄바꿈"}, {Key: "Ctrl+↑/↓", Label: "입력 기록"}}
 	controls = a.appendImageShortcuts(controls)
 	label := "전송"
 	if a.compose.queued.Paused && !a.work.state.active() && a.compose.editor.Len() == 0 && len(a.compose.images) == 0 {
 		label = "Resume recovered requests"
 	}
-	command, err := a.inputCommand()
-	if err != nil {
+	kind, valid := a.previewInput()
+	if !valid {
 		return controls
 	}
-	if command.Kind == commands.Quit {
-		return append(controls, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(command.Kind)})
+	if kind == commands.Quit {
+		return append(controls, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(kind)})
 	}
-	if a.page == "files" && (command.Kind == commands.Message || command.Kind == commands.Empty) {
+	if a.page == "files" && (kind == commands.Message || kind == commands.Empty) {
 		label = "Review send"
 	}
-	if a.work.state.agent() && a.work.state.active() && !a.work.state.stopping() && (command.Kind == commands.Message || command.Kind == commands.Empty) {
+	if a.work.state.agent() && a.work.state.active() && !a.work.state.stopping() && (kind == commands.Message || kind == commands.Empty) {
 		if a.page == "files" {
 			label = "Review steer"
 		} else {
@@ -175,11 +178,11 @@ func (a *app) inputShortcuts() []view.Shortcut {
 		controls = append(controls, view.Shortcut{Key: "Tab", Label: label})
 		return controls
 	}
-	if a.work.state.active() && !a.canSubmit(command.Kind) {
+	if a.work.state.active() && !a.canSubmit(kind) {
 		return controls
 	}
-	if command.Kind != commands.Message && command.Kind != commands.Empty {
-		label = a.commandEnterLabel(command.Kind)
+	if kind != commands.Message && kind != commands.Empty {
+		label = a.commandEnterLabel(kind)
 	}
 	return append(controls, view.Shortcut{Key: "Enter", Label: label})
 }

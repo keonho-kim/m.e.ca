@@ -15,7 +15,7 @@ import (
 
 func TestKeymapMatchesFocusedScreen(t *testing.T) {
 	for _, test := range []struct{ page, want string }{
-		{"chat", "전송"}, {"model", "다음 값"}, {"language", "다음 값"}, {"approval", "PgUp/Dn"}, {"files", "입력"},
+		{"chat", "전송"}, {"model", "다음 값"}, {"language", "다음 값"}, {"approval", "PgUp/PgDn"}, {"files", "입력"},
 	} {
 		t.Run(test.page, func(t *testing.T) {
 			a := fixture(t)
@@ -28,7 +28,7 @@ func TestKeymapMatchesFocusedScreen(t *testing.T) {
 			}
 			a.render()
 			footer := footerKeyText(a)
-			if !strings.Contains(footer, test.want) || !strings.Contains(footer, "^C") {
+			if !strings.Contains(footer, test.want) || !strings.Contains(footer, "Ctrl+C") {
 				t.Fatalf("footer=%q", footer)
 			}
 			assertForegroundOnly(t, a.screen)
@@ -56,7 +56,7 @@ func TestKeymapKeepsMultilineEditorAboveFooter(t *testing.T) {
 	if strings.TrimSpace(screenLine(a.screen, a.inputRegion.y+len(a.inputRegion.window.Rows)-1, 32)) != "second" {
 		t.Fatal("editor not above reserved footer")
 	}
-	if !strings.Contains(footerKeyText(a), "^C") {
+	if !strings.Contains(footerKeyText(a), "Ctrl+C") {
 		t.Fatal("footer not anchored at bottom")
 	}
 	a.screen.SetSize(12, 4)

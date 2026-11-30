@@ -1,11 +1,11 @@
-// Purpose: Present durable messages, tool calls and authenticated attachments through Astryx Chat.
-// Pattern: Memoized native-history presentation adapter.
-// Usage: Chat renders only the virtualized durable history window.
-// Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/src/pages/workspace/ui/chat/tool-call.tsx, webui/src/pages/workspace/model/inspection.ts.
+// Purpose: Present messages and release live answers after their visible reasoning is ready.
+// Pattern: Memoized message presentation adapter.
+// Usage: Chat and LiveOutput compose durable and streaming conversation rows.
+// Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/src/pages/workspace/ui/chat/live-output.tsx, webui/src/pages/workspace/ui/chat/thinking.tsx.
 
 import { ChatMessage, ChatMessageBubble, ChatMessageMetadata } from '@astryxdesign/core/Chat';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { HistoryJump, HistoryMessageItem } from '@/pages/workspace/model/history-rows';
 import type { InspectionActions } from '@/pages/workspace/model/inspection';
 import { messageContent } from '@/pages/workspace/model/message-content';
@@ -44,6 +44,13 @@ export const HistoryRow = memo(function HistoryRow({
   const user = item.role === 'user',
     event = item.event;
   const content = user ? messageContent(item.text ?? '') : undefined;
+  const thinkingText = thinking?.event?.message?.thinking ?? '';
+  const [readyThinking, setReadyThinking] = useState<string>();
+  const waitingForThinking =
+    streaming && !!thinkingText && !thinking?.truncated && readyThinking !== thinkingText;
+  const answerStarted = !!item.text?.trim();
+  // Finish reasoning parsing in the same commit that releases the answer.
+  const thinkingStreaming = streaming && (!answerStarted || waitingForThinking);
   const request = match?.source;
   const detailKey = (sequence: string | undefined, view: 'TEXT' | 'THINKING') =>
     request?.historySequence === sequence && request?.view === view ? match?.serial : undefined;
@@ -89,7 +96,7 @@ export const HistoryRow = memo(function HistoryRow({
       ) : item.text || item.images?.length || thinking ? (
         <ChatMessage
           sender={user ? 'user' : 'assistant'}
-          style={{ width: '100%', minWidth: 0 }}
+          className="w-full min-w-0"
           name={user ? undefined : event?.agent || 'MECA'}
         >
           <ChatMessageBubble
@@ -122,30 +129,35 @@ export const HistoryRow = memo(function HistoryRow({
               </VStack>
             ) : (
               <VStack gap={6} width="100%" className="response-content">
-                {thinking?.event?.message?.thinking && (
-                  <Thinking text={thinking.event.message.thinking} streaming={streaming}>
-                    {thinking.truncated ? (
+                {thinkingText && (
+                  <Thinking
+                    text={thinkingText}
+                    streaming={thinkingStreaming}
+                    onReady={setReadyThinking}
+                  >
+                    {thinking?.truncated ? (
                       <DetailContent
                         target={target}
                         source={source(thinking.sequence, 'THINKING')}
                         key={detailKey(thinking.sequence, 'THINKING')}
                         narrative
-                        fallback={thinking.event.message.thinking}
+                        fallback={thinkingText}
                       />
                     ) : undefined}
                   </Thinking>
                 )}
-                {item.truncated ? (
-                  <DetailContent
-                    target={target}
-                    source={source(item.sequence, 'TEXT')}
-                    key={detailKey(item.sequence, 'TEXT')}
-                    narrative
-                    fallback={item.text ?? ''}
-                  />
-                ) : (
-                  <MarkdownText text={item.text ?? ''} streaming={streaming} />
-                )}
+                {!waitingForThinking &&
+                  (item.truncated ? (
+                    <DetailContent
+                      target={target}
+                      source={source(item.sequence, 'TEXT')}
+                      key={detailKey(item.sequence, 'TEXT')}
+                      narrative
+                      fallback={item.text ?? ''}
+                    />
+                  ) : (
+                    <MarkdownText text={item.text ?? ''} streaming={streaming} />
+                  ))}
               </VStack>
             )}
             {!!item.images?.length && (

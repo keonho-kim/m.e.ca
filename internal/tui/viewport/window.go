@@ -12,19 +12,21 @@ type section struct {
 	start, skip, count int
 }
 type Transcript struct {
-	active                   []*Block
-	historyHead              *Block
-	historyRevision          uint64
-	historyLength            int
-	historySections          int
-	historyRows              int
-	historyTrailing          int
-	visible, spareVisible    []*Block
-	live                     []*Block
-	sections                 []section
-	width, total             int
-	rows                     []Line
-	windowStart, windowCount int
+	active                      []*Block
+	historyHead                 *Block
+	historyRevision             uint64
+	historyLength               int
+	historySections             int
+	historyRows                 int
+	historyTrailing             int
+	visible, spareVisible       []*Block
+	prepared                    []*Block
+	preparedHead, preparedBytes int
+	live                        []*Block
+	sections                    []section
+	width, total                int
+	rows                        []Line
+	windowStart, windowCount    int
 }
 
 func (t *Transcript) Count() int { return t.total }
@@ -47,6 +49,7 @@ func (t *Transcript) Window(start, count int) []Line {
 		}
 		clear(previous)
 		t.spareVisible = previous[:0]
+		t.releasePrepared()
 		t.enforceCacheBudget()
 	}()
 	if count < 1 || start >= t.total {

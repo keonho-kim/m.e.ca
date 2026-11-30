@@ -57,7 +57,7 @@ func (a *app) permissionShortcuts() []view.Shortcut {
 	if a.permissionConfirm {
 		return settingsConfirmationShortcuts()
 	}
-	return []view.Shortcut{{Key: "^C", Label: "Exit"}, {Key: "Esc", Label: "Close"}, {Key: "←→", Label: "Select"}, {Key: "Enter", Label: "Review save"}}
+	return []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "Esc", Label: "Close"}, {Key: "←/→", Label: "Select"}, {Key: "Enter", Label: "Review save"}}
 }
 
 func (a *app) renderPermission(w, h int) {

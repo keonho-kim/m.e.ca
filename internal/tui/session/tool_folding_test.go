@@ -44,7 +44,7 @@ func TestAllToolResultsStartCollapsedAndExpand(t *testing.T) {
 			if a.chat.output.Blocks[0].Text != folded {
 				t.Fatal("collapse changed the original summary")
 			}
-			if !strings.Contains(strings.Join(screenRows(a, 24-a.footerRows), "\n"), "접힘") || !strings.Contains(footerKeyText(a), "^O") {
+			if !strings.Contains(strings.Join(screenRows(a, 24-a.footerRows), "\n"), "접힘") || !strings.Contains(footerKeyText(a), "Ctrl+O") {
 				t.Fatal("fold state or Ctrl+O shortcut was not visible")
 			}
 			a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlO, "", 0))

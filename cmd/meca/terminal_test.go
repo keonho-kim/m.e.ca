@@ -1,6 +1,6 @@
 //go:build linux || darwin
 
-// Purpose: Verify the real CLI restores a PTY and releases its session on keyboard exit.
+// Purpose: Verify terminal preference keys persist and keyboard exit restores the PTY and session lease.
 // Pattern: Executable integration test with owned pseudo-terminal resources.
 // Usage: go test ./cmd/meca -run TestTerminalExecutable.
 // Related: cmd/meca/main.go, cmd/meca/conversation.go, internal/tui/session/app.go.
@@ -30,13 +30,17 @@ func TestTerminalExecutable(t *testing.T) {
 		t.Skip("interactive application requires an unprivileged user")
 	}
 	binary := testExecutable(t)
-	for _, exit := range []struct{ name, input string }{{"Ctrl-C", "\x03"}, {"quit command", "!quit\r"}} {
+	for _, exit := range []struct {
+		name, input string
+		folded      bool
+	}{{"Ctrl-C", "\x03", false}, {"quit command", "!quit\r", true}} {
 		t.Run(exit.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
 			home, project := t.TempDir(), t.TempDir()
 			cfg := config.Defaults()
 			cfg.Language = "en"
+			cfg.UI.AutoCollapseThinking = exit.folded
 			state := filepath.Join(home, ".meca")
 			if err := config.Save(state, cfg); err != nil {
 				t.Fatal(err)
@@ -80,6 +84,14 @@ func TestTerminalExecutable(t *testing.T) {
 				t.Fatal(err)
 			}
 			waitTerminalText(t, ctx, output, "INPUT")
+			if _, err := io.WriteString(master, "\x07"); err != nil {
+				t.Fatal(err)
+			}
+			label := "Auto-fold thinking: ON"
+			if exit.folded {
+				label = "Auto-fold thinking: OFF"
+			}
+			waitTerminalText(t, ctx, output, label)
 			if err := pty.Setsize(master, &pty.Winsize{Rows: 18, Cols: 72}); err != nil {
 				t.Fatal(err)
 			}
@@ -95,6 +107,10 @@ func TestTerminalExecutable(t *testing.T) {
 				}
 			case <-ctx.Done():
 				t.Fatal("terminal did not exit")
+			}
+			saved, err := config.Load(state)
+			if err != nil || saved.UI.AutoCollapseThinking == exit.folded {
+				t.Fatal("Ctrl+G did not persist its choice before exit", err)
 			}
 			paths, err := filepath.Glob(filepath.Join(state, "sessions", "*", "*.db"))
 			if err != nil || len(paths) != 1 {

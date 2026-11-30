@@ -56,6 +56,7 @@ func (a *app) receiveSettings(result *settingsResult) {
 	a.stopElapsed()
 	if result.config != nil {
 		a.opts.Config = *result.config
+		a.opts.Config.UI.AutoCollapseThinking = a.chat.output.AutoCollapseThinking
 		a.settings.Permission = result.config.Permission
 		if result.page == "language" {
 			a.language = result.language

@@ -32,6 +32,10 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 	if a.imageKey(e) {
 		return
 	}
+	if input.ControlKey(e, tcell.KeyCtrlG) && a.canToggleThinking() {
+		a.toggleThinking()
+		return
+	}
 	if a.pendingEditKey(e) {
 		return
 	}
@@ -57,7 +61,7 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		a.permissionKey(e)
 		return
 	}
-	if e.Key() == tcell.KeyCtrlO && focus.composer() {
+	if input.ControlKey(e, tcell.KeyCtrlO) && focus.composer() {
 		a.toggleToolDetails()
 		return
 	}

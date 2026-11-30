@@ -16,6 +16,7 @@ type requestState struct {
 	images         []media.Image
 	imageEpoch     uint64
 	editor         input.Editor
+	classification inputClassification
 	inputs         []string
 	historyIndex   int
 	draft          string

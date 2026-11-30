@@ -18,21 +18,21 @@ func TestKeymapLayoutPrimaryAndSupportingRows(t *testing.T) {
 	for _, lang := range []locale.Language{locale.Korean, locale.English} {
 		a := screenFixture(t)
 		a.language = lang
-		a.screen.SetSize(80, 24)
+		a.screen.SetSize(120, 24)
 		a.work.state = workerAgent
 		a.chat.output.AppendBlock(viewport.Block{Summary: "summary", Details: "details"})
 		a.render()
 		if a.footerRows != 3 {
 			t.Fatalf("expected two keymap rows, got %d footer rows", a.footerRows)
 		}
-		primary := screenLine(a.screen, 22, 80)
-		supporting := screenLine(a.screen, 23, 80)
-		for _, key := range []string{"^C", "Esc", "Enter", "Tab", "!"} {
+		primary := screenLine(a.screen, 22, 120)
+		supporting := screenLine(a.screen, 23, 120)
+		for _, key := range []string{"Ctrl+C", "Esc", "Enter", "Tab", "!"} {
 			if !strings.Contains(primary, key) {
 				t.Fatalf("primary hint %q misplaced: %q", key, primary)
 			}
 		}
-		for _, label := range []string{"줄바꿈", "입력 기록", "도구 펴기", "스크롤"} {
+		for _, label := range []string{"줄바꿈", "입력 기록", "추론 자동 접기: 꺼짐", "도구 펴기", "스크롤"} {
 			if !strings.Contains(supporting, lang.Text(label)) {
 				t.Fatalf("supporting hint %q misplaced: %q", lang.Text(label), supporting)
 			}
@@ -46,9 +46,9 @@ func TestKeymapLayoutClearAndPreviewLabels(t *testing.T) {
 		a.language = lang
 		a.openModel()
 		a.connection.modelForm.Row, a.connection.modelForm.Editing = modelsettings.Endpoint, true
-		a.screen.SetSize(48, 24)
+		a.screen.SetSize(64, 24)
 		a.render()
-		if keys := footerKeyText(a); !strings.Contains(keys, lang.Text("Clear field")) || strings.Contains(keys, "←→") {
+		if keys := footerKeyText(a); !strings.Contains(keys, lang.Text("Clear field")) || strings.Contains(keys, "←/→") {
 			t.Fatalf("field hints are ambiguous or redundant: %q", keys)
 		}
 		a.page = "files"

@@ -131,7 +131,7 @@ func TestFileBrowserDuringAgentWork(t *testing.T) {
 	a.keyEvent(tcell.NewEventKey(tcell.KeyBacktab, "", 0))
 	a.compose.editor.Set(steeringText)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
-	if !a.files.fileSendConfirm || !strings.Contains(modelScreen(a), "Steer this request? (y/N)") || keymapLabels(t, a)["y"] != "Steer" {
+	if !a.files.fileSendConfirm || !strings.Contains(modelScreen(a), "Steer this request? (Y / Shift+N)") || keymapLabels(t, a)["Y"] != "Steer" {
 		t.Fatal("active file request did not explain steering")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "y", 0))
@@ -149,7 +149,7 @@ func TestFileBrowserDuringAgentWork(t *testing.T) {
 	a.keyEvent(tcell.NewEventKey(tcell.KeyBacktab, "", 0))
 	a.compose.editor.Set(queuedText)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyTab, "", 0))
-	if !a.files.fileSendConfirm || !a.files.fileReserve || !strings.Contains(modelScreen(a), "Queue this request? (y/N)") {
+	if !a.files.fileSendConfirm || !a.files.fileReserve || !strings.Contains(modelScreen(a), "Queue this request? (Y / Shift+N)") {
 		t.Fatal("file composer did not ask to queue the request")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "N", 0))

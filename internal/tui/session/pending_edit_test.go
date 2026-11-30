@@ -152,17 +152,17 @@ func TestPendingEditKeymapAndNotice(t *testing.T) {
 		a := screenFixture(t)
 		a.language, a.work.state = language, workerAgent
 		a.compose.queued.Messages = queuedRequests("first", "second", "third")
-		if labels := keymapLabels(t, a); labels["Shift+↑/←"] != language.Text("Edit queue") || labels["Ctrl/Cmd+Backspace"] != "" {
+		if labels := keymapLabels(t, a); labels["Shift+↑/←"] != language.Text("Edit queue") || labels["Ctrl+Backspace"] != "" {
 			t.Fatal(labels)
 		}
 		pendingArrow(a, tcell.KeyLeft)
 		labels := keymapLabels(t, a)
-		for key, label := range map[string]string{"Enter": "Save edit", "Esc": "Cancel edit", "Ctrl/Cmd+Backspace": "Cancel reservation", "Shift+↑↓/←→": "Browse queue"} {
+		for key, label := range map[string]string{"Enter": "Save edit", "Esc": "Cancel edit", "Ctrl+Backspace": "Cancel reservation", "Shift+↑/↓/←/→": "Browse queue"} {
 			if labels[key] != language.Text(label) {
 				t.Fatalf("key %s: %v", key, labels)
 			}
 		}
-		if labels["!"] != "" || labels["Ctrl/Cmd+↑↓"] != "" || labels["^D"] != "" {
+		if labels["!"] != "" || labels["Ctrl+↑/↓"] != "" || labels["^D"] != "" {
 			t.Fatal("queue editing advertised normal command or input-history actions")
 		}
 		for _, width := range []int{80, 160} {
@@ -171,14 +171,14 @@ func TestPendingEditKeymapAndNotice(t *testing.T) {
 			if !strings.Contains(screenLine(a.screen, a.inputRegion.y-1, width), language.Format("Editing queued request %d / %d", 3, 3)) || a.footerRows-1 > view.MaxKeymapRows {
 				t.Fatalf("width=%d notice=%q footer=%q rows=%d", width, screenLine(a.screen, a.inputRegion.y-1, width), footerKeyText(a), a.footerRows)
 			}
-			for _, key := range []string{"Esc", "Ctrl/Cmd+Backspace", "Enter", "Shift+↑↓/←→"} {
+			for _, key := range []string{"Esc", "Ctrl+Backspace", "Enter", "Shift+↑/↓/←/→"} {
 				if !strings.Contains(footerKeyText(a), key) {
 					t.Fatalf("width=%d key=%s footer=%q", width, key, footerKeyText(a))
 				}
 			}
 		}
 		a.keyEvent(tcell.NewEventKey(tcell.KeyRune, " changed", 0))
-		if keymapLabels(t, a)["Shift+↑↓/←→"] != "" {
+		if keymapLabels(t, a)["Shift+↑/↓/←/→"] != "" {
 			t.Fatal("dirty editing advertised navigation before save or cancellation")
 		}
 	}

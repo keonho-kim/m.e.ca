@@ -23,18 +23,18 @@ func TestKeymapRolesInputOmitsCursorHint(t *testing.T) {
 			a.compose.editor.Set("first\nsecond")
 			a.render()
 			labels := keymapLabels(t, a)
-			if labels["↑↓"] != "" || labels["Ctrl/Cmd+↑↓"] != "입력 기록" {
+			if labels["↑/↓"] != "" || labels["Ctrl+↑/↓"] != "입력 기록" {
 				t.Fatal(labels)
 			}
 			footer := screenLine(a.screen, 23, 240)
-			if strings.Contains(footer, "줄 이동") || !strings.Contains(footer, "Ctrl/Cmd+↑↓") {
+			if strings.Contains(footer, "줄 이동") || !strings.Contains(footer, "Ctrl+↑/↓") {
 				t.Fatalf("input footer: %q", footer)
 			}
 		})
 	}
 	a := screenFixture(t)
 	typeInput(a, "!")
-	if labels := keymapLabels(t, a); labels["↑↓"] != "선택" {
+	if labels := keymapLabels(t, a); labels["↑/↓"] != "선택" {
 		t.Fatal(labels)
 	}
 }
@@ -84,7 +84,7 @@ func TestKeymapRolesNoMatchesAndBusyClose(t *testing.T) {
 	a := screenFixture(t)
 	typeInput(a, "!unknown")
 	for _, s := range a.shortcuts() {
-		if s.Key == "Enter" || s.Key == "Tab" || s.Key == "↑↓" {
+		if s.Key == "Enter" || s.Key == "Tab" || s.Key == "↑/↓" {
 			t.Fatalf("no-match action advertised: %+v", s)
 		}
 	}

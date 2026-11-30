@@ -18,12 +18,12 @@ type fileSubmission struct {
 
 func (a *app) fileInputAction() (prompt, action string) {
 	if a.files.fileReserve {
-		return "Queue this request? (y/N)", "Queue follow-up"
+		return "Queue this request? (Y / Shift+N)", "Queue follow-up"
 	}
 	if a.work.state.agent() && a.work.state.active() && !a.work.state.stopping() {
-		return "Steer this request? (y/N)", "Steer"
+		return "Steer this request? (Y / Shift+N)", "Steer"
 	}
-	return "Send this request? (y/N)", "Send"
+	return "Send this request? (Y / Shift+N)", "Send"
 }
 
 func (a *app) confirmFileInput(reserve bool) {

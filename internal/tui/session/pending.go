@@ -70,11 +70,11 @@ func (a *app) finishPending(success bool) {
 	a.compose.editor.Set(request.Text)
 	a.dispatchRequest(request)
 	if !a.work.state.active() {
-		a.compose.editor = draft
+		a.compose.editor.Restore(draft)
 		a.restorePending()
 		return
 	}
 	a.compose.queued.Shift()
-	a.compose.editor = draft
+	a.compose.editor.Restore(draft)
 	a.refreshHints()
 }

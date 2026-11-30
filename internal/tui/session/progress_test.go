@@ -19,7 +19,7 @@ func TestProgressUpdateLiveMatchesRestored(t *testing.T) {
 	a.receive(notice{Event: &event})
 	formatter := transcript.Formatter{Redact: a.opts.Vault.Redact}
 	restored := formatter.Event(event)
-	want := transcript.Reply(event.Text)
+	want := event.Text
 	if len(a.chat.output.Blocks) != 1 || a.chat.output.Blocks[0].Text != want || len(restored) != 1 || restored[0].Text != want {
 		t.Fatalf("live=%+v restored=%+v", a.chat.output.Blocks, restored)
 	}

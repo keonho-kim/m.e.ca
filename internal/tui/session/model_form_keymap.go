@@ -13,7 +13,7 @@ import (
 )
 
 func (a *app) modelSettingsShortcuts() []view.Shortcut {
-	keys := []view.Shortcut{{Key: "^C", Label: "종료"}}
+	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
 	f := a.connection.modelForm
 	if a.menuInput.String() == ":q" {
 		return append(keys, view.Shortcut{Key: "Enter", Label: "복귀"}, view.Shortcut{Key: "Esc", Label: "취소"})
@@ -39,14 +39,14 @@ func (a *app) modelSettingsShortcuts() []view.Shortcut {
 		if f.Row == modelsettings.Name && len(f.Hints) > 0 {
 			move, tab = "선택", "입력"
 		}
-		return append(keys, view.Shortcut{Key: "↑↓", Label: move}, view.Shortcut{Key: "Tab", Label: tab}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "^U", Label: "Clear field"}, view.Shortcut{Key: "Esc", Label: escape})
+		return append(keys, view.Shortcut{Key: "↑/↓", Label: move}, view.Shortcut{Key: "Tab", Label: tab}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear field"}, view.Shortcut{Key: "Esc", Label: escape})
 	}
-	keys = append(keys, view.Shortcut{Key: "↑↓", Label: "이동"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "닫기"})
+	keys = append(keys, view.Shortcut{Key: "↑/↓", Label: "이동"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "닫기"})
 	if f == nil {
 		return keys
 	}
 	if f.Details {
-		keys = append(keys, view.Shortcut{Key: "PgUp/Dn", Label: "모델 정보"})
+		keys = append(keys, view.Shortcut{Key: "PgUp/PgDn", Label: "모델 정보"})
 	}
 	label, previous := "", false
 	switch f.Row {

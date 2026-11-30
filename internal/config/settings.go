@@ -43,8 +43,9 @@ func (c Config) InferenceSettings() inference.Settings {
 }
 
 type UI struct {
-	ColumnWidth   int `toml:"column_width"`
-	InputMaxLines int `toml:"input_max_lines"`
+	ColumnWidth          int  `toml:"column_width"`
+	InputMaxLines        int  `toml:"input_max_lines"`
+	AutoCollapseThinking bool `toml:"auto_collapse_thinking"`
 }
 
 func Defaults() Config {

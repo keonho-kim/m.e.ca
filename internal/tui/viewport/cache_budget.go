@@ -58,6 +58,11 @@ func (b *Block) retainParsedLine(line markdown.Line) {
 
 func (t *Transcript) enforceCacheBudget() {
 	total := 0
+	for _, block := range t.prepared {
+		if block != nil && !block.visible && !block.live {
+			total += block.cacheBytes()
+		}
+	}
 	for _, block := range t.visible {
 		if !block.live {
 			total += block.cacheBytes()
@@ -71,6 +76,17 @@ func (t *Transcript) enforceCacheBudget() {
 	}
 	if total <= displayCacheBudget {
 		return
+	}
+	// Unselected measurements yield first; a frame shares one budget with
+	// visible history and active streams even before Window selects its rows.
+	for _, block := range t.prepared {
+		if total <= displayCacheBudget {
+			return
+		}
+		if block != nil && !block.visible && !block.live {
+			total -= block.cacheBytes()
+			block.releaseParsed()
+		}
 	}
 	// A completed representation can often shrink before any source needs to
 	// be parsed again. Keep active incremental state under the same budget.

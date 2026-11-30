@@ -50,7 +50,7 @@ func TestLiveToolDetailsToggleBeforeAnyResult(t *testing.T) {
 	event := commandStart("running", "cat <<'EOF'\n"+strings.Repeat("command body\n", 25)+"COMMAND_TAIL\nEOF")
 	a.receiveRuntime(&event)
 	a.render()
-	if keymapLabels(t, a)["^O"] != "도구 펴기" || strings.Contains(activityTranscript(a), "COMMAND_TAIL") {
+	if keymapLabels(t, a)["Ctrl+O"] != "도구 펴기" || strings.Contains(activityTranscript(a), "COMMAND_TAIL") {
 		t.Fatal("pending tool lacks a compact display and an expand action")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlO, "", 0))
@@ -149,7 +149,7 @@ func TestLiveToolCommandSnapshotTogglesWithoutClockTick(t *testing.T) {
 	}
 	tools.runs = nil
 	a.updateCommandActivity()
-	if shown := activityTranscript(a); shown != "" || len(a.chat.toolActivity.views) != 0 || keymapLabels(t, a)["^O"] != "" {
+	if shown := activityTranscript(a); shown != "" || len(a.chat.toolActivity.views) != 0 || keymapLabels(t, a)["Ctrl+O"] != "" {
 		t.Fatal("completed command retained its live display or shortcut")
 	}
 }

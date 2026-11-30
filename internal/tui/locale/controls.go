@@ -74,4 +74,8 @@ var controls = []translation{
 	{"", "Exit application", "앱 종료"},
 	{"", "Fold tools", "도구 접기"},
 	{"", "Expand tools", "도구 펴기"},
+	{"", "Auto-fold thinking: ON", "추론 자동 접기: 켜짐"},
+	{"", "Auto-fold thinking: OFF", "추론 자동 접기: 꺼짐"},
+	{"", "Auto-fold thinking: ON · not saved", "추론 자동 접기: 켜짐 · 미저장"},
+	{"", "Auto-fold thinking: OFF · not saved", "추론 자동 접기: 꺼짐 · 미저장"},
 }
