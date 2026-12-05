@@ -1,5 +1,5 @@
 // Purpose: Assemble each complete model request into one owned message array.
-// Pattern: Pure context projection with an execution-owned reuse boundary.
+// Pattern: Context assembly with execution-owned projection and reuse.
 // Usage: Runtime supplies retained history, instructions and the active request.
 // Related: internal/agent/context/projection.go, internal/agent/context/instructions.go.
 package context
@@ -23,6 +23,9 @@ type Input struct {
 	MaxBytes                  int
 	Projection                *Projection
 	RedactionVersion          func() int
+	// RepresentToolResult is an optional measured transformation of model-only
+	// result text. Projection invokes it after redaction and reuses adopted history.
+	RepresentToolResult func(string) string
 }
 
 func Build(input Input) (modelapi.Request, error) {

@@ -1,4 +1,4 @@
-// Purpose: Give one serial agent run a private encoding cache and deterministic cleanup.
+// Purpose: Own one serial run's encoding cache and deterministic cleanup.
 // Pattern: Execution-scoped model adapter.
 // Usage: Runner requests NewRunGenerator and releases it after workers and final records finish.
 // Related: internal/agent/run/run.go, internal/provider/httpclient/request.go, internal/provider/protocol/encoder.go.

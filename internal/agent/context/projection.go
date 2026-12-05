@@ -94,6 +94,9 @@ func (p *Projection) appendHistory(input Input, messages []modelapi.Message) ([]
 				projected.Images[i].Path = input.Redact(projected.Images[i].Path)
 			}
 			projected.Content = input.Redact(projected.Content)
+			if paired && message.Role == "tool" && message.ToolName == "codemode" && !message.TransientObservation && len(message.Images) == 0 && input.RepresentToolResult != nil {
+				projected.Content = input.RepresentToolResult(projected.Content)
+			}
 			projected.Reasoning = input.Redact(projected.Reasoning)
 			if err := redaction.CheckProtected(projected.ReasoningState, input.Redact); err != nil {
 				return nil, 0, err

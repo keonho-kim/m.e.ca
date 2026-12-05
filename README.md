@@ -76,6 +76,7 @@ meca --mode json "요청한 파일을 만들어줘"
 
 - 각 호스트 호출에서 인자·대상·승인 정책 확인.
 - 명시적 반환값을 모델에 전달. 반환 없이 정상 종료하면 저장된 성공 결과를 한도 안에서 자동 전달.
+- LM Studio `ternary-bonsai-2.5-27b`에서는 완료된 결과의 값·구조를 유지하면서 JSON 공백·이스케이프를 정리한다. 측정한 본문 토큰이 줄어들 때 적용한다. [적용 범위](docs/model-connections.md#모델용-무손실-표현)
 - [Code Mode](docs/codemode.md) · [호스트 함수](docs/tools.md#도구-목록) · [실행과 승인](docs/execution-boundary.md)
 
 ## 팀 모드

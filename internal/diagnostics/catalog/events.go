@@ -33,6 +33,7 @@ const (
 	HTTPServerError        Event = "http_server_error"
 	ResponseDeliveryFailed Event = "response_delivery_failed"
 	DetailCacheBypassed    Event = "detail_cache_bypassed"
+	ContextRepresented     Event = "context_represented"
 	ProcessFailedEvent     Event = "process_failed"
 	ReporterMissing        Event = "diagnostics_not_configured"
 	ReporterFailed         Event = "diagnostics_output_failed"
@@ -47,7 +48,7 @@ func Level(event Event) (slog.Level, bool) {
 		return slog.LevelWarn, true
 	case RunStarted, RunFinished, RequestStarted, RequestFinished, ServerListening, ApprovalWaiting, ApprovalDecided, ReporterSummary:
 		return slog.LevelInfo, true
-	case StorageCommitted, ControlCompleted, StreamClosed, TeamInvitationPhase:
+	case StorageCommitted, ControlCompleted, StreamClosed, TeamInvitationPhase, ContextRepresented:
 		return slog.LevelDebug, true
 	case "skill_loaded", "approved", "approval_required":
 		return slog.LevelInfo, true

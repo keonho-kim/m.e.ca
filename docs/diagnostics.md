@@ -44,6 +44,9 @@
 | `access_rejected` | 보호 API의 인증·Host·Origin 거절. 공개 접속 상태 조회는 제외 |
 | `browser_runtime_cleanup_failed` | 관리형 Chrome 정리 실패. 선택된 버전은 계속 사용 |
 | `storage_capacity_low` | 저장 할당 90% 이상. `count`·`limit`·`near_limit/full` 기록, 원본·백업 자동 삭제 없음 |
+| `context_represented` | debug. 모델용 JSON 비교 후 `status:adopted/original`·준비 시간 기록. 원문 제외 |
+
+`context_represented`의 채택 기록에서 `input_tokens`는 후보 본문 토큰, `input_source`는 `tokenizer`, `count`는 절감한 본문 토큰, `bytes`는 후보 크기다. 전체 요청 사용량·비용과 별도이며 화면 합계에 더하지 않는다. 변환이나 측정을 건너뛴 결과는 이 사건을 기록하지 않는다. [적용 조건](model-connections.md#모델용-무손실-표현)
 
 `usage`·`generation_finished`의 성능 필드:
 

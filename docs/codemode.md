@@ -72,6 +72,7 @@ return { directory: result.Stdout.trim() };
 - 실패·취소의 부분 효과 보존. 저장 불확실 시 추가 효과 중단.
 - 재시작·대화 복원은 JS 상태 복원이나 코드 재실행을 하지 않음.
 - 큰 도구 원문이 반환 JSON에 포함되면 SQLite에서 원문·조각 참조 공유. 복원 시 길이·해시·JSON 검사, 손상은 오류.
+- 모델에 전달할 완료 결과는 값·자료형·순서·숫자 표기를 유지한 채 JSON 공백·이스케이프를 정리할 수 있음. JavaScript가 받는 값과 저장·조회 원문은 유지. [적용 모델과 조건](model-connections.md#모델용-무손실-표현)
 - 통계: `code_executions`/`codeExecutions`는 코드 실행, `tool_executions`/`toolExecutions`는 시작한 내부 도구 실행.
 
 ## 반환값 누락 시 자동 전달
@@ -140,5 +141,6 @@ return await tools.load_skill({id: "meca:development"});
 | --- | --- |
 | `internal/tools/codemode` | TS 변환·JS 실행·카탈로그 타입·JSON/Promise 연결·실행기 정리 |
 | `internal/agent/run` | 모델 호출·도구 검증/승인/배치·기록·지시 변경·모델 결과 제한 |
+| `internal/agent/context/representation` | 모델용 JSON 변환·동등성 비교·토큰 측정에 따른 선택·임시 메모리 예약 |
 | `internal/processmemory` | 프로세스 전체 JS 힙·공용 payload 예약 |
 | 도구·저장·전송·화면 계층 | 호스트 효과·원본 보존·부모/내부 호출 표시·복구 |

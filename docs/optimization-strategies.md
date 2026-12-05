@@ -15,6 +15,26 @@
 - vLLM 토큰화: 제한된 응답 스트림에서 입력 수·창 크기만 추출, 토큰 ID 배열 건너뛰기. [응답 읽기](../internal/provider/httpclient/context.go)
 - 압축 자료: 마스킹·발췌한 레코드를 직렬화 전에 마지막 선택과 비교. 원래 순서·사용자 지시 유지. [원본 선택](../internal/agent/compact/source.go)
 
+### 모델용 무손실 표현
+
+완료된 Code Mode 결과의 JSON 공백·선택적 문자열 이스케이프를 정리한다. 객체·배열·값·자료형·순서·숫자 표기를 유지하고, 렌더링한 결과를 독립 JSON 토큰 비교로 확인한다. 문자열 내부의 빈 줄·들여쓰기·개행과 리터럴 이스케이프는 보존한다.
+
+| 항목 | 처리 |
+| --- | --- |
+| 범위 | native 호출과 짝을 이룬 완료된 `codemode` 결과. 마스킹 후 모델용 본문에 적용 |
+| 선택 | 지원 모델에서 후보 본문이 원문보다 32토큰 이상 작을 때 채택. [모델·적용 조건](model-connections.md#모델용-무손실-표현) |
+| 변환 한도 | 본문 1KiB~1MiB, 깊이 32, 값 32,768개 |
+| 임시 공간 | 본문 크기 × 32 + 64KiB를 공용 context 예산에 예약하고 호출 종료에 반환 |
+| 토큰 비교 | 설정한 origin·자격 증명 사용, 2초 한도, 두 RPC 전송 후 호출 ID로 응답 구분 |
+| 실패 | 원문 사용. 첫 측정 실패 이후 같은 실행의 후속 변환·측정 생략 |
+| 보존 | 저장 원문·JavaScript 계산·승인 대상 유지. 출력 캡처·자동 전달 발췌는 별도 |
+
+전체 트리 없이 표준 `jsontext` 토큰을 순서대로 읽고 쓴다. 중복 이름은 입력 디코더에서 검사한다. 이미 간결하고 선택적 이스케이프가 없는 본문은 할당·예약·토큰 RPC를 건너뛴다.
+
+선택기는 한 실행이 소유하며 원문·후보를 별도 캐시로 보관하지 않는다. 채택한 표현은 문맥 투영에서 재사용하고 모델·원문·마스킹 변경 시 재구성한다. 대화 재개·요약 후에는 저장 원문을 사용한다. 논리 예약·누적 할당·잔류 힙·RSS는 구분해 측정한다.
+
+[변환·비교](../internal/agent/context/representation/) · [선택기](../internal/agent/context/representation/selector.go) · [실행 조립](../internal/agent/run/context_representation.go) · [토큰 측정](../internal/provider/httpclient/text_tokens.go) · [진단](diagnostics.md#운영-로그) · [검증](development.md#모델-입력-표현-검증)
+
 ## 대화 저장과 SQLite
 
 - 인코딩은 준비 버퍼 안에서 쓰기 트랜잭션 전에 수행. [쓰기 준비](../internal/storage/sqlite/prepare.go)

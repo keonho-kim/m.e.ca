@@ -11,6 +11,7 @@ import (
 	"time"
 
 	contextbuild "github.com/keonho-kim/meca/internal/agent/context"
+	"github.com/keonho-kim/meca/internal/agent/context/representation"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -29,6 +30,7 @@ type execution struct {
 	contextMemory           *processmemory.ContextLease
 	replyMemory             *processmemory.ReplyLease
 	projection              contextbuild.Projection
+	toolRepresentation      *representation.Selector
 	observationReadThrough  int
 	webFetchAllowance       int
 	webFetchUserInput       string

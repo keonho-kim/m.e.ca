@@ -191,6 +191,31 @@ go mod verify
 - 부하 실행: `go test -tags=godbus_no_tcp,engineworkload ./cmd/meca -run '^TestEngineWorkload$'`.
 - 프로파일은 소스·도구 체인·플랫폼·부하에 종속. 대표성·효과 확인 후 빌드에 사용, Git 제외.
 
+### 모델 입력 표현 검증
+
+`scripts/contexteval`은 로컬 LM Studio 모델에 합성 과제를 보내 원문과 모델용 표현을 비교하는 개발 명령이다. Code Mode는 계산과 원문 JSON의 메모리 읽기만 수행하며 프로젝트 파일·네트워크·자격 증명에 접근하지 않는다.
+
+```sh
+lms load ternary-bonsai-2.5-27b --context-length 262144 --parallel 1 --yes
+go run ./scripts/contexteval -count-only
+go run ./scripts/contexteval -repeats 3 -output .local/context-eval.json
+go run ./scripts/contexteval -case jsx_log -cold-prefix -repeats 3 -output .local/context-cold.json
+go test ./internal/agent/context/representation -run '^$' -fuzz '^FuzzRepresentation$' -fuzztime 30s
+go test ./internal/agent/context/representation -run '^$' -fuzz '^FuzzJSONStrings$' -fuzztime 30s
+go test ./internal/agent/context/representation -run '^$' -bench 'BenchmarkRepresentation|BenchmarkSelectorUnavailable' -benchmem
+```
+
+- 평가 명령은 로드 context 262,144를 확인하고 출력 상한 16,384·temperature 0·Thinking OFF로 실행한다. 로드 설정을 자동 변경하지 않는다. 이 값은 평가 조건이며 제품 기본 설정과 별도다.
+- 실제 실행과 같은 선택기를 사용한다. 원문/표현본 순서를 번갈아 비교하며, 표현이 바뀌지 않는 입력은 쌍별 추론을 생략한다.
+- 과제는 행 조회·실패 항목·합계·빈 값과 null 구분·Unicode·로그·HTML/JSX를 확인한다. 데이터 보존은 값 디코더를 사용하는 fuzz와 순서·숫자 표기의 기대 결과로 검사한다.
+- 모델 입력은 Provider 보고값을 호출별로 저장한다. 재시도는 별도 시도로 합산하며 한 호출이라도 사용량이 없으면 측정 실패다. 본문 토크나이저 수치를 전체 요청 사용량으로 대신하지 않는다.
+- `elapsed_ms`는 요청 구성·변환·토큰 RPC·후속 도구/모델 호출을 포함한다. `preparation_ms`·`tokenizer_ms`를 별도로 기록한다. 모델 설정 조회·과제 선별·보고서 쓰기는 비교 구간에서 제외한다.
+- `request_bytes`는 인코딩한 모델 요청 본문 합계다. `tokenizer_text_bytes`는 비교 RPC의 원문/후보 텍스트 크기이며 인증·WebSocket 프레임을 포함한 총 통신량은 아니다.
+- `-cold-prefix`는 비교 쌍마다 같은 새 태그를 추가한다. 과제 SHA-256·태그·호출별 기록으로 입력을 대조하고, 첫 실행과 재사용 조건을 나눠 평가한다.
+- JSON 값·정답·누적 토큰·호출 수·준비 비용·전체 시간을 함께 확인한다. 실패·출력 한도·취소를 성공 표본으로 포함하지 않으며, 개별 과제의 퇴행을 평균으로 가리지 않는다.
+- 벤치마크는 같은 환경에서 수행한다. 작은 값이 많은 배열·넓은 객체·긴 문자열·원문 통과·실패 이후 처리를 포함하고, 논리 예약·할당·잔류 힙·RSS를 구분한다.
+- 보고서·모델 응답은 Git에서 제외하는 `.local/`에 보관한다. 합성 과제의 절감률이나 특정 모델의 결과를 일반 프로젝트 전체의 품질·속도·통신량 보장으로 해석하지 않는다.
+
 ## 내장 WebUI
 
 - React·Astryx·TypeScript·Bun·Vite의 정적 SPA. FSD 계층·공개 API 사용.

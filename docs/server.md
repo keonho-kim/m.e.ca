@@ -228,6 +228,7 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 - `statistics.codeExecutions`·`toolExecutions`: 코드·시작한 내부 도구 실행 수, JSON 정수 문자열.
 - Code Mode의 `status`·`result`·`return_status`·`fallback`·`observations`는 도구 결과 본문. `detail.view=TOOL_RESULT`로 부모·내부 결과 각각 조회.
 - 모델용 자동 전달 잘림과 저장 원문·API 상세 한도는 별도.
+- 모델용 JSON 표현은 모델 문맥에만 적용. `history`·`detail`은 저장 기록을 기준으로 조회. [표현과 원문](model-connections.md#모델용-무손실-표현)
 - `execution.statistics`: 완료 사용량·최신 진행 표본. `startedAt`·`measuredMillis`로 처리량 계산.
 - `activity`: 제한된 도구·팀·진행·재시도 상태. 확정 원문은 history/detail.
 - 모델·스킬·세션/작업 목록·파일 탐색의 조회 입장: 4건, 부족하면 즉시 `resource_exhausted`.

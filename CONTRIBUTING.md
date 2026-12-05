@@ -13,6 +13,7 @@ M.E.CA는 개인이 단독 개발·관리하며 외부 코드 기여는 받지 �
 - Provider 종류, TUI·CLI·서버·WebUI 실행 방식과 서버 전송 방식(`sse`·`socket`·`grpc`), `--ui` 등 관련 실행 옵션
 - 팀·스킬 관련 문제라면 팀 사용 여부, 스킬 출처·이름과 TUI `!skills` 또는 API `listSkills` 진단. 비공개 지침 원문 대신 재현에 필요한 최소 예시
 - 도구 관련 문제라면 부모 `codemode`와 내부 호스트 함수 중 실패한 단계, 비식별 코드 예시, 실제 실행 여부와 반환 상태
+- 입력 토큰·모델용 JSON 표현 문제라면 서빙 모델 ID·양자화·로드 context·출력 설정, 사용량과 본문 토큰 비교 중 어느 수치인지 구분. [적용 범위](docs/model-connections.md#모델용-무손실-표현) · [진단 필드](docs/diagnostics.md#운영-로그)
 
 API Key·서버 Bearer 토큰·비밀번호·대화 원문·사용자 프로젝트의 비공개 코드는 제보에 포함하지 마세요. HTTP 헤더·환경 변수·경로나 로그에 인증정보와 개인정보가 있으면 먼저 가려주세요. 지원 계약은 [모델 연결](docs/model-connections.md)과 [서버 API](docs/server.md)에서 확인할 수 있습니다.
 
