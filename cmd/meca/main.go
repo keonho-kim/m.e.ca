@@ -1,8 +1,7 @@
-// Purpose: Compose local commands, headless, server and terminal startup with owned session transitions.
+// Purpose: Own shared process startup, state leases and shutdown before build-selected execution.
 // Pattern: Composition Root.
 // Usage: meca --help lists maintenance, interactive, headless and server invocations.
-// Related: cmd/meca/install.go, cmd/meca/headless.go, internal/commands/startup/parse.go, internal/commands/develop/search.go,
-// internal/tui/session/app.go, cmd/meca/conversation.go, internal/tui/clipboard/worker.go.
+// Related: cmd/meca/execution_local.go, cmd/meca/execution_server.go, cmd/meca/install.go, internal/commands/startup/parse.go.
 package main
 
 import (
@@ -14,27 +13,21 @@ import (
 	"runtime"
 	"syscall"
 
-	"github.com/gdamore/tcell/v3"
 	"github.com/keonho-kim/meca/internal/commands/develop"
 	"github.com/keonho-kim/meca/internal/commands/install"
 	"github.com/keonho-kim/meca/internal/commands/startup"
-	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/bootstrap"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/statefs"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
-	"github.com/keonho-kim/meca/internal/tui/clipboard"
-	tuisession "github.com/keonho-kim/meca/internal/tui/session"
-	"golang.org/x/term"
 )
 
 func main() {
-	if handled, code := clipboard.RunWorker(os.Args); handled {
+	if handled, code := runClipboardWorker(os.Args); handled {
 		os.Exit(code)
 	}
 	if handled, code := diagnostics.RunStderrRelay(os.Args); handled {
@@ -151,44 +144,5 @@ func start(ctx context.Context) (err error) {
 	if err != nil {
 		return faults.Errorf(diagcatalog.MecaOpenSessionDirectory, err)
 	}
-	if mode.Print {
-		return runHeadless(ctx, mode, configuration, home, state, sessions, web)
-	}
-	if mode.Server {
-		return runServer(ctx, mode, configuration, home, state, sessions, web)
-	}
-	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
-		return faults.Errorf(diagcatalog.MecaUsePrintOrModeJsonWithoutAn)
-	}
-	screen, err := tcell.NewScreen()
-	if err != nil {
-		return err
-	}
-	if err = screen.Init(); err != nil {
-		return err
-	}
-	defer screen.Fini()
-	store, selected, err := selectConversation(ctx, screen, sessions, mode, cwd, configuration.Language)
-	if err != nil || !selected {
-		return err
-	}
-	var session sessionstate.Session
-	for {
-		session = store.Session()
-		action, runErr := runConversation(ctx, screen, configuration, home, state, store, web)
-		if runErr != nil {
-			return runErr
-		}
-		if action != tuisession.NewSession || ctx.Err() != nil {
-			return nil
-		}
-		configuration, err = config.Load(state)
-		if err != nil {
-			return err
-		}
-		store, err = sessions.Create(ctx, session.ProjectRoot, session.DisplayRoot)
-		if err != nil {
-			return err
-		}
-	}
+	return runMode(ctx, mode, configuration, home, state, sessions, web)
 }

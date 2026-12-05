@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Replace a completed interactive installer with the user's login shell and activated PATH.
 // Pattern: Unix process handoff adapter.
 // Usage: maintenance calls activateInstallShell only after installation resources are closed.

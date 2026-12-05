@@ -18,6 +18,7 @@ func TestUpgradeDistributionFlags(t *testing.T) {
 		{[]string{"upgrade"}, distribution.Name},
 		{[]string{"upgrade", "--tui"}, distribution.TUI},
 		{[]string{"upgrade", "--full"}, distribution.Full},
+		{[]string{"upgrade", "--server"}, distribution.Server},
 	} {
 		mode, err := Parse(tc.args, "/missing/project")
 		if err != nil || mode.Action != Upgrade || mode.Project != "" || mode.UpgradeKind != tc.kind {
@@ -27,7 +28,8 @@ func TestUpgradeDistributionFlags(t *testing.T) {
 	for _, args := range [][]string{
 		{"upgrade", "--tui", "--full"}, {"upgrade", "--full", "--tui"},
 		{"upgrade", "--tui", "--tui"}, {"upgrade", "--full", "--full"},
-		{"upgrade", "--minimum"}, {"upgrade", "--tui=false"},
+		{"upgrade", "--server", "--full"}, {"upgrade", "--server", "--server"},
+		{"upgrade", "--server=false"}, {"upgrade", "--minimum"}, {"upgrade", "--tui=false"},
 		{"upgrade", "--full=false"}, {"upgrade", "--tui", "extra"},
 	} {
 		if _, err := Parse(args, "/missing/project"); err == nil {

@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [서버 기동](server.md) · [연동 API](webui-api.md)
 
-WebUI는 full 바이너리에 포함된다. 실행 환경에 Bun·Node·별도 프론트 서버가 필요하지 않다.
+WebUI는 `full` 바이너리에 포함된다. 실행 환경에 Bun·Node·별도 프론트 서버가 필요하지 않다. `server`는 WebUI 자산·쿠키 인증·UI 전용 경로를 포함하지 않으며 [Bearer 기반 API](server.md#인증과-네트워크)로 사용한다.
 
 ## 사용 시작
 

@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Serve real embedded UI and project runtimes against a credential-free local model fixture.
 // Pattern: Test-owned browser integration server.

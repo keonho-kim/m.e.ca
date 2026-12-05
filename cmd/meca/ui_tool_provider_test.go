@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Reproduce intermediate responses around two real command executions for browser checks.
 // Pattern: Request-cancelled, manually advanced local model fixture.

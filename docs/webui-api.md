@@ -2,6 +2,8 @@
 
 [문서 목록](README.md) · [서버 API](server.md) · [화면 사용](webui-design.md)
 
+이 문서는 full 배포본의 `meca [path] --server --ui`로 활성화한 내장 WebUI의 계약이다. `server` 배포본은 UI 자산·쿠키 인증·`/v1/ui/*`를 제공하지 않는다. 공통 HTTP·SSE·WebSocket·RPC 명령은 server·full에서 [서버 API](server.md)로 사용한다.
+
 내장 WebUI는 동일 출처 HTTP JSON과 쿠키 인증 WebSocket으로 작업·조회·복구를 처리한다. 서버는 접수된 작업을, 브라우저는 미제출 초안·예약·선택·표시 상태를 보유한다.
 
 ## 화면과 API의 대응
@@ -85,7 +87,10 @@
 | `GET /ui/` | 정적 접속 화면 |
 | `POST /v1/ui/login` | 서버 토큰을 Bearer 헤더로 제출, 8시간 쿠키 발급 |
 | `GET /v1/ui/session` | authenticated·buildId 반환. 인증 전에도 Host·Origin 검사 |
+| `POST /v1/ui/logout` | 현재 쿠키 폐기·관찰 취소 |
+| `GET /v1/ui/events` | 동일 출처 쿠키 인증 관찰 WebSocket |
 | `POST /v1/ui/pick-folder` | 로컬 OS 폴더 선택창 |
+| `POST /v1/ui/thumbnail` | 업로드 이미지의 임시 미리보기 생성 |
 
 - 쿠키: HttpOnly·SameSite=Strict, TLS에서는 Secure. `/v1`에만 전송, 주소별 이름 사용.
 - 서버 보관: 최대 64개 세션의 해시·만료·취소 상태.
@@ -106,7 +111,7 @@
 
 ## 내장 UI 관찰과 복구
 
-`/v1/ui/events`는 `--protocol`과 무관하게 제공하는 동일 출처·쿠키 인증 WebSocket이다. 한 페이지의 작업·파일 관찰을 한 연결로 결합하며 연결당 구독은 최대 두 개다.
+`/v1/ui/events`는 full의 `--server --ui`에서 `--protocol`과 무관하게 제공하는 동일 출처·쿠키 인증 WebSocket이다. 한 페이지의 작업·파일 관찰을 한 연결로 결합하며 연결당 구독은 최대 두 개다.
 
 | 프레임 | 동작 |
 | --- | --- |

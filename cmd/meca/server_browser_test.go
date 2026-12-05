@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Keep optional browser-launch failures separate from server or workspace failures.
 // Pattern: Executable regression test with a controlled browser command.

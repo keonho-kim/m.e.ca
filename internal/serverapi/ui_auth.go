@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Issue bounded, expiring browser credentials without exposing the server bearer token.
 // Pattern: Process-owned HTTP session adapter.
 // Usage: EnableUI mounts explicit login/logout and cookie authentication.
@@ -31,9 +33,9 @@ func (t *Transport) enableUI(handler http.Handler) error {
 			return err
 		}
 	}
-	t.uiSeed = seed
-	t.ui = handler
-	t.browser = &browserSessions{values: make(map[[32]byte]*browserSession)}
+	t.ui.seed = seed
+	t.ui.handler = handler
+	t.ui.sessions = &browserSessions{values: make(map[[32]byte]*browserSession)}
 	mux := t.handler.(*http.ServeMux)
 	mux.Handle("GET /ui/", handler)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +57,7 @@ func (t *Transport) enableUI(handler http.Handler) error {
 func (t *Transport) uiSession(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	buildID := ""
-	if build, ok := t.ui.(interface{ BuildID() string }); ok {
+	if build, ok := t.ui.handler.(interface{ BuildID() string }); ok {
 		buildID = build.BuildID()
 	}
 	_ = json.NewEncoder(w).Encode(struct {
@@ -73,32 +75,32 @@ func (t *Transport) uiLogin(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	// One process-lived masking prefix avoids expanding secret history and
 	// invalidating document revisions on every login; each session is still random.
-	value := t.uiSeed + "." + rand.Text()
-	t.browser.mu.Lock()
-	for key, session := range t.browser.values {
+	value := t.ui.seed + "." + rand.Text()
+	t.ui.sessions.mu.Lock()
+	for key, session := range t.ui.sessions.values {
 		if !session.expiry.After(now) {
-			t.browser.revokeLocked(key)
+			t.ui.sessions.revokeLocked(key)
 		}
 	}
 	if old, err := r.Cookie(browserCookieName(r)); err == nil {
-		t.browser.revokeLocked(sha256.Sum256([]byte(old.Value)))
+		t.ui.sessions.revokeLocked(sha256.Sum256([]byte(old.Value)))
 	}
-	if len(t.browser.values) >= 64 {
-		t.browser.mu.Unlock()
+	if len(t.ui.sessions.values) >= 64 {
+		t.ui.sessions.mu.Unlock()
 		http.Error(w, diag.Text(diag.UIAuthCapacity), http.StatusTooManyRequests)
 		return
 	}
-	t.browser.values[sha256.Sum256([]byte(value))] = newBrowserSession(t.ctx, now.Add(uiLifetime))
-	t.browser.mu.Unlock()
+	t.ui.sessions.values[sha256.Sum256([]byte(value))] = newBrowserSession(t.ctx, now.Add(uiLifetime))
+	t.ui.sessions.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: browserCookieName(r), Value: value, Path: "/v1", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: int(uiLifetime.Seconds())})
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (t *Transport) uiLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(browserCookieName(r)); err == nil {
-		t.browser.mu.Lock()
-		t.browser.revokeLocked(sha256.Sum256([]byte(cookie.Value)))
-		t.browser.mu.Unlock()
+		t.ui.sessions.mu.Lock()
+		t.ui.sessions.revokeLocked(sha256.Sum256([]byte(cookie.Value)))
+		t.ui.sessions.mu.Unlock()
 	}
 	http.SetCookie(w, &http.Cookie{Name: browserCookieName(r), Path: "/v1", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: -1})
 	w.WriteHeader(http.StatusNoContent)

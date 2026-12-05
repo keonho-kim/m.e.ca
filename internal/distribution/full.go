@@ -1,8 +1,8 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Select the full executable for ordinary source builds.
 // Pattern: Build constraint selection.
-// Usage: Go includes this constant when the tui tag is absent.
+// Usage: Go includes this constant when both tui and server tags are absent.
 // Related: internal/distribution/variants.go, .goreleaser.yaml.
 package distribution
 

@@ -2,13 +2,14 @@
 
 [문서 목록](README.md) · [제품 구조](../SYSTEM.md) · [기여 정책](../CONTRIBUTING.md)
 
-제품은 하나의 Go 모듈과 `cmd/meca` 진입점을 사용한다. WebUI는 full 바이너리에 포함되는 정적 SPA다.
+제품은 하나의 Go 모듈과 `cmd/meca` 진입점에서 `tui`·`server`·`full`을 빌드한다. 공통 실행기는 공유하고 빌드 제약으로 화면·서버 어댑터를 선택한다. WebUI는 full 바이너리에 포함되는 정적 SPA다.
 
 ## 책임과 의존성
 
 | 위치 | 책임 |
 | --- | --- |
-| `cmd/meca` | CLI 분기, 의존성 조립과 프로세스 수명 |
+| `cmd/meca` | 배포별 CLI 분기, 의존성 조립과 프로세스 수명 |
+| `internal/distribution` | tui·server·full 식별값·유효 종류·빌드 선택 |
 | `internal/agent` | 모델 요청, Code Mode와 내부 호출 조율, 문맥·압축, 실행 순서와 팀 협업 |
 | `internal/commands` | 사용자 명령, 설정·대화·서버 작업의 사용 사례 |
 | `internal/provider` | 모델 탐색·연결, Provider별 요청·스트림 변환 |
@@ -67,6 +68,9 @@
 # tui
 go build -tags=godbus_no_tcp,tui -trimpath -o bin/meca ./cmd/meca
 
+# server: Bun·UI 산출물 불필요
+go build -tags=godbus_no_tcp,server -trimpath -o bin/meca ./cmd/meca
+
 # full
 sh scripts/build-ui.sh
 go build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
@@ -79,13 +83,20 @@ go build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
 
 ### 배포 종류와 빌드 경계
 
-`tui` 태그는 서버 조립부·WebUI를 제외한다. Provider·도구·팀·스킬은 두 종류에 공통이다.
+`tui` 태그는 서버 조립부·WebUI를 제외한다. `server` 태그는 TUI·비대화형 대화 CLI·클립보드·데스크톱 폴더 선택·브라우저 자동 열기·WebUI 자산과 전용 인증·경로를 제외한다. 태그 없는 빌드는 full이며 `tui,server` 동시 지정은 허용하지 않는다. Provider·도구·팀·스킬·저장 형식은 세 종류에 공통이다.
+
+`cmd/meca/execution_local.go`와 `execution_server.go`가 실행 조립을 선택하고, `internal/serverapi/ui_policy.go`·`ui_disabled.go`가 브라우저 경계를 선택한다. UI 쿠키·관찰 상태는 full 전용 `uiState`가 소유한다. 공통 Bearer·첫 WebSocket 프레임 인증과 TLS·Host·Origin 정책은 API 전송 계층에 둔다.
 
 ```sh
 GOFLAGS='-tags=tui,godbus_no_tcp' go test -short ./cmd/meca ./internal/commands/startup
 GOFLAGS='-tags=tui,godbus_no_tcp' go test ./cmd/meca -run '^TestTUIExecutable$'
 go list -tags=tui,godbus_no_tcp -deps ./cmd/meca
+GOFLAGS='-tags=server,godbus_no_tcp' go test ./cmd/meca ./internal/commands/startup ./internal/serverapi ./internal/commands/upgrade
+sh scripts/release/distributions.sh tui
+sh scripts/release/distributions.sh server
 ```
+
+배포 경계 검사는 UI 빌드 전과 후 모두 실행한다. 이전에 생성한 번들이 있어도 tui·server 실행 파일에 포함되지 않아야 한다. 생성 번들에도 `!tui && !server` 제약을 둔다.
 
 [버전·아카이브·게시](releases.md)
 
@@ -124,7 +135,7 @@ go mod verify
 | --- | --- |
 | 동시성·취소·자원 수명 | 관련 패키지 race 검사 |
 | 의존성 | `go tool -modfile=devtools/go.mod govulncheck ./...` |
-| CLI·설치·배포·모델 도구 | 생략 없는 테스트와 `GOFLAGS=-tags=godbus_no_tcp,tui go test ./cmd/meca ./internal/commands/startup` |
+| CLI·설치·배포·모델 도구 | 생략 없는 테스트와 각 배포 태그로 `./cmd/meca ./internal/commands/startup` 전체 검사, server는 `./internal/serverapi ./internal/commands/upgrade`도 검사 |
 | 서버 계약 | `api/meca/v1` 원본·Go/TS 바인딩 함께 갱신. [생성 명령](server.md#개발과-생성) |
 | 프롬프트 | 실제 시스템·프로젝트·Code Mode·스킬·오류 피드백 입력 확인, 통제된 출력과 격리된 실제 모델 대화 비교 |
 | Code Mode | 초기화 취소·UTF-8 반환 한도·완료별 후속 실행·충돌·승인 거부·저장 실패 뒤 효과 차단 |

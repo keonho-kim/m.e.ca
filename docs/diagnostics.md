@@ -28,7 +28,7 @@
 | 작업 연결 | `request_id`, `session_id`, `task_id`, `run_id`, `agent`, `call_id` |
 | 모델·오류 | `generation`, `attempt`, `duration_ms`, `error_code` |
 
-- stdout은 최종 답변·JSON 이벤트·export에 사용.
+- tui·full의 비대화형 대화 실행은 stdout에 최종 답변·JSON 이벤트·export를 쓴다. server·full의 서버 실행은 준비 성공 시 토큰을 stdout에 한 번 표시하며, 작업 결과·이벤트는 API 연결로 전달한다.
 - `server_listening`: listen·protocol 기록. 서버 토큰은 준비 완료 시 stdout에 한 번만 표시.
 - debug: 도구·저장·제어·스트림 종료, 작업·스킬·승인·느린 호출·실패·재시도 기록.
 - 인증 헤더·API Key·요청/응답·Thinking·셸 출력·스킬 본문 제외.
@@ -40,7 +40,7 @@
 | `team_invitation_phase` | `run_id`·`invitation_id`로 연결한 초대 단계의 `operation`·`duration_ms` |
 | `invite_reserve` / `invite_prepare` / `invite_activate` | 예약 판단 / 개인 세션 준비 / 최종 합류 소요 시간 |
 | `invite_first_model` | 초대 시작부터 첫 모델 호출까지 |
-| `browser_launch_failed` | WebUI 자동 열기 실패. 서버 접속은 유지 |
+| `browser_launch_failed` | full의 WebUI 자동 열기 실패. 서버 접속은 유지 |
 | `access_rejected` | 보호 API의 인증·Host·Origin 거절. 공개 접속 상태 조회는 제외 |
 | `browser_runtime_cleanup_failed` | 관리형 Chrome 정리 실패. 선택된 버전은 계속 사용 |
 | `storage_capacity_low` | 저장 할당 90% 이상. `count`·`limit`·`near_limit/full` 기록, 원본·백업 자동 삭제 없음 |
@@ -67,7 +67,7 @@
 | `diagnostics/fault` | 원인 연결·오류 분류 |
 | `diagnostics.Log` | 제품 사건 기록. 내부 slog 구현 비공개 |
 | `diagnostics/logfile` | private 파일·회전·보관 |
-| `cmd/meca` | 인자 해석·Bootstrap·유지보수 전 출력 구성 |
+| `cmd/meca` | 배포 종류별 명령 검사·Bootstrap·유지보수 전 출력 구성 |
 
 - 합쳐진 오류는 저장 무결성·완료 저장·용량·권한 실패가 취소보다 우선.
 - SQLite busy·read-only·full·corrupt·I/O도 공통 분류. HTTP·WebSocket·RPC·로그에 같은 원인 사용.

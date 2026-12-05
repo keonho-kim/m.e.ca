@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [모델 연결](model-connections.md) · [서버 API](server.md)
 
-**설정·대화·스킬·모델 인증정보는 `~/.meca`에 저장하며 tui·full이 공유한다.** 서버 전용 파일은 해당 기능을 사용할 때 생성한다.
+**설정·대화·스킬·모델 인증정보는 `~/.meca`에 저장하며 tui·server·full이 공유한다.** 서버 전용 파일은 해당 기능을 사용할 때 생성한다.
 
 | 경로 (`~/.meca` 기준) | 내용 |
 | --- | --- |
@@ -18,13 +18,14 @@
 
 - 설정 저장은 최신 파일에서 선택한 항목만 수정한다.
 - 서버의 listen·protocol·TLS·Host·Origin은 [시작 옵션](server.md#기동)으로 전달한다.
+- server도 같은 설정 파일을 사용한다. TUI의 `[ui]` 설정은 보존되지만 서버 화면에는 적용되지 않는다. API의 `setModel`·`setSettings`로 모델·승인·언어·대화의 팀 선택을 변경한다.
 - [로그](diagnostics.md) · [스킬 탐색](skills.md) · [기본 스킬 배포](builtin-skills.md#배포와-초기화)
 
 ## 화면 언어
 
 - `language`: `"auto"`(기본), `"ko"`, `"en"`. 그 외 값은 오류.
 - `ko`·`en`: 시스템 로캘보다 우선.
-- `!language`에서 저장: 현재 TUI와 이후 대화 선택 화면에 적용.
+- TUI `!language`에서 저장: 현재 TUI와 이후 대화 선택 화면에 적용. 서버·WebUI는 `setSettings.language`로 저장하며 이후 API 상태에도 반영한다.
 - 파일 직접 수정: 재시작 후 적용.
 - 모델 응답 언어: 사용자 요청을 따름.
 
@@ -140,7 +141,7 @@ max_output_tokens = 12800
 | `"default"` | 기본값. 승인 대상 호출을 사용자에게 확인 |
 | `"all_mighty"` | 외부 전송을 포함한 승인 대상 자동 승인 |
 
-- `!permission` 저장값은 이후 요청·새 대화·복원·비대화형 실행에 적용.
+- TUI `!permission`·WebUI 설정·API `setSettings.permission`의 저장값은 이후 요청·새 대화·복원·비대화형 실행에 적용.
 - 실행 중 요청은 시작 시 선택한 모드 유지. 기록에 사용자·자동 승인 출처 포함.
 - 셸과 자식 프로그램은 호스트 사용자 권한으로 실행.
 - 두 모드 모두 보호 경로·자격 증명·인자·파일 버전 검사 유지.

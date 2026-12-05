@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Admit one local, browser-authenticated desktop folder selection at a time.
 // Pattern: UI-only HTTP adapter; workspace policy remains with addWorkspace.
 // Usage: Local WebUI requests native selection; remote clients use the existing folder browser.
@@ -31,11 +33,11 @@ func (t *Transport) pickFolder(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, diag.Text(diag.FolderPickerUnavailable), http.StatusServiceUnavailable)
 		return
 	}
-	if !t.pickerBusy.CompareAndSwap(false, true) {
+	if !t.ui.pickerBusy.CompareAndSwap(false, true) {
 		http.Error(w, diag.Text(diag.FolderPickerBusy), http.StatusConflict)
 		return
 	}
-	defer t.pickerBusy.Store(false)
+	defer t.ui.pickerBusy.Store(false)
 	// A disconnected browser or server shutdown also closes the owned desktop request.
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()

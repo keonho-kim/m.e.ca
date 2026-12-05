@@ -6,9 +6,10 @@ MECA는 TUI·비대화형 CLI·서버·내장 WebUI에서 같은 코딩 실행�
 
 ## 제품과 실행
 
-- `meca`는 현재 프로젝트, `meca <path>`는 지정 프로젝트에서 시작한다. 저장 대화는 해당 프로젝트와 함께 복원한다.
+- `tui`·`full`의 `meca`는 현재 프로젝트, `meca <path>`는 지정 프로젝트의 TUI를 시작한다. 저장 대화는 해당 프로젝트와 함께 복원한다. `server`·`full`의 API 기동은 `meca [path] --server`를 사용한다.
 - `meca develop`은 설치된 개발 스킬의 참고 자료를 검색한다. 로컬 명령·비대화형 실행·설치 관리는 [CLI](docs/cli.md)를 따른다.
-- `tui`는 TUI·CLI, `full`은 서버·내장 WebUI도 포함한다. Provider·도구·팀·스킬은 두 종류가 공유한다.
+- `tui`는 TUI·비대화형 CLI, `server`는 순수 API 서버, `full`은 TUI·CLI·서버·내장 WebUI를 포함한다. Provider·도구·팀·스킬·저장 형식은 세 종류가 공유한다.
+- `server`는 TUI·클립보드 화면 입력·데스크톱 폴더 선택·WebUI 자산·쿠키 인증·UI 전용 경로를 컴파일에서 제외한다. 공통 API 인증·이미지·브라우저 자동화 도구는 유지한다. 설치·삭제·업그레이드·도움말·개발 자료 검색은 세 종류가 제공한다.
 - macOS·Linux를 대상으로 하며 WSL은 Linux 배포본을 사용한다. 소스 도구 체인과 빌드는 [개발 가이드](docs/development.md#소스-빌드)를 따른다.
 - 대화·설정은 로컬에 저장하고 모델 요청은 사용자가 선택한 Provider에 보낸다. 호스트 프로그램의 네트워크 사용은 별도 실행 경계다.
 

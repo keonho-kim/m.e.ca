@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/keonho-kim/meca/internal/diagnostics"
@@ -31,10 +30,7 @@ const (
 )
 
 type Transport struct {
-	pickerBusy     atomic.Bool
-	ui             http.Handler
-	uiSeed         string
-	browser        *browserSessions
+	ui             uiState
 	inputs         *admission.Budget
 	mediaInputs    *admission.Budget
 	thumbnails     thumbnailCache
@@ -133,7 +129,7 @@ func (t *Transport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer releaseAuth()
 	w = &deadlineWriter{ResponseWriter: w, ctx: r.Context()}
-	if t.ui != nil && (r.URL.Path == "/" || r.URL.Path == "/ui" || strings.HasPrefix(r.URL.Path, "/ui/")) && (r.Method == "GET" || r.Method == "HEAD") {
+	if t.ui.staticRequest(r) {
 		t.handler.ServeHTTP(w, r)
 		return
 	}
@@ -160,7 +156,7 @@ func (t *Transport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !t.socketHandshake(r) && r.Body != nil && r.Body != http.NoBody {
 		budget := t.inputs
 		limit := int64(maxRequestBytes)
-		if r.Method == "POST" && (r.URL.Path == "/v1/attachments" || r.URL.Path == "/v1/ui/thumbnail") {
+		if r.Method == "POST" && (r.URL.Path == "/v1/attachments" || uiUpload(r)) {
 			budget = t.mediaInputs
 			limit = media.MaxBytes
 		}

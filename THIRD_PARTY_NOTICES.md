@@ -2,9 +2,13 @@
 
 These notices cover the Go runtime and the external modules selected for the
 macOS and Linux amd64/arm64 binaries built from cmd/meca with CGO_ENABLED=0
-and the godbus_no_tcp build tag. Both tui and full distributions include the
-TUI, CLI and model-provider adapters. The tui build additionally uses the
-tui tag to exclude server adapters and WebUI assets; full adds both.
+and the godbus_no_tcp build tag. This is a combined notice set for the tui,
+server and full distributions, which share model-provider, tool, team, skill
+and storage implementations. The tui build adds the tui tag and includes
+terminal and noninteractive CLI adapters. The server build adds the server
+tag and includes API adapters while excluding terminal, desktop UI and
+embedded WebUI adapters, browser-cookie authentication and UI-only routes.
+The full build combines TUI, CLI, API and embedded WebUI support.
 WebUI dependency notices are generated from the bundled modules and included as
 WEBUI_THIRD_PARTY_NOTICES.txt in full release archives and at /ui/THIRD_PARTY_NOTICES.txt
 when the embedded UI is enabled. The npm packages for Astryx Core and Neutral

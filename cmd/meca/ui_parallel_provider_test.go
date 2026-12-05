@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Exercise two real parallel command executions through the embedded UI's full event and history path.
 // Pattern: Deterministic native-call provider fixture.

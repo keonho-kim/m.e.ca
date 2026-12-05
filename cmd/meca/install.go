@@ -1,4 +1,4 @@
-// Purpose: Dispatch installation, upgrade and removal, and activate a newly installed terminal command.
+// Purpose: Dispatch installation, upgrade and removal before build-selected completion presentation.
 // Pattern: Composition Root.
 // Usage: start dispatches maintenance before conversation bootstrap or terminal setup.
 // Related: cmd/meca/main.go, cmd/meca/upgrade.go, internal/commands/install/install.go.
@@ -13,7 +13,6 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/tools/browser"
-	"golang.org/x/term"
 )
 
 func maintenance(ctx context.Context, mode startup.Mode, home string) error {
@@ -58,14 +57,5 @@ func maintenance(ctx context.Context, mode startup.Mode, home string) error {
 			return err
 		}
 	}
-	if result.RestartShell {
-		if !mode.NoShell && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd())) && term.IsTerminal(int(os.Stderr.Fd())) {
-			fmt.Fprintln(os.Stdout, "PATH 적용을 위해 로그인 셸을 시작합니다.")
-			return activateInstallShell(ctx, os.Getenv("SHELL"), result.Binary)
-		}
-		fmt.Fprintln(os.Stdout, "새 터미널에서 meca를 실행하세요. 현재 터미널에 반영: exec \"$SHELL\" -l")
-	} else {
-		fmt.Fprintln(os.Stdout, "meca 명령으로 시작하세요.")
-	}
-	return nil
+	return announceInstallation(ctx, mode, result)
 }

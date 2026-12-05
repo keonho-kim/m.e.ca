@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [기본 스킬](builtin-skills.md) · [서버 API](server.md)
 
-스킬은 에이전트가 읽고 적용하는 `SKILL.md` 작업 지침이다. tui·full에서 같은 탐색·읽기·승인 정책을 사용한다.
+스킬은 에이전트가 읽고 적용하는 `SKILL.md` 작업 지침이다. tui·server·full에서 같은 탐색·읽기·승인 정책을 사용한다. 서버 클라이언트는 `listSkills`·`suggestSkills`·`getSkill`·`readSkillFile`을 사용하고, 명시적 호출은 `start.text`에 `#스킬명`으로 전달한다. [공통 명령](server.md#공통-명령)
 
 ## 빠른 사용
 

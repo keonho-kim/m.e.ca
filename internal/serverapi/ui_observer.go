@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Multiplex browser-only read subscriptions without consuming HTTP/1 request slots.
 // Pattern: Cookie-authenticated WebSocket lifecycle with bounded, joined subscriptions.
 // Usage: enableUI mounts this independently of the external API's selected protocol.

@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify browser-only multiplexing and authentication lifetime on the default SSE server.
 // Pattern: Real HTTP/WebSocket contract with bounded waits and joined fixture shutdown.
 // Usage: go test -race ./internal/serverapi -run TestUIObserver.

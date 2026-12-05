@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify anonymous browser session checks do not issue protected commands or weaken authentication.
 // Pattern: Browser authentication lifecycle contract tests.
 // Usage: go test ./internal/serverapi -run TestUIBrowserSessionStatus.

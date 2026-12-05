@@ -42,7 +42,7 @@ type release struct {
 }
 
 func (c *Client) fetch(ctx context.Context, directory *os.Root, kind distribution.Kind) (string, error) {
-	if kind != distribution.TUI && kind != distribution.Full {
+	if !kind.Valid() {
 		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedDistribution)
 	}
 	var latest release
@@ -138,7 +138,7 @@ func assetPath(asset asset) string {
 }
 
 func archiveName(version string, kind distribution.Kind, system, architecture string) (string, error) {
-	if kind != distribution.TUI && kind != distribution.Full {
+	if !kind.Valid() {
 		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedDistribution)
 	}
 	parts := releaseTag.FindStringSubmatch(version)

@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Bind browser credentials and their admitted HTTP observers to one expiring lifetime.
 // Pattern: Process-owned authentication sessions with request-scoped cancellation.
 // Usage: Login creates a session; logout, replacement, expiry and transport shutdown cancel observers.
@@ -36,7 +38,7 @@ func (s *browserSessions) revokeLocked(key [32]byte) {
 	}
 }
 func (t *Transport) browserSession(r *http.Request) *browserSession {
-	if t.browser == nil {
+	if t.ui.sessions == nil {
 		return nil
 	}
 	cookie, err := r.Cookie(browserCookieName(r))
@@ -53,11 +55,11 @@ func (t *Transport) browserSession(r *http.Request) *browserSession {
 		}
 	}
 	key := sha256.Sum256([]byte(cookie.Value))
-	t.browser.mu.Lock()
-	defer t.browser.mu.Unlock()
-	session := t.browser.values[key]
+	t.ui.sessions.mu.Lock()
+	defer t.ui.sessions.mu.Unlock()
+	session := t.ui.sessions.values[key]
 	if session != nil && (session.ctx.Err() != nil || !session.expiry.After(time.Now())) {
-		t.browser.revokeLocked(key)
+		t.ui.sessions.revokeLocked(key)
 		return nil
 	}
 	return session

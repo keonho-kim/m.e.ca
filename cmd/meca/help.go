@@ -13,7 +13,12 @@ import (
 )
 
 func printHelp() {
-	fmt.Fprintln(os.Stdout, catalog.Text(catalog.MecaHelpCommon, distribution.Name))
+	if distribution.Name == distribution.Server {
+		fmt.Fprintln(os.Stdout, catalog.Text(catalog.MecaHelpAPI))
+	} else {
+		fmt.Fprintln(os.Stdout, catalog.Text(catalog.MecaHelpCommon, distribution.Name))
+		fmt.Fprintln(os.Stdout, catalog.Text(catalog.MecaHelpResume))
+	}
 	if distribution.Name == distribution.Full {
 		fmt.Fprintln(os.Stdout, catalog.Text(catalog.MecaHelpServer))
 	}

@@ -2,11 +2,12 @@
 
 [문서 목록](README.md) · [TUI](usage.md) · [설정](configuration.md) · [서버 API](server.md)
 
-MECA는 tui·full에서 같은 Provider 어댑터를 사용한다. 요청에는 선택한 서빙 모델 ID를 그대로 전달하고, 기능·한도는 서버 메타데이터와 Provider API 규약으로 확인한다.
+MECA는 tui·server·full에서 같은 Provider 어댑터를 사용한다. 요청에는 선택한 서빙 모델 ID를 그대로 전달하고, 기능·한도는 서버 메타데이터와 Provider API 규약으로 확인한다.
 
 ## 연결과 기본값
 
-- TUI: `!model`. WebUI: 설정 → 모델. 서버 API: `setModel`.
+- TUI(tui·full): `!model`. WebUI(full): 설정 → 모델. 서버 API(server·full): `setModel`.
+- 서버 모델 선택: 전역 기본값은 `defaultModel:true`, 대화별 선택은 `sessionId` 사용. 두 대상은 동시 지정하지 않는다. 목록은 `providers`·`discoverModels`, 실제 연결 진단은 `diagnoseModel`로 요청한다. [공통 명령](server.md#공통-명령)
 - Base URL에는 생성 API 경로를 덧붙이지 않는다.
 - 인증 없는 로컬 서버는 API Key를 비운다. 저장한 키는 [로컬 암호화 DB](configuration.md#api-key-암호화와-복구)에 보관한다.
 - 코딩 도구 실행에는 모델·서버의 native tool calling 지원이 필요하다.
@@ -28,7 +29,7 @@ MECA는 tui·full에서 같은 Provider 어댑터를 사용한다. 요청에는 
 - temperature·출력·컨텍스트 예산: [역할별 설정](configuration.md#메인-에이전트와-보조-역할의-추론-설정).
 - 연결 준비: 메타데이터 조회·클라이언트 구성·[이미지 지원 확인](images.md#지원-확인).
 - 메타데이터 조회 실패: 원인을 남기고 일반 연결 준비. 사용자 취소는 즉시 전파.
-- 실제 응답·Thinking 검사: `!model` 연결 진단 또는 [CLI 진단](cli.md#모델-연결-진단).
+- 실제 응답·Thinking 검사: `!model` 연결 진단, WebUI 모델 설정, API `diagnoseModel` 또는 tui·full의 [CLI 진단](cli.md#모델-연결-진단).
 
 ## OpenAI, Claude, Gemini
 

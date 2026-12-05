@@ -3,7 +3,7 @@
 // Purpose: Compose multi-workspace serving with shared process budgets and optional UI.
 // Pattern: Composition root.
 // Usage: main runs meca --server [--ui] with the selected protocol.
-// Related: cmd/meca/server_resources.go, internal/serverapi/network.go, internal/webui/assets.go.
+// Related: cmd/meca/server_resources.go, internal/serverapi/network.go, cmd/meca/server_ui.go.
 package main
 
 import (
@@ -14,18 +14,15 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	"github.com/keonho-kim/meca/internal/desktop/folderpicker"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/serverapi"
 	"github.com/keonho-kim/meca/internal/serverapi/detail"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
-	"github.com/keonho-kim/meca/internal/webui"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -49,12 +46,10 @@ func runServer(ctx context.Context, mode startup.Mode, cfg config.Config, home, 
 		return leaseErr
 	}
 	defer func() { err = errors.Join(err, tokenLease.Close()) }()
-	var ui http.Handler
-	if mode.ServerOptions.UI {
-		ui, err = webui.New()
-		if err != nil {
-			return err
-		}
+	options := serverapi.Options{Protocol: o.Protocol, Listen: o.Listen, Certificate: o.Certificate, Key: o.Key, Hosts: o.Hosts, Origins: o.Origins}
+	pickFolder, err := configureUI(&options, o.UI)
+	if err != nil {
+		return err
 	}
 	vault := &credentials.Vault{State: state}
 	ctx = diagnostics.WithRedactor(ctx, vault.Redact)
@@ -128,11 +123,11 @@ func runServer(ctx context.Context, mode startup.Mode, cfg config.Config, home, 
 	if err := vault.Remember(token); err != nil {
 		return err
 	}
-	api := &serverapi.API{PickFolder: folderpicker.Pick, ScopeID: application.State().Workspace, Service: application, Workspaces: workspaces, Remember: vault.Remember, Redact: vault.Redact, RedactRange: vault.RedactRange, NewMask: vault.NewChunkMask, RedactPreview: func(text string) string { return vault.NewStreamMask()(text, true) }, RedactionVersion: vault.RedactionVersion, Details: pages}
+	api := &serverapi.API{PickFolder: pickFolder, ScopeID: application.State().Workspace, Service: application, Workspaces: workspaces, Remember: vault.Remember, Redact: vault.Redact, RedactRange: vault.RedactRange, NewMask: vault.NewChunkMask, RedactPreview: func(text string) string { return vault.NewStreamMask()(text, true) }, RedactionVersion: vault.RedactionVersion, Details: pages}
 	serveCtx, cancelServer := context.WithCancel(ctx)
 	defer cancelServer()
 	var startupErr error
-	err = serverapi.ListenAndServe(serveCtx, api, token, serverapi.Options{Protocol: o.Protocol, Listen: o.Listen, Certificate: o.Certificate, Key: o.Key, Hosts: o.Hosts, Origins: o.Origins, UI: ui}, func(address string) {
+	err = serverapi.ListenAndServe(serveCtx, api, token, options, func(address string) {
 		if publishErr := serverapi.PublishToken(o.TokenFile, token); publishErr != nil {
 			startupErr = publishErr
 			cancelServer()

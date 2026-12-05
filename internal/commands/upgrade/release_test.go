@@ -61,7 +61,7 @@ func TestArchiveName(t *testing.T) {
 		{"darwin", "arm64", "macos_arm64"}, {"darwin", "amd64", "macos_amd64"},
 		{"linux", "arm64", "linux_arm64"}, {"linux", "amd64", "linux_amd64"},
 	} {
-		for _, kind := range []distribution.Kind{distribution.TUI, distribution.Full} {
+		for _, kind := range []distribution.Kind{distribution.TUI, distribution.Server, distribution.Full} {
 			got, err := archiveName("v0.0.20261026", kind, platform.system, platform.architecture)
 			if err != nil || got != "meca_0.0.20261026_"+string(kind)+"_"+platform.suffix+".tar.gz" {
 				t.Fatalf("platform archive = %q, %v", got, err)
@@ -91,7 +91,7 @@ func TestArchiveChecksum(t *testing.T) {
 }
 
 func TestFetchSelectsRequestedDistribution(t *testing.T) {
-	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Full} {
+	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Server, distribution.Full} {
 		t.Run(string(kind), func(t *testing.T) {
 			archive := tarball(t, archiveEntry{name: "meca", content: string(kind)})
 			other := distribution.TUI

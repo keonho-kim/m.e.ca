@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Drive real team work declarations and final reporting without credentials or paid inference.
 // Pattern: Deterministic native-tool provider fixture.

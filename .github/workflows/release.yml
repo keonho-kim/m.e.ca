@@ -42,17 +42,14 @@ jobs:
         id: version
         run: bash scripts/release/prepare.sh >> "$GITHUB_OUTPUT"
 
-      - name: Verify tui without frontend assets
-        env:
-          GOFLAGS: -tags=godbus_no_tcp,tui
+      - name: Verify tui and server without frontend assets
         run: |
-          go test ./cmd/meca ./internal/commands/startup
-          go vet ./cmd/meca ./internal/commands/startup
-          go list -deps ./cmd/meca > "$RUNNER_TEMP/meca-tui-deps.txt"
-          if grep -Eq 'meca/internal/(commands/server|serverapi|webui)(/|$)' "$RUNNER_TEMP/meca-tui-deps.txt"; then
-            printf 'The tui executable must not import server or WebUI adapters.\n' >&2
-            exit 1
-          fi
+          for variant in tui server; do
+            GOFLAGS="-tags=godbus_no_tcp,$variant" go test ./cmd/meca ./internal/commands/startup
+            GOFLAGS="-tags=godbus_no_tcp,$variant" go vet ./cmd/meca ./internal/commands/startup
+            sh scripts/release/distributions.sh "$variant"
+          done
+          GOFLAGS=-tags=godbus_no_tcp,server go test ./internal/serverapi
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -64,6 +61,8 @@ jobs:
           sh scripts/build-ui.sh
           bun run --cwd webui test
           go -C devtools test -race ./cmd/uiassets
+          sh scripts/release/distributions.sh tui
+          sh scripts/release/distributions.sh server
 
       - name: Verify source
         env:
@@ -107,5 +106,5 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          printf 'Published [M.E.CA %s](https://github.com/%s/releases/tag/%s): tui/full for macOS/Linux (amd64/arm64), eight archives.\n' \
+          printf 'Published [M.E.CA %s](https://github.com/%s/releases/tag/%s): tui/server/full for macOS/Linux (amd64/arm64), twelve archives.\n' \
             "$RELEASE_TAG" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"

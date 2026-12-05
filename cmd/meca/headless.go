@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Compose saved connections, session resources and noninteractive request presentation.
 // Pattern: Composition Root.
 // Usage: meca [path] --print prompt; meca --mode json prompt; meca --session ID --export.
@@ -25,8 +27,8 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/diagnostic"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/local"
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/local"
 	"golang.org/x/term"
 )
 

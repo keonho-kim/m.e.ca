@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Compose project-scoped startup selection and open only the chosen conversation.
 // Pattern: Composition Root.
 // Usage: start calls selectConversation before wiring a session's tools and model.

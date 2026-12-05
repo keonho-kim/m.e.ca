@@ -9,6 +9,8 @@ TUI는 프로젝트 대화·모델 설정·파일 참조·팀 작업을 제공�
 - macOS에서도 Control 키를 기본으로 사용한다. Cmd 조합은 터미널이 전달할 때만 대응한다.
 - Shift+화살표·Ctrl+화살표·Ctrl+Backspace·Shift+Enter는 터미널의 구분 전달이 필요하다.
 
+이 문서는 `tui`·`full`의 터미널 화면을 다룬다. `server` 배포본은 [API 기동·인증](server.md#기동)을 사용한다.
+
 ## 화면 언어
 
 `!language`에서 `auto`·한국어·English를 선택한다. 작업이 끝난 상태에서 변경한다.
@@ -285,4 +287,4 @@ TUI는 프로젝트 대화·모델 설정·파일 참조·팀 작업을 제공�
 
 ## 서버 실행과 연동
 
-full 배포본에서 서버·내장 WebUI를 실행한다. [CLI](cli.md#서버와-내장-webui) · [서버 기동·인증](server.md#기동) · [WebUI](webui-design.md)
+API 서버는 `server`·`full`, 내장 WebUI는 `full` 배포본에서 실행한다. [CLI](cli.md#서버와-내장-webui) · [서버 기동·인증](server.md#기동) · [WebUI](webui-design.md)

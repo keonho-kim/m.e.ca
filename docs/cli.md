@@ -2,11 +2,23 @@
 
 [문서 목록](README.md) · [TUI 사용](usage.md) · [설정](configuration.md) · [배포 파일](releases.md)
 
-`meca`는 프로젝트 대화·비대화형 작업·개발 자료 검색·설치 관리를 제공한다. 서버·내장 WebUI는 full 배포본에서 실행한다.
+`meca`는 프로젝트 대화·비대화형 작업·개발 자료 검색·설치 관리를 제공한다. TUI·비대화형 대화 명령은 `tui`·`full`, API 서버는 `server`·`full`, 내장 WebUI는 `full` 배포본에서 실행한다.
 
 ```sh
 meca --help
 ```
+
+## 지원 명령
+
+| 명령·옵션 | `tui` | `server` | `full` |
+| --- | --- | --- | --- |
+| `meca [path]`, `resume` | TUI 시작 | 사용 불가 | TUI 시작 |
+| `--print`, `--mode json`, `--export`, `--diagnose` | 비대화형 실행 | 사용 불가 | 비대화형 실행 |
+| `meca [path] --server` | 사용 불가 | API 서버 | API 서버 |
+| `--server --ui` | 사용 불가 | 사용 불가 | 내장 WebUI |
+| `--help`, `develop`, `install`, `upgrade`, `uninstall` | 제공 | 제공 | 제공 |
+
+`meca --help` 첫 줄에 현재 종류를 표시한다. server는 대화형·비대화형 대화 명령과 `--ui`를 설정·저장소 초기화 전에 거절한다. `--session`은 tui·full의 대화 복원과 server·full의 서버 시작에 사용한다. 세 종류의 도구·모델·팀·스킬은 같은 실행기를 사용한다.
 
 ## 프로젝트와 저장 대화
 
@@ -123,7 +135,7 @@ references/algorithms/scheduling-and-streams.md:5: Delayed tasks and expiring en
 | `--no-shell` | 설치 후 로그인 셸 자동 시작 생략 |
 | `--ext browser` | 기본 설치 후 브라우저 도구와 실행 환경 준비 |
 
-대화형 설치는 PATH 적용이 필요하면 로그인 셸을 연다. 자동화·비대화형 설치는 새 터미널 또는 `exec "$SHELL" -l`로 PATH를 반영한다. 브라우저 준비 실패는 완료된 기본 설치 상태와 함께 보고한다.
+tui·full의 대화형 설치는 PATH 적용이 필요하면 로그인 셸을 연다. server 설치는 셸 자동 실행 없이 실행 파일 경로와 `--server` 시작 방법을 출력한다. 자동화·비대화형 설치는 새 터미널 또는 `exec "$SHELL" -l`로 PATH를 반영한다. 브라우저 준비 실패는 완료된 기본 설치 상태와 함께 보고한다.
 
 [브라우저 설치](tools.md#설치와-갱신) · [프롬프트](configuration.md#프롬프트와-compaction) · [기본 스킬 배포](builtin-skills.md#배포와-초기화)
 
@@ -134,10 +146,11 @@ references/algorithms/scheduling-and-streams.md:5: Delayed tasks and expiring en
 ```sh
 meca upgrade
 meca upgrade --tui
+meca upgrade --server
 meca upgrade --full
 ```
 
-- 종류 생략: 현재 tui/full 유지.
+- 종류 생략: 현재 tui/server/full 유지. 종류 전환은 해당 옵션으로 지정한다.
 - 대상: 최신 정식 릴리스의 해당 플랫폼 아카이브. SHA-256 검증 후 설치.
 - 당일 재배포: 같은 날짜의 최신 파일 적용.
 - GitHub 인증 순서: `GH_TOKEN` → `GITHUB_TOKEN` → 로그인된 `gh`.
@@ -161,11 +174,11 @@ meca uninstall
 
 ## 서버와 내장 WebUI
 
-full 배포본에서 실행한다.
+API 서버는 `server`·`full`, 내장 WebUI는 `full` 배포본에서 실행한다.
 
 ```sh
-meca /path/to/project --server --ui
-meca /path/to/project --server --protocol sse
+meca /path/to/project --server --ui          # full
+meca /path/to/project --server --protocol sse # server·full
 meca /path/to/project --server --protocol socket
 meca /path/to/project --server --protocol grpc
 ```

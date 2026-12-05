@@ -1,4 +1,4 @@
-//go:build linux || darwin
+//go:build (linux || darwin) && !server
 
 // Purpose: Verify terminal preference keys persist and keyboard exit restores the PTY and session lease.
 // Pattern: Executable integration test with owned pseudo-terminal resources.

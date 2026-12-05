@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Revoke already-admitted browser observations when their credential expires.
 // Pattern: Deterministic session-clock regression without real waits or sockets.
 // Usage: go test ./internal/serverapi -run TestUIExpiry.
@@ -23,7 +25,7 @@ func TestUIExpiryCancelsAdmittedObservation(t *testing.T) {
 		r := httptest.NewRequestWithContext(ctx, "GET", "http://localhost/v1/events", nil)
 		r.AddCookie(&http.Cookie{Name: browserCookieName(r), Value: value})
 		session := newBrowserSession(ctx, time.Now().Add(time.Minute))
-		transport := &Transport{browser: &browserSessions{values: map[[32]byte]*browserSession{sha256.Sum256([]byte(value)): session}}}
+		transport := &Transport{ui: uiState{sessions: &browserSessions{values: map[[32]byte]*browserSession{sha256.Sum256([]byte(value)): session}}}}
 		bound, release, ok := transport.browserRequest(r)
 		if !ok || bound.Context().Err() != nil {
 			t.Fatal("valid session rejected")
@@ -34,7 +36,7 @@ func TestUIExpiryCancelsAdmittedObservation(t *testing.T) {
 		if bound.Context().Err() == nil || transport.browserAuthenticated(r) {
 			t.Fatal("expired credential retained an observer")
 		}
-		if len(transport.browser.values) != 0 {
+		if len(transport.ui.sessions.values) != 0 {
 			t.Fatal("expired lookup retained credential")
 		}
 	})

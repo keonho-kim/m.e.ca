@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Read bounded piped prompt input and unblock its owned descriptor on cancellation.
 // Pattern: Cancellable input adapter.
 // Usage: Noninteractive startup calls readPrompt before creating a session or connecting.

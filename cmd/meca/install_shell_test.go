@@ -1,4 +1,4 @@
-//go:build linux || darwin
+//go:build (linux || darwin) && !server
 
 // Purpose: Verify terminal installation activates a login shell only when needed and releases installation state first.
 // Pattern: Executable and PTY integration tests with an isolated home and probe shell.

@@ -2,11 +2,18 @@
 
 [프로젝트 소개·빠른 시작](../README.md)
 
+## 배포 선택
+
+- `tui`: TUI·비대화형 CLI. [TUI 조작](usage.md) · [CLI 명령](cli.md#지원-명령).
+- `server`: API 전용. `meca [path] --server`로 시작. [서버 기동·인증](server.md#기동).
+- `full`: TUI·CLI·API·내장 WebUI. [WebUI 접속](webui-design.md#사용-시작).
+- 세 종류는 Provider·도구·팀·스킬·설정·저장 형식을 공유한다. [설치·종류 전환·배포 파일](releases.md).
+
 ## 사용
 
 | 문서 | 내용 |
 | --- | --- |
-| [CLI](cli.md) | 실행·자동화·검색·설치·업데이트·삭제 |
+| [CLI](cli.md) | 배포 종류별 명령·실행·자동화·검색·설치·업데이트·삭제 |
 | [TUI](usage.md) | 단축키·파일 참조·예약·추론 표시 |
 | [WebUI](webui-design.md) | 접속·대화·편집·설정 |
 | [모델 연결](model-connections.md) | Provider·Thinking·연결 진단 |

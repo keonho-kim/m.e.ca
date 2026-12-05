@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify terminal-free invocation, exact session selection and export parsing.
 // Pattern: CLI boundary tests.
 // Usage: go test ./internal/commands/startup.

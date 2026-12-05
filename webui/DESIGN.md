@@ -70,6 +70,8 @@ components:
 
 흑백 중심의 표면과 얇은 glass로 읽기와 실행에 집중하는 작업대다. 프로젝트에서 대화를 고르고, 입력한 뒤 답변·Thinking·도구 진행을 읽는 흐름이 화면의 중심이다. 넓은 읽기 영역과 밀도 있는 탐색·설정의 차이로 위계를 만들며, 색은 의미가 있는 상태에 사용한다.
 
+이 디자인은 `full` 배포본의 `meca [path] --server --ui`로 제공하는 내장 화면에 적용한다. `server`의 API와 TUI 화면은 각자의 [제품·실행 계약](../SYSTEM.md)을 따른다.
+
 Astryx 공식 Neutral을 확장한 현재 구현을 기록한다. 제품 계약은 [SYSTEM.md](../SYSTEM.md), 화면 계약은 [내장 WebUI 구조와 디자인](../docs/webui-design.md)이 소유한다. 시각 값과 공식 컴포넌트 확장은 [theme.ts](src/app/styles/theme.ts), 스타일 조합은 [base.css](src/app/styles/base.css), 테마 적용은 [main.tsx](src/app/main.tsx)가 소유한다. 공식 ai-chat·ai-chat-landing의 구성 언어를 따르며 장식 이미지·외부 글꼴을 추가하지 않는다. 브랜드 아이콘은 흑백 ME/CA 기하학 모노그램을 사용한다. `public/favicon.svg`의 단일 벡터 도형을 브라우저 파비콘과 사이드바의 Astryx `Icon`이 공유한다. 로그인·시작 화면은 파비콘 없이 `shared/ui/wordmark`의 가로형 MECA 글자를 사용하며 기하학 도형과 접근성 제목을 공유하고 현재 본문색을 따른다.
 
 **Key Characteristics:**

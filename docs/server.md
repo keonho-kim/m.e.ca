@@ -2,13 +2,15 @@
 
 [문서 목록](README.md) · [제품 구조](../SYSTEM.md) · [WebUI 연동](webui-api.md)
 
-**서버·내장 WebUI는 full 배포본에서 제공한다.** TTY 없이 실행하며 MECA의 작업공간·세션·작업·승인·이벤트 API를 사용한다. 배포 종류는 `meca --help` 첫 줄에서 확인한다.
+**API 서버는 server·full 배포본, 내장 WebUI는 full 배포본에서 제공한다.** TTY 없이 실행하며 MECA의 작업공간·세션·작업·승인·이벤트 API를 사용한다. 배포 종류는 `meca --help` 첫 줄에서 확인한다.
 
 ## 기동
 
+server 배포본도 `--server`를 명시한다. 인자 없는 대화형 시작, `resume`, `--print`, `--mode json`, `--export`, `--diagnose`, `--ui`는 설정·저장소 초기화 전에 거절한다. 모델 진단·이력·이미지·파일·팀·도구는 공통 API로 사용한다. `install`, `uninstall`, `upgrade`, `develop`, `--help`는 제공한다.
+
 ```sh
 meca --server                         # SSE, 127.0.0.1:8787
-meca --server --ui                    # 내장 WebUI /ui/
+meca --server --ui                    # full 전용, 내장 WebUI /ui/
 meca --server --concurrency 4
 meca /path/to/project --server --protocol socket
 meca /path/to/project --server --protocol grpc --listen 127.0.0.1:8788
@@ -18,7 +20,7 @@ meca --server --session session_XXXXXXXXXXXXXXXXXXXXXXXXXX
 | 시작 옵션 | 기본값·의미 |
 | --- | --- |
 | `--server` | 시작 프로젝트와 등록한 작업공간을 서비스 |
-| `--ui` | 내장 WebUI·브라우저 접속 인증 제공. --server에서만 사용 |
+| `--ui` | 내장 WebUI·브라우저 접속 인증 제공. full의 --server에서만 사용 |
 | `--protocol sse\|socket\|grpc` | 기본 `sse`; native 전송 하나 선택 |
 | `--listen IP:port` | `127.0.0.1:8787` |
 | `--session ID` | 현재 프로젝트의 지정 대화 선택 |
@@ -59,7 +61,8 @@ meca --server --session session_XXXXXXXXXXXXXXXXXXXXXXXXXX
 - 준비 성공 후 `Server token: …`를 stdout에 한 번 출력. 출력 실패 시 서버 종료·오류 반환.
 - 토큰은 운영 로그·이벤트·URL에서 제외.
 - HTTP·SSE·RPC: `Authorization: Bearer <token>`.
-- WebUI: `POST /v1/ui/login`으로 같은 토큰을 제출해 HttpOnly·SameSite=Strict 쿠키 발급.
+- WebUI(full의 `--server --ui`): `POST /v1/ui/login`으로 같은 토큰을 제출해 HttpOnly·SameSite=Strict 쿠키 발급.
+- server 배포본은 쿠키를 발급·인증하지 않으며 `/ui/`·`/v1/ui/*`를 등록하지 않는다. 인증된 UI 경로 요청은 404로 응답한다.
 - 쿠키 변경 요청: 정확한 동일 Origin과 `X-Meca-UI: 1` 필수.
 - 종료 시작 시 첫 HTTP 헤더 대기 연결을 닫고, 진행 응답은 종료 제한 시간 내 마무리.
 
@@ -78,7 +81,7 @@ meca --server --session session_XXXXXXXXXXXXXXXXXXXXXXXXXX
 | 기본 Host | 실제 listen 주소. loopback은 같은 포트의 localhost·127.0.0.1·[::1]도 허용 |
 | `--allow-host` | 프록시의 정확한 authority. 포트를 보내는 Host는 `meca.example:8787`, 생략하면 `meca.example` |
 | `--allow-origin` | 정확한 `scheme://host:port`. 반복 가능, 와일드카드 금지 |
-| CORS | 동일 origin 허용. CORS 헤더는 명시 허용 origin에만 응답 |
+| CORS | 동일 origin 또는 `--allow-origin`의 정확한 일치만 허용. 허용한 요청 origin에 CORS 헤더 응답 |
 | loopback 외 바인딩 | TLS 인증서·키 모두 필수, 최소 TLS 1.2 |
 | loopback | 평문 HTTP 허용. grpc는 평문 HTTP/2도 제공 |
 | HTTPS 프록시 | loopback upstream 구성 가능. 인증서 발급·CA 설치는 별도 |
@@ -101,7 +104,7 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 | operation | 입력과 결과 |
 | --- | --- |
 | `listWorkspaces` | `{}` → `workspaces:{items,defaultId}`. id·path·name·activeTasks·pendingApprovals·error |
-| `addWorkspace` | `path` → 작업공간 등록·전역 설정 저장 후 목록. 실제 경로 기준 중복 제거 |
+| `addWorkspace` | `path` → 작업공간 등록·전역 설정 저장 후 목록과 `workspaces.selectedId`. 실제 경로 기준 중복 제거 |
 | `browseFolders` | `path`, `offset` → 서버 폴더 선택용 directory. 한 번에 200개 항목을 읽고 폴더만 반환 |
 | `createFolder` | 부모 `path`, 단일 `name` → 생성한 폴더의 directory.path·parent. 보호 경로 검사와 공통 파일 효과 잠금 적용 |
 | `mutateFile` | 고유 `key`, `path`, 원본 목록 `revision`, 현재 `sessionId`, `name`·`folder`·`remove:true` 중 하나 → 접수 키·상태·결과 경로·확정 참조·부분 실패 코드 |
@@ -170,7 +173,7 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 | `POST /v1/tasks/{taskId}/approvals/{approvalId}` | `{"allow":true}` 또는 false. 생략·타입 오류 거부 |
 | `POST /v1/tasks/{taskId}/cancel` | 취소 요청 |
 
-- HTTP API는 Bearer 또는 `--ui` 쿠키 인증. `/ui/`는 정적 접속 화면.
+- server·full의 공통 HTTP API는 Bearer 인증. full의 `--server --ui`는 같은 API에 쿠키 인증도 제공하며 `/ui/`에 정적 접속 화면을 등록한다.
 - 스킬 조회는 세션 선택 전에도 가능. 첫 목록 스냅샷과 후속 커서 사용, 변경·만료 시 처음부터 조회.
 - `getSkill`은 ID, `readSkillFile`은 검증된 루트 상대경로. `start.text`의 `#스킬명`은 명시 호출.
 - [이미지 업로드](images.md#사용자-이미지-첨부) · [스킬 페이지](skills.md#사용자-호출과-호스트-함수)

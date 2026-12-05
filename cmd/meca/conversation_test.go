@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify session transitions release old database ownership and reconnect the global model in a fresh conversation.
 // Pattern: Composition and virtual terminal integration test.
 // Usage: go test ./cmd/meca -run TestNewConversation.

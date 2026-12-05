@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify cancellation releases blocked pipe input before startup can leave background work.
 // Pattern: Input lifecycle regression test.
 // Usage: go test ./cmd/meca -run TestPipedPromptCancellation.

@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Own one terminal session's database lease, recovery and tool resources until every worker has stopped.
 // Pattern: Composition Root resource lifecycle.
 // Usage: start calls runConversation and creates a new store only after it returns.
@@ -15,8 +17,8 @@ import (
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/local"
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/local"
 	tuisession "github.com/keonho-kim/meca/internal/tui/session"
 )
 

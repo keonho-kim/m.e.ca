@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify public asset routing and cookie/CSRF boundaries preserve API authentication.
 // Pattern: HTTP integration contract test.
 // Usage: go test ./internal/serverapi -run TestUIAuthentication.

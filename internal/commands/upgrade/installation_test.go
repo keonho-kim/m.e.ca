@@ -25,11 +25,11 @@ func TestUpgradeInstallsReleaseAndRefreshesGuidance(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	binaries := make(map[distribution.Kind]string)
-	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Full} {
+	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Server, distribution.Full} {
 		binary := filepath.Join(t.TempDir(), "meca")
 		tags := "godbus_no_tcp"
-		if kind == distribution.TUI {
-			tags += ",tui"
+		if kind != distribution.Full {
+			tags += "," + string(kind)
 		}
 		build := exec.CommandContext(ctx, "go", "build", "-tags="+tags, "-o", binary, "../../../cmd/meca")
 		if output, err := build.CombinedOutput(); err != nil {
@@ -54,7 +54,7 @@ func TestUpgradeInstallsReleaseAndRefreshesGuidance(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Return to TUI after full to cover both directions of binary replacement.
-	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Full, distribution.TUI} {
+	for _, kind := range []distribution.Kind{distribution.TUI, distribution.Server, distribution.Full, distribution.Server, distribution.TUI, distribution.Full} {
 		body, err := os.ReadFile(binaries[kind])
 		if err != nil {
 			t.Fatal(err)

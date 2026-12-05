@@ -18,5 +18,5 @@ import (
 )
 
 func runServer(context.Context, startup.Mode, config.Config, string, string, *sqlite.Sessions, *webfetch.Client) error {
-	return fault.New(catalog.FailedPrecondition, catalog.DistributionFullRequired)
+	return fault.New(catalog.FailedPrecondition, catalog.DistributionServerRequired)
 }

@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Project bounded conversation and directory batches for a browser subscription.
 // Pattern: Read-only adapter sharing native scope, cursor and redaction contracts.
 // Usage: uiObserver owns cancellation and delivery of each subscription.

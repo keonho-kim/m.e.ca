@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Verify the CLI restores credentials, executes a code-driven write and exports its results.
 // Pattern: Executable integration test with a local provider fixture.
 // Usage: go test ./cmd/meca -run TestHeadlessExecutable.

@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [스킬 사용과 형식](skills.md)
 
-tui·full은 같은 기본 스킬을 `~/.meca/skills/`에 제공한다.
+tui·server·full은 같은 기본 스킬을 `~/.meca/skills/`에 제공한다. `meca develop` 검색도 세 종류에서 사용할 수 있다. TUI·WebUI·API는 [스킬 계약](skills.md)에 따라 같은 파일을 탐색하고 읽는다.
 
 | 호출 | 용도 | 배포 원본 |
 | --- | --- | --- |

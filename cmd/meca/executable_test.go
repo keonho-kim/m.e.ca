@@ -53,8 +53,8 @@ func testExecutable(t *testing.T) string {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
 		tags := "godbus_no_tcp"
-		if distribution.Name == distribution.TUI {
-			tags += ",tui"
+		if distribution.Name != distribution.Full {
+			tags += "," + string(distribution.Name)
 		}
 		if out, err := exec.CommandContext(ctx, "go", "build", "-tags="+tags, "-o", cliBuild.path, ".").CombinedOutput(); err != nil {
 			cliBuild.err = fmt.Errorf("build CLI fixture: %w\n%s", err, out)

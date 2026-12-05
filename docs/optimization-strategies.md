@@ -112,7 +112,8 @@
 - 압축 자산: 같은 내용의 gzip 결과 검증·재사용. full 바이너리에서 사전 압축 자산 제공. [생성](../devtools/cmd/uiassets/compression.go) · [전송](../internal/webui/assets.go)
 - HTTP 캐시: 해시 경로 장기 캐시, 진입 HTML·favicon·빌드 ID 재검증.
 - 테마: Neutral 상속 스타일을 포함한 생성 MECA CSS만 로드.
-- tui: 서버·WebUI 의존성 제외. [빌드 경계](development.md#배포-종류와-빌드-경계) · [번들 예산](development.md#내장-webui)
+- tui: 서버·WebUI 의존성 제외. server: TUI·비대화형 대화 CLI·데스크톱 UI·WebUI 자산·쿠키 인증 구현 제외. full: 세 실행 경로와 내장 자산 포함.
+- 제외 경계는 UI 빌드 전후 `scripts/release/distributions.sh`로 검사. 소스 빌드에서 tui·server는 Bun·프론트 산출물 불필요. [빌드 경계](development.md#배포-종류와-빌드-경계) · [번들 예산](development.md#내장-webui)
 
 ## 운영 로그
 

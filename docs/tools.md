@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [런타임](runtime.md) · [실행·승인](execution-boundary.md)
 
-모델은 `codemode` 안에서 `tools.*`를 호출한다. 모든 화면·Provider에 같은 인자 검사·승인·실행·기록 계약을 적용한다.
+모델은 `codemode` 안에서 `tools.*`를 호출한다. `tui`·`server`·`full`의 모든 실행 경로·Provider에 같은 인자 검사·승인·실행·기록 계약을 적용한다.
 
 ## 도구 목록
 
@@ -87,7 +87,7 @@
 | `browser_action`·`browser_inspect` | 구조화한 인자를 `agent-browser`에 전달 |
 | `web_fetch` | Go HTTP 전송 + 독립 Chromium DevTools 파이프 |
 
-- 실행 위치: MECA 호스트. 서버 모드는 서버 호스트에서 접속·렌더링.
+- 실행 위치: MECA 호스트. 서버 모드는 서버 호스트에서 접속·렌더링. `server`에서도 브라우저 자동화·WebFetch 도구를 제공하며, 내장 WebUI와 별도로 설치·실행한다.
 - 조작 세션: 첫 `open`에 시작. 전용 이름·임시 설정·소켓 사용, 팀 참여자별 독립.
 - `close`: 조작 세션·관찰 정리. 작업 종료·취소: 남은 WebFetch 결과도 회수.
 - 사용자 브라우저 탭·개인 프로필은 연결 대상으로 받지 않음.

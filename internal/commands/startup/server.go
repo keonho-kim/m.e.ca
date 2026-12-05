@@ -40,9 +40,10 @@ func serverFlags(flags *flag.FlagSet, mode *Mode) {
 }
 
 func checkServerFlags(flags *flag.FlagSet, mode Mode) error {
-	serverFlag := false
+	serverFlag, uiRequested := false, false
 	requested := mode.Server
 	flags.Visit(func(f *flag.Flag) {
+		uiRequested = uiRequested || f.Name == "ui"
 		switch f.Name {
 		case "server":
 			requested = true
@@ -51,7 +52,15 @@ func checkServerFlags(flags *flag.FlagSet, mode Mode) error {
 		}
 	})
 	if distribution.Name == distribution.TUI && (requested || serverFlag) {
-		return faults.New(diagcatalog.FailedPrecondition, diagcatalog.DistributionFullRequired)
+		return faults.New(diagcatalog.FailedPrecondition, diagcatalog.DistributionServerRequired)
+	}
+	if distribution.Name == distribution.Server {
+		if !mode.Server || mode.Print || mode.Output != "text" || mode.Export || mode.Diagnose {
+			return faults.New(diagcatalog.FailedPrecondition, diagcatalog.DistributionServerOnly)
+		}
+		if uiRequested {
+			return faults.New(diagcatalog.FailedPrecondition, diagcatalog.DistributionUIFullRequired)
+		}
 	}
 	if !mode.Server && serverFlag {
 		return faults.Errorf(diagcatalog.StartupServerOptionsRequireServer)

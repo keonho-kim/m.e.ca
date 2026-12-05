@@ -6,7 +6,7 @@
 
 </div>
 
-**M.E.CA — Minimal Essentials Coding Agent**는 TUI·CLI·내장 WebUI에서 설계·구현·검증을 지원하는 코딩 에이전트다.
+**M.E.CA — Minimal Essentials Coding Agent**는 TUI·CLI·API 서버·내장 WebUI에서 설계·구현·검증을 지원하는 코딩 에이전트다.
 
 - 사용자가 선택한 모델과 대화하고 파일·이미지를 참조한다.
 - 실행 중 방향 수정, 후속 요청 예약, 팀 협업을 지원한다.
@@ -19,6 +19,7 @@
 | 배포본 | 포함 기능 |
 | --- | --- |
 | `tui` | TUI·CLI, 모든 Provider·도구·팀·스킬 |
+| `server` | 순수 API 서버, 모든 Provider·도구·팀·스킬 |
 | `full` | tui의 기능 + 서버 API·내장 WebUI |
 
 [최신 릴리스](https://github.com/keonho-kim/m.e.ca/releases/latest)에서 배포 종류·플랫폼에 맞는 파일을 받아 압축을 푼 뒤 실행한다.
@@ -36,7 +37,8 @@
 실행 중인 MECA를 종료한 뒤 실행한다.
 
 ```sh
-meca upgrade
+meca upgrade           # 현재 tui/server/full 유지
+meca upgrade --server  # API 서버 전용으로 전환
 ```
 
 설정·모델 연결·자격 증명·대화·사용자 추가 자료는 보존한다. **배포 기본 프롬프트와 스킬 파일은 갱신**하므로 개인 지침은 프로젝트 `AGENTS.md`나 별도 스킬에 둔다. [업데이트](docs/cli.md#업데이트) · [삭제와 백업](docs/cli.md#삭제) · [릴리스 노트](docs/release-notes.md)
@@ -45,12 +47,14 @@ meca upgrade
 
 Ollama · vLLM · SGLang · LM Studio · LiteLLM · OpenRouter · OpenAI · Claude · Gemini
 
-- 연결: TUI `!model` 또는 WebUI 설정에서 Provider·주소·모델 선택.
+- 연결: TUI `!model`, WebUI 설정 또는 서버 API의 `setModel`로 Provider·주소·모델 선택.
 - 비대화형 실행: 저장된 세션 모델 또는 전역 기본 모델 사용.
 - 도구 작업: 모델과 서버의 native tool calling 지원 필요.
 - [모델 연결](docs/model-connections.md) · [이미지 지원](docs/images.md#지원-확인)
 
 ## 사용법
+
+다음 대화형·비대화형 명령은 `tui`·`full`에서 제공한다. `server`는 [API 서버](#서버)로 시작한다.
 
 ```sh
 meca                   # 현재 프로젝트
@@ -97,11 +101,12 @@ meca develop "delayed task queue"
 
 ## 서버
 
-**full 배포본**에서 실행한다.
+**server·full 배포본**에서 실행한다. 내장 WebUI는 full에서 제공한다.
 
 ```sh
-meca /path/to/project --server --ui  # 내장 WebUI
-meca --server --protocol sse        # API 서버
+meca /path/to/project --server               # server·full: API 서버
+meca /path/to/project --server --protocol grpc
+meca /path/to/project --server --ui          # full: 내장 WebUI
 ```
 
 - WebUI: `http://127.0.0.1:8787/ui/`. 서버 터미널에 표시된 토큰으로 접속.

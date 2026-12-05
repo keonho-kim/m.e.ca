@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Keep authenticated observation lifetimes bound to browser credential revocation.
 // Pattern: HTTP integration regression with an owned streaming handler.
 // Usage: go test ./internal/serverapi -run TestUIRevocation.

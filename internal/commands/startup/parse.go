@@ -87,6 +87,8 @@ func Parse(args []string, cwd string) (Mode, error) {
 		switch args[1] {
 		case "--tui":
 			mode.UpgradeKind = distribution.TUI
+		case "--server":
+			mode.UpgradeKind = distribution.Server
 		case "--full":
 			mode.UpgradeKind = distribution.Full
 		case "--help", "-h":
@@ -100,6 +102,9 @@ func Parse(args []string, cwd string) (Mode, error) {
 		return Mode{Action: Action(args[0])}, nil
 	}
 	if len(args) == 1 && args[0] == "resume" {
+		if distribution.Name == distribution.Server {
+			return Mode{}, faults.Errorf(diagcatalog.DistributionServerOnly)
+		}
 		return Mode{Resume: true}, nil
 	}
 	mode := Mode{Output: "text"}

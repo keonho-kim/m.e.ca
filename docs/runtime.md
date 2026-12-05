@@ -2,7 +2,7 @@
 
 [문서 목록](README.md) · [제품 구조](../SYSTEM.md) · [도구](tools.md) · [실행 경계](execution-boundary.md)
 
-TUI·CLI·서버·WebUI는 같은 모델 요청·도구·승인·저장 흐름을 사용한다.
+TUI·CLI·서버·WebUI는 같은 모델 요청·도구·승인·저장 흐름을 사용한다. 이 실행 계약은 `tui`·`server`·`full`에 공통이며, 각 종류의 시작 방식은 [지원 명령](cli.md#지원-명령)을 따른다.
 
 ## 실행 흐름
 
@@ -90,6 +90,8 @@ Responses(OpenAI·LM Studio)는 이벤트 번호를 중복 적용하지 않는�
 [압축 설정](configuration.md#프롬프트와-compaction) · [관찰 수명](tools.md#관찰-결과와-이어-읽기) · [후속 요청](usage.md#중지와-후속-요청)
 
 ## 비대화형 실행
+
+`tui`·`full`에서 제공한다. `server`는 동일한 작업을 API로 접수·조회한다.
 
 - `--print`: 최종 답변.
 - `--mode json`: 시간순 이벤트.

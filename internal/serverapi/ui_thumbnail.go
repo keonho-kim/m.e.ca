@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Derive temporary large-image previews without persisting attachment originals.
 // Pattern: Authenticated, pixel-budgeted media adapter.
 // Usage: Browsers use this when local preview decoding would exceed its smaller pixel budget.

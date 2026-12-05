@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Verify the embedded UI is an explicit server-only startup mode.
 // Pattern: Startup boundary contract test.

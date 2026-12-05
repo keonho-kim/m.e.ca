@@ -11,6 +11,8 @@
 
 [Code Mode](codemode.md) · [서버 인증·작업 제어](server.md)
 
+이 경계는 `tui`·`server`·`full`의 도구 실행에 공통이다. 서버 전용 빌드도 같은 호스트 권한·승인 정책으로 작업하며, API 인증·TLS 조건은 [서버 가이드](server.md#인증과-네트워크)가 소유한다.
+
 ## 셸과 개발 환경
 
 - 실행: `/bin/sh -c`, 호출마다 세션의 정규화된 프로젝트 디렉터리에서 시작. `cd`는 해당 호출에만 적용.
@@ -24,10 +26,10 @@
 
 | 모드 | 승인 대상 처리 | 기록 출처 |
 | --- | --- | --- |
-| `default` | 사용자 확인. 비대화형이면 중단 | `user` |
+| `default` | TUI·WebUI·API 클라이언트에 사용자 확인 요청. 비대화형 CLI는 승인 대상 호출 중단 | `user` |
 | `all_mighty` | 외부 전송·프로젝트 밖 삭제를 포함해 자동 승인 | `all_mighty` |
 
-- 선택: `!permission` 또는 `config.toml.permission`. 요청 시작 시 고정.
+- 선택: TUI `!permission`, WebUI 설정, 서버 API `setSettings.permission` 또는 `config.toml.permission`. 요청 시작 시 고정.
 - 두 모드 모두 인자·자격 증명·보호 경로·대상 버전 검사. 준비한 실행은 한 번 수행.
 - 정책 기준: 세션 `project_root`. 개별 셸 `cd`와 독립.
 - 보호 경로 차단은 승인보다 우선. Git 변경 등 다른 승인 사유도 함께 적용.

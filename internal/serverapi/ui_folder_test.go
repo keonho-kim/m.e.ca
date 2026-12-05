@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Keep native desktop selection behind browser authentication and local address checks.
 // Pattern: HTTP boundary regression tests with a controllable desktop adapter.
 // Usage: go test ./internal/serverapi -run TestUIFolder.

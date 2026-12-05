@@ -1,3 +1,5 @@
+//go:build !server
+
 // Purpose: Distinguish unsupported desktops, failed dialogs and deadlines without leaking adapter errors.
 // Pattern: HTTP failure-contract regression test.
 // Usage: go test ./internal/serverapi -run TestUIFolderFailure.

@@ -1,4 +1,4 @@
-//go:build !tui
+//go:build !tui && !server
 
 // Purpose: Provide a controlled short text burst for background-rendering browser contracts.
 // Pattern: Request-cancellable model fixture with explicit start admission.
