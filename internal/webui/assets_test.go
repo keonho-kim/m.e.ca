@@ -1,7 +1,7 @@
 // Purpose: Verify embedded asset negotiation, caching and static routing without a browser build.
 // Pattern: HTTP adapter contract tests over a deterministic in-memory bundle.
 // Usage: go test ./internal/webui.
-// Related: internal/webui/assets.go, internal/webui/encoding.go.
+// Related: internal/webui/assets.go, internal/httpencoding/accept.go.
 package webui
 
 import (

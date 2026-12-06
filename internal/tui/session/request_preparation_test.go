@@ -1,7 +1,7 @@
 // Purpose: Keep selected-path filesystem checks off keyboard handling and preserve their captured identity.
 // Pattern: Channel-controlled request-worker test.
 // Usage: go test -race ./internal/tui/session -run TestRequestPreparationRunsOnWorker.
-// Related: internal/tui/session/tasks.go, internal/tui/composer/request.go.
+// Related: internal/tui/session/tasks.go, internal/commands/input/request.go.
 package session
 
 import (

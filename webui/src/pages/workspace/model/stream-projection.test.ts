@@ -1,51 +1,35 @@
 // Purpose: Verify live-output memory bounds and the history handoff without final-response flicker.
-// Pattern: Pure presentation contract tests.
+// Pattern: Reducer and store lifecycle contract tests.
 // Usage: bun test src/pages/workspace/model/stream-projection.test.ts.
-// Related: webui/src/pages/workspace/model/stream-projection.ts, webui/src/shared/lib/utf8/index.ts.
+// Related: webui/src/pages/workspace/model/stream-projection.ts, webui/src/pages/workspace/model/stream-slice.ts.
 import { expect, test } from 'bun:test';
-import type { WorkspaceState } from '@/pages/workspace/model/store';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { applyEvents } from '@/pages/workspace/model/stream-projection';
 import { trimTasks } from '@/pages/workspace/model/task-state';
 
-test('a completed draft remains visible until durable history takes over', () => {
-  let state = {
-    selection: { workspace: 'w', session: 's' },
-    drafts: {},
-    tasks: {},
-    events: [],
-    approvals: [],
-    historyRevision: 0,
-  } as unknown as WorkspaceState;
-  state = {
-    ...state,
-    ...applyEvents(state, [
+test('completed output and usage survive until saved history confirms their position', () => {
+  const previous = useWorkspaceStore.getState();
+  const target = { workspace: 'w', session: 's' };
+  const base = { workspaceId: 'w', sessionId: 's', taskId: 't' };
+  try {
+    useWorkspaceStore.setState({ ...useWorkspaceStore.getInitialState(), selection: target }, true);
+    useWorkspaceStore.getState().receive([
+      { ...base, kind: 'request_started', status: 'running' },
+      { ...base, kind: 'assistant_delta', message: { role: 'assistant', text: 'final answer' } },
       {
-        workspaceId: 'w',
-        sessionId: 's',
-        taskId: 't',
-        kind: 'assistant_delta',
-        message: { role: 'assistant', text: 'final answer' },
-      },
-    ]).state,
-  };
-  state = {
-    ...state,
-    ...applyEvents(state, [
-      {
-        workspaceId: 'w',
-        sessionId: 's',
-        taskId: 't',
+        ...base,
         kind: 'request_finished',
         status: 'answered',
+        historyThrough: '2',
+        statistics: { usage: { input: '7', output: '5' } },
       },
-    ]).state,
-  };
-  expect(state.drafts['t/']?.text).toBe('final answer');
-  expect(state.drafts['t/']?.doneRevision).toBe(1);
-  state = {
-    ...state,
-    ...applyEvents(state, [
+    ]);
+    const finished = useWorkspaceStore.getState();
+    expect(finished.drafts['t/']?.text).toBe('final answer');
+    expect(finished.statistics?.usage?.output).toBe('5');
+    finished.acknowledgeHistory(target, finished.historyRevision, { through: '1' });
+    expect(useWorkspaceStore.getState().drafts['t/']?.text).toBe('final answer');
+    useWorkspaceStore.getState().receive([
       {
         workspaceId: 'elsewhere',
         sessionId: 's',
@@ -53,19 +37,20 @@ test('a completed draft remains visible until durable history takes over', () =>
         kind: 'assistant_delta',
         message: { role: 'assistant', text: 'never retain' },
       },
-    ]).state,
-  };
-  expect(Object.keys(state.drafts)).toEqual(['t/']);
+    ]);
+    expect(Object.keys(useWorkspaceStore.getState().drafts)).toEqual(['t/']);
+    finished.acknowledgeHistory(target, finished.historyRevision, { through: '2' });
+    expect(useWorkspaceStore.getState().drafts).toEqual({});
+    expect(useWorkspaceStore.getState().statistics?.usage?.output).toBe('5');
+  } finally {
+    useWorkspaceStore.setState(previous, true);
+  }
 });
 test('a streamed draft releases text beyond the display window', () => {
   const state = {
+    ...useWorkspaceStore.getInitialState(),
     selection: { workspace: 'w', session: 's' },
-    drafts: {},
-    tasks: {},
-    events: [],
-    approvals: [],
-    historyRevision: 0,
-  } as unknown as WorkspaceState;
+  };
   const result = applyEvents(state, [
     {
       workspaceId: 'w',
@@ -100,29 +85,6 @@ test('display limits never retain one half of a Unicode surrogate pair', () => {
   const draft = result.drafts?.['t/'];
   expect(draft?.text).toBe('a'.repeat(128 * 1024 - 1));
   expect(draft?.thinking).toBe('b'.repeat(128 * 1024 - 1));
-});
-
-test('final usage remains available after durable history releases live activity', () => {
-  const state = {
-    selection: { workspace: 'w', session: 's' },
-    drafts: {},
-    tasks: {},
-    events: [],
-    approvals: [],
-    historyRevision: 0,
-    statistics: null,
-  } as unknown as WorkspaceState;
-  const projected = applyEvents(state, [
-    {
-      workspaceId: 'w',
-      sessionId: 's',
-      taskId: 't',
-      kind: 'request_finished',
-      status: 'answered',
-      statistics: { usage: { input: '7', output: '5' } },
-    },
-  ]).state;
-  expect({ ...projected, events: [] }.statistics?.usage?.output).toBe('5');
 });
 
 test('delta compaction preserves generation reset ordering', () => {
@@ -245,13 +207,9 @@ test('a history receipt drops settled text without discarding activity from the 
 
 test('an active request keeps its display group between generations and after live tool handoff', () => {
   let state = {
+    ...useWorkspaceStore.getInitialState(),
     selection: { workspace: 'w', session: 's' },
-    drafts: {},
-    tasks: {},
-    events: [],
-    approvals: [],
-    historyRevision: 0,
-  } as unknown as WorkspaceState;
+  };
   const base = { workspaceId: 'w', sessionId: 's', taskId: 't' };
   state = {
     ...state,

@@ -6,7 +6,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
-import { connectBrowser, test } from '#e2e/fixture';
+import { connectBrowser, test, workspaceButton } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
@@ -70,7 +70,7 @@ test('a long project name exposes its full path through the native tooltip', asy
     new RegExp(name)
   );
   await dialog.getByRole('button', { name: '폴더 선택', exact: true }).click();
-  const item = page.locator('[data-testid="workspace-name"]').filter({ hasText: name });
+  const item = workspaceButton(page, name);
   await expect(item).toBeVisible();
   await item.hover();
   await expect(page.getByRole('tooltip')).toContainText(path);

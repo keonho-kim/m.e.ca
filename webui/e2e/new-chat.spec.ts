@@ -3,7 +3,7 @@
 // Usage: Run through the Playwright browser suite.
 // Related: webui/src/pages/workspace/ui/workspace-page.tsx, webui/src/app/styles/theme.ts.
 import { expect } from '@playwright/test';
-import { connectBrowser, create, input, rpc, send, test } from '#e2e/fixture';
+import { connectBrowser, create, input, rpc, send, test, workspaceButton } from '#e2e/fixture';
 
 test('workspace selection enables the same empty chat without a new-chat click', async ({
   server: fixture,
@@ -20,7 +20,7 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await expect(input(page)).toHaveAttribute('contenteditable', 'false');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   await expect(input(page)).toHaveAttribute('contenteditable', 'true');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
   const landing = await page.locator('[data-testid="composer"]').boundingBox();
@@ -88,7 +88,7 @@ test('a rejected creation keeps the draft and retry submits it once', async ({
   server: fixture,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   let creations = 0;
   let starts = 0;
   await page.route('**/v1/command', async (route) => {
@@ -118,7 +118,7 @@ test('creation does not redirect or submit after switching workspaces', async ({
   const beta = workspaces?.items?.find((workspace) => workspace.name === 'beta');
   if (!beta?.id) throw new Error('The fixture did not register the beta workspace');
   const destination = new URL(`/ui/w/${beta.id}`, fixture.url).href;
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -145,13 +145,13 @@ test('creation does not redirect or submit after switching workspaces', async ({
   try {
     await send(page, 'Keep alpha draft after navigation');
     await ready;
-    await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'beta' }).click();
+    await workspaceButton(page, 'beta').click();
     await expect(page).toHaveURL(destination);
     release();
     await settled;
     await expect(input(page)).toHaveAttribute('contenteditable', 'true');
     await expect(page).toHaveURL(destination);
-    await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+    await workspaceButton(page, 'alpha').click();
     await expect(input(page)).toHaveText('Keep alpha draft after navigation');
     expect(starts).toBe(0);
   } finally {
@@ -164,7 +164,7 @@ test('team command and toggle prepare a conversation and preserve draft ownershi
   page,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   await send(page, '!team');
   await expect(page).toHaveURL(/\/c\/session_/);
   await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
@@ -172,7 +172,7 @@ test('team command and toggle prepare a conversation and preserve draft ownershi
     'true'
   );
   await expect(input(page)).toHaveText('');
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'beta' }).click();
+  await workspaceButton(page, 'beta').click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
   await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -194,7 +194,7 @@ test('unsaved files prevent session creation without moving the draft', async ({
   server: fixture,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   await input(page).fill('Draft beside an edited file');
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   await page.getByRole('button', { name: 'sample.go', exact: true }).click();

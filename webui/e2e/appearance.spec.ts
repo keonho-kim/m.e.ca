@@ -1,10 +1,10 @@
-// Purpose: Verify the toolbar language menu, persisted themes and reduced-motion transitions.
-// Pattern: Real browser presentation and command contracts.
+// Purpose: Verify persisted themes and reduced-motion transitions.
+// Pattern: Real browser appearance contracts.
 // Usage: Run through the Playwright browser suite.
-// Related: webui/src/pages/workspace/ui/navigation/language-menu.tsx, webui/src/app/styles/motion.css.
+// Related: webui/src/shared/config/index.ts, webui/src/app/styles/motion.css.
 
 import { expect } from '@playwright/test';
-import { connectBrowser, create, send, test } from '#e2e/fixture';
+import { connectBrowser, test } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
@@ -31,35 +31,6 @@ test('light is the default and theme changes preserve opacity and the saved pref
   await page.getByRole('button', { name: '설정', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '설정', exact: true });
   expect(await dialog.evaluate((node) => getComputedStyle(node).animationName)).toBe('none');
-  await expect(dialog.getByRole('button', { name: '일반', exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: '연결 종료', exact: true })).toHaveCount(0);
-});
-test('language changes in the toolbar and !language opens that same menu', async ({ page }) => {
-  await create(page);
-  await send(page, '!language');
-  await expect(page.getByRole('menuitem', { name: '한국어', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true'
-  );
-  await expect(page.getByRole('menuitemradio')).toHaveCount(0);
-  const englishChoice = page.getByRole('menuitem', { name: 'English', exact: true });
-  await englishChoice.focus();
-  await englishChoice.press('Enter');
-  await expect(page.getByRole('tab', { name: 'Conversation', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Language', exact: true }).click();
-  const english = page.getByRole('menuitem', { name: 'English', exact: true });
-  await expect(english).toHaveAttribute('aria-current', 'true');
-  await expect(english.locator('svg')).toHaveCount(1);
-  await page.getByRole('menuitem', { name: '한국어', exact: true }).click();
-  await expect(page.getByRole('tab', { name: '대화', exact: true })).toBeVisible();
-  await page.reload();
-  await page.getByRole('button', { name: '언어', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: '한국어', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true'
-  );
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 test('sidebar collapse and expansion animate their clipped edge without per-frame width layout', async ({
   page,

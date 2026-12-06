@@ -46,6 +46,7 @@ test('multiple projects continue independently and one completed predecessor run
   await page
     .locator('[data-testid="session-row"]')
     .filter({ hasText: 'HOLD_FIXTURE alpha first' })
+    .getByRole('link')
     .click();
   const parts = new URL(first).pathname.split('/');
   await expect

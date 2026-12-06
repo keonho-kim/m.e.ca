@@ -1,7 +1,7 @@
 // Purpose: Preserve selected paths at reservation time through later selection changes and editing.
 // Pattern: Local HTTP workflow regression test.
 // Usage: go test ./internal/tui/session -run TestQueuedRequestKeepsReferences.
-// Related: internal/tui/session/pending.go, internal/tui/composer/request.go.
+// Related: internal/tui/session/pending.go, internal/commands/input/request.go.
 package session
 
 import (

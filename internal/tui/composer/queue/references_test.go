@@ -1,7 +1,7 @@
 // Purpose: Keep captured paths attached while requests are edited, shifted and restored to a draft.
 // Pattern: Queue ownership contract tests.
 // Usage: go test ./internal/tui/composer/queue.
-// Related: internal/tui/composer/queue/state.go, internal/tui/composer/request.go.
+// Related: internal/tui/composer/queue/state.go, internal/commands/input/request.go.
 package queue
 
 import (

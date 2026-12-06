@@ -1,7 +1,7 @@
 // Purpose: Reject protected credentials hidden by JSON escapes in native provider state.
 // Pattern: Scripted execution and journal regression test.
 // Usage: go test ./internal/agent/run -run TestProtectedContinuation.
-// Related: internal/agent/run/generate.go, internal/config/credentials/json.go.
+// Related: internal/agent/run/generate.go, internal/config/credentials/vault.go, internal/redaction/json.go.
 package run
 
 import (

@@ -126,12 +126,20 @@ func TestDevelopmentSkillReadsPagedExample(t *testing.T) {
 	if _, err := Initialize(t.Context(), home); err != nil {
 		t.Fatal(err)
 	}
-	name := filepath.Join(home, ".meca/skills/development/assets/examples/shared/base.css")
+	resource := "assets/examples/shared/base.css"
+	name := filepath.Join(home, ".meca/skills/development", resource)
 	body := strings.Repeat(".example { color: inherit; } /* 한글 예시 */\n", 3000)
 	if err := os.WriteFile(name, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}
-	readDevelopmentSkill(t, home)
+	reader := skills.New(t.TempDir(), home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
+	doc, err := reader.Load(t.Context(), instruction.Selector{ID: "development"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readDevelopmentResource(t, reader, doc.ID, home, resource); got != body {
+		t.Fatal("paged skill resource did not preserve the complete customized content")
+	}
 }
 
 func TestBootstrapPublishesDevelopmentSkill(t *testing.T) {

@@ -4,16 +4,16 @@
 // Related: cmd/meca/ui_browser_test.go, webui/src/pages/workspace/ui/navigation/session-list.tsx.
 
 import { expect, type Page, type Response } from '@playwright/test';
-import { connectBrowser, rpc, test } from '#e2e/fixture';
+import { connectBrowser, rpc, test, workspaceButton } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).waitFor();
+  await workspaceButton(page, 'alpha').waitFor();
 });
 const operation = (response: Response, key: string) =>
   response.url().endsWith('/v1/command') && !!response.request().postDataJSON()?.[key];
 async function create(page: Page) {
-  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
+  await workspaceButton(page, 'alpha').click();
   const usage = page.waitForResponse((response) => operation(response, 'sessionUsage'));
   const sessions = page.waitForResponse((response) => operation(response, 'listSessions'));
   const workspaces = page.waitForResponse((response) => operation(response, 'listWorkspaces'));

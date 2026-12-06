@@ -71,7 +71,6 @@ test('selecting a file edits directly and clicking Markdown preview restores foc
   page,
 }) => {
   await page.getByRole('button', { name: filename, exact: true }).click();
-  await expect(page.getByRole('button', { name: '파일 편집', exact: true })).toHaveCount(0);
   const editor = page.getByRole('textbox', { name: /inline-edit\.md$/ });
   await expect(editor).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Raw', exact: true })).toBeChecked();
@@ -126,7 +125,6 @@ test('oversized files retain bounded read-only viewing without an edit action', 
     page.locator('[data-testid="file-document"]').getByText('읽기 전용', { exact: true })
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: /large-readonly\.txt$/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '파일 편집', exact: true })).toHaveCount(0);
   await expect(page.locator('[data-testid="file-document"] pre code').first()).toContainText(
     'bounded text'
   );

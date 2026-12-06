@@ -1,7 +1,7 @@
 // Purpose: Build request fixtures and inspect their text without hiding captured path ownership.
 // Pattern: Test fixture functions.
 // Usage: Queue interaction tests supply ordinary messages and compare visible text.
-// Related: internal/tui/composer/request.go, internal/tui/composer/queue/state.go.
+// Related: internal/commands/input/request.go, internal/tui/composer/queue/state.go.
 package session
 
 import requestinput "github.com/keonho-kim/meca/internal/commands/input"

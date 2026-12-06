@@ -25,6 +25,12 @@ export async function connectBrowser(page: Page, fixture: BrowserFixture) {
 }
 
 export const input = (page: Page) => page.getByLabel('작업 입력', { exact: true });
+// Active-task badges extend the accessible name; the visible workspace label stays stable.
+export const workspaceButton = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: '워크스페이스', exact: true })
+    .getByRole('button')
+    .filter({ has: page.getByText(name, { exact: true }) });
 export function historyPage(items: import('@/shared/api').HistoryItemJson[], before = '0') {
   let through = 0n;
   for (const item of items)
@@ -32,11 +38,10 @@ export function historyPage(items: import('@/shared/api').HistoryItemJson[], bef
   return { items, before, through: String(through) };
 }
 export async function create(page: Page, workspace = 'alpha') {
-  const group = page
-    .locator('[data-testid="workspace-group"]')
-    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: workspace }) });
-  const heading = group.locator('[data-testid="workspace-name"]');
-  await heading.click();
+  const group = page.locator('[data-testid="workspace-group"]').filter({
+    has: page.getByRole('button').filter({ has: page.getByText(workspace, { exact: true }) }),
+  });
+  await workspaceButton(page, workspace).click();
   const previous = page.url();
   await group.getByRole('button', { name: '새 대화', exact: true }).click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));

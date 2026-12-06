@@ -130,7 +130,7 @@ test('a failed catalog leaves the language and draft intact and can be retried',
   await expect(draft).toHaveText('Do not lose this draft');
 });
 
-test('command descriptions follow language changes while command names remain literal', async ({
+test('fixed commands follow locale changes and open the keyboard-accessible language menu', async ({
   page,
   server,
 }) => {
@@ -165,4 +165,18 @@ test('command descriptions follow language changes while command names remain li
     'aria-current',
     'true'
   );
+  const english = page.getByRole('menuitem', { name: 'English', exact: true });
+  await english.focus();
+  await english.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'English', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true'
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('tab', { name: 'Conversation', exact: true })).toBeVisible();
 });

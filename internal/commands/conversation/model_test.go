@@ -1,7 +1,7 @@
 // Purpose: Keep prepared model connections alive until every conversation and execution borrower returns.
 // Pattern: Resource ownership regression test.
 // Usage: go test ./internal/commands/conversation.
-// Related: internal/commands/conversation/model.go, internal/commands/server/model_transfer.go.
+// Related: internal/commands/conversation/model.go, internal/commands/server/execution.go.
 package conversation
 
 import (
