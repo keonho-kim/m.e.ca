@@ -1,18 +1,19 @@
 // Purpose: Prepare each embedded terminal catalog only when its language is first used.
 // Pattern: Bounded immutable resources with one-time construction per supported language.
 // Usage: Text and Format share at most eight process-owned catalogs; labels allocate only on load.
-// Related: internal/tui/locale/messages/, internal/tui/locale/locale.go, internal/tui/locale/language.go.
+// Related: internal/tui/locale/messages/, internal/tui/locale/locale.go, internal/diagnostics/catalog/terminal.go.
 package locale
 
 import (
 	"bytes"
 	"embed"
 	"encoding/json"
-	"fmt"
 	"io/fs"
 	"strings"
 	"sync"
 
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/message"
 	"golang.org/x/text/message/catalog"
@@ -52,7 +53,7 @@ func readCatalog(l Language) map[string]phrase {
 	entries := make(map[string]phrase)
 	paths, err := fs.Glob(catalogFiles, "messages/"+string(languages[l].preference)+"/*.json")
 	if err != nil || len(paths) == 0 {
-		panic(fmt.Sprintf("embedded terminal catalog %s: %v", languages[l].preference, err))
+		panic(diagcatalog.Text(diagcatalog.TerminalCatalogUnavailable, languages[l].preference, err))
 	}
 	for _, path := range paths {
 		body, err := catalogFiles.ReadFile(path)
@@ -63,11 +64,11 @@ func readCatalog(l Language) map[string]phrase {
 		decoder := json.NewDecoder(bytes.NewReader(body))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&part); err != nil {
-			panic(fmt.Errorf("embedded terminal catalog %s: %w", path, err))
+			panic(fault.New(diagcatalog.Internal, diagcatalog.TerminalCatalogDecode, path, err))
 		}
 		for key, value := range part {
 			if _, duplicate := entries[key]; duplicate || key == "" || value.Other == "" {
-				panic("invalid or duplicate terminal message: " + path + ": " + key)
+				panic(diagcatalog.Text(diagcatalog.TerminalCatalogDuplicate, path, key))
 			}
 			entries[key] = value
 		}
@@ -82,7 +83,7 @@ func compileCatalog(l Language) languageCatalog {
 		source = readCatalog(l)
 	}
 	if len(source) != len(base) {
-		panic("terminal catalog has incomplete message keys: " + string(languages[l].preference))
+		panic(diagcatalog.Text(diagcatalog.TerminalCatalogIncomplete, languages[l].preference))
 	}
 	text := make(map[string]string, len(source))
 	textFormats := make(map[string]string)
@@ -91,7 +92,7 @@ func compileCatalog(l Language) languageCatalog {
 	for key := range base {
 		value, exists := source[key]
 		if !exists {
-			panic("terminal message missing: " + string(languages[l].preference) + ": " + key)
+			panic(diagcatalog.Text(diagcatalog.TerminalMessageMissing, languages[l].preference, key))
 		}
 		text[key] = value.Other
 		// String-only messages need no CLDR work. Preclassify the hot tool
@@ -104,7 +105,7 @@ func compileCatalog(l Language) languageCatalog {
 			item = plural.Selectf(1, "%d", plural.One, value.One, plural.Other, value.Other)
 		}
 		if err := builder.Set(tag, key, item); err != nil {
-			panic(fmt.Errorf("terminal message %s: %w", key, err))
+			panic(fault.New(diagcatalog.Internal, diagcatalog.TerminalMessageCompile, key, err))
 		}
 	}
 	return languageCatalog{text: text, textFormats: textFormats, printer: message.NewPrinter(tag, message.Catalog(builder))}
