@@ -38,12 +38,14 @@ test('selected peer retirement restores visible remaining output', async ({
   const selector = page.getByRole('combobox', { name: '팀원', exact: true });
   await selector.click();
   await page.getByRole('option', { name: 'Hana', exact: true }).click();
-  await expect(page.locator('.live-output')).toContainText('Hana live contribution');
-  await expect(page.locator('.live-output')).not.toContainText('Ren final answer');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Hana live contribution');
+  await expect(page.locator('[data-testid="live-output"]')).not.toContainText('Ren final answer');
   retired = true;
   await reconnect();
   await expect(selector).toBeHidden();
-  await expect(page.locator('.live-output')).toContainText('Ren final answer remains visible');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText(
+    'Ren final answer remains visible'
+  );
   await page.screenshot({ path: info.outputPath('surviving-peer.png'), fullPage: true });
   await page.unroute('**/v1/command');
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
@@ -90,7 +92,9 @@ test('reconnect displays the committed preview after draft memory is released', 
     await route.fulfill({ response, json: reply });
   });
   await page.reload();
-  await expect(page.locator('.live-output')).toContainText('Saved response awaiting history');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText(
+    'Saved response awaiting history'
+  );
   await page.unroute('**/v1/command');
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
 });

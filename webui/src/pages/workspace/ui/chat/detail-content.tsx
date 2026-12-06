@@ -59,7 +59,7 @@ export function DetailContent({
     </HStack>
   );
   return (
-    <VStack gap={4} className="detail-content meca-content-reveal min-w-0 w-full">
+    <VStack gap={4} data-testid="detail-content" data-enter="detail" width="100%">
       {state.page.isPending ? (
         fallback ? (
           <MarkdownText text={fallback} />

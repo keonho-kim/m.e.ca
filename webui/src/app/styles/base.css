@@ -1,6 +1,6 @@
 /* Purpose: Load Astryx and the token-backed monochrome glass surface system.
  * Pattern: Stylesheet composition root.
- * Usage: main imports this before the generated MECA theme.
+ * Usage: The entry HTML loads this before the generated MECA theme.
  * Related: webui/src/app/styles/theme.ts, webui/src/app/styles/content.css. */
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
@@ -10,4 +10,5 @@
 @import '@astryxdesign/core/tailwind-theme.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import '@/app/styles/content.css';
+@import '@/app/styles/editor.css';
 @import '@/app/styles/motion.css';

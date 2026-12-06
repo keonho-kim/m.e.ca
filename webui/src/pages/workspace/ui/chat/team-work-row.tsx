@@ -26,11 +26,7 @@ export function TeamWorkRow({
 }) {
   const t = useLocale();
   return (
-    <ChatMessage
-      sender="assistant"
-      name={agent || 'MECA'}
-      className="team-contribution min-w-0 w-full"
-    >
+    <ChatMessage sender="assistant" name={agent || 'MECA'} data-testid="team-contribution">
       <ChatMessageBubble variant="ghost" width="100%">
         <VStack gap={3} width="100%">
           <Text type="supporting" color="secondary">

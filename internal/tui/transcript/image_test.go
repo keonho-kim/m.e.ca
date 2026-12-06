@@ -1,7 +1,7 @@
 // Purpose: Verify localized image results remain compact in expanded and collapsed views.
 // Pattern: Presentation regression tests.
 // Usage: go test ./internal/tui/transcript -run TestImage.
-// Related: internal/tui/transcript/image.go, internal/tui/locale/tools.go.
+// Related: internal/tui/transcript/image.go, internal/tui/locale/messages/en/tools.json.
 package transcript
 
 import (

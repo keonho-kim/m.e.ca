@@ -21,17 +21,20 @@ test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
   const previous = page.url();
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
-  await expect(page.locator('.execution-status')).toContainText('입력');
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText('입력');
 });
 const input = (page: Page) => page.getByRole('combobox', { name: '작업 입력', exact: true });
 async function send(page: Page, text: string) {
   await input(page).fill(text);
-  await page.locator('.composer').getByRole('button', { name: '전송', exact: true }).click();
+  await page
+    .locator('[data-testid="composer"]')
+    .getByRole('button', { name: '전송', exact: true })
+    .click();
 }
 async function noOverflow(page: Page, selector: string) {
   return page.locator(selector).evaluateAll((nodes) =>
@@ -64,10 +67,12 @@ test('references stay in their work area and sent messages show icon tokens', as
       'true'
     );
   }
-  await expect(page.locator('.composer .reference-token')).toHaveCount(2);
+  await expect(
+    page.locator('[data-testid="composer"] [data-testid="reference-token"]')
+  ).toHaveCount(2);
   await page.getByRole('tab', { name: '스킬', exact: true }).click();
   await page
-    .locator('.skill-entry')
+    .locator('[data-testid="skill-entry"]')
     .filter({ hasText: 'development' })
     .getByRole('button', { name: /입력에 스킬 넣기/ })
     .click();
@@ -77,17 +82,20 @@ test('references stay in their work area and sent messages show icon tokens', as
   );
   await expect(input(page).locator('[data-astryx-token]')).toHaveCount(1);
   await input(page).pressSequentially(' Inspect these references');
-  await page.locator('.composer').getByRole('button', { name: '전송', exact: true }).click();
+  await page
+    .locator('[data-testid="composer"]')
+    .getByRole('button', { name: '전송', exact: true })
+    .click();
   await expect(page.getByRole('tab', { name: '대화', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
-  const message = page.locator('.history-row.user-message').last();
+  const message = page.locator('[data-testid="history-row"][data-message-role="user"]').last();
   await expect(message).toContainText('Inspect these references');
   await expect(message).not.toContainText('Selected path references');
-  await expect(message.locator('.reference-token')).toHaveCount(2);
+  await expect(message.locator('[data-testid="reference-token"]')).toHaveCount(2);
   expect(await message.locator('svg').count()).toBeGreaterThanOrEqual(3);
-  await expect(page.locator('.execution-status')).not.toContainText('대기 중');
+  await expect(page.locator('[data-testid="execution-status"]')).not.toContainText('대기 중');
 });
 
 test('save asks for confirmation and closes settings only after successful persistence', async ({
@@ -113,7 +121,7 @@ test('file previews and directory breadcrumbs wrap within narrow containers', as
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   await page.getByRole('button', { name: 'polish-folder', exact: true }).click();
   const breadcrumb = page
-    .locator('.directory-column')
+    .locator('[data-testid="directory-column"]')
     .getByText(/polish-folder$/, { exact: false })
     .first();
   expect(
@@ -122,8 +130,8 @@ test('file previews and directory breadcrumbs wrap within narrow containers', as
   await page.getByRole('button', { name: 'wrap.md', exact: true }).click();
   await page.getByRole('radio', { name: 'Preview', exact: true }).click();
   await page.setViewportSize({ width: 480, height: 900 });
-  await expect(page.locator('.file-document pre:visible')).toBeVisible();
-  expect(await noOverflow(page, '.file-document')).toEqual([]);
+  await expect(page.locator('[data-testid="file-document"] pre:visible')).toBeVisible();
+  expect(await noOverflow(page, '[data-testid="file-document"]')).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.getByRole('radio', { name: 'Raw', exact: true }).click();
   const raw = page.getByRole('textbox', { name: /wrap\.md$/ });
@@ -165,10 +173,14 @@ test('thinking and tool cells hold the same width through persistence and comple
   try {
     await send(page, 'TOOL_CYCLE_FIXTURE');
     await expect(
-      page.locator('.thinking').filter({ hasText: 'Stable initial tool reasoning' })
+      page.locator('[data-testid="thinking"]').filter({ hasText: 'Stable initial tool reasoning' })
     ).toHaveCount(1);
-    const width = (await page.locator('.thinking').first().boundingBox().then(required)).width;
-    const contentWidth = (await page.locator('.chat-content').boundingBox().then(required)).width;
+    const width = (
+      await page.locator('[data-testid="thinking"]').first().boundingBox().then(required)
+    ).width;
+    const contentWidth = (
+      await page.locator('[data-testid="chat-content"]').boundingBox().then(required)
+    ).width;
     const areaWidth = (await page.locator('#meca-work-area').boundingBox().then(required)).width;
     expect(contentWidth / areaWidth).toBeGreaterThan(0.75);
     expect(width / contentWidth).toBeGreaterThan(0.9);
@@ -177,7 +189,7 @@ test('thinking and tool cells hold the same width through persistence and comple
       let id = 0;
       const sample = () => {
         frames.push(
-          [...document.querySelectorAll('.thinking')].some(
+          [...document.querySelectorAll('[data-testid="thinking"]')].some(
             (node) =>
               node.getClientRects().length > 0 &&
               node.textContent.includes('Stable initial tool reasoning')
@@ -189,18 +201,24 @@ test('thinking and tool cells hold the same width through persistence and comple
       sample();
     });
     await page.request.get(`${fixture.provider}/test/start-tool`);
-    await expect(page.locator('.thinking').last()).toContainText('Stable subsequent reasoning');
-    await expect(page.locator('.tool-calls').first()).toBeVisible();
+    await expect(page.locator('[data-testid="thinking"]').last()).toContainText(
+      'Stable subsequent reasoning'
+    );
+    await expect(page.locator('[data-testid="tool-calls"]').first()).toBeVisible();
     expect(
       Math.abs(
-        (await page.locator('.tool-entry').first().boundingBox().then(required)).width - width
+        (await page.locator('[data-testid="tool-entry"]').first().boundingBox().then(required))
+          .width - width
       )
     ).toBeLessThan(2);
     expect(
-      Math.abs((await page.locator('.thinking').first().boundingBox().then(required)).width - width)
+      Math.abs(
+        (await page.locator('[data-testid="thinking"]').first().boundingBox().then(required))
+          .width - width
+      )
     ).toBeLessThan(2);
     await page.setViewportSize({ width: 480, height: 900 });
-    expect(await noOverflow(page, '.chat-content')).toEqual([]);
+    expect(await noOverflow(page, '[data-testid="chat-content"]')).toEqual([]);
     const visible = await page.evaluate(() => {
       const state = window as unknown as { cellFrames: boolean[]; stopCellFrames: () => void };
       state.stopCellFrames();
@@ -209,22 +227,28 @@ test('thinking and tool cells hold the same width through persistence and comple
     expect(visible.length).toBeGreaterThan(1);
     expect(visible.every(Boolean)).toBe(true);
     await page.request.get(`${fixture.provider}/test/finish-tool`);
-    await expect(page.locator('.completion-summary')).toBeVisible();
-    await expect(page.locator('.completion-row')).not.toContainText('Intermediate response');
-    await expect(page.locator('.completion-row').locator('[role=img]')).toHaveCount(0);
-    expect(await noOverflow(page, '.chat-content')).toEqual([]);
-    const order = await page.locator('.chat-content').evaluate((root) => {
-      const summary = root.querySelector('.completion-summary');
-      return [...root.querySelectorAll('.thinking, .tool-calls')].every(
+    await expect(page.locator('[data-testid="completion-summary"]')).toBeVisible();
+    await expect(page.locator('[data-testid="completion-row"]')).not.toContainText(
+      'Intermediate response'
+    );
+    await expect(page.locator('[data-testid="completion-row"]').locator('[role=img]')).toHaveCount(
+      0
+    );
+    expect(await noOverflow(page, '[data-testid="chat-content"]')).toEqual([]);
+    const order = await page.locator('[data-testid="chat-content"]').evaluate((root) => {
+      const summary = root.querySelector('[data-testid="completion-summary"]');
+      return [
+        ...root.querySelectorAll('[data-testid="thinking"], [data-testid="tool-calls"]'),
+      ].every(
         (node) => !!(node.compareDocumentPosition(summary!) & Node.DOCUMENT_POSITION_FOLLOWING)
       );
     });
     expect(order).toBe(true);
     // Completed history is virtualized. Reading its first row restores the earlier reasoning.
-    await page.locator('.workspace-body').hover();
+    await page.locator('[data-testid="workspace-body"]').hover();
     await page.mouse.wheel(0, -100000);
     await expect(
-      page.locator('.thinking').filter({ hasText: 'Stable initial tool reasoning' })
+      page.locator('[data-testid="thinking"]').filter({ hasText: 'Stable initial tool reasoning' })
     ).toBeVisible();
   } finally {
     await page.request.get(`${fixture.provider}/test/start-tool`);

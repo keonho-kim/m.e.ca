@@ -10,12 +10,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/textlayout"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
 const previewStride = 256
-const previewTruncated = "[미리보기는 처음 16MiB까지만 표시]"
+const previewTruncated = "[Preview limited to the first 16 MiB]"
 
 type previewPoint struct{ offset, line, row int }
 type Layout struct {
@@ -32,7 +33,7 @@ func (p *Layout) special(width int) []string {
 	if p.Content == "" {
 		p.index, p.content = nil, ""
 		p.formatted = viewport.Block{}
-		return []string{"(빈 파일)"}
+		return []string{"(Empty file)"}
 	}
 	return nil
 }
@@ -89,7 +90,7 @@ func (p *Layout) Count(width int) int {
 	}
 	return p.total
 }
-func (p *Layout) Window(width, start, count int) []viewport.Line {
+func (p *Layout) Window(width, start, count int, language locale.Language) []viewport.Line {
 	if count < 1 {
 		return nil
 	}
@@ -100,12 +101,12 @@ func (p *Layout) Window(width, start, count int) []viewport.Line {
 	if rows := p.special(width); rows != nil {
 		var out []viewport.Line
 		for _, text := range rows[min(start, len(rows)):min(start+count, len(rows))] {
-			out = append(out, viewport.Line{Text: text})
+			out = append(out, viewport.Line{Text: language.Text(text)})
 		}
 		return out
 	}
 	if p.Rendered() {
-		return p.markdownWindow(width, start, count)
+		return p.markdownWindow(width, start, count, language)
 	}
 	p.prepare(width)
 	rows := make([]viewport.Line, 0, count)
@@ -142,7 +143,7 @@ func (p *Layout) Window(width, start, count int) []viewport.Line {
 		}
 	}
 	if p.Truncated && len(rows) < count && start+len(rows) >= p.total {
-		rows = append(rows, viewport.Line{Text: previewTruncated})
+		rows = append(rows, viewport.Line{Text: language.Text(previewTruncated)})
 	}
 	return rows
 }

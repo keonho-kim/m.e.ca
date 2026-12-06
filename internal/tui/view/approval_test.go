@@ -1,7 +1,7 @@
 // Purpose: Verify approval translation preserves literal command, path and diff values.
 // Pattern: Presentation contract tests.
 // Usage: go test ./internal/tui/view -run TestApprovalLanguage.
-// Related: internal/tui/view/approval.go, internal/tui/locale/approval.go.
+// Related: internal/tui/view/approval.go, internal/tui/locale/messages/en/approval.json.
 package view
 
 import (

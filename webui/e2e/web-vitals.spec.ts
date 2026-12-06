@@ -1,13 +1,87 @@
-// Purpose: Measure observed interaction and layout performance in isolated Chromium.
+// Purpose: Measure startup asset costs, interaction and layout performance in isolated Chromium.
 // Pattern: On-demand browser performance measurement.
 // Usage: bun run test:performance after building the embedded UI.
 // Related: webui/playwright.probes.config.ts, webui/e2e/browser-quality.spec.ts.
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Metric } from 'web-vitals';
 import { connectBrowser, create, input, test } from '#e2e/fixture';
+
+async function startupSample(page: Page) {
+  return page.evaluate(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+    const resources = performance.getEntriesByType('resource');
+    const scripts = resources.filter((entry) => new URL(entry.name).pathname.endsWith('.js'));
+    const styles = resources.filter((entry) => new URL(entry.name).pathname.endsWith('.css'));
+    return {
+      readyMs: performance.now(),
+      loginFocusMs: Reflect.get(window, 'mecaLoginFocusMs'),
+      firstPaintMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
+      scriptRequests: scripts.length,
+      scriptTransferBytes: scripts.reduce((total, entry) => total + entry.transferSize, 0),
+      scriptEncodedBytes: scripts.reduce((total, entry) => total + entry.encodedBodySize, 0),
+      styleTransferBytes: styles.reduce((total, entry) => total + entry.transferSize, 0),
+      scripts: scripts.map((entry) => new URL(entry.name).pathname.split('/').at(-1)),
+    };
+  });
+}
+
+test('cold login, cold restoration and warm restoration record startup costs', async ({
+  page,
+  context,
+  server,
+}, info) => {
+  await page.addInitScript(() => {
+    document.addEventListener(
+      'focusin',
+      (event) => {
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.type === 'password' &&
+          Reflect.get(window, 'mecaLoginFocusMs') === undefined
+        )
+          Reflect.set(window, 'mecaLoginFocusMs', performance.now());
+      },
+      true
+    );
+  });
+  const protocol = await context.newCDPSession(page);
+  await protocol.send('Network.enable');
+  await protocol.send('Network.setCacheDisabled', { cacheDisabled: true });
+  try {
+    await page.goto(`${server.url}/ui/`);
+    const token = page.getByRole('textbox', { name: /^서버 토큰/ });
+    await expect(token).toBeFocused();
+    const coldLogin = await startupSample(page);
+    await token.fill((await readFile(server.tokenFile, 'utf8')).trim());
+    await page.getByRole('button', { name: '연결', exact: true }).click();
+    const chat = page.getByRole('tab', { name: '대화', exact: true });
+    await expect(chat).toBeVisible();
+    await page.reload();
+    await expect(chat).toBeVisible();
+    const coldRestored = await startupSample(page);
+    await protocol.send('Network.setCacheDisabled', { cacheDisabled: false });
+    // Populate the normal HTTP cache before measuring its next navigation.
+    await page.reload();
+    await expect(chat).toBeVisible();
+    await page.reload();
+    await expect(chat).toBeVisible();
+    const warmRestored = await startupSample(page);
+    await info.attach('startup-costs', {
+      body: JSON.stringify({ coldLogin, coldRestored, warmRestored }),
+      contentType: 'application/json',
+    });
+    expect(coldLogin.scriptTransferBytes).toBeGreaterThan(0);
+    expect(coldRestored.scriptTransferBytes).toBeGreaterThan(0);
+    expect(warmRestored.scriptTransferBytes).toBeLessThan(coldRestored.scriptTransferBytes);
+  } finally {
+    await protocol.detach();
+  }
+});
 
 test('editing and switching panels produces local Web Vitals measurements', async ({
   page,

@@ -2,11 +2,13 @@
 // Pattern: Astryx menu with a persistent file-input owner.
 // Usage: Composer keeps the image picker mounted while menu actions close.
 // Related: webui/src/pages/workspace/ui/composer/composer.tsx, webui/src/pages/workspace/ui/skills/skill-picker.tsx.
+
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu';
 import { FileInput } from '@astryxdesign/core/FileInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { VStack } from '@astryxdesign/core/Layout';
+import { BookOpen, ImagePlus, Plus } from 'lucide-react';
 import { useRef } from 'react';
 import { useLocale } from '@/shared/i18n';
 
@@ -36,17 +38,17 @@ export function AttachmentMenu({
             {...props}
             label={t('composerMenu')}
             variant="attachment"
-            icon={<Icon icon="meca:add" />}
+            icon={<Icon icon={Plus} />}
             isDisabled={disabled}
           />
         )}
       >
         <DropdownMenuItem
           label={t('attachment')}
-          icon="meca:image"
+          icon={ImagePlus}
           onClick={() => input.current?.click()}
         />
-        <DropdownMenuItem label={t('browseSkills')} icon="meca:book" onClick={openSkills} />
+        <DropdownMenuItem label={t('browseSkills')} icon={BookOpen} onClick={openSkills} />
       </DropdownMenu>
       <VStack hidden>
         <FileInput

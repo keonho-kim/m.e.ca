@@ -1,7 +1,7 @@
 // Purpose: Preserve complete Markdown syntax when a streamed document becomes final.
 // Pattern: Public Astryx parser contract tests.
 // Usage: bun test src/shared/ui/markdown/parser-finalization.test.ts.
-// Related: webui/patches/@astryxdesign%2Fcore@0.7.17.patch, webui/e2e/thinking-presentation.spec.ts.
+// Related: webui/patches/@astryxdesign%2Fcore@0.7.19.patch, webui/e2e/thinking-presentation.spec.ts.
 import { expect, test } from 'bun:test';
 import {
   createIncrementalState,
@@ -36,12 +36,28 @@ for (const [name, source] of cases) {
     }
     const result = parseMarkdownIncremental(source, state, { ...options, isFinal: true });
     expect(result).toEqual(parseMarkdown(source, options));
-    const replacement = '## Replaced\n\nDifferent **content**.';
-    expect(parseMarkdownIncremental(replacement, state, { ...options, isFinal: true })).toEqual(
-      parseMarkdown(replacement, options)
-    );
   });
 }
+
+test('a finalized parser accepts a replacement document without retaining earlier blocks', () => {
+  const state = createIncrementalState();
+  const options = { sourceRanges: true, isFinal: true };
+  parseMarkdownIncremental('## Original\n\nOld **content**.\n\n- item', state, options);
+  const replacement = '## Replaced\n\nDifferent **content**.';
+  expect(parseMarkdownIncremental(replacement, state, options)).toEqual(
+    parseMarkdown(replacement, options)
+  );
+});
+
+test('finalization retains settled built-in blocks for long document projections', () => {
+  const source = 'First **settled** paragraph.\n\nSecond settled paragraph.\n\nTail';
+  const state = createIncrementalState();
+  const streaming = parseMarkdownIncremental(source, state);
+  const final = parseMarkdownIncremental(`${source} complete.`, state, { isFinal: true });
+  expect(final).toEqual(parseMarkdown(`${source} complete.`));
+  expect(final[0]).toBe(streaming[0]);
+  expect(final[1]).toBe(streaming[1]);
+});
 
 test('finalization gives syntax extensions the complete final document', () => {
   type Node = MarkdownExtensionNode<'completion-probe', 'marker', { final: boolean }, 'inline'>;

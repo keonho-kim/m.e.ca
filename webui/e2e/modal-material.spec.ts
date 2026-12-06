@@ -47,8 +47,8 @@ test('service modals keep solid surfaces rather than revealing the underlying pa
   );
   await connectBrowser(page, fixture);
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await expect(page.getByText('Image sample.', { exact: true })).toBeVisible();
@@ -65,6 +65,6 @@ test('service modals keep solid surfaces rather than revealing the underlying pa
   await page.getByRole('button', { name: '워크스페이스 추가', exact: true }).click();
   await opaque(page.getByRole('dialog', { name: '워크스페이스 추가', exact: true }));
   await page.keyboard.press('Escape');
-  await page.locator('.history-row .astryx-thumbnail').click();
+  await page.locator('[data-testid="history-row"] .astryx-thumbnail').click();
   await opaque(page.getByRole('dialog'));
 });

@@ -1,6 +1,6 @@
 # Select a useful application path
 
-Use the recurring task to derive the page map. A category suggests questions to investigate, not a mandatory page bundle, palette or navigation frame. Select the smallest complete path within the request.
+- Use the recurring task to derive the page map. A category suggests questions to investigate, not a mandatory page bundle, palette or navigation frame. Select the smallest complete path within the request.
 
 | Tendency | Representative path | Information that usually leads | Conditional additions |
 | --- | --- | --- | --- |
@@ -19,20 +19,20 @@ Use the recurring task to derive the page map. A category suggests questions to 
 
 ## Derive screens and regions
 
-For each selected screen name its task, working object, necessary information, main action, return context and applicable empty/loading/error state. Mark supporting regions as conditional. A practical inventory might contain a query/results view, an independent detail, an editor and a result/recovery state; it need not contain four separate routes.
+- For each selected screen name its task, working object, necessary information, main action, return context and applicable empty/loading/error state. Mark supporting regions as conditional. A practical inventory might contain a query/results view, an independent detail, an editor and a result/recovery state; it need not contain four separate routes.
 
-Do not create authentication, onboarding, a dashboard, billing or an activity feed unless that work exists. A useful empty state may lead directly to the first object rather than a promotional tour. A request to improve one existing screen does not authorize the entire matrix.
+- Do not create authentication, onboarding, a dashboard, billing or an activity feed unless that work exists. A useful empty state may lead directly to the first object rather than a promotional tour. A request to improve one existing screen does not authorize the entire matrix.
 
 ## Choose the organizing axis
 
-Use rows for repeated-field comparison, a board for meaningful state movement, a timeline for time, a reading surface for sequential content and a canvas for spatial relationships. A conversational input is appropriate when conversation improves the work; AI alone does not imply a chat-first application.
+- Use rows for repeated-field comparison, a board for meaningful state movement, a timeline for time, a reading surface for sequential content and a canvas for spatial relationships. A conversational input is appropriate when conversation improves the work; AI alone does not imply a chat-first application.
 
-An app can offer distinct modes when each serves a recurring need. A document and a presentation can be parallel outputs of one source rather than successive wizard stages. Source evidence may need concurrent inspection or a local disclosure depending on how often it is consulted.
+- An app can offer distinct modes when each serves a recurring need. A document and a presentation can be parallel outputs of one source rather than successive wizard stages. Source evidence may need concurrent inspection or a local disclosure depending on how often it is consulted.
 
-Keep the public explanation and repeated work distinct. The public surface establishes subject, evidence and a supported next step; the working app retains context and supports decisions without a promotional opening in every route.
+- Keep the public explanation and repeated work distinct. The public surface establishes subject, evidence and a supported next step; the working app retains context and supports decisions without a promotional opening in every route.
 
 ## Adapt the visual direction
 
-Choose density, typography, image role, material, accent and light/dark from the use scene. Technical work does not mandate darkness, content does not mandate cream, and SaaS does not mandate a left rail. Different tasks inside one app can have different content scale while retaining shared semantics.
+- Choose density, typography, image role, material, accent and light/dark from the use scene. Technical work does not mandate darkness, content does not mandate cream, and SaaS does not mandate a left rail. Different tasks inside one app can have different content scale while retaining shared semantics.
 
-Walk one object through the complete path with representative content. Check whether each page advances the task and whether state, selection and return stay coherent. A polished set of unrelated screens is not a complete application.
+- Walk one object through the complete path with representative content. Check whether each page advances the task and whether state, selection and return stay coherent. A polished set of unrelated screens is not a complete application.

@@ -24,12 +24,7 @@ function safeLink(href: string) {
 function ExternalImage({ src, alt }: { src: string; alt: string }) {
   const t = useLocale();
   return (
-    <Link
-      href={safeLink(src)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="external-image-link"
-    >
+    <Link href={safeLink(src)} target="_blank" rel="noopener noreferrer">
       {alt || t('remoteImage')}
     </Link>
   );
@@ -90,12 +85,12 @@ export const MarkdownText = memo(function MarkdownText({
           return (
             <Button
               type="button"
-              className="reference-link max-w-full h-auto"
+              data-action="reference"
               onClick={() => onReference(href)}
               label={String(children)}
               variant="ghost"
             >
-              <Text className="whitespace-normal break-words text-left">{children}</Text>
+              <Text data-content="label">{children}</Text>
             </Button>
           );
         return (
@@ -110,7 +105,6 @@ export const MarkdownText = memo(function MarkdownText({
   return (
     <FollowCode value={follow}>
       <Markdown
-        className="meca-prose min-w-0 max-w-full [overflow-wrap:anywhere]"
         isStreaming={streaming}
         isRevealing={follow && revealing && !reducedMotion}
         onRevealComplete={onRevealComplete}

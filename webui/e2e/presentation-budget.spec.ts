@@ -12,13 +12,15 @@ test('opaque settings coalesce live text but terminal measurements arrive immedi
   await connectBrowser(page, fixture);
   await create(page);
   await send(page, 'BURST_FIXTURE');
-  await expect(page.locator('.live-output')).toContainText('Burst ready.');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Burst ready.');
   await page.getByRole('button', { name: '설정', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '설정', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(page.locator('.live-output')).not.toContainText('Background presentation update.');
+  await expect(page.locator('[data-testid="live-output"]')).not.toContainText(
+    'Background presentation update.'
+  );
   await page.evaluate(() => {
-    const node = document.querySelector('.live-output');
+    const node = document.querySelector('[data-testid="live-output"]');
     if (!node) throw Error('live output missing');
     const probe = {
       mutations: 0,
@@ -37,8 +39,8 @@ test('opaque settings coalesce live text but terminal measurements arrive immedi
   });
   try {
     await page.request.post(`${fixture.provider}/test/start-burst`);
-    await expect(page.locator('.completion-summary')).toContainText('입력 12,000');
-    await expect(page.locator('.completion-summary')).toContainText('출력 6,400');
+    await expect(page.locator('[data-testid="completion-summary"]')).toContainText('입력 12,000');
+    await expect(page.locator('[data-testid="completion-summary"]')).toContainText('출력 6,400');
     const counts = await page.evaluate(() => {
       const probe = (
         window as unknown as {
@@ -52,9 +54,9 @@ test('opaque settings coalesce live text but terminal measurements arrive immedi
     expect(counts.updates).toBeLessThanOrEqual(8);
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: '닫기', exact: true }).click();
-    await expect(page.locator('.history-rows')).toContainText('Completed burst.');
+    await expect(page.locator('[data-testid="history-rows"]')).toContainText('Completed burst.');
     const typography = await page
-      .locator('.completion-summary .astryx-text')
+      .locator('[data-testid="completion-summary"] .astryx-text')
       .first()
       .evaluate((node) => {
         const style = getComputedStyle(node);

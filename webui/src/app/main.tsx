@@ -4,24 +4,20 @@
 // Related: webui/src/app/routes/application.tsx, webui/src/app/styles/theme.ts, webui/vite.config.ts.
 
 import { InternationalizationProvider } from '@astryxdesign/core/i18n';
-import korean from '@astryxdesign/core/locales/ko-KR.generated.js';
 import { Theme } from '@astryxdesign/core/theme';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/routes/application';
 import { mecaTheme } from '@/app/styles/generated/meca';
-import { useServerSession } from '@/entities/server-session';
+import { reportError } from '@/entities/server-session';
 import { queries } from '@/shared/api';
 import { useAppearance, useResolvedTheme } from '@/shared/config';
-import { languageCode } from '@/shared/i18n';
+import { activateLanguage, useTranslationCatalog } from '@/shared/i18n';
+import { failure } from '@/shared/lib/errors';
 import { watchReload } from '@/shared/lib/reload';
 import { Recovery } from '@/shared/ui/recovery';
-import '@/app/styles/base.css';
-import '@/app/styles/generated/meca.css';
-
-const coreMessages = { 'ko-KR': korean };
 
 const rootRoute = createRootRoute({ component: App, errorComponent: Recovery });
 const home = createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => null });
@@ -49,17 +45,18 @@ declare module '@tanstack/react-router' {
 
 function Root() {
   useEffect(watchReload, []);
-  const mode = useAppearance((s) => s.theme),
-    language = useServerSession((s) => s.language);
-  const resolvedTheme = useResolvedTheme(mode);
   useEffect(() => {
-    document.documentElement.lang = languageCode(language);
-  }, [language]);
+    void activateLanguage('auto').catch(() => reportError(failure('locale_load')));
+  }, []);
+  const mode = useAppearance((s) => s.theme);
+  const catalog = useTranslationCatalog();
+  const resolvedTheme = useResolvedTheme(mode);
+  useLayoutEffect(() => {
+    document.documentElement.lang = catalog.locale;
+    document.documentElement.dir = 'ltr';
+  }, [catalog.locale]);
   return (
-    <InternationalizationProvider
-      locale={languageCode(language) === 'ko' ? 'ko-KR' : 'en'}
-      messages={coreMessages}
-    >
+    <InternationalizationProvider locale={catalog.locale} messages={catalog.messages} dir="ltr">
       <Theme theme={mecaTheme} mode={resolvedTheme}>
         <QueryClientProvider client={queries}>
           <RouterProvider router={router} />

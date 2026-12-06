@@ -5,12 +5,13 @@
 
 import { create } from 'zustand';
 import { queries, requestAccessAllowed, setRequestAccess } from '@/shared/api';
-import { ApiError, describeError, isCancelled } from '@/shared/lib/errors';
+import { activateLanguage } from '@/shared/i18n';
+import { ApiError, captureError, failure, isCancelled } from '@/shared/lib/errors';
 
 interface ServerSession {
   connected: boolean;
   language: string;
-  notice: string;
+  notice: Error | string;
 }
 export const useServerSession = create<ServerSession>(() => ({
   connected: false,
@@ -21,10 +22,12 @@ export function establishSession(language?: string) {
   const restoring = !requestAccessAllowed();
   setRequestAccess(true);
   useServerSession.setState({ connected: true, notice: '', ...(language ? { language } : {}) });
+  if (language) void activateLanguage(language).catch(() => reportError(failure('locale_load')));
   if (restoring) void queries.resetQueries();
 }
 export function setServerLanguage(language: string) {
   useServerSession.setState({ language });
+  void activateLanguage(language).catch(() => reportError(failure('locale_load')));
 }
 export function dismissNotice() {
   useServerSession.setState({ notice: '' });
@@ -37,7 +40,7 @@ export function reportError(error: unknown) {
     queries.clear();
   }
   useServerSession.setState({
-    notice: describeError(error),
+    notice: captureError(error),
     ...(error instanceof ApiError && error.code === 'unauthorized' ? { connected: false } : {}),
   });
 }

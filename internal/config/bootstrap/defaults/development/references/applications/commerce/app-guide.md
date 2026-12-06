@@ -1,8 +1,8 @@
 # Commerce and marketplace orders
 
-Use this when a purchaser chooses goods or services and needs a reliable order, fulfillment and recovery path. Trace the accepted commitment through order lines, stock or availability, payment and delivery where they apply.
+- Use this when a purchaser chooses goods or services and needs a reliable order, fulfillment and recovery path. Trace the accepted commitment through order lines, stock or availability, payment and delivery where they apply.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a purchaser chooses goods or services and needs a reliable order, 
 
 ## Borrow for this workflow
 
-Use [Booking](../booking/app-guide.md) for constrained allocations, [Customer support](../customer-support/app-guide.md) for follow-up and [Reporting](../reporting/app-guide.md) for scoped order or fulfillment views.
+- Use [Booking](../booking/app-guide.md) for constrained allocations, [Customer support](../customer-support/app-guide.md) for follow-up and [Reporting](../reporting/app-guide.md) for scoped order or fulfillment views.
 
-Shopify Help Center “Fulfilling orders individually” describes fulfilling selected items from an order.
+- Shopify Help Center “Fulfilling orders individually” describes fulfilling selected items from an order.
 
 ## Acceptance cases
 

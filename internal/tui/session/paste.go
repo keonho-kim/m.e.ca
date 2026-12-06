@@ -39,7 +39,7 @@ func (a *app) pasteBoundary(start bool) {
 	}
 	if a.paste && a.pasted.editor != nil {
 		if a.pasted.overflow {
-			a.stopNotice = a.language.Text("붙여넣기 취소: 입력은 최대 16MiB입니다")
+			a.stopNotice = a.language.Text("Paste cancelled: input is limited to 16 MiB")
 		} else {
 			a.pasted.editor.Insert(a.pasted.text.String())
 			if a.page == "model" && a.connection.modelForm != nil {

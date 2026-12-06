@@ -24,6 +24,10 @@ func (s *Service) beginTargetChange(ctx context.Context, id string) (sessionChan
 	c := s.ownedConversation(id)
 	s.mu.Unlock()
 	if c == nil {
+		if err := s.waitForRetirement(change.ctx, id); err != nil {
+			change.finish()
+			return sessionChange{}, err
+		}
 		c, err = s.options.Open(change.ctx, id, false, change.config)
 		if err != nil {
 			change.finish()

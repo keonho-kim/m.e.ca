@@ -12,7 +12,7 @@ func (a *app) renderLanguage(w, h int) {
 	a.headerTitle = a.language.Text("Interface language")
 	labels := make([]string, len(languageChoices))
 	for i, choice := range languageChoices {
-		labels[i] = a.language.Text(choice.label)
+		labels[i] = a.language.Text(choice.Label)
 	}
 	view.Settings(a.screen, view.SettingsDisplay{
 		Title: a.headerTitle, Language: a.language,

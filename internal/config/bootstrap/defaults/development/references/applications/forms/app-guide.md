@@ -1,8 +1,8 @@
 # Forms, surveys and intake
 
-Use this when the outcome is a structured response or request. Identify who fills it, the version they saw and the operation that confirms submission.
+- Use this when the outcome is a structured response or request. Identify who fills it, the version they saw and the operation that confirms submission.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when the outcome is a structured response or request. Identify who fill
 
 ## Borrow for this workflow
 
-Use [Offline fieldwork](../offline-fieldwork/app-guide.md) for queued submissions, [File sharing](../file-sharing/app-guide.md) for attachments and [Reporting](../reporting/app-guide.md) for interpreting results across form versions.
+- Use [Offline fieldwork](../offline-fieldwork/app-guide.md) for queued submissions, [File sharing](../file-sharing/app-guide.md) for attachments and [Reporting](../reporting/app-guide.md) for interpreting results across form versions.
 
-Google Docs Editors Help “Show questions based on answers” describes conditional section routing in Google Forms.
+- Google Docs Editors Help “Show questions based on answers” describes conditional section routing in Google Forms.
 
 ## Acceptance cases
 

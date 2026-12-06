@@ -1,8 +1,8 @@
 # Offline fieldwork and synchronization
 
-Use this when a person must capture or edit records without a reliable connection. Decide what can be completed locally, what must reach a service, and how the person knows the difference.
+- Use this when a person must capture or edit records without a reliable connection. Decide what can be completed locally, what must reach a service, and how the person knows the difference.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a person must capture or edit records without a reliable connectio
 
 ## Borrow for this workflow
 
-Use [Forms](../forms/app-guide.md) for captured schema version and branch rules. Use [File sharing](../file-sharing/app-guide.md) for retryable media and [Reporting](../reporting/app-guide.md) for counting records after acceptance.
+- Use [Forms](../forms/app-guide.md) for captured schema version and branch rules. Use [File sharing](../file-sharing/app-guide.md) for retryable media and [Reporting](../reporting/app-guide.md) for counting records after acceptance.
 
-ODK Docs “Helping data collectors take the right next step after filling a form” describes draft, finalized and sent forms in ODK Collect.
+- ODK Docs “Helping data collectors take the right next step after filling a form” describes draft, finalized and sent forms in ODK Collect.
 
 ## Acceptance cases
 

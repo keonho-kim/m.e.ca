@@ -2,11 +2,13 @@
 // Pattern: Astryx Collapsible with an owned bounded scroll viewport and lazy detail reads.
 // Usage: An expanded ToolEntry mounts this; closing either disclosure releases the request body.
 // Related: webui/src/pages/workspace/ui/chat/tool-call.tsx, webui/src/pages/workspace/model/detail-pages.ts.
+
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/Layout';
 import { ScrollableArea } from '@astryxdesign/core/ScrollableArea';
 import { Text } from '@astryxdesign/core/Text';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import type { Target } from '@/pages/workspace/model/store';
 import { toolArguments } from '@/pages/workspace/model/tool-content';
@@ -21,14 +23,14 @@ export function ToolRequest({ target, tool }: Props) {
     [open, setOpen] = useState(false);
   return (
     <Collapsible
-      className="tool-request min-w-0 w-full"
+      data-testid="tool-request"
       data-tone="request"
       isOpen={open}
       onOpenChange={setOpen}
       chevronPosition="start"
       trigger={
-        <HStack gap={2} align="center" className="min-w-0">
-          <Icon icon="meca:request" size="xsm" color="secondary" />
+        <HStack gap={2} align="center">
+          <Icon icon={FileText} size="xsm" color="secondary" />
           <Text type="supporting" color="secondary">
             {t('toolRequest')}
           </Text>
@@ -40,7 +42,8 @@ export function ToolRequest({ target, tool }: Props) {
           label={`${t('toolRequest')} ${tool.name ?? ''}`}
           width="100%"
           maxWidth="100%"
-          className="tool-request-content min-w-0"
+          data-testid="tool-request-content"
+          data-slot="tool-request-content"
         >
           <RequestBody target={target} tool={tool} />
         </ScrollableArea>

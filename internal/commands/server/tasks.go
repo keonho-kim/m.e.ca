@@ -97,6 +97,9 @@ func (s *Service) start(ctx context.Context, session, key, text string, identity
 	s.mu.Unlock()
 	change.conversation = c
 	if c == nil {
+		if err := s.waitForRetirement(change.ctx, session); err != nil {
+			return Task{}, err
+		}
 		c, err = s.options.Open(change.ctx, session, false, change.config)
 		if err != nil {
 			return Task{}, err

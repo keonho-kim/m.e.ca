@@ -1,8 +1,8 @@
 # Booking, appointments and capacity
 
-Use this when a person selects a service, time or shared resource and expects a confirmed allocation. Define capacity and the exact operation that can award it.
+- Use this when a person selects a service, time or shared resource and expects a confirmed allocation. Define capacity and the exact operation that can award it.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a person selects a service, time or shared resource and expects a 
 
 ## Borrow for this workflow
 
-Use [Calendar](../calendar/app-guide.md) for recurrence and time-zone display. Use [Forms](../forms/app-guide.md) for participant details and [Commerce](../commerce/app-guide.md) when accepted terms and payment need separate states.
+- Use [Calendar](../calendar/app-guide.md) for recurrence and time-zone display. Use [Forms](../forms/app-guide.md) for participant details and [Commerce](../commerce/app-guide.md) when accepted terms and payment need separate states.
 
-Google Calendar Help “Learn about appointment schedules in Google Calendar” describes sharing a booking page based on availability.
+- Google Calendar Help “Learn about appointment schedules in Google Calendar” describes sharing a booking page based on availability.
 
 ## Acceptance cases
 

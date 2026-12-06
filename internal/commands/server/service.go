@@ -24,6 +24,7 @@ type Service struct {
 	options       Options
 	conversation  *Conversation
 	jobs          map[string]*Conversation
+	retiring      map[string]chan struct{}
 	attachments   map[string]*attachment
 	active        map[string]*request
 	bySession     map[string]*request

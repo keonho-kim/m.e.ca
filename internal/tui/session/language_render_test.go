@@ -1,0 +1,57 @@
+// Purpose: Verify native language choices remain visible and preview originals stay literal.
+// Pattern: Simulated terminal presentation contracts.
+// Usage: go test ./internal/tui/session -run 'TestLanguageChoicesVisible|TestLocalizedFilePreview'.
+// Related: internal/tui/session/render_language.go, internal/tui/preview/state.go.
+package session
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/keonho-kim/meca/internal/config"
+	"github.com/keonho-kim/meca/internal/tui/locale"
+	"github.com/keonho-kim/meca/internal/tui/preview"
+)
+
+func TestLanguageChoicesVisible(t *testing.T) {
+	a := fixture(t)
+	for _, width := range []int{40, 100} {
+		a.screen.SetSize(width, 18)
+		for _, choice := range languageChoices {
+			if choice.Value == config.LanguageAuto {
+				continue
+			}
+			a.opts.Config.Language = choice.Value
+			a.language = locale.Resolve(a.ctx, choice.Value)
+			a.openLanguage()
+			a.render()
+			if languageChoices[a.choice].Value != choice.Value || !strings.Contains(screenLine(a.screen, 2, width), choice.Label) {
+				t.Errorf("%s at %d columns: selected native label is hidden: %q", choice.Value, width, screenLine(a.screen, 2, width))
+			}
+		}
+	}
+}
+
+func TestLocalizedFilePreview(t *testing.T) {
+	a := fixture(t)
+	a.page, a.language = "files", locale.French
+	p := &preview.State{Path: "source.txt", Content: "Interface language\n추론", Full: true, Truncated: true}
+	key := p.Snapshot(80)
+	layout, err := preview.Build(a.ctx, key)
+	if err != nil || !p.Apply(key, layout) {
+		t.Fatal("preview layout unavailable", err)
+	}
+	a.files.filePreview = p
+	a.render()
+	if !strings.Contains(screenLine(a.screen, 2, 80), "Interface language") || !strings.Contains(screenLine(a.screen, 3, 80), "추론") {
+		t.Fatal("preview translated source content")
+	}
+	if !strings.Contains(screenLine(a.screen, 4, 80), "Aperçu limité aux 16 premiers MiB") {
+		t.Fatalf("preview notice did not follow the active language: %q", screenLine(a.screen, 4, 80))
+	}
+	a.files.filePreview = &preview.State{Full: true, Error: "Interface language"}
+	a.render()
+	if !strings.Contains(screenLine(a.screen, 2, 80), "Interface language") {
+		t.Fatal("preview translated a literal read failure")
+	}
+}

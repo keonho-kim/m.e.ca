@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/keonho-kim/meca/internal/tui/locale"
+
 	"github.com/keonho-kim/meca/internal/tui/markdown"
 	"github.com/rivo/uniseg"
 )
@@ -15,7 +17,7 @@ import (
 func TestMarkdownLayoutModesAndRefresh(t *testing.T) {
 	p := Layout{Path: "guide.markdown", Content: "# Heading\n\n**bold** text\n\n| Name | Detail |\n| --- | --- |\n| item | a longer cell body |\n\n```mermaid\ngraph TD\nA --> B\n```\n"}
 	for _, width := range []int{80, 26} {
-		rows := p.Window(width, 0, p.Count(width))
+		rows := p.Window(width, 0, p.Count(width), locale.English)
 		var text strings.Builder
 		bold := false
 		for _, row := range rows {
@@ -32,7 +34,7 @@ func TestMarkdownLayoutModesAndRefresh(t *testing.T) {
 		}
 	}
 	p = Layout{Path: p.Path, Content: p.Content, Raw: true}
-	rows := p.Window(80, 0, 3)
+	rows := p.Window(80, 0, 3, locale.English)
 	if p.Rendered() || len(rows) == 0 || rows[0].Text != "  1 | # Heading" || len(rows[0].Spans) != 0 {
 		t.Fatalf("raw preview lost numbering or changed the source: %+v", rows)
 	}
@@ -41,7 +43,7 @@ func TestMarkdownLayoutModesAndRefresh(t *testing.T) {
 	}
 	p = Layout{Path: p.Path, Content: p.Content}
 	p.Content, p.Truncated = "# Updated\n", true
-	rows = p.Window(80, 0, p.Count(80))
+	rows = p.Window(80, 0, p.Count(80), locale.English)
 	var text strings.Builder
 	for _, row := range rows {
 		text.WriteString(row.Text + "\n")
@@ -62,6 +64,6 @@ func BenchmarkMarkdownLayoutWindow(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for b.Loop() {
-		p.Window(80, count-24, 24)
+		p.Window(80, count-24, 24, locale.English)
 	}
 }

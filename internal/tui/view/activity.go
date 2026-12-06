@@ -55,13 +55,13 @@ func (a Activity) speedLabel(now time.Time) string {
 	}
 	label := a.Language.Text("TPS") + " —"
 	if m.FirstOutput.IsZero() && !m.Finished {
-		label = fmt.Sprintf("%s %ds", a.Language.Text("Waiting for output"), max(0, int(now.Sub(m.Started).Seconds())))
+		label = a.Language.Format("%s %ds", a.Language.Text("Waiting for output"), max(0, int(now.Sub(m.Started).Seconds())))
 	} else if rate := m.Speed.Rate(); rate != nil {
 		source := "Received TPS"
 		if m.Speed.Source == "provider" {
 			source = "Generation TPS"
 		}
-		label = fmt.Sprintf("%s %.1f", a.Language.Text(source), *rate)
+		label = a.Language.Format("%s %.1f", a.Language.Text(source), *rate)
 	}
 	if a.TimingAgent != "" {
 		label = a.TimingAgent + " " + label

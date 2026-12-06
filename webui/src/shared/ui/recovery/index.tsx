@@ -9,7 +9,7 @@ import { HStack } from '@astryxdesign/core/Layout';
 import { Component, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { nativeJSON } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { describeError } from '@/shared/lib/errors';
+import { captureError, describeError } from '@/shared/lib/errors';
 import {
   discardRecoveryFile,
   downloadRecoveryFile,
@@ -23,7 +23,7 @@ export function Recovery() {
   const draft = useSyncExternalStore(observeRecoveryFile, recoveryFile);
   const t = useLocale(),
     [changed, setChanged] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState<Error | string>(''),
     [busy, setBusy] = useState(false);
   const probe = async (signal?: AbortSignal) => {
     const { response, body } = await nativeJSON('/v1/ui/session', { signal });
@@ -41,7 +41,7 @@ export function Recovery() {
     <Center padding={6}>
       <EmptyState
         title="MECA"
-        description={error || t(changed ? 'updatedApp' : 'failedApp')}
+        description={error ? describeError(error, t) : t(changed ? 'updatedApp' : 'failedApp')}
         actions={
           <HStack gap={3} wrap="wrap">
             {draft && <Button label={t('downloadDraft')} onClick={downloadRecoveryFile} />}
@@ -56,7 +56,7 @@ export function Recovery() {
                     window.location.reload();
                   }
                 } catch (error) {
-                  setError(describeError(error));
+                  setError(captureError(error));
                 } finally {
                   setBusy(false);
                 }

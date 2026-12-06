@@ -1,8 +1,8 @@
 # Customer support and ticket queues
 
-Use this when a request needs intake, assignment, communication and a recorded outcome. Trace a request from the originating channel to the customer-facing and operator-facing views.
+- Use this when a request needs intake, assignment, communication and a recorded outcome. Trace a request from the originating channel to the customer-facing and operator-facing views.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a request needs intake, assignment, communication and a recorded o
 
 ## Borrow for this workflow
 
-Use [Messenger](../messenger/app-guide.md) for reply ordering and retry handling. Use [File sharing](../file-sharing/app-guide.md) for protected attachments and [Project work](../project-management/app-guide.md) for an issue handed to another team.
+- Use [Messenger](../messenger/app-guide.md) for reply ordering and retry handling. Use [File sharing](../file-sharing/app-guide.md) for protected attachments and [Project work](../project-management/app-guide.md) for an issue handed to another team.
 
-Zendesk Help “Adding comments to tickets” describes choosing between Public reply and Internal note.
+- Zendesk Help “Adding comments to tickets” describes choosing between Public reply and Internal note.
 
 ## Acceptance cases
 

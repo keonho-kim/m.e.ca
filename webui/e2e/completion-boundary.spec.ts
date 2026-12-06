@@ -44,12 +44,12 @@ test('completion rows preserve status without detail actions through later updat
   });
   await connectBrowser(page, fixture);
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await expect(page.getByText('The actual response.', { exact: true })).toBeVisible();
-  const completion = page.locator('.completion-row');
+  const completion = page.locator('[data-testid="completion-row"]');
   await expect(completion).toHaveCount(1);
   await expect(completion).toContainText('00:00:09');
   await expect(completion).toContainText('10.0 tok/s');
@@ -114,8 +114,8 @@ test('mixed completion and authored text are rejected at the browser receive bou
   await connectBrowser(page, fixture);
   await create(page);
   await expect(
-    page.locator('.chat-content').getByRole('button', { name: /다시 확인/ })
+    page.locator('[data-testid="chat-content"]').getByRole('button', { name: /다시 확인/ })
   ).toBeVisible();
   await expect(page.getByText(/INVALID_BODY_CANARY/)).toHaveCount(0);
-  await expect(page.locator('.completion-row')).toHaveCount(0);
+  await expect(page.locator('[data-testid="completion-row"]')).toHaveCount(0);
 });

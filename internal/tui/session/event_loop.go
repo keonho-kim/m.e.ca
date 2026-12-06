@@ -22,7 +22,7 @@ func (a *app) loop() error {
 	defer statusClock.Stop()
 	var frame <-chan time.Time
 	a.syncFileWatch()
-	a.memory.sample()
+	a.memory.sample(a.language)
 	started := time.Now()
 	a.render()
 	var pacer framePacer
@@ -47,7 +47,7 @@ func (a *app) loop() error {
 				a.exit = true
 			case terminal = <-input:
 			case <-statusClock.C:
-				changed := a.memory.sample()
+				changed := a.memory.sample(a.language)
 				fullUpdate = a.updateElapsed(time.Now())
 				if !fullUpdate && !changed {
 					continue

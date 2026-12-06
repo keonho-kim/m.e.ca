@@ -1,6 +1,6 @@
 # Eight principles for choosing and distributing color
 
-Derive color from the product, content, operating context and intended material. These are combinable decisions, not eight swatch sets. The bundled studies' role values illustrate choices; they do not form a palette to install in every app.
+- Derive color from the product, content, operating context and intended material. These are combinable decisions, not eight swatch sets. The bundled studies' role values illustrate choices; they do not form a palette to install in every app.
 
 | Principle | Apply it | Watch for |
 | --- | --- | --- |
@@ -15,24 +15,24 @@ Derive color from the product, content, operating context and intended material.
 
 ## Make accents useful across the screen
 
-A neutral minimal base can support several visible accents. Assign meaning first: for example a main action family, stable resource categories and separately reserved real status. Place those cues where they help scanning, choice or recovery. They need not occupy equal areas or appear on every route.
+- A neutral minimal base can support several visible accents. Assign meaning first: for example a main action family, stable resource categories and separately reserved real status. Place those cues where they help scanning, choice or recovery. They need not occupy equal areas or appear on every route.
 
-Keep category colors independent from severity. If saved, selected, current and completed use similar treatment, add an explicit label/mark and clarify the role. Do not create badges, statuses or categories merely to spend another hue. A single accent is also valid when fewer distinctions are needed.
+- Keep category colors independent from severity. If saved, selected, current and completed use similar treatment, add an explicit label/mark and clarify the role. Do not create badges, statuses or categories merely to spend another hue. A single accent is also valid when fewer distinctions are needed.
 
-Apply a color family through an intentional range: strong foreground/action, paired on-color ink and a supporting tint where useful. Pale fills need adequately strong ink and boundaries. A faint blue wash, desaturated label or disabled-looking button is not professional restraint. Conversely, saturation alone cannot repair weak hierarchy.
+- Apply a color family through an intentional range: strong foreground/action, paired on-color ink and a supporting tint where useful. Pale fills need adequately strong ink and boundaries. A faint blue wash, desaturated label or disabled-looking button is not professional restraint. Conversely, saturation alone cannot repair weak hierarchy.
 
 ## Define roles with real consumers
 
-Use the project's existing tokens for canvas, working/raised/overlay surfaces, primary/supporting ink, separators, interactive boundaries, action/on-action, selection, focus and actual states. Share stable meaning across components without treating every pill or selected surface as the same behavior.
+- Use the project's existing tokens for canvas, working/raised/overlay surfaces, primary/supporting ink, separators, interactive boundaries, action/on-action, selection, focus and actual states. Share stable meaning across components without treating every pill or selected surface as the same behavior.
 
-Text, field boundaries and decorative separators have different responsibilities. Preserve readable read-only values and useful disabled explanations; one low-opacity rule cannot serve them all. Use proximity, weight, labels and shape before adding a hue that carries no new information.
+- Text, field boundaries and decorative separators have different responsibilities. Preserve readable read-only values and useful disabled explanations; one low-opacity rule cannot serve them all. Use proximity, weight, labels and shape before adding a hue that carries no new information.
 
-Choose light/dark from the request and usage evidence: ambient conditions, sustained reading, data/imagery, adaptation and the incumbent product. Design both only when supported scope calls for both. A dark workbench study is not a rule for all database products; an editorial reader need not be cream or use serif.
+- Choose light/dark from the request and usage evidence: ambient conditions, sustained reading, data/imagery, adaptation and the incumbent product. Design both only when supported scope calls for both. A dark workbench study is not a rule for all database products; an editorial reader need not be cream or use serif.
 
 ## Verify actual pairings
 
-WCAG text contrast normally requires 4.5:1, with 3:1 for qualifying large text. Meaningful non-text control or state cues generally need 3:1 against adjacent colors. Apply the criteria and exceptions for Contrast (Minimum) and Non-text Contrast to the cues required to identify controls and states. Evaluate the measured values before rounding.
+- WCAG text contrast normally requires 4.5:1, with 3:1 for qualifying large text. Meaningful non-text control or state cues generally need 3:1 against adjacent colors. Apply the criteria and exceptions for Contrast (Minimum) and Non-text Contrast to the cues required to identify controls and states. Evaluate the measured values before rounding.
 
-Check on-action, muted, selected, focus, invalid and overlay pairs in every intended material/mode. Glass requires the composited background, controls retain legible state without decorative effects, and charts need labels/legends plus suitable non-color distinctions. Inspect conditional theme inheritance in the real browser when a static estimate is ambiguous.
+- Check on-action, muted, selected, focus, invalid and overlay pairs in every intended material/mode. Glass requires the composited background, controls retain legible state without decorative effects, and charts need labels/legends plus suitable non-color distinctions. Inspect conditional theme inheritance in the real browser when a static estimate is ambiguous.
 
-Record actual checks and their scope. A palette calculation, preview image or automated warning count is not accessibility certification or evidence of user preference.
+- Record actual checks and their scope. A palette calculation, preview image or automated warning count is not accessibility certification or evidence of user preference.

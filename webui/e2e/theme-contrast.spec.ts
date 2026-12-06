@@ -13,15 +13,15 @@ test('project and file sidebars keep text contrast throughout theme changes', as
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await create(page);
   await page.getByRole('tab', { name: '파일', exact: true }).click();
-  await expect(page.locator('.directory-column')).toBeVisible();
+  await expect(page.locator('[data-testid="directory-column"]')).toBeVisible();
   const theme = page.getByRole('button', { name: '화면 테마', exact: true });
   for (const mode of ['dark', 'light']) {
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
     const samples = await page.evaluate(() => {
       const labels = [
-        document.querySelector('.workspace-name'),
-        document.querySelector('.directory-column .astryx-text'),
+        document.querySelector('[data-testid="workspace-name"]'),
+        document.querySelector('[data-testid="directory-column"] .astryx-text'),
       ];
       if (labels.some((label) => !label)) throw Error('Expected both sidebar labels');
       const canvas = document.createElement('canvas');

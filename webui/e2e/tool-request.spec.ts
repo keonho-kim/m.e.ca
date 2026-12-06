@@ -72,20 +72,20 @@ test('request pages share the result width and release on collapse', async ({
   });
   await connectBrowser(page, fixture);
   await create(page);
-  const tool = page.locator('.tool-entry');
-  const outer = tool.locator('.tool-disclosure > button');
+  const tool = page.locator('[data-testid="tool-entry"]');
+  const outer = tool.locator('[data-testid="tool-disclosure"] > button');
   await outer.click();
   await expect(tool).toContainText('Visible result');
   expect(reads).toEqual([]);
   const toggle = tool.getByRole('button', { name: '요청 원문', exact: true });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
-  const viewport = tool.locator('.tool-request-content');
+  const viewport = tool.locator('[data-testid="tool-request-content"]');
   await expect(viewport).toContainText('request content');
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const geometry = await viewport.evaluate((node) => {
-      const owner = node.closest('.tool-entry');
+      const owner = node.closest('[data-testid="tool-entry"]');
       if (!owner) throw Error('Tool entry is missing');
       const row = owner.getBoundingClientRect(),
         box = node.getBoundingClientRect();
@@ -113,7 +113,7 @@ test('request pages share the result width and release on collapse', async ({
     .click();
   await expect(viewport).toContainText(second);
   expect(reads).toEqual([{ offset: '0' }, { offset: String(first.length), revision }]);
-  await viewport.locator('.meca-code').hover();
+  await viewport.locator('.astryx-code-block').hover();
   await viewport.getByRole('button', { name: /복사|Copy/ }).click();
   expect(
     await page.evaluate(() => (window as unknown as { copiedRequest: string }).copiedRequest)

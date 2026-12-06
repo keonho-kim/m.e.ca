@@ -2,6 +2,7 @@
 // Pattern: Shared token composition.
 // Usage: Composer references, inline skill triggers and user message text share this definition.
 // Related: webui/src/pages/workspace/ui/composer/composer.tsx, webui/src/pages/workspace/ui/chat/history-row.tsx.
+
 import {
   type ChatComposerToken,
   ChatComposerTokenElement,
@@ -10,22 +11,17 @@ import {
 import { Icon } from '@astryxdesign/core/Icon';
 import { Text } from '@astryxdesign/core/Text';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { BookOpen, File, Folder } from 'lucide-react';
 
 export function referenceToken(value: string, label = value): ChatComposerToken {
   return {
     value,
     label: (
-      <Text as="span" className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+      <Text as="span" data-content="inline-value">
         {label}
       </Text>
     ),
-    icon: (
-      <Icon
-        icon={
-          value.startsWith('#') ? 'meca:book' : value.endsWith('/') ? 'meca:folder' : 'meca:file'
-        }
-      />
-    ),
+    icon: <Icon icon={value.startsWith('#') ? BookOpen : value.endsWith('/') ? Folder : File} />,
     variant: 'neutral',
   };
 }
@@ -33,7 +29,7 @@ export function ReferenceText({ text }: { text: string }) {
   const values = [...new Set(text.match(/(?:#[\w:.-]+|^![\w-]+)/g) ?? [])].slice(0, 128);
   return (
     <ChatTokenizedText
-      className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
+      data-content="inline-value"
       tokens={values.map((value) => ({
         value,
         render: () => <ChatComposerTokenElement token={referenceToken(value)} />,
@@ -46,10 +42,7 @@ export function ReferenceText({ text }: { text: string }) {
 export function ReferenceToken({ value }: { value: string }) {
   return (
     <Tooltip content={value}>
-      <ChatComposerTokenElement
-        className="reference-token max-w-full min-w-0"
-        token={referenceToken(value)}
-      />
+      <ChatComposerTokenElement data-testid="reference-token" token={referenceToken(value)} />
     </Tooltip>
   );
 }

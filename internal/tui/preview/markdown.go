@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
@@ -31,12 +32,12 @@ func (p *Layout) markdownCount(width int) int {
 	return count
 }
 
-func (p *Layout) markdownWindow(width, start, count int) []viewport.Line {
+func (p *Layout) markdownWindow(width, start, count int, language locale.Language) []viewport.Line {
 	width = max(1, width)
 	total := p.formatted.Count(width)
 	rows := p.formatted.Window(width, start, count)
 	if p.Truncated && len(rows) < count && start+len(rows) >= total {
-		rows = append(rows, viewport.Line{Text: previewTruncated})
+		rows = append(rows, viewport.Line{Text: language.Text(previewTruncated)})
 	}
 	return rows
 }

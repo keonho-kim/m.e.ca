@@ -27,7 +27,7 @@ test('a completed draft remains visible until durable history takes over', () =>
         kind: 'assistant_delta',
         message: { role: 'assistant', text: 'final answer' },
       },
-    ]),
+    ]).state,
   };
   state = {
     ...state,
@@ -39,7 +39,7 @@ test('a completed draft remains visible until durable history takes over', () =>
         kind: 'request_finished',
         status: 'answered',
       },
-    ]),
+    ]).state,
   };
   expect(state.drafts['t/']?.text).toBe('final answer');
   expect(state.drafts['t/']?.doneRevision).toBe(1);
@@ -53,7 +53,7 @@ test('a completed draft remains visible until durable history takes over', () =>
         kind: 'assistant_delta',
         message: { role: 'assistant', text: 'never retain' },
       },
-    ]),
+    ]).state,
   };
   expect(Object.keys(state.drafts)).toEqual(['t/']);
 });
@@ -74,7 +74,7 @@ test('a streamed draft releases text beyond the display window', () => {
       kind: 'assistant_delta',
       message: { role: 'assistant', text: 'a'.repeat(256 * 1024) },
     },
-  ]);
+  ]).state;
   expect(result.drafts?.['t/']?.text.length).toBe(128 * 1024);
   expect(result.drafts?.['t/']?.truncated).toBe(true);
 });
@@ -96,7 +96,7 @@ test('display limits never retain one half of a Unicode surrogate pair', () => {
         thinking: 'x😀' + 'b'.repeat(128 * 1024 - 1),
       },
     },
-  ]);
+  ]).state;
   const draft = result.drafts?.['t/'];
   expect(draft?.text).toBe('a'.repeat(128 * 1024 - 1));
   expect(draft?.thinking).toBe('b'.repeat(128 * 1024 - 1));
@@ -121,7 +121,7 @@ test('final usage remains available after durable history releases live activity
       status: 'answered',
       statistics: { usage: { input: '7', output: '5' } },
     },
-  ]);
+  ]).state;
   expect({ ...projected, events: [] }.statistics?.usage?.output).toBe('5');
 });
 
@@ -157,7 +157,7 @@ test('delta compaction preserves generation reset ordering', () => {
       generation: '2',
       message: { role: 'assistant', text: 'd' },
     },
-  ]);
+  ]).state;
   expect(result.drafts?.['t//1']?.text).toBe('ab');
   expect(result.drafts?.['t/']?.text).toBe('cd');
 });
@@ -205,7 +205,7 @@ test('interleaved deltas preserve statistics and generation changes for each sou
     { ...delta, agent: 'a', generation: '1', message: { role: 'assistant', text: 'replacement' } },
     { ...delta, agent: 'b', reset: true, message: { role: 'assistant', thinking: 'reset' } },
     { ...delta, agent: 'a', message: { role: 'assistant', text: ' kept' } },
-  ]);
+  ]).state;
   expect(result.statistics?.usage?.output).toBe('4');
   expect(result.drafts?.['t/a']?.text).toBe('replacement kept');
   expect(result.drafts?.['t/b']?.thinking).toBe('reset');
@@ -258,7 +258,7 @@ test('an active request keeps its display group between generations and after li
     ...applyEvents(state, [
       { ...base, kind: 'request_started' },
       { ...base, kind: 'draft_reset', generation: '1', presentation: 'scope.00000000000000000001' },
-    ]),
+    ]).state,
   };
   expect(state.tasks.t?.presentationGroup).toBe('scope');
   const next = applyEvents(state, [
@@ -268,7 +268,7 @@ test('an active request keeps its display group between generations and after li
       presentation: 'scope.00000000000000000002',
       tool: { executionId: 'call', name: 'inspect' },
     },
-  ]);
+  ]).state;
   expect((next.tasks ?? state.tasks).t?.presentationGroup).toBe('scope');
 });
 
@@ -286,7 +286,7 @@ test('a provider retry replaces its unfinished draft instead of retaining an uns
       message: { role: 'assistant', text: 'Abandoned' },
     },
     { ...base, kind: 'draft_reset', generation: '2', measurement: { attempt: 2 } },
-  ]);
+  ]).state;
   expect(result.drafts?.['t//1']).toBeUndefined();
   expect(result.drafts?.['t/']?.text).toBe('');
 });
@@ -316,7 +316,7 @@ test('redaction replacement keeps only one draft for the same display identity',
       generation: '2',
       message: { role: 'assistant', text: 'Masked projection' },
     },
-  ]);
+  ]).state;
   expect(Object.values(result.drafts ?? {}).map((d) => d.text)).toEqual(['Masked projection']);
 });
 

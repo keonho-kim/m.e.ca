@@ -21,7 +21,7 @@ import { ModelForm } from '@/pages/workspace/ui/settings/model-form';
 import { SettingsNavigation } from '@/pages/workspace/ui/settings/settings-navigation';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { describeError } from '@/shared/lib/errors';
+import { captureError, describeError } from '@/shared/lib/errors';
 import { SaveConfirmation } from '@/shared/ui/save-confirmation';
 
 export default function Settings() {
@@ -36,7 +36,7 @@ export default function Settings() {
   const [confirmSave, setConfirmSave] = useState(false);
   const onSaved = useCallback(() => useWorkspaceStore.getState().set({ settings: null }), []);
   const [modelBusy, setModelBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState<Error | string>('');
   const target = settings.target,
     state = useQuery({
       ...stateOptions(target),
@@ -72,7 +72,7 @@ export default function Settings() {
       changed(target);
       if (closeAfter) onSaved();
     } catch (error) {
-      setError(describeError(error));
+      setError(captureError(error));
       reportError(error);
     } finally {
       setBusy(false);
@@ -87,7 +87,6 @@ export default function Settings() {
         }}
         width={1040}
         purpose="form"
-        className="settings-modal"
       >
         <Layout
           header={
@@ -109,7 +108,7 @@ export default function Settings() {
           }
           content={
             <LayoutContent padding={0}>
-              {error && <Banner status="error" title={error} />}
+              {error && <Banner status="error" title={describeError(error, t)} />}
               <ModelForm
                 active={tab === 'model'}
                 onDirty={onDirty}
@@ -159,7 +158,7 @@ export default function Settings() {
       <SaveConfirmation
         open={confirmSave}
         busy={busy}
-        error={error}
+        error={describeError(error, t)}
         close={() => setConfirmSave(false)}
         save={() => {
           void configure({ permission }, true);

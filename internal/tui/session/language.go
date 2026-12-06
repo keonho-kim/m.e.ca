@@ -14,17 +14,11 @@ import (
 	settingcmd "github.com/keonho-kim/meca/internal/commands/settings"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/input"
+	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
-var languageChoices = []struct {
-	value config.Language
-	label string
-}{
-	{config.LanguageAuto, "System default"},
-	{config.LanguageKorean, "한국어"},
-	{config.LanguageEnglish, "English"},
-}
+var languageChoices = locale.Choices()
 
 func (a *app) openLanguage() {
 	a.files.cancelDirectory()
@@ -32,8 +26,9 @@ func (a *app) openLanguage() {
 	a.page, a.choice = "language", 0
 	a.languageConfirm = false
 	for i, choice := range languageChoices {
-		if choice.value == a.opts.Config.Language {
+		if choice.Value == a.opts.Config.Language {
 			a.choice = i
+			break
 		}
 	}
 	a.menuInput.Set("")
@@ -85,18 +80,18 @@ func (a *app) languageShortcuts() []view.Shortcut {
 	if a.languageConfirm {
 		return settingsConfirmationShortcuts()
 	}
-	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
+	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}}
 	if a.menuInput.String() != "" {
 		if command, err := commands.Parse(a.menuInput.String()); err == nil && (command.Kind == commands.Quit || command.Kind == commands.Exit || command.Kind == commands.NewSession) {
 			keys = append(keys, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(command.Kind)})
 		}
-		return append(keys, view.Shortcut{Key: "Esc", Label: "취소"}, view.Shortcut{Key: "Ctrl+U", Label: "앞부분 지우기"})
+		return append(keys, view.Shortcut{Key: "Esc", Label: "Cancel"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear before cursor"})
 	}
-	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "닫기"})
+	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
 }
 
 func (a *app) saveLanguage() {
-	current, value, update := a.opts.Config, languageChoices[a.choice].value, a.opts.UpdateConfig
+	current, value, update := a.opts.Config, languageChoices[a.choice].Value, a.opts.UpdateConfig
 	a.startSettingsSave("language", func(ctx context.Context) (config.Config, error) {
 		return settingcmd.Language(ctx, current, value, update)
 	})

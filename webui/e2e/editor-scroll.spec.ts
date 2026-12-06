@@ -41,7 +41,9 @@ for (const extension of ['ts', 'md']) {
     await editor.press('ControlOrMeta+End');
     expect(await editor.inputValue()).toContain('line 799: complete document');
     expect(
-      await page.locator('.file-document').evaluate((node) => node.scrollWidth <= node.clientWidth)
+      await page
+        .locator('[data-testid="file-document"]')
+        .evaluate((node) => node.scrollWidth <= node.clientWidth)
     ).toBe(true);
   });
 }

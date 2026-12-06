@@ -27,7 +27,7 @@ test('committed progress settles only its agent draft without adding a system re
         agent: 'b',
         message: { role: 'assistant', text: 'Another agent' },
       },
-    ]),
+    ]).state,
   };
   const result = applyEvents(streamed, [
     {
@@ -36,7 +36,7 @@ test('committed progress settles only its agent draft without adding a system re
       agent: 'a',
       message: { role: 'assistant', text: 'Before command' },
     },
-  ]);
+  ]).state;
   expect(result.drafts?.['t/a']?.doneRevision).toBe(1);
   expect(result.drafts?.['t/b']?.doneRevision).toBeUndefined();
   expect(result.events?.some((event) => event.kind === 'team_progress')).toBe(false);
@@ -80,7 +80,7 @@ test('completed team reply replaces its streamed prefix before history arrives',
         generation: '2',
         message: { text: 'Partial reply' },
       },
-    ]),
+    ]).state,
   };
   const completed = applyEvents(streamed, [
     {
@@ -90,7 +90,7 @@ test('completed team reply replaces its streamed prefix before history arrives',
       historySequence: '12',
       message: { text: 'Completed revised answer' },
     },
-  ]);
+  ]).state;
   expect(completed.drafts?.['t/Ren']?.text).toBe('Completed revised answer');
   expect(completed.drafts?.['t/Ren']?.doneThrough).toBe('12');
   expect(streamed.drafts['t/Ren']?.text).toBe('Partial reply');
@@ -112,7 +112,7 @@ test('nonstreamed team reply is visible while durable history is delayed', () =>
       historySequence: '12',
       message: { text: 'Final answer without deltas' },
     },
-  ]);
+  ]).state;
   expect(completed.drafts?.['t/Ren']?.text).toBe('Final answer without deltas');
   expect(completed.drafts?.['t/Ren']?.doneThrough).toBe('12');
 });

@@ -12,7 +12,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type Range, useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { RefreshCw } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { selectReference } from '@/pages/workspace/model/file-references';
@@ -24,9 +25,10 @@ import {
   EntryRow,
   ParentFolderButton,
 } from '@/pages/workspace/ui/files/entry-row';
-import { focusedRange } from '@/pages/workspace/ui/focused-range';
+import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
 import { call, type FileMutationJson, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
+import { VirtualWindow } from '@/shared/ui/virtual-window';
 
 const entrySensors = [
   PointerSensor.configure({
@@ -65,8 +67,7 @@ export function DirectoryColumn({
   const selected = useWorkspaceStore((s) => s.inputs[targetKey(target)]?.paths);
   const [action, setAction] = useState<EntryAction | null>(null);
   const dragged = useRef<{ path: string; revision: string } | null>(null);
-  const [focused, setFocused] = useState(''),
-    [draggedName, setDraggedName] = useState(''),
+  const [draggedName, setDraggedName] = useState(''),
     [menuName, setMenuName] = useState('');
   const page = useInfiniteQuery({
     queryKey: ['directory', target.workspace, path],
@@ -86,17 +87,10 @@ export function DirectoryColumn({
   });
   const entries = useMemo(() => page.data?.pages.flatMap((v) => v.items ?? []) ?? [], [page.data]);
   const selectedPaths = useMemo(() => new Set(selected), [selected]);
-  const rangeExtractor = useCallback(
-    (range: Range) =>
-      focusedRange(
-        range,
-        ...[focused, draggedName, menuName].map((name) =>
-          entries.findIndex((entry) => entry.name === name)
-        )
-      ),
-    [focused, draggedName, menuName, entries]
-  );
-  const getItemKey = useCallback((index: number) => entries[index]?.name ?? index, [entries]);
+  const keys = useMemo(() => entries.map((entry, index) => entry.name ?? index), [entries]);
+  const pinned = useMemo(() => [draggedName, menuName], [draggedName, menuName]);
+  const { rangeExtractor, setFocused } = useFocusedRange(keys, pinned);
+  const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys]);
   const virtual = useVirtualizer({
     count: entries.length,
     getScrollElement: () => ref.current,
@@ -131,23 +125,23 @@ export function DirectoryColumn({
       }}
     >
       <Layout
-        className="directory-column"
+        data-testid="directory-column"
         height="fill"
         padding={0}
         header={
-          <VStack padding={3} gap={2} className="min-w-0">
-            <HStack gap={2} align="center" className="min-w-0">
-              <Text type="label" className="grow">
+          <VStack padding={3} gap={2}>
+            <HStack gap={2} align="center">
+              <Text type="label" data-slot="region-title">
                 {t('fileWorkspace')}
               </Text>
               <IconButton
                 label={t('refresh')}
                 variant="ghost"
-                icon={<Icon icon={'meca:refresh'} />}
+                icon={<Icon icon={RefreshCw} />}
                 onClick={refresh}
               />
             </HStack>
-            <HStack gap={2} align="center" className="directory-location min-w-0">
+            <HStack gap={2} align="center" data-testid="directory-location">
               {parent && parentPath && (
                 <ParentFolderButton path={parentPath} open={parent} busy={busy} />
               )}
@@ -164,13 +158,12 @@ export function DirectoryColumn({
             padding={0}
             ref={ref}
             onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget) && !action) setFocused('');
+              if (!event.currentTarget.contains(event.relatedTarget) && !action) setFocused(null);
             }}
           >
             {page.error && (
               <Button
                 type="button"
-                className="inline-error"
                 onClick={() =>
                   queries.resetQueries({
                     queryKey: ['directory', target.workspace, path],
@@ -183,7 +176,7 @@ export function DirectoryColumn({
                 {t('readError')} · {t('retry')}
               </Button>
             )}
-            <VStack className="directory-scroll" gap={0}>
+            <VStack gap={0}>
               {page.hasPreviousPage && (
                 <Button
                   label={t('pagePrevious')}
@@ -192,52 +185,48 @@ export function DirectoryColumn({
                 />
               )}
               {page.isPending && (
-                <VStack className="list-skeleton" role="status" aria-label={t('loading')} gap={4}>
+                <VStack role="status" aria-label={t('loading')} gap={4}>
                   <Skeleton height={14} />
                   <Skeleton height={14} />
                   <Skeleton height={14} />
                 </VStack>
               )}
-              {!page.isPending && !entries.length && (
-                <Text className="empty-small" as="p">
-                  {t('noFile')}
-                </Text>
-              )}
-              <VStack style={{ height: virtual.getTotalSize(), position: 'relative' }} gap={4}>
-                {virtual.getVirtualItems().map((row) => {
-                  const entry = entries[row.index];
-                  if (!entry?.name) return null;
-                  const file = join(entry.name);
-                  return (
-                    <EntryRow
-                      key={file}
-                      index={row.index}
-                      measure={virtual.measureElement}
-                      onFocus={() => setFocused(entry.name ?? '')}
-                      onMenuChange={(open) => setMenuName(open ? (entry.name ?? '') : '')}
-                      entry={{
-                        path: file,
-                        name: entry.name,
-                        directory: !!entry.directory,
-                        revision: page.data?.pages[0]?.revision ?? '',
-                      }}
-                      top={row.start}
-                      busy={busy}
-                      referenced={selectedPaths.has(file + (entry.directory ? '/' : ''))}
-                      canReference={!!target.session}
-                      open={open}
-                      reference={(path, enabled) => {
-                        void selectReference(target, path, enabled).catch(reportError);
-                      }}
-                      selectAction={setAction}
-                    />
-                  );
-                })}
+              {!page.isPending && !entries.length && <Text as="p">{t('noFile')}</Text>}
+              <VStack gap={0}>
+                <VirtualWindow window={virtual.getVirtualItems()} total={virtual.getTotalSize()}>
+                  {(row) => {
+                    const entry = entries[row.index];
+                    if (!entry?.name) return null;
+                    const file = join(entry.name);
+                    return (
+                      <EntryRow
+                        key={file}
+                        index={row.index}
+                        measure={virtual.measureElement}
+                        onFocus={() => setFocused(entry.name ?? '')}
+                        onMenuChange={(open) => setMenuName(open ? (entry.name ?? '') : '')}
+                        entry={{
+                          path: file,
+                          name: entry.name,
+                          directory: !!entry.directory,
+                          revision: page.data?.pages[0]?.revision ?? '',
+                        }}
+                        busy={busy}
+                        referenced={selectedPaths.has(file + (entry.directory ? '/' : ''))}
+                        canReference={!!target.session}
+                        open={open}
+                        reference={(path, enabled) => {
+                          void selectReference(target, path, enabled).catch(reportError);
+                        }}
+                        selectAction={setAction}
+                      />
+                    );
+                  }}
+                </VirtualWindow>
               </VStack>
               {page.hasNextPage && (
                 <Button
                   type="button"
-                  className="text-button"
                   onClick={() => page.fetchNextPage()}
                   label={String(t('loadMore'))}
                   variant="ghost"

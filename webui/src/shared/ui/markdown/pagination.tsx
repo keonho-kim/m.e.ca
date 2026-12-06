@@ -29,14 +29,7 @@ function PageControls({
 }) {
   const t = useLocale();
   return (
-    <HStack
-      gap={3}
-      align="center"
-      wrap="wrap"
-      className="markdown-pages"
-      role="group"
-      aria-label={t('contentPages')}
-    >
+    <HStack gap={3} align="center" wrap="wrap" role="group" aria-label={t('contentPages')}>
       <Button
         size="sm"
         variant="ghost"

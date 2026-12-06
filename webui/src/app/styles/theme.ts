@@ -1,17 +1,22 @@
 // Purpose: Define the monochrome glass material through Astryx's public theme contract.
 // Pattern: Extension of the official neutral theme.
-// Usage: The build compiles this descriptor; main imports its generated CSS and module.
-// Related: webui/src/app/main.tsx, webui/src/shared/ui/icons/index.tsx, webui/DESIGN.md.
+// Usage: The build compiles this descriptor; HTML loads its CSS and main imports its module.
+// Related: webui/src/app/main.tsx, webui/src/app/styles/layout-theme.ts, webui/DESIGN.md.
 
 import { defineTheme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { mecaIcons } from '@/shared/ui/icons';
+import { layoutComponents } from '@/app/styles/layout-theme';
 
 const font = 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+const toolSurface = {
+  borderWidth: '0',
+  boxShadow: 'none',
+  width: '100%',
+  minWidth: '0',
+};
 export const mecaTheme = defineTheme({
   name: 'meca',
   extends: neutralTheme,
-  icons: mecaIcons,
   typography: {
     body: { family: 'system-ui', fallbacks: font },
     heading: { family: 'system-ui', fallbacks: font },
@@ -71,6 +76,7 @@ export const mecaTheme = defineTheme({
     ],
   },
   components: {
+    ...layoutComponents,
     'trigger-menu': {
       base: {
         width: 'min(28rem, calc(100vw - var(--spacing-8)))',
@@ -83,7 +89,8 @@ export const mecaTheme = defineTheme({
     },
     center: {
       base: {
-        ':is(.startup-screen)': {
+        ...layoutComponents.center.base,
+        ':is([data-surface="startup"])': {
           backgroundImage:
             'linear-gradient(145deg, var(--color-background-surface), var(--color-background-body))',
         },
@@ -91,12 +98,13 @@ export const mecaTheme = defineTheme({
     },
     stack: {
       base: {
-        ':is(.composer-send-hint)': {
+        ...layoutComponents.stack.base,
+        ':is([data-slot="send-hint"])': {
           '--color-text-primary': 'currentColor',
           '--color-neutral': 'color-mix(in srgb, currentColor 12%, transparent)',
           '--color-border-emphasized': 'color-mix(in srgb, currentColor 30%, transparent)',
         },
-        ':is(.startup-surface)': {
+        ':is([data-surface="startup"])': {
           backgroundColor: 'var(--meca-glass-surface)',
           WebkitBackdropFilter: 'var(--meca-glass-filter)',
           backdropFilter: 'var(--meca-glass-filter)',
@@ -108,26 +116,31 @@ export const mecaTheme = defineTheme({
     'collapsible-trigger': { base: { minHeight: 'var(--size-element-md)' } },
     collapsible: {
       base: {
-        ':is([data-tone="tool"], [data-tone="request"])': {
-          backgroundColor: 'transparent',
-          borderWidth: '0',
-          boxShadow: 'none',
-          padding: '0',
-          width: '100%',
-          minWidth: '0',
+        minWidth: '0',
+        '--meca-disclosure-surface': 'transparent',
+        '--meca-disclosure-padding': '0',
+        ':is([data-tone="tool"], [data-tone="request"], [data-tone="thinking"])': {
+          backgroundColor: 'var(--meca-disclosure-surface)',
+          padding: 'var(--meca-disclosure-padding)',
         },
+        ':is([data-tone="tool"], [data-tone="request"])': toolSurface,
         ':is([data-tone="thinking"])': {
-          backgroundColor: 'var(--meca-thinking-surface)',
+          '--meca-disclosure-surface': 'var(--meca-thinking-surface)',
           borderRadius: 'var(--radius-container)',
-          padding: 'var(--spacing-4)',
+          '--meca-disclosure-padding': 'var(--spacing-4)',
           '--color-text-primary': 'var(--meca-thinking-ink)',
           '--color-text-secondary': 'var(--meca-thinking-ink)',
+          width: '100%',
+          maxWidth: '100%',
+          overflowWrap: 'anywhere',
         },
+        ':is([data-slot="tool-disclosure"])': { flexGrow: '1' },
       },
     },
     'scrollable-area': {
       base: {
-        ':is(.tool-request-content)': {
+        minWidth: '0',
+        ':is([data-slot="tool-request-content"])': {
           maxHeight: 'min(40dvh, calc(var(--spacing-8) * 10))',
           backgroundColor: 'var(--color-background-surface)',
         },
@@ -143,6 +156,7 @@ export const mecaTheme = defineTheme({
       },
     },
     button: {
+      ...layoutComponents.button,
       'variant:image-remove': {
         position: 'absolute',
         top: 'var(--spacing-1)',
@@ -220,6 +234,9 @@ export const mecaTheme = defineTheme({
         boxShadow: 'var(--meca-glass-edge), var(--shadow-med)',
       },
     },
+    'chat-message-list': {
+      base: { width: '100%', minWidth: '0', maxWidth: '100%' },
+    },
     'chat-composer': {
       base: {
         borderRadius: 'var(--radius-chat)',
@@ -231,7 +248,8 @@ export const mecaTheme = defineTheme({
     },
     toolbar: {
       base: {
-        ':is(.workspace-header)': {
+        ...layoutComponents.toolbar.base,
+        ':is([data-surface="workspace"])': {
           backgroundColor: 'var(--meca-glass-surface)',
           WebkitBackdropFilter: 'var(--meca-glass-filter)',
           backdropFilter: 'var(--meca-glass-filter)',
@@ -249,11 +267,13 @@ export const mecaTheme = defineTheme({
         textDecorationLine: 'underline',
         textDecorationColor: 'var(--color-border-emphasized)',
         textUnderlineOffset: '0.25em',
-        textDecorationThickness: 'var(--border-thin)',
+        textDecorationThickness: 'var(--border-width)',
       },
     },
     carousel: {
       base: {
+        alignSelf: 'flex-start',
+        maxWidth: '100%',
         paddingBlock: 'var(--spacing-2)',
         backgroundColor: 'var(--color-background-popover)',
         borderRadius: 'var(--radius-container)',

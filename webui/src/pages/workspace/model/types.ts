@@ -61,6 +61,6 @@ export interface WorkspaceState {
   removeQueue: (target: Target, id: string) => void;
   updateQueue: (target: Target, id: string, text: string) => boolean;
   bootstrap: (target: Target, state: SnapshotJson) => void;
-  receive: (events: EventJson[]) => void;
+  receive: (events: EventJson[]) => readonly EventJson[];
   acknowledgeHistory: (target: Target, revision: number, page: HistoryPageJson) => void;
 }

@@ -20,7 +20,7 @@ func (a *app) reserveInput() {
 		return
 	}
 	if command.Kind != commands.Message {
-		a.status = a.language.Text("일반 메시지만 예약할 수 있습니다")
+		a.status = a.language.Text("Only regular messages can be queued")
 		return
 	}
 	a.dispatchFileInput(command, true)
@@ -28,7 +28,7 @@ func (a *app) reserveInput() {
 
 func (a *app) reserveMessage(text string) {
 	if a.work.state.stopping() {
-		a.status = a.language.Text("중지 처리 중입니다. 초안을 유지합니다")
+		a.status = a.language.Text("Stopping; draft preserved")
 		return
 	}
 	if err := a.compose.queued.Append(requestinput.Capture(text, a.selectedPaths(), a.compose.images...)); err != nil {

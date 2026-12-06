@@ -31,13 +31,13 @@ export function ToolValue({ text, request = false }: { text: string; request?: b
   if (fields.length > 32 || (request && fields.length === 0))
     return <CodePreview code={valueText(value)} language="json" />;
   return (
-    <VStack gap={5} className="tool-value min-w-0 w-full">
+    <VStack gap={5} width="100%">
       {fields.map(([key, data]) => {
         const body = valueText(data),
           multiline =
             request || typeof data === 'object' || body.includes('\n') || body.length > 120;
         return multiline ? (
-          <VStack key={key} gap={2} className="min-w-0">
+          <VStack key={key} gap={2}>
             <Text type="supporting" color="secondary">
               {fieldName(key)}
             </Text>
@@ -53,11 +53,11 @@ export function ToolValue({ text, request = false }: { text: string; request?: b
             />
           </VStack>
         ) : (
-          <HStack key={key} gap={4} align="start" className="min-w-0" wrap="wrap">
+          <HStack key={key} gap={4} align="start" wrap="wrap">
             <Text type="supporting" color="secondary">
               {fieldName(key)}
             </Text>
-            <Text type="body" className="min-w-0 break-words whitespace-pre-wrap">
+            <Text type="body" data-content="literal">
               {body}
             </Text>
           </HStack>
@@ -90,13 +90,13 @@ function ExecutionMetadata({
         (fields.length > 32 ? (
           <CodePreview code={valueText(Object.fromEntries(fields))} language="json" />
         ) : (
-          <VStack gap={2} className="min-w-0">
+          <VStack gap={2}>
             {fields.map(([key, data]) => (
-              <HStack key={key} gap={3} wrap="wrap" className="min-w-0">
+              <HStack key={key} gap={3} wrap="wrap">
                 <Text type="supporting" color="secondary">
                   {fieldName(key)}
                 </Text>
-                <Text type="supporting" className="break-words min-w-0">
+                <Text type="supporting" data-content="value">
                   {valueText(data)}
                 </Text>
               </HStack>

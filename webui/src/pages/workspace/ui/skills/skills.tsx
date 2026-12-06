@@ -15,6 +15,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { Toolbar } from '@astryxdesign/core/Toolbar';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import type { Target } from '@/pages/workspace/model/store';
@@ -95,7 +96,8 @@ export default function Skills({
   );
   return (
     <Layout
-      className="skills-workspace meca-pane-enter min-w-0"
+      data-testid="skills-workspace"
+      data-enter="pane"
       height="fill"
       padding={0}
       start={
@@ -113,7 +115,7 @@ export default function Skills({
               <Button
                 label={t('backToSkills')}
                 variant="ghost"
-                icon={<Icon icon="meca:back" />}
+                icon={<Icon icon={ArrowLeft} />}
                 onClick={() => setDetails(false)}
               />
             }
@@ -124,11 +126,11 @@ export default function Skills({
         compact && !details ? (
           <LayoutContent padding={0}>{list}</LayoutContent>
         ) : (
-          <LayoutContent className="skill-document min-w-0" padding={5}>
+          <LayoutContent data-testid="skill-document" padding={5}>
             {document.data ? (
               <VStack gap={6}>
                 <Toolbar
-                  className="document-toolbar"
+                  data-testid="document-toolbar"
                   label={t('skills')}
                   startContent={
                     <VStack gap={1}>
@@ -150,7 +152,7 @@ export default function Skills({
                     <IconButton
                       label={t('parent')}
                       variant="ghost"
-                      icon={<Icon icon={'meca:back'} />}
+                      icon={<Icon icon={ArrowLeft} />}
                       onClick={() => {
                         setFile('');
                         setOffset('0');

@@ -5,6 +5,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Heading } from '@astryxdesign/core/Heading';
+import { useLocale as useAstryxLocale } from '@astryxdesign/core/i18n';
 import { HStack, Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
 import { lazy, Suspense, useState } from 'react';
@@ -30,6 +31,7 @@ export default function ApprovalDialog({
   busy: boolean;
   decide: (allow: boolean) => Promise<void>;
 }) {
+  const locale = useAstryxLocale();
   const t = useLocale(),
     [full, setFull] = useState(false);
   return (
@@ -40,7 +42,6 @@ export default function ApprovalDialog({
       }}
       purpose="form"
       width={760}
-      className="approval-modal"
     >
       <Layout
         header={
@@ -55,11 +56,11 @@ export default function ApprovalDialog({
         content={
           <LayoutContent padding={4}>
             <VStack gap={4}>
-              <VStack className="approval-content" gap={4}>
+              <VStack gap={4}>
                 <Heading level={3} type="display-3">
                   {approval.name}
                 </Heading>
-                <Text color="secondary" className="break-words whitespace-pre-wrap">
+                <Text color="secondary" data-content="literal">
                   {Array.from(approval.target ?? '')
                     .slice(0, 240)
                     .join('')}
@@ -77,13 +78,13 @@ export default function ApprovalDialog({
                   ))}
                 </VStack>
                 {approval.expiresAt && (
-                  <Text className="muted" as="p">
-                    {t('expires')}: {new Date(approval.expiresAt).toLocaleString()}
+                  <Text as="p">
+                    {t('expires')}: {new Date(approval.expiresAt).toLocaleString(locale)}
                   </Text>
                 )}
                 <Button label={t('moreOriginal')} variant="ghost" onClick={() => setFull(true)} />
               </VStack>
-              <HStack className="form-actions" gap={2}>
+              <HStack gap={2}>
                 <Button label={t('deny')} isDisabled={busy} onClick={() => decide(false)} />
                 <Button
                   label={t('approve')}

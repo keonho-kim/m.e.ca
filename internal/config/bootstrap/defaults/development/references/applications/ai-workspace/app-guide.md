@@ -1,8 +1,8 @@
 # AI conversation and task workspace
 
-Use this when a person exchanges messages with an assistant, follows streamed output or starts work that may use tools or run in the background. Identify the durable outcomes the user needs to inspect or recover.
+- Use this when a person exchanges messages with an assistant, follows streamed output or starts work that may use tools or run in the background. Identify the durable outcomes the user needs to inspect or recover.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a person exchanges messages with an assistant, follows streamed ou
 
 ## Borrow for this workflow
 
-Use [Messenger](../messenger/app-guide.md) for history replay and deduplication, [File sharing](../file-sharing/app-guide.md) for protected artifacts, and [Project work](../project-management/app-guide.md) where an accepted result becomes a separately owned task.
+- Use [Messenger](../messenger/app-guide.md) for history replay and deduplication, [File sharing](../file-sharing/app-guide.md) for protected artifacts, and [Project work](../project-management/app-guide.md) where an accepted result becomes a separately owned task.
 
-MECA's usage guide describes streamed responses, tool progress and cancellation of work owned by a request.
+- MECA's usage guide describes streamed responses, tool progress and cancellation of work owned by a request.
 
 ## Acceptance cases
 

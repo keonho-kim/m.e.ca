@@ -1,7 +1,7 @@
 // Purpose: Show public feedback with natural bilingual attribution and preserve literal work details.
 // Pattern: Pure transcript contract tests.
 // Usage: go test ./internal/tui/transcript -run TestPublicDiscussion.
-// Related: internal/tui/transcript/team.go, internal/tui/locale/messages.go.
+// Related: internal/tui/transcript/team.go, internal/tui/locale/messages/en/messages.json.
 package transcript
 
 import (

@@ -1,6 +1,6 @@
 //go:build (linux || darwin) && !server
 
-// Purpose: Verify terminal preference keys persist and keyboard exit restores the PTY and session lease.
+// Purpose: Verify localized startup, preference persistence and terminal restoration through real PTYs.
 // Pattern: Executable integration test with owned pseudo-terminal resources.
 // Usage: go test ./cmd/meca -run TestTerminalExecutable.
 // Related: cmd/meca/main.go, cmd/meca/conversation.go, internal/tui/session/app.go.
@@ -31,15 +31,21 @@ func TestTerminalExecutable(t *testing.T) {
 	}
 	binary := testExecutable(t)
 	for _, exit := range []struct {
-		name, input string
-		folded      bool
-	}{{"Ctrl-C", "\x03", false}, {"quit command", "!quit\r", true}} {
+		name, input                  string
+		folded                       bool
+		language                     config.Language
+		conversation, tokens, toggle string
+	}{
+		{"Ctrl-C", "\x03", false, config.LanguageEnglish, "New conversation", "INPUT", "Auto-fold thinking: ON"},
+		{"quit command", "!quit\r", true, config.LanguageFrench, "Nouvelle conversation", "ENTRÉE", "Repli automatique du raisonnement : désactivé"},
+		{"Chinese Ctrl-C", "\x03", false, config.LanguageChinese, "新会话", "输入", "自动折叠推理：开启"},
+	} {
 		t.Run(exit.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
 			home, project := t.TempDir(), t.TempDir()
 			cfg := config.Defaults()
-			cfg.Language = "en"
+			cfg.Language = exit.language
 			cfg.UI.AutoCollapseThinking = exit.folded
 			state := filepath.Join(home, ".meca")
 			if err := config.Save(state, cfg); err != nil {
@@ -59,7 +65,7 @@ func TestTerminalExecutable(t *testing.T) {
 				t.Fatal(err)
 			}
 			command := exec.CommandContext(ctx, supervisor, "-test.run=^TestTerminalSupervisor$", "--", binary, project)
-			command.Env = append(os.Environ(), "MECA_TEST_PTY_SUPERVISOR=1", "HOME="+home, "TERM=xterm-256color", "LC_ALL=C", "LANG=C")
+			command.Env = append(os.Environ(), "MECA_TEST_PTY_SUPERVISOR=1", "HOME="+home, "TERM=xterm-256color", "LC_ALL=C.UTF-8", "LANG=C.UTF-8")
 			command.Stdin, command.Stdout, command.Stderr = slave, slave, slave
 			command.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 			command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
@@ -79,19 +85,15 @@ func TestTerminalExecutable(t *testing.T) {
 				master.Close()
 				<-readerDone
 			}()
-			waitTerminalText(t, ctx, output, "New conversation")
+			waitTerminalText(t, ctx, output, exit.conversation)
 			if _, err := io.WriteString(master, "\r"); err != nil {
 				t.Fatal(err)
 			}
-			waitTerminalText(t, ctx, output, "INPUT")
+			waitTerminalText(t, ctx, output, exit.tokens)
 			if _, err := io.WriteString(master, "\x07"); err != nil {
 				t.Fatal(err)
 			}
-			label := "Auto-fold thinking: ON"
-			if exit.folded {
-				label = "Auto-fold thinking: OFF"
-			}
-			waitTerminalText(t, ctx, output, label)
+			waitTerminalText(t, ctx, output, exit.toggle)
 			if err := pty.Setsize(master, &pty.Winsize{Rows: 18, Cols: 72}); err != nil {
 				t.Fatal(err)
 			}
@@ -187,7 +189,10 @@ func waitTerminalText(t *testing.T, ctx context.Context, output <-chan string, t
 				t.Fatalf("terminal ended before %q: %q", text, received)
 			}
 			received += chunk
-			if strings.Contains(received, text) {
+			// tcell pads wide glyphs with two spaces/backspaces when the PTY
+			// does not answer width queries. These controls do not separate text.
+			rendered := strings.ReplaceAll(received, "  \b\b", "")
+			if strings.Contains(rendered, text) {
 				return
 			}
 			if len(received) > 64*1024 {

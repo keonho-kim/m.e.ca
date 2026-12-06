@@ -2,12 +2,14 @@
 // Pattern: Astryx document header with controlled presentation actions.
 // Usage: FileDocument owns drafts and persistence; this header only reports user choices.
 // Related: webui/src/pages/workspace/ui/files/file-document.tsx.
+
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack } from '@astryxdesign/core/Layout';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Text } from '@astryxdesign/core/Text';
+import { Folder } from 'lucide-react';
 import { useLocale } from '@/shared/i18n';
 import { FileIcon } from '@/shared/ui/file-icon';
 
@@ -41,7 +43,7 @@ export function FileHeader({
   const t = useLocale();
   return (
     <HStack
-      className="document-toolbar min-w-0"
+      data-testid="document-toolbar"
       role="group"
       aria-label={path}
       padding={3}
@@ -49,21 +51,21 @@ export function FileHeader({
       justify="between"
       wrap="wrap"
     >
-      <HStack gap={2} className="min-w-0 grow basis-48">
+      <HStack gap={2} data-slot="document-title">
         <FileIcon path={path} />
         {showFiles && (
           <IconButton
             label={t('backToFiles')}
             variant="ghost"
-            icon={<Icon icon={'meca:folder'} />}
+            icon={<Icon icon={Folder} />}
             onClick={showFiles}
           />
         )}
-        <Text type="label" maxLines={1} hasTruncateTooltip className="min-w-0 grow">
+        <Text type="label" maxLines={1} hasTruncateTooltip data-slot="region-title">
           {path}
         </Text>
       </HStack>
-      <HStack gap={2} wrap="wrap" justify="end" className="min-w-0 ms-auto">
+      <HStack gap={2} wrap="wrap" justify="end" data-slot="actions">
         {editing ? (
           <>
             <Button label={t('cancel')} isDisabled={busy || !dirty} onClick={cancel} />

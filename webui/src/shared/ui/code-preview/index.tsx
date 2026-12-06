@@ -14,13 +14,11 @@ export const CodePreview = memo(function CodePreview({
   code,
   language,
   follow = false,
-  className,
   isWrapped = true,
 }: {
   code: string;
   language?: string;
   follow?: boolean;
-  className?: string;
   isWrapped?: boolean;
 }) {
   const t = useLocale(),
@@ -30,12 +28,11 @@ export const CodePreview = memo(function CodePreview({
   const last = boundaries.length - 2,
     index = Math.min(page, last);
   return (
-    <VStack gap={2} className="min-w-0 max-w-full">
+    <VStack gap={2} maxWidth="100%">
       <CodeBlock
         width="100%"
         code={code.slice(boundaries[index], boundaries[index + 1])}
         language={language}
-        className={`meca-code min-w-0 max-w-full ${className ?? ''}`}
         isWrapped={isWrapped}
       />
       {last > 0 && (

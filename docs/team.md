@@ -1,98 +1,83 @@
-# 팀 모드
+# Team mode
 
-[문서 목록](README.md) · [TUI](usage.md) · [실행 경계](execution-boundary.md)
+- Teams let agents share a project, public discussion and assigned scopes while retaining private conversations and context. All distributions support teams.
 
-팀 모드는 여러 에이전트가 같은 프로젝트·공용 대화·담당 범위를 공유하는 기능이다. tui·server·full에서 제공한다.
+- [TUI](usage.md) · [Execution boundaries](execution-boundary.md).
 
-## 시작과 참여
+## Startup and membership
 
 ```text
 !team
-API 구현과 테스트를 나눠서 진행하고 결과를 함께 검토해줘.
+Split API implementation and testing, then review the combined result.
 ```
 
-- 전환: TUI `!team`, WebUI 팀 버튼·설정, 서버 API `setSettings:{sessionId,team:true|false}`. 현재 대화에 저장하며 실행 중 변경은 다음 요청부터 적용.
-- 시작: 독립 세션 두 개. 개인 대화·Thinking·문맥을 유지하고 프로젝트·모델 연결 공유.
-- 규모: 요청 예산·가용 자원에 따라 초대·복구. 서버 `--concurrency`는 사용자 작업 수 제한.
-- 초대 전 팀 현황·공용 대화에서 담당·진행·대기 사유 확인. 기존 동료와 조율 후 즉시 시작 가능한 미배정 독립 작업에 한 명 초대.
-- `tools.add_team_member.domain`: 재사용할 작업 키. 공용 제안이 있으면 순번을 `work_ref`로 전달.
-- 키·제안 순번이 현재 담당·진행 중 초대와 겹치면 기존 상태 반환. 초대는 공용 대화에 기록.
+- Toggle through TUI `!team`, WebUI controls/settings or API `setSettings:{sessionId,team:true|false}`. Save per conversation; active work adopts changes on its next request.
+- Start with two private sessions sharing project/model connections. Invitations and recovery follow request budgets and resources; server `--concurrency` limits user requests.
+- Before inviting, read team state/discussion, coordinate with peers and select immediately actionable, unassigned independent work.
+- `tools.add_team_member.domain` is a reusable work key; pass an existing proposal sequence as `work_ref`.
+- Keys/proposal references overlapping owners or pending invitations return existing state. Invitations appear in public discussion.
 
-## 개발 절차
+## Development workflow
 
-- 요구사항·담당 범위·공유 규약·선행 조건을 공용 대화에서 조율.
-- `tools.set_work.domains`: 작업 키와 확인된 `work_ref`. 한 팀원이 여러 도메인 담당 가능.
-- `domains` 생략: 유지. 빈 배열: 담당 해제. `paths`: 파일 변경 범위.
-- 공유 경계·선행 작업의 담당자를 정하고 변경·실패·검증 결과 공유.
+- Agree on requirements, scopes, shared contracts and dependencies in public discussion.
+- `tools.set_work.domains` lists work keys and confirmed `work_ref` values; one participant may own multiple domains. Omission retains assignments, an empty array releases them, and `paths` identifies file-change scope.
+- Assign shared-boundary/dependency owners; share changes, failures and validation outcomes.
 
-## 대화와 도구
-
-팀도 `codemode` 안의 `tools.*`를 사용한다.
+## Discussion and tools
 
 ```javascript
 return await tools.list_team_members({});
 ```
 
-- 공통 도구와 같은 승인·저장·반환 규칙 적용.
-- 반환 누락의 자동 전달은 저장된 결과 사용. 담당 배정·발언·초대 재실행 없음.
-- `tools.leave_team`은 실행 종료 경계. 뒤에 후속 작업을 작성하지 않음.
-- 공개 발언은 작성자·출처 보존. `reply_to`로 답변 연결, `mentions`로 확인할 동료 지정.
-- 발언은 업무 배정·실행·사용자 승인 명령과 별도.
-- 개인 Thinking·내부 모델 문맥은 공용 스트림에서 제외.
-- 동료의 변경·진행·결과를 확인해 중복 실행 방지.
+- Team `tools.*` calls inside `codemode` share ordinary approval, storage and return contracts.
+- Fallback output uses persisted results without repeating assignments, messages or invitations.
+- `tools.leave_team` ends execution; do not place follow-up work after it.
+- Public speech retains author/provenance; `reply_to` links answers and `mentions` identifies peers to notify. Speech is separate from assignments, execution and user approval.
+- Private Thinking/model context never enters the public stream. Read peers' changes/progress/results to avoid duplicate work.
+- [Host functions](tools.md#tool-catalog) · [Return and termination](codemode.md).
 
-[호스트 함수](tools.md#도구-목록) · [반환·종료 계약](codemode.md)
+## Shared project and approval
 
-## 공유 프로젝트와 승인
+- Coordinate overlapping files/paths at execution; reconsider stale, unexecuted candidates.
+- Independent work may run concurrently. Installation, builds and shell effects on shared resources require team coordination.
+- Projects are not OS isolation. File, shell and outbound operations retain the [ordinary approval policy](execution-boundary.md).
 
-- 같은 파일·겹친 경로는 실행 시점에 충돌 조율. 상태가 바뀐 미실행 후보는 재검토.
-- 독립 작업은 병렬 실행 가능.
-- 프로젝트는 OS 격리 경계가 아님. 설치·빌드·셸의 공유 자원 효과는 팀에서 조율.
-- 파일·셸·외부 전송은 단일 모드와 같은 [승인 정책](execution-boundary.md) 적용.
+## Termination and resumption
 
-## 종료와 재개
+- Check active commands, feedback and results before leaving.
+- Stops, budgets and errors retain confirmed partial results without replaying uncertain effects.
+- The last participant may publish once peers are committed to leaving; request termination still waits for every participant's cleanup.
+- Cleanup failure retains a published answer and marks the request failed.
+- Resumption restores team selection and participant records; new work uses the new request and current project state.
 
-- 종료 전 진행 명령·피드백·작업 결과 확인.
-- 중지·예산·오류 중단은 확인한 부분 결과 보존. 불확실한 효과의 자동 재실행 없음.
-- 마지막 팀원은 다른 팀원의 퇴장이 확정되면 최종 응답 게시 가능.
-- 요청 종료는 모든 참여자의 자원 정리 후 확정. 게시 후 정리 실패는 응답을 유지하고 요청 실패로 기록.
-- 저장 대화 재개 시 팀 선택·참여자 기록 복원. 새 요청과 현재 프로젝트 상태로 작업 재개.
+## Presentation
 
-## 화면
+- Attribute public answers, work and tool results to their author.
+- Keep retries, skill notices and completion statistics distinct from answers; joins/departures are control data.
+- Aggregate actual reported tokens and supported costs.
+- The TUI header shows the most recently started active participant and its call rate. Team completion TPS is measured output tokens divided by summed call time.
+- [Usage aggregation](usage.md#presentation-and-usage).
 
-- 공용 응답·업무·도구 결과에 발신자 표시.
-- 재시도·스킬 알림·완료 통계는 답변과 구분. 입·퇴장은 제어 정보로 표시.
-- 토큰·지원 비용은 실제 보고값 합산.
-- TUI 상단: 가장 최근 시작한 활성 팀원의 이름·호출 속도.
-- 완료 요약: 팀의 측정된 출력 토큰 수 ÷ 호출 시간 합계.
+## Prompts and storage
 
-[사용량 집계](usage.md#화면과-사용량)
+- Team system prompts own shared work/collaboration rules. The common development skill and team references own domain boundaries, contracts and integration checks.
+- Persist user conversation, shared records and private participant databases as one session group. Shared originals use references.
+- Backups include the user DB and team subdirectory. [Prompts](configuration.md#prompts-and-compaction) · [Backups](configuration.md#session-storage-and-restoration).
 
-## 프롬프트와 저장
+## Resource management
 
-- 팀 시스템 지침: 공통 작업 지침·협업 규칙.
-- 개발 지침: 공통 `development` 스킬과 팀 참고 자료의 도메인 책임·공유 규약·통합 검증.
-- 저장: 사용자 대화·공용 기록·참여자 개인 기록을 세션 그룹으로 보존.
-- 공용 원문은 참조로 연결. 백업에는 사용자 DB와 팀 하위 폴더 포함.
-
-[프롬프트 갱신](configuration.md#프롬프트와-compaction) · [세션 백업](configuration.md#세션-저장과-복원)
-
-## 자원 관리
-
-| 대상 | 처리·한도 |
+| Resource | Budget/behavior |
 | --- | --- |
-| 모델 호출·시간 | 사용자 요청의 예산을 참여자들이 공유 |
-| 모델용 팀 요약 | UTF-8 256KiB. 활성 팀원·업무 참조·명령 진행 우선 |
-| 공용 기록 수신 | 텍스트·이미지 합계 16MiB. 더 큰 단일 항목은 빈 배치에서 원본 한 건 허용 |
-| 공용 캐시 | 2MiB. 이미지·협업 메타데이터 포함 |
-| 파일 변경 경로 추적 | 1MiB 전에 상세 기록 정리. 오래된 결정은 현재 파일 재확인 |
+| Model calls/time | Shared user-request budget |
+| Model-facing overview | UTF-8 256KiB; prioritize active participants, work references and commands |
+| Public inbox | 16MiB text/images; one larger original is allowed in an otherwise empty batch |
+| Shared cache | 2MiB including images/collaboration metadata |
+| Changed-path tracking | Release detail before 1MiB; recheck current files for old decisions |
 
-- 잘린 요약은 `tools.list_team_members`·`tools.read_team_messages`로 추가 조회.
-- 요약은 필요한 시점에 조립하고 응답 후 대기 시 파생 결과 회수.
-- 초대는 기존 팀원의 다음 결정 예산을 남기고 새 팀원의 첫 호출 예약.
-- 예산 부족·메모리 압박 시 초대 보류. 합류 취소·첫 호출 전 종료 시 예약 반환.
-- 남은 호출이 모두 예약되면 기존 팀원은 반환·소진·취소 대기. 유휴 팀원은 재개 시 공용 기록 확인.
-- 독립 초대의 개인 DB 준비는 병렬 가능. 합류 직전 사용자 지시·담당 재확인.
-- 준비 중 기존 팀원이 작업을 맡으면 미사용 자원·호출 예약 반환.
-
-[실행 예산](configuration.md#자동-승인과-실행-예산) · [팀 구현](optimization-strategies.md#팀-실행과-공용-기록)
+- Read truncated overviews through `tools.list_team_members` and `tools.read_team_messages`.
+- Assemble overviews on demand and release derived results while waiting after a response.
+- Invitations reserve the first model call while leaving existing participants a next-decision budget.
+- Defer on budget/memory pressure; return reservations when joining is cancelled or execution ends before the first call.
+- When every remaining call is reserved, existing members wait for release, consumption or cancellation. Idle members refresh public records on resumption.
+- Independent private-session preparation may run concurrently; recheck instructions and assignments before joining. If a peer takes the work meanwhile, release unused resources/reservations.
+- [Execution budgets](configuration.md#automatic-approval-and-execution-budgets) · [Implementation](optimization-strategies.md#team-execution-and-shared-records).

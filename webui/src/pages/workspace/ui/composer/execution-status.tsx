@@ -10,12 +10,13 @@ import { useEffect, useState } from 'react';
 import { stateOptions } from '@/pages/workspace/api/queries';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { activeTask } from '@/pages/workspace/model/task-state';
-import { duration, throughput, tokenSummary } from '@/pages/workspace/ui/chat/format-statistics';
+import { duration, useMeasurements } from '@/pages/workspace/ui/chat/format-statistics';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 
 export function ExecutionStatus({ target }: { target: Target }) {
   const t = useLocale();
+  const { throughput, tokenSummary, memory } = useMeasurements();
   const task = useWorkspaceStore((s) => activeTask(target, s.tasks));
   const latest = useWorkspaceStore((s) => s.statistics);
   const { data } = useQuery({ ...stateOptions(target), enabled: !!target.session });
@@ -48,15 +49,11 @@ export function ExecutionStatus({ target }: { target: Target }) {
   }, [started]);
   const stats = latest ?? execution?.statistics;
   const resident = Number(resources.data?.residentBytes ?? 0);
-  const memory =
-    resident >= 1073741824
-      ? `${(resident / 1073741824).toFixed(2)} GiB`
-      : `${(resident / 1048576).toFixed(1)} MiB`;
   const summary = [
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
       : '',
-    resident > 0 ? `${t('memory')} ${memory}` : '',
+    resident > 0 ? `${t('memory')} ${memory(resident)}` : '',
     ...tokenSummary(usage.data, t, data?.model?.provider === 'openrouter'),
     throughput(stats),
   ].filter(Boolean);
@@ -68,7 +65,8 @@ export function ExecutionStatus({ target }: { target: Target }) {
         wrap="wrap"
         role="group"
         aria-label={t('executionInfo')}
-        className="execution-status min-w-0 whitespace-normal [overflow-wrap:anywhere]"
+        data-testid="execution-status"
+        data-content="inline-value"
       >
         {summary.map((value, index) => (
           <Text
@@ -77,7 +75,7 @@ export function ExecutionStatus({ target }: { target: Target }) {
             size="base"
             hasTabularNumbers
             color="secondary"
-            className="min-w-0 whitespace-normal [overflow-wrap:anywhere]"
+            data-content="inline-value"
           >
             {value}
           </Text>

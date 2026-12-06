@@ -12,22 +12,22 @@ test('the send tooltip separates send, steer and queue with native key badges', 
   await connectBrowser(page, fixture);
   await create(page);
   await input(page).fill('Shortcut guidance');
-  const send = page.locator('.composer').getByRole('button', { name: '전송', exact: true });
+  const send = page
+    .locator('[data-testid="composer"]')
+    .getByRole('button', { name: '전송', exact: true });
   await expect(send).toBeEnabled();
   await page.keyboard.press('Tab');
   await send.focus();
   const tooltip = page.getByRole('tooltip').filter({ hasText: '후속 예약' });
   await expect(tooltip).toBeVisible();
-  const rows = tooltip.locator('.composer-shortcut-row');
+  const rows = tooltip.locator('[data-testid="composer-shortcut-row"]');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('전송');
   await expect(rows.nth(1)).toContainText('방향 수정');
   await expect(rows.nth(2)).toContainText('후속 예약');
-  await expect(rows.nth(0).getByRole('img', { name: 'Enter', exact: true })).toBeVisible();
-  await expect(rows.nth(1).getByRole('img', { name: 'Enter', exact: true })).toBeVisible();
-  await expect(
-    rows.nth(2).getByRole('img', { name: /^(Command|Control) \+ Enter$/ })
-  ).toBeVisible();
+  await expect(rows.nth(0).getByRole('img', { name: '엔터', exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByRole('img', { name: '엔터', exact: true })).toBeVisible();
+  await expect(rows.nth(2).getByRole('img', { name: /^(커맨드|컨트롤) \+ 엔터$/ })).toBeVisible();
   const contrast = await tooltip
     .locator('kbd')
     .first()

@@ -5,6 +5,7 @@
 package preview
 
 import (
+	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
@@ -67,14 +68,17 @@ func (p *State) Count(width int) int {
 	return p.layout.Count(width)
 }
 
-func (p *State) Window(width, start, count int) []viewport.Line {
+func (p *State) Window(width, start, count int, language locale.Language) []viewport.Line {
 	if lines := p.placeholder(width); lines != nil {
 		var rows []viewport.Line
 		start = min(max(0, start), len(lines))
 		for _, text := range lines[start:min(len(lines), start+max(0, count))] {
+			if p.Error == "" {
+				text = language.Text(text)
+			}
 			rows = append(rows, viewport.Line{Text: text})
 		}
 		return rows
 	}
-	return p.layout.Window(width, start, count)
+	return p.layout.Window(width, start, count, language)
 }

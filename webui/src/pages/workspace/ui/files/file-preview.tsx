@@ -31,7 +31,7 @@ export function FilePreview({
       {state.error && (
         <Banner
           status="error"
-          title={describeError(state.error)}
+          title={describeError(state.error, t)}
           endContent={<Button label={t('retry')} onClick={() => state.retry()} />}
         />
       )}

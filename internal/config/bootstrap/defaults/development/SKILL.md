@@ -6,7 +6,7 @@ license: Apache-2.0. Bundled materials retain their notices in LICENSE.txt and N
 
 # Software development
 
-Use this reference library to resolve the engineering questions in the user's request. Establish what result would help them now and which decision needs guidance. Apply the relevant knowledge to that result; a workflow in a reference is not an instruction to carry out additional work.
+- Use this reference library to resolve the engineering questions in the user's request. Establish what result would help them now and which decision needs guidance. Apply the relevant knowledge to that result; a workflow in a reference is not an instruction to carry out additional work.
 
 ## Frame the engineering decision
 
@@ -24,7 +24,7 @@ Use this reference library to resolve the engineering questions in the user's re
 
 ## Read the guidance the decision needs
 
-When a decision needs a reference that is not already supplied, search with `meca develop` or use the topic map below. The command runs the bundled [search script](scripts/search.sh). Choose two to five concrete English keywords describing the operation or symptom. In MECA, pass this function body to `codemode`:
+- When a decision needs a reference that is not already supplied, search with `meca develop` or use the topic map below. The command runs the bundled [search script](scripts/search.sh). Choose two to five concrete English keywords describing the operation or symptom. In MECA, pass this function body to `codemode`:
 
 ```javascript
 return await tools.execute_command({
@@ -33,9 +33,9 @@ return await tools.execute_command({
 });
 ```
 
-The command uses `sh`, `awk`, `find` and `sort`. It reads the current reference files and returns up to ten paths, line numbers and headings. Matching is case-insensitive and literal. Results favor sections matching more query terms, then terms in headings and paths. Each file contributes its best section, with matched-term counts shown for partial results. Refine weak queries with concrete synonyms or use the topic map below.
+- The command uses `sh`, `awk`, `find` and `sort`. It reads the current reference files and returns up to ten paths, line numbers and headings. Matching is case-insensitive and literal. Results favor sections matching more query terms, then terms in headings and paths. Each file contributes its best section, with matched-term counts shown for partial results. Refine weak queries with concrete synonyms or use the topic map below.
 
-Read selected results through `tools.read_skill_file({id, path})` inside `codemode`, using the loaded skill ID and returned path. Line numbers locate the section within that resource. For a project or shared copy, read its script and invoke `sh <actual-skill-root>/scripts/search.sh "keywords"` through `tools.execute_command`. The installed MECA executable is `~/.local/bin/meca`.
+- Read selected results through `tools.read_skill_file({id, path})` inside `codemode`, using the loaded skill ID and returned path. Line numbers locate the section within that resource. For a project or shared copy, read its script and invoke `sh <actual-skill-root>/scripts/search.sh "keywords"` through `tools.execute_command`. The installed MECA executable is `~/.local/bin/meca`.
 
 | Decision | Read |
 | --- | --- |
@@ -47,15 +47,15 @@ Read selected results through `tools.read_skill_file({id, path})` inside `codemo
 | Coordinate a design and implementation among MECA teammates | [Team workflow](references/team-workflow.md) |
 | Define operational requirements and verify a change end to end | [Verification and serviceability](references/serviceability.md) |
 
-Use the ID supplied by the engine or returned by `tools.load_skill`. Reference paths passed to `tools.read_skill_file` are skill-root-relative; resolve links against the containing document's directory. Read selected material at its `needs_model` boundary before generating dependent work, and reuse it for the current decision.
+- Use the ID supplied by the engine or returned by `tools.load_skill`. Reference paths passed to `tools.read_skill_file` are skill-root-relative; resolve links against the containing document's directory. Read selected material at its `needs_model` boundary before generating dependent work, and reuse it for the current decision.
 
-For a booking feature, use the application guide to establish a reservation's identity and capacity rule. Carry those facts into the UI's pending, confirmed and conflict states, then into the backend's concurrency and retry contract. If availability lookup is expensive, use the algorithm guide with the same capacity and freshness requirements. Verify the whole action through its visible result.
+- For a booking feature, use the application guide to establish a reservation's identity and capacity rule. Carry those facts into the UI's pending, confirmed and conflict states, then into the backend's concurrency and retry contract. If availability lookup is expensive, use the algorithm guide with the same capacity and freshness requirements. Verify the whole action through its visible result.
 
-For a small local refactor, start with the affected responsibility and its relevant pattern or algorithm guide. For a UI-only review, start with the UI guide and inspect other boundaries when their behavior affects a finding. Team implementation also uses the team workflow. Match the reading and verification to the requested scope.
+- For a small local refactor, start with the affected responsibility and its relevant pattern or algorithm guide. For a UI-only review, start with the UI guide and inspect other boundaries when their behavior affects a finding. Team implementation also uses the team workflow. Match the reading and verification to the requested scope.
 
 ## Carry out requested changes
 
-When implementation is part of the user's requested outcome, deliver a complete acceptance slice and revisit boundaries whose contracts it changes.
+- When implementation is part of the user's requested outcome, deliver a complete acceptance slice and revisit boundaries whose contracts it changes.
 
 - Reuse the project's native features, established conventions and relevant components. Keep dependencies explicit, control flow readable and errors actionable. Parse inputs at the boundary and edit source inputs for generated files.
 - Make mutation, I/O, ordering, cancellation and cleanup visible. Give each owned resource a release path. Use deterministic facts and controlled dependencies to verify decisions and effects.
@@ -64,10 +64,10 @@ When implementation is part of the user's requested outcome, deliver a complete 
 
 ## Verify each behavior
 
-Use **Red → Green → Refactor** for a testable behavior change.
+- Use **Red → Green → Refactor** for a testable behavior change.
 
 1. **Red.** Write a focused behavioral test from an acceptance criterion or invariant. Run it before implementing the behavior and confirm the intended failure. Resolve unrelated setup, dependency or tool failures as such.
 2. **Green.** Implement the smallest correct behavior that passes. Cover relevant success, boundary and failure cases over focused iterations.
 3. **Refactor.** Simplify the owning code with the checks still passing. Exercise affected entry points and broaden verification when a shared contract changes.
 
-For design or review, identify the evidence and applicable acceptance cases. For mechanical changes, use review and existing checks. When automation is impractical, exercise the observable behavior with the available tools and report its limits. Report completed work, checks actually run and any remaining uncertainty.
+- For design or review, identify the evidence and applicable acceptance cases. For mechanical changes, use review and existing checks. When automation is impractical, exercise the observable behavior with the available tools and report its limits. Report completed work, checks actually run and any remaining uncertainty.

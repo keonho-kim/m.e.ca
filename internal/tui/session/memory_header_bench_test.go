@@ -21,11 +21,11 @@ func BenchmarkMemoryRefresh(b *testing.B) {
 			a.compose.editor.Set("draft text")
 			var page uint64
 			a.memory.read = func() (uint64, error) { page ^= 1; return (42 + page) << 20, nil }
-			a.memory.sample()
+			a.memory.sample(a.language)
 			a.render()
 			b.ReportAllocs()
 			for b.Loop() {
-				a.memory.sample()
+				a.memory.sample(a.language)
 				if full {
 					a.render()
 				} else {

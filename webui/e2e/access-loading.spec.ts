@@ -33,22 +33,27 @@ for (const dark of [false, true])
         await page.getByRole('button', { name: '연결', exact: true }).click();
       }
       await entering;
-      const loading = page.locator('.startup-screen');
+      const loading = page.locator('.astryx-center[data-surface="startup"]');
       await expect(loading).toHaveAttribute('role', 'status');
       await expect(loading).toContainText('작업 공간을 준비하고 있습니다.');
       await page.setViewportSize({ width: 390, height: 844 });
-      const style = await loading.locator('.startup-surface').evaluate((node) => {
-        const style = getComputedStyle(node),
-          box = node.getBoundingClientRect();
-        return {
-          blur: style.backdropFilter,
-          left: box.left,
-          right: box.right,
-          reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches,
-          background: style.backgroundColor,
-          supports: CSS.supports('backdrop-filter', style.getPropertyValue('--meca-glass-filter')),
-        };
-      });
+      const style = await loading
+        .locator('.astryx-stack[data-surface="startup"]')
+        .evaluate((node) => {
+          const style = getComputedStyle(node),
+            box = node.getBoundingClientRect();
+          return {
+            blur: style.backdropFilter,
+            left: box.left,
+            right: box.right,
+            reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+            background: style.backgroundColor,
+            supports: CSS.supports(
+              'backdrop-filter',
+              style.getPropertyValue('--meca-glass-filter')
+            ),
+          };
+        });
       if (style.reduced || !style.supports) {
         expect(style.blur).toBe('none');
         expect(style.background).toMatch(/^rgb\(/);

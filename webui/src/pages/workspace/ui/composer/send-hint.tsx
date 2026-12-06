@@ -16,16 +16,16 @@ const shortcuts = [
 export function ComposerSendHint() {
   const t = useLocale();
   return (
-    <VStack gap={2} className="composer-send-hint">
+    <VStack gap={2} data-testid="composer-send-hint" data-slot="send-hint">
       {shortcuts.map(({ label, keys }) => (
         <HStack
           key={label}
           gap={6}
           align="center"
           justify="between"
-          className="composer-shortcut-row"
+          data-testid="composer-shortcut-row"
         >
-          <Text type="inherit" color="inherit" className="whitespace-nowrap">
+          <Text type="inherit" color="inherit" textWrap="nowrap">
             {t(label)}
           </Text>
           <Kbd keys={keys} />

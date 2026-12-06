@@ -76,7 +76,7 @@ const (
 	ConfigConfigurationExceedsMiB                                  Message = "configuration exceeds 16 MiB"
 	ConfigInputMaxLinesMustBeBetweenAnd                            Message = "input_max_lines must be between 1 and 5"
 	ConfigInvalidSavedModelNameOrCredentialReference               Message = "invalid saved model name or credential reference"
-	ConfigLanguageMustBeAutoKoOrEn                                 Message = "language must be auto, ko or en; got %q"
+	ConfigUnsupportedInterfaceLanguage                             Message = "language must be auto, en, ko, zh-CN, ja, fr, de, es or pt-BR; got %q"
 	ConfigParseConfiguration                                       Message = "parse configuration: %w"
 	ConfigSavedEffortRequiresAThinkingSetting                      Message = "saved effort requires a Thinking setting"
 	ConfigSavedModel                                               Message = "saved model: %w"

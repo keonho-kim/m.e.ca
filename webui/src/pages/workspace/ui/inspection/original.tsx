@@ -59,7 +59,6 @@ export function Original({
       side="end"
       width={760}
       hasScrim={!!source?.approvalId}
-      className="original-modal"
     >
       <Layout
         header={
@@ -88,13 +87,8 @@ export function Original({
                   {t('readError')} · {t('retry')}
                 </Button>
               )}
-              <CodePreview
-                className="original-text"
-                code={text}
-                language="plaintext"
-                isWrapped={true}
-              />
-              <HStack className="page-controls" gap={2}>
+              <CodePreview code={text} language="plaintext" isWrapped={true} />
+              <HStack gap={2}>
                 <Text>
                   {offset} {t('bytes')}
                 </Text>

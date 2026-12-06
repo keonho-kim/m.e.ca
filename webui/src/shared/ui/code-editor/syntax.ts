@@ -4,22 +4,6 @@
 // Related: webui/src/shared/ui/code-editor/index.tsx, webui/src/shared/lib/code-language/index.ts.
 import { applyHighlightRangesFlat, tokenizeStreaming } from '@astryxdesign/core/CodeBlock';
 
-export const syntaxClasses = [
-  '[&::highlight(astryx-keyword)]:text-(--color-syntax-keyword)',
-  '[&::highlight(astryx-string)]:text-(--color-syntax-string)',
-  '[&::highlight(astryx-comment)]:text-(--color-syntax-comment)',
-  '[&::highlight(astryx-number)]:text-(--color-syntax-number)',
-  '[&::highlight(astryx-function)]:text-(--color-syntax-function)',
-  '[&::highlight(astryx-type)]:text-(--color-syntax-type)',
-  '[&::highlight(astryx-tag)]:text-(--color-syntax-tag)',
-  '[&::highlight(astryx-attribute)]:text-(--color-syntax-attribute)',
-  '[&::highlight(astryx-property)]:text-(--color-syntax-property)',
-  '[&::highlight(astryx-operator)]:text-(--color-syntax-operator)',
-  '[&::highlight(astryx-constant)]:text-(--color-syntax-constant)',
-  '[&::highlight(astryx-punctuation)]:text-(--color-syntax-punctuation)',
-  '[&::highlight(astryx-variable)]:text-(--color-syntax-variable)',
-].join(' ');
-
 export function canHighlight(text: string) {
   if (text.length > 65536) return false;
   let lines = 1,

@@ -1,6 +1,6 @@
 # API and execution primary sources
 
-Protocol standards, provider policies and deployment research have different scopes. Follow the [API map](../api.md) for the design synthesis.
+- Protocol standards, provider policies and deployment research have different scopes. Follow the [API map](../api.md) for the design synthesis.
 
 ## Protocol and description
 
@@ -37,4 +37,4 @@ Protocol standards, provider policies and deployment research have different sco
 | [OWASP file uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) | Format, storage and expansion/security boundaries |
 | [OWASP SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) | Resolved destination/redirect and network-boundary considerations |
 
-OWASP sheets are maintained security guidance, not wire standards. Stripe's retention and retry rules belong to Stripe APIs, not every application. A queue's delivery semantics do not by themselves establish the atomicity of an arbitrary external effect.
+- OWASP sheets are maintained security guidance, not wire standards. Stripe's retention and retry rules belong to Stripe APIs, not every application. A queue's delivery semantics do not by themselves establish the atomicity of an arbitrary external effect.

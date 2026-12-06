@@ -17,11 +17,17 @@ func TestDetect(t *testing.T) {
 		{"Korean WSL", map[string]string{"LANG": "ko_KR.utf8"}, "", Korean},
 		{"messages override", map[string]string{"LANG": "en_US.UTF-8", "LC_MESSAGES": "ko_KR.UTF-8"}, "", Korean},
 		{"all override", map[string]string{"LANG": "ko_KR.UTF-8", "LC_MESSAGES": "ko_KR.UTF-8", "LC_ALL": "en_US.UTF-8"}, "", English},
-		{"GNU preference", map[string]string{"LANG": "en_US.UTF-8", "LANGUAGE": "fr:ko:en"}, "", Korean},
+		{"GNU preference", map[string]string{"LANG": "en_US.UTF-8", "LANGUAGE": "fr:ko:en"}, "", French},
 		{"C is neutral", map[string]string{"LANG": "C.UTF-8", "LANGUAGE": "ko"}, "ko-KR", English},
 		{"native macOS", nil, "ko-KR", Korean},
 		{"English native", nil, "en-US", English},
-		{"unsupported", map[string]string{"LANG": "ja_JP.UTF-8"}, "ko-KR", English},
+		{"Chinese regional default", map[string]string{"LANG": "zh_TW.UTF-8"}, "", Chinese},
+		{"Japanese locale", map[string]string{"LANG": "ja_JP.UTF-8"}, "", Japanese},
+		{"French regional locale", map[string]string{"LANG": "fr_CA.UTF-8"}, "", French},
+		{"German locale", map[string]string{"LANG": "de_DE.UTF-8"}, "", German},
+		{"Spanish regional locale", map[string]string{"LANG": "es_MX.UTF-8"}, "", Spanish},
+		{"Portuguese regional default", map[string]string{"LANG": "pt_PT.UTF-8"}, "", Portuguese},
+		{"unsupported", map[string]string{"LANG": "ru_RU.UTF-8"}, "ko-KR", English},
 		{"absent", nil, "", English},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -34,10 +40,10 @@ func TestDetect(t *testing.T) {
 }
 
 func TestModelLabelsArePresentationValues(t *testing.T) {
-	if Korean.Text("Thinking") != "추론" {
+	if Korean.Text("thinking") != "추론" {
 		t.Fatal("Korean model label missing")
 	}
-	if English.Text("추론") != "Thinking" {
+	if English.Text("thinking") != "Thinking" {
 		t.Fatal("English model label missing")
 	}
 	if Korean.Text("unregistered literal") != "unregistered literal" {

@@ -1,8 +1,8 @@
 # Learning, lessons and quizzes
 
-Use this when people work through material, submit an attempt and return to feedback or progress. Choose the conditions for completion and the identities that preserve its evidence.
+- Use this when people work through material, submit an attempt and return to feedback or progress. Choose the conditions for completion and the identities that preserve its evidence.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when people work through material, submit an attempt and return to feed
 
 ## Borrow for this workflow
 
-Use [Forms](../forms/app-guide.md) for conditional questions and resumable responses. Use [Media](../media/app-guide.md) for playback and [Reporting](../reporting/app-guide.md) for completion denominators and exports.
+- Use [Forms](../forms/app-guide.md) for conditional questions and resumable responses. Use [Media](../media/app-guide.md) for playback and [Reporting](../reporting/app-guide.md) for completion denominators and exports.
 
-MoodleDocs “Quiz settings” describes configurable attempt limits and grading choices.
+- MoodleDocs “Quiz settings” describes configurable attempt limits and grading choices.
 
 ## Acceptance cases
 

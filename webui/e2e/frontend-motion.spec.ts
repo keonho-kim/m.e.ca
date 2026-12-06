@@ -27,9 +27,14 @@ test('empty conversations defer rich reader code until a response actually needs
   await page
     .getByRole('combobox', { name: '작업 입력', exact: true })
     .fill('Deferred reader fixture');
-  await page.locator('.composer').getByRole('button', { name: '전송', exact: true }).click();
-  await expect(page.locator('.completion-summary')).toBeVisible();
-  await expect(page.locator('.history-rows')).toContainText('Completed: Deferred reader fixture');
+  await page
+    .locator('[data-testid="composer"]')
+    .getByRole('button', { name: '전송', exact: true })
+    .click();
+  await expect(page.locator('[data-testid="completion-summary"]')).toBeVisible();
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Completed: Deferred reader fixture'
+  );
   expect((await Promise.all(readerCode)).some(Boolean)).toBe(true);
 });
 
@@ -79,15 +84,15 @@ test('dialog arrival moves a solid surface and reduced motion cancels spatial tr
       .toBe('none');
     await page.keyboard.press('Escape');
     await page.getByRole('tab', { name: '파일', exact: true }).click();
-    const pane = page.locator('.files-workspace');
+    const pane = page.locator('[data-testid="files-workspace"]');
     await expect(pane).toBeVisible();
     expect(await pane.evaluate((node) => getComputedStyle(node).animationName)).toBe('none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.getByRole('tab', { name: '스킬', exact: true }).click();
-    await expect(page.locator('.skills-workspace')).toBeVisible();
+    await expect(page.locator('[data-testid="skills-workspace"]')).toBeVisible();
     expect(
       await page
-        .locator('.skills-workspace')
+        .locator('[data-testid="skills-workspace"]')
         .evaluate((node) => getComputedStyle(node).animationName)
     ).toBe('meca-pane-enter');
   } finally {

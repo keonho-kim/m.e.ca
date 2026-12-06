@@ -70,7 +70,6 @@ function Field({
     <Collapsible
       isOpen={open}
       onOpenChange={change}
-      className="min-w-0 w-full"
       data-tone="request"
       trigger={<Text type="supporting">{toolFieldName(name, t)}</Text>}
     >

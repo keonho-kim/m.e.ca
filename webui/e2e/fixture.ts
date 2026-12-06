@@ -33,9 +33,9 @@ export function historyPage(items: import('@/shared/api').HistoryItemJson[], bef
 }
 export async function create(page: Page, workspace = 'alpha') {
   const group = page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: workspace }) });
-  const heading = group.locator('.workspace-name');
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: workspace }) });
+  const heading = group.locator('[data-testid="workspace-name"]');
   await heading.click();
   const previous = page.url();
   await group.getByRole('button', { name: '새 대화', exact: true }).click();

@@ -1,6 +1,6 @@
 # Performance primary sources
 
-Repository/default-branch documentation moves; record an exact package/extension revision when implementing. Published benchmark results belong to their workloads. These sources support the [performance map](../performance.md).
+- Repository/default-branch documentation moves; record an exact package/extension revision when implementing. Published benchmark results belong to their workloads. These sources support the [performance map](../performance.md).
 
 ## Retrieval and representations
 
@@ -16,7 +16,7 @@ Repository/default-branch documentation moves; record an exact package/extension
 | [Elasticsearch search tuning](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/search-speed) | Query shape, shards, filesystem cache and indexing/search tradeoffs |
 | [Nori](https://www.elastic.co/docs/reference/elasticsearch/plugins/analysis-nori) | Concrete Korean morphological analysis and matching deployment requirements |
 
-SQLite FTS5 and PostgreSQL text/trigram/index documentation are in the [database source catalog](data.md). Faiss and pgvector expose mechanisms with different runtime/operational models; their presence here does not prescribe a dependency.
+- SQLite FTS5 and PostgreSQL text/trigram/index documentation are in the [database source catalog](data.md). Faiss and pgvector expose mechanisms with different runtime/operational models; their presence here does not prescribe a dependency.
 
 ## Runtime, profiling and workload evidence
 
@@ -34,4 +34,4 @@ SQLite FTS5 and PostgreSQL text/trigram/index documentation are in the [database
 | [JDK 25 virtual threads](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html) | Waiting concurrency versus CPU/resource capacity and runtime-specific behavior |
 | [Tokio spawn_blocking](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html) | Blocking execution, admission and started-task cancellation limits |
 
-Go is a concrete runtime example, not this skill's required implementation language. Choose the equivalent supported profiling, lifecycle and compiler tools for the target project. No profiling tool, package, kernel facility or benchmark runner is installed by this skill.
+- Go is a concrete runtime example, not this skill's required implementation language. Choose the equivalent supported profiling, lifecycle and compiler tools for the target project. No profiling tool, package, kernel facility or benchmark runner is installed by this skill.

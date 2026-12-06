@@ -1,6 +1,6 @@
 # Security primary sources
 
-Inspect publication status, errata, library versions and actual cryptographic-module validation before adopting a policy. These pointers support the [security map](../security.md); no algorithms, sample secrets or implementation code are copied into the bundle.
+- Inspect publication status, errata, library versions and actual cryptographic-module validation before adopting a policy. These pointers support the [security map](../security.md); no algorithms, sample secrets or implementation code are copied into the bundle.
 
 ## Primitives and key custody
 
@@ -20,7 +20,7 @@ Inspect publication status, errata, library versions and actual cryptographic-mo
 | [AWS KMS data keys](https://docs.aws.amazon.com/kms/latest/developerguide/data-keys.html) | Application-owned data-key use and wrapped-key storage |
 | [AWS KMS rotation](https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html) | Key-material rotation versus application data re-encryption |
 
-XChaCha20-Poly1305 is documented as widely implemented but not standardized in the referenced libsodium construction table. HPKE/HKDF/Argon2 RFC publication does not give them the same status as an Internet Standards Track protocol. Algorithm choice does not establish FIPS validation of a selected library/deployment.
+- XChaCha20-Poly1305 is documented as widely implemented but not standardized in the referenced libsodium construction table. HPKE/HKDF/Argon2 RFC publication does not give them the same status as an Internet Standards Track protocol. Algorithm choice does not establish FIPS validation of a selected library/deployment.
 
 ## Specialized privacy/trust boundaries
 
@@ -33,4 +33,4 @@ XChaCha20-Poly1305 is documented as widely implemented but not standardized in t
 | [Microsoft SEAL](https://github.com/microsoft/SEAL) | Maintained homomorphic-computation primitives and limitations |
 | [NIST SP 800-226](https://csrc.nist.gov/pubs/sp/800/226/final) | Final March 2025 guidance on differential-privacy evaluation hazards |
 
-The individual FIPS 204/205 publication pages could not be retrieved here; their full algorithm specifications were not reviewed. Use the accessible NIST summary only for the role distinction and verify exact specifications before implementation. Specialized privacy techniques require a protocol/threat analysis beyond a library feature checklist.
+- The individual FIPS 204/205 publication pages could not be retrieved here; their full algorithm specifications were not reviewed. Use the accessible NIST summary only for the role distinction and verify exact specifications before implementation. Specialized privacy techniques require a protocol/threat analysis beyond a library feature checklist.

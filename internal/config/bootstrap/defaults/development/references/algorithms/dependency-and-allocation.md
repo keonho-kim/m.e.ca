@@ -1,6 +1,6 @@
 # Dependencies and constrained choices
 
-State the required result before selecting an optimizer. Model precedence, capacity and eligibility explicitly, and identify which facts can change between planning and execution. Use the [technique guide](techniques.md) for general algorithm conditions.
+- State the required result before selecting an optimizer. Model precedence, capacity and eligibility explicitly, and identify which facts can change between planning and execution. Use the [technique guide](techniques.md) for general algorithm conditions.
 
 ## Running work with prerequisites
 

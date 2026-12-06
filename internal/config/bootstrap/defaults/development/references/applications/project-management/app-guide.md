@@ -1,8 +1,8 @@
 # Project work, Kanban and task tracking
 
-Use this when a team creates work, assigns responsibility, changes stage and checks what remains. Trace one record from intake through delivery or reopening.
+- Use this when a team creates work, assigns responsibility, changes stage and checks what remains. Trace one record from intake through delivery or reopening.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when a team creates work, assigns responsibility, changes stage and che
 
 ## Borrow for this workflow
 
-Use [Messenger](../messenger/app-guide.md) for threaded discussion and [Forum](../forum/app-guide.md) for community suggestions converted into tasks. Use [Administrative workspace](../admin-workspace/app-guide.md) for scoped bulk actions and permissions.
+- Use [Messenger](../messenger/app-guide.md) for threaded discussion and [Forum](../forum/app-guide.md) for community suggestions converted into tasks. Use [Administrative workspace](../admin-workspace/app-guide.md) for scoped bulk actions and permissions.
 
-Atlassian Support “Move cards or lists” describes moving Trello cards within and between lists.
+- Atlassian Support “Move cards or lists” describes moving Trello cards within and between lists.
 
 ## Acceptance cases
 

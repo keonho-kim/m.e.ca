@@ -1,7 +1,7 @@
 // Purpose: Transfer selected session resources and publish every irreversible state change before cleanup.
 // Pattern: Explicit session lifecycle transitions.
 // Usage: Select, CloseSession and Close detach resources under the mutex and close them outside it.
-// Related: internal/commands/server/operations.go, internal/commands/server/events.go.
+// Related: internal/commands/server/job.go, internal/commands/server/operations.go, internal/commands/server/events.go.
 package server
 
 import (
@@ -53,6 +53,9 @@ func (s *Service) Select(ctx context.Context, id string, create bool) (Snapshot,
 	s.mu.Unlock()
 	if existing != nil {
 		return s.replaceConversation(change, existing)
+	}
+	if err := s.waitForRetirement(change.ctx, id); err != nil {
+		return Snapshot{}, err
 	}
 	next, err := s.options.Open(change.ctx, id, create, change.config)
 	if err != nil {
@@ -143,24 +146,6 @@ func (s *Service) detachConversation() {
 		id = old.Runtime.Session.ID
 	}
 	s.publish(Event{Session: id, Record: eventKind("session_closed")})
-}
-
-func (s *Service) closeReadersAndConversation(c *Conversation) error {
-	if c != nil && c.stopReaders != nil {
-		c.stopReaders()
-	}
-	if c != nil {
-		c.readers.Wait()
-	}
-	return closeConversation(c)
-}
-
-func closeConversation(c *Conversation) error {
-	if c == nil {
-		return nil
-	}
-	c.Model.Close()
-	return c.Close()
 }
 
 func (s *Service) Close() error {

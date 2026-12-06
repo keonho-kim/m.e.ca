@@ -1,7 +1,7 @@
 // Purpose: Verify translated primary and supporting hints occupy consistent footer rows.
 // Pattern: Virtual terminal layout contract tests.
 // Usage: go test ./internal/tui/session -run TestKeymapLayout.
-// Related: internal/tui/session/keymap.go, internal/tui/view/keymap.go, internal/tui/locale/controls.go.
+// Related: internal/tui/session/keymap.go, internal/tui/view/keymap.go, internal/tui/locale/messages/en/controls.json.
 package session
 
 import (
@@ -32,7 +32,7 @@ func TestKeymapLayoutPrimaryAndSupportingRows(t *testing.T) {
 				t.Fatalf("primary hint %q misplaced: %q", key, primary)
 			}
 		}
-		for _, label := range []string{"줄바꿈", "입력 기록", "추론 자동 접기: 꺼짐", "도구 펴기", "스크롤"} {
+		for _, label := range []string{"Newline", "Input history", "Auto-fold thinking: OFF", "Expand tools", "Scroll"} {
 			if !strings.Contains(supporting, lang.Text(label)) {
 				t.Fatalf("supporting hint %q misplaced: %q", lang.Text(label), supporting)
 			}
@@ -53,11 +53,11 @@ func TestKeymapLayoutClearAndPreviewLabels(t *testing.T) {
 		}
 		a.page = "files"
 		a.files.filePreview = &preview.State{Full: true}
-		if labels := keymapLabels(t, a); labels["Tab"] != lang.Text("분할 보기") {
+		if labels := keymapLabels(t, a); labels["Tab"] != lang.Text("Split preview") {
 			t.Fatal(labels)
 		}
 		a.files.filePreview.Full = false
-		if labels := keymapLabels(t, a); labels["Enter"] != lang.Text("전체 화면") {
+		if labels := keymapLabels(t, a); labels["Enter"] != lang.Text("Fullscreen") {
 			t.Fatal(labels)
 		}
 	}

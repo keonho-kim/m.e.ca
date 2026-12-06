@@ -1,6 +1,6 @@
 # Operations and diagnostics primary sources
 
-Company accounts document their own production experience; standards/specifications describe narrower data or protocol contracts. Use the [operations map](../operations.md) for design guidance.
+- Company accounts document their own production experience; standards/specifications describe narrower data or protocol contracts. Use the [operations map](../operations.md) for design guidance.
 
 ## Production reliability accounts
 
@@ -16,7 +16,7 @@ Company accounts document their own production experience; standards/specificati
 | [Google: canary releases](https://sre.google/workbook/canarying-releases/) | Representative evaluation, controls and shared failure domains |
 | [Stripe: online migrations](https://stripe.com/blog/online-migrations) | Staged backfill, cutover and removal in a deployed service |
 
-Amazon engineering accounts describe specific production workloads. Confirm that their assumptions and configurations apply to the target service.
+- Amazon engineering accounts describe specific production workloads. Confirm that their assumptions and configurations apply to the target service.
 
 ## Diagnostic and telemetry contracts
 
@@ -29,6 +29,6 @@ Amazon engineering accounts describe specific production workloads. Confirm that
 | [Prometheus instrumentation](https://prometheus.io/docs/practices/instrumentation/) | Label cardinality and application evidence |
 | [Prometheus histograms](https://prometheus.io/docs/practices/histograms/) | Fleet distributions, aggregation and implementation support |
 
-Check the maturity and version of each OTel convention independently before adopting it. The catalog ownership rule is an application architecture decision, not an OTel requirement.
+- Check the maturity and version of each OTel convention independently before adopting it. The catalog ownership rule is an application architecture decision, not an OTel requirement.
 
-[The Tail at Scale publication record](https://research.google/pubs/the-tail-at-scale/) identifies Dean/Barroso's 2013 paper. Consult the paper's workload and assumptions before applying its mechanisms; publication metadata alone does not support a numeric speedup or deployment recipe.
+- [The Tail at Scale publication record](https://research.google/pubs/the-tail-at-scale/) identifies Dean/Barroso's 2013 paper. Consult the paper's workload and assumptions before applying its mechanisms; publication metadata alone does not support a numeric speedup or deployment recipe.

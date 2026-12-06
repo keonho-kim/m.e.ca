@@ -1,7 +1,7 @@
-// Purpose: Own detached native sessions while their tasks or detail readers remain active.
+// Purpose: Own detached sessions until their tasks, readers and writer cleanup finish.
 // Pattern: Session resource registry with explicit reader leases.
-// Usage: Selection changes detach running sessions; completion retires inactive resources.
-// Related: internal/commands/server/lifecycle.go, internal/commands/server/snapshot.go.
+// Usage: Selection, admission and deletion share cancellable retirement and joined cleanup.
+// Related: internal/commands/server/lifecycle.go, internal/commands/server/delete.go, internal/commands/server/snapshot.go.
 package server
 
 import (
@@ -18,6 +18,10 @@ func (s *Service) idleJobs(keep *Conversation) []*Conversation {
 	for id, c := range s.jobs {
 		if c != keep && c != s.conversation && s.sessionRequest(id) == nil {
 			delete(s.jobs, id)
+			if s.retiring == nil {
+				s.retiring = make(map[string]chan struct{})
+			}
+			s.retiring[id] = make(chan struct{})
 			values = append(values, c)
 		}
 	}
@@ -29,6 +33,54 @@ func (s *Service) idleJobs(keep *Conversation) []*Conversation {
 		s.jobs = remaining
 	}
 	return values
+}
+
+// waitForRetirement runs under the caller's change reservation, without s.mu.
+// A detached session still owns its writer lease until cleanup completes.
+func (s *Service) waitForRetirement(ctx context.Context, id string) error {
+	s.mu.Lock()
+	done := s.retiring[id]
+	s.mu.Unlock()
+	if done == nil {
+		return ctx.Err()
+	}
+	select {
+	case <-done:
+		return ctx.Err()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (s *Service) closeReadersAndConversation(c *Conversation) error {
+	if c != nil && c.stopReaders != nil {
+		c.stopReaders()
+	}
+	if c != nil {
+		c.readers.Wait()
+	}
+	err := closeConversation(c)
+	if c != nil {
+		s.mu.Lock()
+		id := c.Runtime.Session.ID
+		if done := s.retiring[id]; done != nil {
+			delete(s.retiring, id)
+			if len(s.retiring) == 0 {
+				s.retiring = nil
+			}
+			close(done)
+		}
+		s.mu.Unlock()
+	}
+	return err
+}
+
+func closeConversation(c *Conversation) error {
+	if c == nil {
+		return nil
+	}
+	c.Model.Close()
+	return c.Close()
 }
 
 func (s *Service) beginSessionRead(ctx context.Context, id string) (*Conversation, context.Context, func(), error) {

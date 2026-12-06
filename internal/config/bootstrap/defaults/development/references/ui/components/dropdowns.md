@@ -1,8 +1,8 @@
 # Dropdowns: actions and value choices
 
-“Dropdown” describes presentation. Choose semantics before animating: an action menu runs commands; a select/listbox commits a value; a combobox adds suggestion/search behavior; a multi-select holds several values; an arbitrary filter form needs a suitable popover/dialog rather than menu semantics.
+- “Dropdown” describes presentation. Choose semantics before animating: an action menu runs commands; a select/listbox commits a value; a combobox adds suggestion/search behavior; a multi-select holds several values; an arbitrary filter form needs a suitable popover/dialog rather than menu semantics.
 
-Anatomy: persistent label/trigger, current value or action context, resolved popup placement, option/action grouping, relevant selection/focus, applicable pending/empty/error and dismissal. Labels are not stable object IDs. Highlighted candidates are not necessarily committed values.
+- Anatomy: persistent label/trigger, current value or action context, resolved popup placement, option/action grouping, relevant selection/focus, applicable pending/empty/error and dismissal. Labels are not stable object IDs. Highlighted candidates are not necessarily committed values.
 
 ## Choose a command menu or value picker
 
@@ -18,15 +18,15 @@ Anatomy: persistent label/trigger, current value or action context, resolved pop
 | Multi-select or token picker | Several choices can coexist | Show checked options and selected tokens or a readable summary. Let users toggle without reopening after every choice. Give removal its own named action. |
 | Filter popover or rich picker | Several fields or enough evidence to compare are required | Use a named form or larger selection surface. Show relevant facts and an Apply or Save action when edits are staged. |
 
-Use individual buttons for commands and links for destinations. A disclosed group of ordinary navigation links keeps the normal Tab sequence. A composite menu supplies its arrow-key behavior.
+- Use individual buttons for commands and links for destinations. A disclosed group of ordinary navigation links keeps the normal Tab sequence. A composite menu supplies its arrow-key behavior.
 
-For a button menu, Enter or Space opens it and keyboard entry focuses an available item. Up and Down move through items without activating them. Escape returns focus to the opener. Tab leaves the menu and closes it. An outside pointer action closes it without taking focus away from the clicked destination. A selected link follows its navigation path.
+- For a button menu, Enter or Space opens it and keyboard entry focuses an available item. Up and Down move through items without activating them. Escape returns focus to the opener. Tab leaves the menu and closes it. An outside pointer action closes it without taking focus away from the clicked destination. A selected link follows its navigation path.
 
-Use explicit acceptance for a suggestion that sets an object ID. In an editable combobox, keep normal editing keys available in the text field. Tab continues through the form. Closing the suggestion list preserves the previously committed value until a new value is accepted. Show directly when there are no matches or the lookup fails.
+- Use explicit acceptance for a suggestion that sets an object ID. In an editable combobox, keep normal editing keys available in the text field. Tab continues through the form. Closing the suggestion list preserves the previously committed value until a new value is accepted. Show directly when there are no matches or the lookup fails.
 
-Keep the question/current value on the trigger and distinguish options, groups and secondary descriptions with type and spacing. Use consistent selection emphasis; category colors can support real categories, but options should not become an arbitrary rainbow. Focused candidate, committed value and disabled option must remain distinguishable.
+- Keep the question/current value on the trigger and distinguish options, groups and secondary descriptions with type and spacing. Use consistent selection emphasis; category colors can support real categories, but options should not become an arbitrary rainbow. Focused candidate, committed value and disabled option must remain distinguishable.
 
-A compact action menu and a value selector can share geometry without sharing behavior. Resolve their semantic job before choosing fade, scale or stagger. Frequent commands should not disappear into overflow merely because the menu looks polished.
+- A compact action menu and a value selector can share geometry without sharing behavior. Resolve their semantic job before choosing fade, scale or stagger. Frequent commands should not disappear into overflow merely because the menu looks polished.
 
 ## Adaptable treatments and optional motion
 
@@ -41,18 +41,18 @@ A compact action menu and a value selector can share geometry without sharing be
 | Token Multi-select | Several selected resources | Chips insert/remove with bounded layout motion; selection/removal names and IDs remain correct |
 | Rich Selection | Objects require meaningful comparison | Use a suitable list/dialog with clear fields rather than an overloaded tiny menu |
 
-Do not stagger every option before it becomes usable, turn typeahead into a decorative typewriter, or shrink labels to make a popup fit. Selected, highlighted/focused, disabled and pending remain distinct over the actual material.
+- Do not stagger every option before it becomes usable, turn typeahead into a decorative typewriter, or shrink labels to make a popup fit. Selected, highlighted/focused, disabled and pending remain distinct over the actual material.
 
 ## Keyboard, data and dismissal
 
-Use native controls or the existing accessible menu/select/combobox. Preserve its arrow, Enter/Space, Escape, Tab and typeahead model rather than mixing models. A menu item with check state is a menu action pattern; it is not a substitute for any arbitrary multi-field form. Provide keyboard access to submenu return and selected-token removal.
+- Use native controls or the existing accessible menu/select/combobox. Preserve its arrow, Enter/Space, Escape, Tab and typeahead model rather than mixing models. A menu item with check state is a menu action pattern; it is not a substitute for any arbitrary multi-field form. Provide keyboard access to submenu return and selected-token removal.
 
-Separate typed query, displayed label, highlighted suggestion and committed ID. Resolve an existing selection even if absent from the first page. Handle removed or denied choices and parent-value changes. Let Enter finish active text composition. Use a subsequent deliberate action to choose or submit.
+- Separate typed query, displayed label, highlighted suggestion and committed ID. Resolve an existing selection even if absent from the first page. Handle removed or denied choices and parent-value changes. Let Enter finish active text composition. Use a subsequent deliberate action to choose or submit.
 
-Cancel or reject obsolete remote results; debounce alone is insufficient. No matches differs from failed lookup or unknown availability. A new query must not label retained old options as current. Keep dependent loading local, with a meaningful retry where supported.
+- Cancel or reject obsolete remote results; debounce alone is insufficient. No matches differs from failed lookup or unknown availability. A new query must not label retained old options as current. Keep dependent loading local, with a meaningful retry where supported.
 
-Exit animation cannot leave a dead overlay intercepting input. Closing/reopening reverses current visual work without obsolete focus restoration; an anchor removed mid-exit needs a logical fallback. Reduced motion uses immediate placement/selection without sliding a menu across the screen.
+- Exit animation cannot leave a dead overlay intercepting input. Closing/reopening reverses current visual work without obsolete focus restoration; an anchor removed mid-exit needs a logical fallback. Reduced motion uses immediate placement/selection without sliding a menu across the screen.
 
-Test near-edge placement, long option labels, remote response order, keyboard Escape, removal of selected items, nested layers, rapid open-close and focus return. Own cleanup of positioning observers, input timers and requests. Do not preload every option or virtualize a short menu without a measured reason.
+- Test near-edge placement, long option labels, remote response order, keyboard Escape, removal of selected items, nested layers, rapid open-close and focus return. Own cleanup of positioning observers, input timers and requests. Do not preload every option or virtualize a short menu without a measured reason.
 
-Sources: WAI APG menu button, listbox, combobox and Radix Dropdown Menu.
+- Sources: WAI APG menu button, listbox, combobox and Radix Dropdown Menu.

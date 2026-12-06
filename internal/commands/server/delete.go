@@ -1,7 +1,7 @@
-// Purpose: Block new writes and join owned readers before deleting a conversation.
+// Purpose: Wait for writer retirement and join owned readers before deleting a conversation.
 // Pattern: Explicit destructive session transition.
 // Usage: Native deleteSession is distinct from CloseSession resource release.
-// Related: internal/storage/sqlite/delete.go, internal/commands/server/lifecycle.go.
+// Related: internal/storage/sqlite/delete.go, internal/commands/server/job.go.
 package server
 
 import (
@@ -25,6 +25,9 @@ func (s *Service) DeleteSession(ctx context.Context, id string) error {
 		return err
 	}
 	defer change.finish()
+	if err := s.waitForRetirement(change.ctx, id); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	c := s.ownedConversation(id)
 	if s.sessionRequest(id) != nil {

@@ -4,7 +4,7 @@
 // Related: internal/tui/session/memory_usage.go, internal/tui/view/tokens.go.
 package view
 
-import "strconv"
+import "github.com/keonho-kim/meca/internal/tui/locale"
 
 // MemorySize is a comparable RSS display value, not an additional raw sample.
 type MemorySize struct {
@@ -24,23 +24,16 @@ func ResidentMemory(bytes uint64) MemorySize {
 	return MemorySize{amount: bytes/unit*scale + (bytes%unit*scale+unit/2)/unit, scale: uint8(scale)}
 }
 
-// Label allocates one header string for an available value and reuses the unavailable literal.
-func (m MemorySize) Label() string {
+// Label localizes an already quantized value without changing integer RSS rounding.
+func (m MemorySize) Label(language locale.Language) string {
 	if m.scale == 0 {
-		return "MEM —"
+		return language.Text("MEM") + " —"
 	}
-	var buffer [64]byte
-	line := append(buffer[:0], "MEM "...)
-	scale := uint64(m.scale)
-	line = strconv.AppendUint(line, m.amount/scale, 10)
-	line = append(line, '.')
-	if scale == 100 && m.amount%scale < 10 {
-		line = append(line, '0')
+	// Even maximum uint64 RSS produces a scaled amount below 2^41. Converting
+	// after integer quantization preserves the one/two displayed decimal places.
+	value := float64(m.amount) / float64(m.scale)
+	if m.scale == 100 {
+		return language.Format("%s %.2f GiB", language.Text("MEM"), value)
 	}
-	line = strconv.AppendUint(line, m.amount%scale, 10)
-	unit := " MiB"
-	if scale == 100 {
-		unit = " GiB"
-	}
-	return string(append(line, unit...))
+	return language.Format("%s %.1f MiB", language.Text("MEM"), value)
 }

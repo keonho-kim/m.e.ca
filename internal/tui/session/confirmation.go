@@ -38,5 +38,5 @@ func confirmationKey(e *tcell.EventKey) confirmationDecision {
 }
 
 func settingsConfirmationShortcuts() []view.Shortcut {
-	return []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}, {Key: "Y", Label: "Save"}, {Key: "Shift+N", Label: "Discard"}, {Key: "Esc", Label: "Keep editing"}}
+	return []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "Y", Label: "Save"}, {Key: "Shift+N", Label: "Discard"}, {Key: "Esc", Label: "Keep editing"}}
 }

@@ -1,6 +1,6 @@
 # Choose a component and its behavior
 
-Identify the target, the decision and what must stay available during the task. Compare the relevant patterns and read the linked variants for keyboard behavior, state and motion.
+- Identify the target, the decision and what must stay available during the task. Compare the relevant patterns and read the linked variants for keyboard behavior, state and motion.
 
 ## Commands and values
 
@@ -18,7 +18,7 @@ Identify the target, the decision and what must stay available during the task. 
 | Slider or exact field | Explore a range or enter a precise value | Update the visible value immediately and keep units clear. Offer exact entry where needed. |
 | Command palette | Typing accelerates frequent workspace commands | Show a scoped candidate and run it on deliberate activation. |
 
-[Buttons](buttons-and-floating-actions.md) · [Menus and pickers](dropdowns.md) · [Selection controls](selection-controls.md) · [Chips and toolbar](actions-and-status.md) · [Command palette](command-palette.md)
+- [Buttons](buttons-and-floating-actions.md) · [Menus and pickers](dropdowns.md) · [Selection controls](selection-controls.md) · [Chips and toolbar](actions-and-status.md) · [Command palette](command-palette.md)
 
 ## Help, disclosure and overlays
 
@@ -32,7 +32,7 @@ Identify the target, the decision and what must stay available during the task. 
 | Scrim | A dimmed background clarifies a modal layer | Couple it to the active layer and its dismissal policy. Keep a named close action available. |
 | Inline editor or dedicated view | The work is one local edit or a substantial resumable task | Keep the target and draft. Provide a clear commit and return path. |
 
-[Popovers and tooltips](popovers-and-tooltips.md) · [Accordion](accordion.md) · [Dialogs, drawers and scrims](dialogs-and-drawers.md)
+- [Popovers and tooltips](popovers-and-tooltips.md) · [Accordion](accordion.md) · [Dialogs, drawers and scrims](dialogs-and-drawers.md)
 
 ## Navigation and stages
 
@@ -45,7 +45,7 @@ Identify the target, the decision and what must stay available during the task. 
 | Navigation disclosure or tree | Links have groups or objects have nested operations | Link groups keep the normal Tab order. A tree supports movement, branch expansion and selection as distinct operations. |
 | Wizard or checklist | Work is ordered by prerequisites or can be completed independently | Keep input on return. Expose valid destinations and completion from real checks. |
 
-[Navigation](navigation.md) · [Tabs](tabs.md) · [Steppers](steppers.md)
+- [Navigation](navigation.md) · [Tabs](tabs.md) · [Steppers](steppers.md)
 
 ## Input and collections
 
@@ -58,7 +58,7 @@ Identify the target, the decision and what must stay available during the task. 
 | Editable grid or [reorderable list](../interactions/drag-and-drop.md) | Work requires cell navigation or intentional position changes | Separate arrow navigation from editing. Request the same move on drop or through the visible Move action. |
 | Carousel or gallery | Browse media in sequence or compare items together | Give direct navigation and current position. Present comparable items together and provide a pause control for rotation. |
 
-[Inputs](inputs.md) · [Forms](forms.md) · [Collections](collections.md) · [Carousel](carousel.md)
+- [Inputs](inputs.md) · [Forms](forms.md) · [Collections](collections.md) · [Carousel](carousel.md)
 
 ## Feedback and recovery
 
@@ -71,8 +71,8 @@ Identify the target, the decision and what must stay available during the task. 
 | Progress indicator | The person needs work progress or activity | Use a real amount for determinate progress. Show named activity when the amount is unknown. |
 | Empty state | A completed read has zero items or matches | Explain the scope and offer the relevant create, reset or return action. Keep failure and access states distinct. |
 
-[Notifications](notifications.md) · [Loading and progress](../loading-and-progress.md) · [Step status](step-status.md)
+- [Notifications](notifications.md) · [Loading and progress](../loading-and-progress.md) · [Step status](step-status.md)
 
 ## Interactive states
 
-Describe what receives focus, what key or pointer action changes it, what commits, what dismissal preserves and where focus goes next. Cover applicable hover, focus, pressed, selected, expanded, disabled, pending and invalid states, including combinations such as selected and focused. Verify the same useful outcome with motion reduced. [Interactive states](../interaction-contracts.md#interactive-states) · [Motion map](../motion.md)
+- Describe what receives focus, what key or pointer action changes it, what commits, what dismissal preserves and where focus goes next. Cover applicable hover, focus, pressed, selected, expanded, disabled, pending and invalid states, including combinations such as selected and focused. Verify the same useful outcome with motion reduced. [Interactive states](../interaction-contracts.md#interactive-states) · [Motion map](../motion.md)

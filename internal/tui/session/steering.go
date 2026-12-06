@@ -33,9 +33,9 @@ func (a *app) steerInput(text string) {
 		a.chat.output.Follow = true
 		a.compose.steeringDrafts = append(a.compose.steeringDrafts, request)
 		a.compose.editor.Set("")
-		a.status = a.language.Text("현재 작업의 다음 판단에 반영합니다")
+		a.status = a.language.Text("The next decision will include your message")
 	default:
-		a.status = a.language.Text("전달 대기 중입니다. 초안을 유지합니다")
+		a.status = a.language.Text("Waiting to send; draft preserved")
 	}
 }
 

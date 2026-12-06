@@ -20,9 +20,9 @@ func (a *app) shortcuts() []view.Shortcut {
 func (a *app) screenShortcuts() []view.Shortcut {
 	focus := a.focus()
 	if a.textSelection.Active() {
-		keys := []view.Shortcut{{Key: "Ctrl+C", Label: "복사"}, {Key: "Esc", Label: "선택 해제"}}
+		keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Copy"}, {Key: "Esc", Label: "Clear selection"}}
 		if _, _, ok := a.selectedInputRange(); ok {
-			keys = append(keys, view.Shortcut{Key: "Backspace/Delete", Label: "선택 삭제"})
+			keys = append(keys, view.Shortcut{Key: "Backspace/Delete", Label: "Delete selection"})
 		}
 		return keys
 	}
@@ -38,17 +38,17 @@ func (a *app) screenShortcuts() []view.Shortcut {
 	if focus == focusQueue {
 		return a.pendingEditShortcuts()
 	}
-	shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
+	shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}}
 	if focus == focusFileConfirmation {
 		_, label := a.fileInputAction()
-		return append(shortcuts, view.Shortcut{Key: "Y", Label: label}, view.Shortcut{Key: "Shift+N", Label: "취소"}, view.Shortcut{Key: "Esc", Label: "Keep writing"})
+		return append(shortcuts, view.Shortcut{Key: "Y", Label: label}, view.Shortcut{Key: "Shift+N", Label: "Cancel"}, view.Shortcut{Key: "Esc", Label: "Keep writing"})
 	}
 	if focus == focusFilePreview {
-		controls := []view.Shortcut{{Key: "Esc", Label: "닫기"}}
+		controls := []view.Shortcut{{Key: "Esc", Label: "Close"}}
 		if a.files.filePreview.Full {
-			controls = append(controls, view.Shortcut{Key: "Tab", Label: "분할 보기"})
+			controls = append(controls, view.Shortcut{Key: "Tab", Label: "Split preview"})
 		} else {
-			controls = append(controls, view.Shortcut{Key: "Enter", Label: "전체 화면"})
+			controls = append(controls, view.Shortcut{Key: "Enter", Label: "Fullscreen"})
 		}
 		if a.files.filePreview.IsMarkdown() {
 			label := "Show raw"
@@ -57,70 +57,70 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 			controls = append(controls, view.Shortcut{Key: "Shift+R", Label: label})
 		}
-		controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "스크롤"}, view.Shortcut{Key: "PgUp/PgDn", Label: "페이지"}, view.Shortcut{Key: "Home/End", Label: "처음/끝"})
+		controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "Scroll"}, view.Shortcut{Key: "PgUp/PgDn", Label: "Page"}, view.Shortcut{Key: "Home/End", Label: "Start/end"})
 		return append(shortcuts, controls...)
 	}
 	var controls []view.Shortcut
 	switch focus {
 	case focusChat, focusCommands:
 		if focus == focusCommands {
-			label := "실행"
+			label := "Run"
 			if len(a.compose.commandHints) > 0 {
 				if a.compose.commandHints[a.compose.commandIndex].Name[0] == '#' {
-					label = "삽입"
+					label = "Insert"
 				}
 				command, err := commands.Parse(a.compose.commandHints[a.compose.commandIndex].Name)
 				if err == nil && !a.canSubmit(command.Kind) {
-					label = "입력만"
+					label = "Fill only"
 				}
 			}
-			controls = []view.Shortcut{{Key: "Esc", Label: "닫기"}, {Key: "Shift+Enter", Label: "줄바꿈"}}
+			controls = []view.Shortcut{{Key: "Esc", Label: "Close"}, {Key: "Shift+Enter", Label: "Newline"}}
 			if len(a.compose.commandHints) > 0 {
-				controls = append(controls, view.Shortcut{Key: "Enter", Label: label}, view.Shortcut{Key: "↑/↓", Label: "선택"}, view.Shortcut{Key: "Tab", Label: "삽입"})
+				controls = append(controls, view.Shortcut{Key: "Enter", Label: label}, view.Shortcut{Key: "↑/↓", Label: "Select"}, view.Shortcut{Key: "Tab", Label: "Insert"})
 			}
 		} else {
 			controls = a.inputShortcuts()
-			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "스크롤"}, view.Shortcut{Key: "!", Label: "명령"})
+			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "Scroll"}, view.Shortcut{Key: "!", Label: "Commands"})
 		}
 	case focusFileInput, focusFileNavigation:
 		if focus == focusFileInput {
 			controls = a.inputShortcuts()
-			controls = append(controls, view.Shortcut{Key: "Esc", Label: "닫기"}, view.Shortcut{Key: "Shift+Tab", Label: "탐색"})
+			controls = append(controls, view.Shortcut{Key: "Esc", Label: "Close"}, view.Shortcut{Key: "Shift+Tab", Label: "Browse"})
 		} else {
-			controls = []view.Shortcut{{Key: "Esc", Label: "닫기"}, {Key: "Shift+Tab", Label: "입력"}}
+			controls = []view.Shortcut{{Key: "Esc", Label: "Close"}, {Key: "Shift+Tab", Label: "Input"}}
 			if a.files.directoryLoading {
 				break
 			}
 			path, directory := a.files.browser.Target()
 			if path != "" {
-				controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "이동"}, view.Shortcut{Key: "Space", Label: "선택 표시"})
+				controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "Move"}, view.Shortcut{Key: "Space", Label: "Toggle selection"})
 				if directory {
-					controls = append(controls, view.Shortcut{Key: "→", Label: "열기"})
+					controls = append(controls, view.Shortcut{Key: "→", Label: "Open"})
 				} else {
-					controls = append(controls, view.Shortcut{Key: "Tab", Label: "분할 보기"}, view.Shortcut{Key: "Enter", Label: "전체 화면"})
+					controls = append(controls, view.Shortcut{Key: "Tab", Label: "Split preview"}, view.Shortcut{Key: "Enter", Label: "Fullscreen"})
 				}
 			}
 			if a.files.browser.Active > 0 {
-				controls = append(controls, view.Shortcut{Key: "←", Label: "상위"})
+				controls = append(controls, view.Shortcut{Key: "←", Label: "Parent"})
 			}
 			if c := a.files.browser.Current(); c != nil && c.Offset > 0 {
-				controls = append(controls, view.Shortcut{Key: "PgUp", Label: "이전 목록"})
+				controls = append(controls, view.Shortcut{Key: "PgUp", Label: "Previous page"})
 			}
 		}
 	case focusApproval:
-		controls = []view.Shortcut{{Key: "↑/↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "PgUp/PgDn", Label: "변경 내용"}, {Key: "Esc", Label: "거부"}}
+		controls = []view.Shortcut{{Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Confirm"}, {Key: "PgUp/PgDn", Label: "Diff"}, {Key: "Esc", Label: "Reject"}}
 	default:
-		controls = []view.Shortcut{{Key: "↑/↓", Label: "선택"}, {Key: "Enter", Label: "확정"}, {Key: "Esc", Label: "닫기"}}
+		controls = []view.Shortcut{{Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Confirm"}, {Key: "Esc", Label: "Close"}}
 		if a.page == "skills" && a.skills.document != nil {
-			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "스크롤"})
+			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "Scroll"})
 		}
 	}
 	if focus == focusChat && a.compose.fileSubmission != nil {
 		shortcuts = append(shortcuts, view.Shortcut{Key: "Esc", Label: "Cancel send"})
 	} else if a.work.state.active() && !a.work.state.stopping() && focus == focusChat {
-		label := "중지"
+		label := "Stop"
 		if !a.work.state.agent() {
-			label = "연결 취소"
+			label = "Cancel connection"
 		}
 		shortcuts = append(shortcuts, view.Shortcut{Key: "Esc", Label: label})
 		filtered := controls[:0]
@@ -132,9 +132,9 @@ func (a *app) screenShortcuts() []view.Shortcut {
 		controls = filtered
 	}
 	if a.hasToolDetails() && (focus == focusChat || focus == focusFileInput) {
-		label := "도구 접기"
+		label := "Fold tools"
 		if a.chat.output.Collapsed {
-			label = "도구 펴기"
+			label = "Expand tools"
 		}
 		controls = append(controls, view.Shortcut{Key: "Ctrl+O", Label: label})
 	}
@@ -148,9 +148,9 @@ func (a *app) screenShortcuts() []view.Shortcut {
 }
 
 func (a *app) inputShortcuts() []view.Shortcut {
-	controls := []view.Shortcut{{Key: "Shift+Enter", Label: "줄바꿈"}, {Key: "Ctrl+↑/↓", Label: "입력 기록"}}
+	controls := []view.Shortcut{{Key: "Shift+Enter", Label: "Newline"}, {Key: "Ctrl+↑/↓", Label: "Input history"}}
 	controls = a.appendImageShortcuts(controls)
-	label := "전송"
+	label := "Send"
 	if a.compose.queued.Paused && !a.work.state.active() && a.compose.editor.Len() == 0 && len(a.compose.images) == 0 {
 		label = "Resume recovered requests"
 	}
@@ -168,10 +168,10 @@ func (a *app) inputShortcuts() []view.Shortcut {
 		if a.page == "files" {
 			label = "Review steer"
 		} else {
-			label = "방향 수정"
+			label = "Steer"
 		}
 		controls = append(controls, view.Shortcut{Key: "Enter", Label: label})
-		label := "후속 예약"
+		label := "Queue follow-up"
 		if a.page == "files" {
 			label = "Review queue"
 		}
@@ -191,20 +191,20 @@ func (a *app) commandEnterLabel(kind commands.Kind) string {
 	switch kind {
 	case commands.Quit:
 		if a.files.filePreview != nil {
-			return "닫기"
+			return "Close"
 		}
 		if a.page != "chat" {
-			return "복귀"
+			return "Back"
 		}
 		if a.work.state.active() {
-			return "종료 확인"
+			return "quit"
 		}
-		return "종료"
+		return "Exit"
 	case commands.Exit:
-		return "종료"
+		return "Exit"
 	case commands.NewSession:
-		return "새 대화"
+		return "New conversation"
 	default:
-		return "실행"
+		return "Run"
 	}
 }

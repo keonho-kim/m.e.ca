@@ -1,6 +1,6 @@
 # Lookup and changing collections
 
-Choose the case that matches the operation and update frequency. Keep the canonical records and derived indexes under explicit ownership. Use the [data structure guide](data-structures.md) for operation costs and the [optimization workflow](optimization.md) for measurement.
+- Choose the case that matches the operation and update frequency. Keep the canonical records and derived indexes under explicit ownership. Use the [data structure guide](data-structures.md) for operation costs and the [optimization workflow](optimization.md) for measurement.
 
 ## Repeatedly joining records by ID
 

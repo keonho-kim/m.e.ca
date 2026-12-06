@@ -9,6 +9,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
+import svgr from 'vite-plugin-svgr';
 import { browserBuildID } from '#build/build-id';
 import { runtimeNotices } from '#build/notices';
 export default defineConfig(({ mode }) => {
@@ -27,6 +28,7 @@ export default defineConfig(({ mode }) => {
           });
         },
       },
+      svgr({ svgrOptions: { svgo: false, dimensions: false, expandProps: 'end' } }),
       react(),
       babel({ presets: [reactCompilerPreset({ target: '19' })] }),
       tailwindcss(),
@@ -38,7 +40,12 @@ export default defineConfig(({ mode }) => {
           open: false,
         }),
     ],
-    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        '@assets': fileURLToPath(new URL('./public', import.meta.url)),
+      },
+    },
     server: { proxy: { '/v1': 'http://127.0.0.1:8787' } },
     build: {
       target: 'es2022',

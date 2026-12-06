@@ -4,18 +4,15 @@
 // Related: internal/tui/view/tokens.go, internal/tui/transcript/run_summary.go.
 package locale
 
-import (
-	"fmt"
-	"strings"
-)
+import "golang.org/x/text/number"
 
 // Cost keeps unavailable charges distinct from free calls without estimating a price.
 func (l Language) Cost(usd *float64) string {
 	value := "—"
 	if usd != nil {
-		value = "$" + strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.6f", *usd), "0"), ".")
+		value = "$" + l.catalog().printer.Sprint(number.Decimal(*usd, number.MaxFractionDigits(6)))
 		if *usd > 0 && *usd < 0.000001 {
-			value = "<$0.000001"
+			value = l.Format("<$%.6f", 0.000001)
 		}
 	}
 	return l.Text("TOTAL COST") + " " + value

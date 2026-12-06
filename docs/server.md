@@ -1,90 +1,84 @@
-# 서버 API
+# Server API
 
-[문서 목록](README.md) · [제품 구조](../SYSTEM.md) · [WebUI 연동](webui-api.md)
+- The API runs without a TTY in `server`/`full`; embedded WebUI requires `full`. Workspaces, sessions, tasks, approvals and events share one execution contract.
 
-**API 서버는 server·full 배포본, 내장 WebUI는 full 배포본에서 제공한다.** TTY 없이 실행하며 MECA의 작업공간·세션·작업·승인·이벤트 API를 사용한다. 배포 종류는 `meca --help` 첫 줄에서 확인한다.
+- The first line of `meca --help` identifies the distribution.
+- [Product](../SYSTEM.md) · [WebUI integration](webui-api.md).
 
-## 기동
+## Startup
 
-server 배포본도 `--server`를 명시한다. 인자 없는 대화형 시작, `resume`, `--print`, `--mode json`, `--export`, `--diagnose`, `--ui`는 설정·저장소 초기화 전에 거절한다. 모델 진단·이력·이미지·파일·팀·도구는 공통 API로 사용한다. `install`, `uninstall`, `upgrade`, `develop`, `--help`는 제공한다.
+- `server` still requires --server. It rejects argument-free conversation startup, resume, --print, --mode json, --export, --diagnose and --ui before configuration/storage initialization.
+- Use APIs for diagnostics, history, images, files, teams and tools. Install/uninstall/upgrade/develop/help remain available.
 
 ```sh
 meca --server                         # SSE, 127.0.0.1:8787
-meca --server --ui                    # full 전용, 내장 WebUI /ui/
+meca --server --ui                    # full only, /ui/
 meca --server --concurrency 4
 meca /path/to/project --server --protocol socket
 meca /path/to/project --server --protocol grpc --listen 127.0.0.1:8788
 meca --server --session session_XXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
 
-| 시작 옵션 | 기본값·의미 |
+| Option | Default/meaning |
 | --- | --- |
-| `--server` | 시작 프로젝트와 등록한 작업공간을 서비스 |
-| `--ui` | 내장 WebUI·브라우저 접속 인증 제공. full의 --server에서만 사용 |
-| `--protocol sse\|socket\|grpc` | 기본 `sse`; native 전송 하나 선택 |
-| `--listen IP:port` | `127.0.0.1:8787` |
-| `--session ID` | 현재 프로젝트의 지정 대화 선택 |
-| `--token-file PATH` | 기본 `~/.meca/server.token` |
-| `--tls-cert PATH`, `--tls-key PATH` | 함께 지정. loopback 외에는 필수 |
-| `--allow-host authority` | 정확한 HTTP Host 추가. 반복 가능 |
-| `--allow-origin scheme://host:port` | 브라우저 Origin 추가. 반복 가능 |
-| `--concurrency N` | 동시 작업 수. 기본 1, 양의 정수. 제품 고정 상한 없음 |
+| --server | Serve startup project and registered workspaces |
+| --ui | Embedded UI/browser authentication in full server mode |
+| --protocol sse/socket/grpc | Default sse; choose native transport |
+| --listen IP:port | 127.0.0.1:8787 |
+| --session ID | Select a conversation in the current project |
+| --token-file PATH | ~/.meca/server.token |
+| --tls-cert / --tls-key | Both required outside loopback |
+| --allow-host authority | Repeatable exact Host authority |
+| --allow-origin scheme://host:port | Repeatable exact Origin |
+| --concurrency N | Positive task cap, default one; no fixed product maximum |
 
-- `socket`: WebSocket. `grpc`: gRPC·gRPC-Web·Connect.
-- 모든 전송에서 공통 HTTP 제어·이벤트·첨부·승인 경로 제공.
-- `--ui`: 같은 서버 `/ui/` 사용. 대화형 loopback은 브라우저 자동 열기, 그 외는 출력 주소로 접속.
-- 정규화한 같은 프로젝트는 서버 한 프로세스만 소유. 다른 TUI·서버가 연 대화는 세션 잠금으로 거절.
-- 모든 작업공간은 실행 슬롯·첨부·이벤트·효과 게이트 공유. 세션당 활성 작업 하나.
-- 실행 슬롯 부족은 `429 resource_exhausted`. 이미 접수된 같은 키는 원래 작업 반환.
-- `concurrency`는 작업 수 상한이며 자원 사전 할당량이 아님. HTTP·연결·메모리·저장 예산은 별도.
-- 팀 에이전트는 해당 사용자 작업의 실행 루프·예산 사용.
-- 편집·폴더·이름 변경·삭제는 canonical 경로를 잠금 전후 확인. 겹친 경로·상하위 경로만 FIFO 직렬화, 취소 시 대기 제거.
-- 범위 미확정 셸·에이전트 효과는 실행과 살아 있는 하위 프로세스가 전체 범위 점유. 둘 다 끝나면 모델 응답 대기 중에도 다른 작업 접근 가능.
+- socket is WebSocket; grpc includes gRPC/gRPC-Web/Connect. Every transport also exposes common HTTP controls/events/attachments/approvals.
+- UI is served at /ui/; interactive loopback startup opens a browser, otherwise use the printed address.
+- Only one server owns a canonical startup project; session locks reject conversations opened elsewhere.
+- Reopening or deleting a retiring session waits for its writer cleanup. The wait honors request cancellation; active work still blocks deletion.
+- Workspaces share execution slots, attachments, events and effect gates. One active task per session.
+- Full slots return 429/resource_exhausted; admitted duplicate keys return their original task.
+- Concurrency limits task count, not preallocated resources. HTTP/connections/memory/storage have separate budgets. Team participants share their user's loop/budget.
+- Editing/folder/mutation paths are canonicalized before and after locking. Serialize only overlapping/ancestor scopes FIFO; cancellation removes waiters.
+- Unknown-scope shell/agent effects retain whole-workspace ownership while execution or live children remain; after both end, others can proceed during model waits.
+- [WebUI](webui-design.md#getting-started) · [Host boundary](execution-boundary.md).
 
-[WebUI 시작](webui-design.md#사용-시작) · [호스트 실행 경계](execution-boundary.md)
+## Authentication and network
 
-## 인증과 네트워크
+- Server tokens are separate from provider keys.
 
-서버 토큰은 모델 Provider API Key와 별도다.
-
-| 토큰 수명 | 동작 |
+| Token boundary | Behavior |
 | --- | --- |
-| 기본 파일 | `~/.meca/server.token` |
-| 시작 | 새 토큰 준비, 리스너 성공 후 private 파일 원자적 교체 |
-| 기존 파일 | 현재 사용자 소유의 private 일반 파일 필요. 형식 오류는 원본 보존·시작 거부 |
-| 리스너 실패 | 기존 토큰 유지 |
-| 실행 중 | 인증·마스킹에 같은 메모리 토큰 사용 |
-| 재시작 | 이전 토큰·브라우저 쿠키 무효화 |
-| 경로 소유 | 서버 하나만 사용. 병렬 서버는 별도 `--token-file` 지정, 상위 폴더 사전 생성 |
-| 종료 | 소유권 해제, 옆의 `.lock` 파일 유지 |
+| Default path | ~/.meca/server.token |
+| Startup | Prepare a new token; atomically replace the private file after listen succeeds |
+| Existing file | Require execution-user ownership/private regular file; preserve malformed files and reject startup |
+| Listen failure | Preserve previous token |
+| Running | Share the memory token for auth/redaction |
+| Restart | Invalidate old token/cookies |
+| Ownership | One server per token path; parallel servers need separate pre-created parent/path |
+| Shutdown | Release ownership; retain adjacent .lock file |
 
-- 준비 성공 후 `Server token: …`를 stdout에 한 번 출력. 출력 실패 시 서버 종료·오류 반환.
-- 토큰은 운영 로그·이벤트·URL에서 제외.
-- HTTP·SSE·RPC: `Authorization: Bearer <token>`.
-- WebUI(full의 `--server --ui`): `POST /v1/ui/login`으로 같은 토큰을 제출해 HttpOnly·SameSite=Strict 쿠키 발급.
-- server 배포본은 쿠키를 발급·인증하지 않으며 `/ui/`·`/v1/ui/*`를 등록하지 않는다. 인증된 UI 경로 요청은 404로 응답한다.
-- 쿠키 변경 요청: 정확한 동일 Origin과 `X-Meca-UI: 1` 필수.
-- 종료 시작 시 첫 HTTP 헤더 대기 연결을 닫고, 진행 응답은 종료 제한 시간 내 마무리.
-
-외부 `/v1/socket`은 연결 후 첫 텍스트 프레임으로 인증한다.
+- Print `Server token: …` once to stdout after readiness. Output failure closes the server and returns error. Exclude tokens from operational logs, events and URLs.
+- HTTP/SSE/RPC use Authorization: Bearer. Full UI login exchanges it for HttpOnly/SameSite=Strict cookies; cookie writes require exact Origin and X-Meca-UI:1.
+- API-only server issues/accepts no UI cookies and registers no /ui/ or /v1/ui/* routes; authenticated UI requests return 404.
+- Shutdown closes connections waiting for first headers; active responses finish within shutdown limits.
+- External /v1/socket authenticates in its first text frame, once, within five seconds. Premature commands/timeouts close the connection.
 
 ```json
 {"authenticate":"<token>"}
 ```
 
-- 제한: 5초, 연결당 인증 한 번. 인증 전 명령·시간 초과는 연결 종료.
-- 성공: `{"reply":{"id":"authenticate","ok":{}}}`. 이후 제어·구독 가능.
-- `/v1/ui/events`는 별도 [동일 출처 쿠키 인증](webui-api.md#내장-브라우저-인증).
+- Success: `{"reply":{"id":"authenticate","ok":{}}}`; commands/watch follow. [UI cookie authentication](webui-api.md#embedded-browser-authentication) is separate.
 
-| 네트워크 항목 | 조건 |
+| Network policy | Contract |
 | --- | --- |
-| 기본 Host | 실제 listen 주소. loopback은 같은 포트의 localhost·127.0.0.1·[::1]도 허용 |
-| `--allow-host` | 프록시의 정확한 authority. 포트를 보내는 Host는 `meca.example:8787`, 생략하면 `meca.example` |
-| `--allow-origin` | 정확한 `scheme://host:port`. 반복 가능, 와일드카드 금지 |
-| CORS | 동일 origin 또는 `--allow-origin`의 정확한 일치만 허용. 허용한 요청 origin에 CORS 헤더 응답 |
-| loopback 외 바인딩 | TLS 인증서·키 모두 필수, 최소 TLS 1.2 |
-| loopback | 평문 HTTP 허용. grpc는 평문 HTTP/2도 제공 |
-| HTTPS 프록시 | loopback upstream 구성 가능. 인증서 발급·CA 설치는 별도 |
+| Default Host | Listen address; loopback also accepts localhost, 127.0.0.1 and [::1] on that port |
+| --allow-host | Exact proxy authority, including port when transmitted |
+| --allow-origin | Exact scheme/host/port, repeatable, no wildcard |
+| CORS | Same origin or exact allowlist match; echo allowed origin |
+| Non-loopback binding | Certificate/key required; minimum TLS 1.2 |
+| Loopback | Plain HTTP; grpc also supports cleartext HTTP/2 |
+| HTTPS proxy | Loopback upstream allowed; certificates/CA installation are external |
 
 ```sh
 meca --server --protocol grpc --listen 0.0.0.0:8787 \
@@ -92,156 +86,124 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
   --allow-host meca.example:8787 --allow-origin https://frontend.example
 ```
 
-## 공통 명령
+## Common commands
 
-[Protobuf 원본](../api/meca/v1/service.proto)을 기준으로 요청은 `Command.operation` 하나, 응답은 `Reply.result` 하나를 사용한다.
+- [Protobuf](../api/meca/v1/service.proto) defines exactly one Command.operation and one Reply.result.
 
-- JSON: lowerCamelCase, `int64`·`uint64`는 문자열, `bytes`는 Base64.
-- 알 수 없는 필드·중복 operation 거부.
-- `Command.workspaceId` 생략 시 시작 프로젝트 사용. 잘못된 ID를 다른 프로젝트로 대체하지 않음.
-- `id`: 응답 상관관계. 실제 실행 중복 방지는 `start.key`.
+- JSON uses lowerCamelCase, string int64/uint64 and Base64 bytes. Reject unknown fields/duplicate operations.
+- Omitted workspaceId selects the startup project; invalid IDs never fall back. id correlates replies; start.key prevents duplicate execution.
 
-| operation | 입력과 결과 |
+| Operation | Input/result |
 | --- | --- |
-| `listWorkspaces` | `{}` → `workspaces:{items,defaultId}`. id·path·name·activeTasks·pendingApprovals·error |
-| `addWorkspace` | `path` → 작업공간 등록·전역 설정 저장 후 목록과 `workspaces.selectedId`. 실제 경로 기준 중복 제거 |
-| `browseFolders` | `path`, `offset` → 서버 폴더 선택용 directory. 한 번에 200개 항목을 읽고 폴더만 반환 |
-| `createFolder` | 부모 `path`, 단일 `name` → 생성한 폴더의 directory.path·parent. 보호 경로 검사와 공통 파일 효과 잠금 적용 |
-| `mutateFile` | 고유 `key`, `path`, 원본 목록 `revision`, 현재 `sessionId`, `name`·`folder`·`remove:true` 중 하나 → 접수 키·상태·결과 경로·확정 참조·부분 실패 코드 |
-| `lookupMutation` | `sessionId`, `key` → 저장된 파일 작업 결과; 파일 효과 재실행 없음 |
-| `editorProbe` | `path`, 읽기·저장 응답의 `watchRevision` → 변경 여부·내용 revision; 본문 전송 없음 |
-| `sessionUsage` | `sessionId` → 저장된 누적 입출력 토큰과 보고된 비용 |
-| `deleteSession` | `sessionId` → 대화와 소유 팀 내부 파일 삭제. 활성 작업·다른 소유자 잠금 거절 |
-| `commandCatalog` | `{}` → 브라우저 지원 명령·설명 |
-| `parseInput` | `text` → 공통 파서의 action·argument. !new·!quit·:q 거절 |
-| `suggestSkills` | `prefix` → 전체 메타데이터에서 최대 32개 이름-prefix 후보. 본문은 읽지 않음 |
-| `lookupRequest` | `sessionId`, `key` → 기존 접수 조회. 새 작업·효과를 실행하지 않음 |
-| `diagnoseModel` | 선택적 `sessionId`, provider·endpoint·credential·model → 연결·응답 진단. 설정과 키를 저장하지 않음 |
-| `editorRead` | `path` → 전체 UTF-8 text·revision·editable·reason. 편집 상한 2MiB |
-| `editorSave` | `path`, `text`, `revision` → 현재 원본 재검사와 원자적 교체, 본문을 제외한 새 revision |
-| `listSkills` | `cursor`, `limit` → `skills:{items,nextCursor,diagnostics,diagnosticsTruncated}`. 기본·최대 32건 |
-| `getSkill` | `id` → `skill:{skill,revision,body}`. 본문 미리보기이며 모델 작업을 시작하지 않음 |
-| `readSkillFile` | `id`, 스킬 루트 기준 `path`, `offset`, `limit`, 선택적 `revision` → `skillFile:{revision,text,mediaType,offset,nextOffset,totalBytes,binary}`. offset이 0보다 크면 첫 페이지의 revision 필수 |
-| `listSessions` | 선택적 `cursor`, `limit` → 현재 프로젝트의 목록 페이지와 `nextCursor`. 기본 50건, 최대 100건. 미지원 DB는 `unavailable`에 사유를 표시 |
-| `selectSession` | `{"create":true}` 또는 `{"sessionId":"…"}` → 상태 |
-| `closeSession` | `sessionId` → 해당 세션 자원 해제. 작업 중에는 거부하고 이미 닫힌 자원은 성공 처리. DB는 삭제하지 않음 |
-| `state` | 선택적 `sessionId`, `taskId`, `afterTask`, `limit` → 상태 페이지. 기본 32건·최대 100건. `defaultModel:true`는 전역 기본 모델만 읽음 |
-| `history` | `before`, `limit`, 선택적 `sessionId` → 현재 프로젝트의 지정 대화 시간순 페이지. 메모리에 없는 대화는 읽기 전용으로 열며 생략 시 native 선택 |
-| `searchHistory` | `sessionId`, UTF-8 1~256바이트 `query`, 선택적 `cursor` → 저장 메시지·추론의 일치 위치와 후속 커서. 마스킹 후 검색하며 도구 원문은 제외 |
-| `detail` | 원문 source 하나와 `offset`, `limit`, `revision`, 선택적 `sessionId`·`view` → UTF-8 JSON 또는 텍스트 조각 `text`와 바이트 기준 nextOffset. 후속 페이지는 revision 필수 |
-| `setModel` | `sessionId` 또는 `defaultModel:true`, `provider`, `endpoint`, `model`, 선택적 `credential`, `thinking`, `reasoningEffort` → 상태. `remember`는 대화별 모델 저장에서 사용 |
-| `setSettings` | `permission`, `team`, `language` 중 하나 → 상태. team은 `sessionId` 필수, language는 전역 UI 언어 |
-| `start` | `sessionId`, `key`, `text`, 선택적 `attachmentIds`, `paths` → 즉시 작업 ID와 상태. 이미지 전용 요청 허용 |
-| `capabilities` | `{}` → API 버전·기능 목록·이미지/상태/상세 한도·동시성·언어·접수 기록 할당량 |
-| `providers` | `{}` → provider ID·이름·기본 endpoint |
-| `discoverModels` | 선택적 `sessionId`, `provider`, 선택적 endpoint·credential·model → 모델 목록 또는 해당 모델의 이미지·추론 옵션·context·진단 notice. 설정과 Key를 저장하지 않음 |
-| `directory` | `path`, `offset`, `limit` → 파일 목록과 다음 offset. 기본 100건 |
-| `previewFile` | `path`, `offset`, `limit`, `revision` → 마스킹한 UTF-8 파일 페이지. 기본/최대 64KiB. 후속 페이지에는 revision 필수 |
-| `fileSelections` | `sessionId` → 저장된 참조 경로 |
-| `selectFile` | `sessionId`, `path`, `selected` → 참조 선택 저장 |
-| `historyImage` | `sessionId`, 메시지 `sequence`, 0부터 시작하는 `index` → 첨부 메타데이터. 픽셀은 별도 인증 GET |
-| `draft` | `taskId`, `agent`, `generation`, `offset`, `limit`, 선택적 `thinking`, 후속 페이지의 `revision` → 실행 중 원문 페이지. generation 변경은 conflict |
-| `commands` | `taskId` → 현재 실행 중인 단일/팀 명령의 ID·agent·상태·경과/마지막 출력 시간. 작업을 실행하지 않는 메타데이터 조회 |
-| `resources` | `{}` → 현재 서버 프로세스 RSS 또는 읽기 오류 코드 |
-| `listTasks` | 선택적 `sessionId`, `cursor`, `limit` → 영속 작업 목록과 대화 제목 `sessionSummary`. 기본 32·최대 100건, `nextCursor`. 제목은 해당 페이지의 세션 메타데이터만 조회하며 본문은 적재하지 않음 |
-| `taskStatus` | `taskId` → 상태 |
-| `approve` | `taskId`, `approvalId`, `allow` → 처리 결과 |
-| `steer` | `taskId`, `text`, 선택적 `paths` → 다음 안전한 판단 경계에 전달 |
-| `cancel` | `taskId` → 취소 요청. 실제 종료는 `request_finished`로 확인 |
+| listWorkspaces | Empty → items/defaultId with id/path/name/activeTasks/pendingApprovals/error |
+| addWorkspace | path → canonical registration/global save, list and selectedId |
+| browseFolders | path/offset → folder-only directory from 200 examined entries |
+| createFolder | Parent path/single name → directory path/parent; protected paths/effect gate apply |
+| mutateFile | Unique key/path/list revision/sessionId plus name, folder or remove:true → receipt/status/path/confirmed references/partial error |
+| lookupMutation | sessionId/key → durable result without effects |
+| editorProbe | path/watchRevision → changed/content revision without body |
+| sessionUsage | sessionId → persisted tokens/reported cost |
+| deleteSession | sessionId → delete conversation/owned team files; reject active work/foreign locks |
+| commandCatalog | Empty → browser-supported names/descriptions |
+| parseInput | text → shared action/argument; reject !new/!quit/:q |
+| suggestSkills | prefix → at most 32 name-prefix matches across metadata, no bodies |
+| lookupRequest | sessionId/key → admission without new execution |
+| diagnoseModel | Optional session plus provider/endpoint/credential/model → diagnostics without saving |
+| editorRead | path → full text/revision/editable/reason, up to 2MiB |
+| editorSave | path/text/revision → checked atomic replacement; new revision without body |
+| listSkills | cursor/limit → items/nextCursor/diagnostics/diagnosticsTruncated; default/max 32 |
+| getSkill | id → skill/revision/body; preview only |
+| readSkillFile | id/relative path/offset/limit/revision → revision/text/mediaType/offset/nextOffset/totalBytes/binary; later pages require first resource revision |
+| listSessions | cursor/limit → project page/nextCursor; default 50/max 100; unavailable explains unsupported DBs |
+| selectSession | create:true or sessionId → state |
+| closeSession | sessionId → release idle resources, idempotent when closed; retain DB |
+| state | sessionId/taskId/afterTask/limit → page, default 32/max 100; defaultModel:true reads only global model |
+| history | before/limit/sessionId → chronological project-session page; unopened sessions read-only; omission uses native selection |
+| searchHistory | sessionId/query/cursor → redacted message/Thinking positions, UTF-8 1–256-byte query; excludes tool originals |
+| detail | One source plus offset/limit/revision/sessionId/view → UTF-8 JSON/text fragments; later pages require revision |
+| setModel | Session or defaultModel:true plus provider/endpoint/model and optional credential/thinking/reasoningEffort; remember also saves global default for session selection |
+| setSettings | One permission/team/language; team requires sessionId, language is global |
+| start | sessionId/key/text and optional attachmentIds/paths → immediate task ID/state; image-only valid |
+| capabilities | API version/features/image-state-detail limits/concurrency/language/admission capacity |
+| providers | IDs/names/default endpoints |
+| discoverModels | provider plus optional session/endpoint/credential/model → catalog or model capabilities/context/notices; no settings/key save |
+| directory | path/offset/limit → entries/next offset; default 100 |
+| previewFile | path/offset/limit/revision → redacted UTF-8; default/max 64KiB; later pages need revision |
+| fileSelections | sessionId → persisted paths |
+| selectFile | sessionId/path/selected → persist selection |
+| historyImage | sessionId/sequence/zero-based index → metadata; pixels via authenticated GET |
+| draft | taskId/agent/generation/offset/limit/thinking/revision → live source page; changed generation conflicts |
+| commands | taskId → synchronized active command IDs/agents/status/elapsed/last output; metadata only |
+| resources | Current server RSS or error code |
+| listTasks | sessionId/cursor/limit → durable tasks/sessionSummary/nextCursor; default 32/max 100; page metadata only, no bodies |
+| taskStatus | taskId → task state |
+| approve | taskId/approvalId/allow → decision result |
+| steer | taskId/text/paths → next safe decision boundary |
+| cancel | taskId → cancellation request; request_finished confirms termination |
 
-모델·설정:
+- Session models override global defaults; unselected sessions adopt the current default at admission. Omitted credentials on the same connection reuse saved references.
+- Global save uses defaultModel:true; session remember also saves globally. Global failure after session success retains the session model and reports partial completion.
+- Prepare saved connections before first admission; connection failure still allows history/model reset. Reject active-session model changes; team changes apply next request.
+- Reject global permission changes while any task is active; values are default/all_mighty. Team is per session; language/permission global.
+- Session/settings/admission preparation uses serial reservations; network/DB I/O runs outside state locks so state/events/cancel remain responsive.
 
-- 세션 모델 우선. 미지정 세션은 요청 접수 시 현재 전역 기본값 적용.
-- `setModel`의 같은 연결에서 credential 생략 시 저장된 참조 사용.
-- `defaultModel:true`: 전역 저장. 대화별 `remember`: 전역 기본값도 저장.
-- 세션 저장 후 전역 저장만 실패하면 세션 모델 유지·부분 완료 오류 반환.
-- 저장 모델의 연결은 첫 작업 접수 전에 준비. 연결 실패 중에도 이력 조회·모델 재설정 가능.
-- 실행 중 세션 모델 변경 거절. 팀 변경은 다음 요청부터 적용.
-- 전역 permission은 활성 작업이 하나라도 있으면 변경 거절. 값은 `default`·`all_mighty`.
-- 팀은 세션별, 언어·승인 모드는 전역. WebUI 탭 이동은 전역 선택 변경 없이 sessionId 사용.
-- 세션·설정·접수 준비는 직렬 예약, 네트워크·DB I/O는 상태 잠금 밖에서 처리. state·이벤트·취소는 계속 응답.
-
-공통 HTTP 경로:
-
-| 경로 | 계약 |
+| Common HTTP route | Contract |
 | --- | --- |
-| `POST /v1/command` | Command → Reply |
-| `GET /v1/events` | Notification 스트림 |
-| `POST /v1/attachments` | 압축 이미지 업로드 |
-| `GET /v1/tasks/{taskId}` | task Reply |
-| `GET /v1/tasks/{taskId}/approvals` | 해당 작업의 승인만 담은 state Reply |
-| `POST /v1/tasks/{taskId}/approvals/{approvalId}` | `{"allow":true}` 또는 false. 생략·타입 오류 거부 |
-| `POST /v1/tasks/{taskId}/cancel` | 취소 요청 |
+| POST /v1/command | Command → Reply |
+| GET /v1/events | Notification stream |
+| POST /v1/attachments | Compressed image upload |
+| GET /v1/tasks/{taskId} | Task Reply |
+| GET /v1/tasks/{taskId}/approvals | Task-only approval state |
+| POST /v1/tasks/{taskId}/approvals/{approvalId} | Explicit boolean allow; omission/wrong type rejected |
+| POST /v1/tasks/{taskId}/cancel | Cancel request |
 
-- server·full의 공통 HTTP API는 Bearer 인증. full의 `--server --ui`는 같은 API에 쿠키 인증도 제공하며 `/ui/`에 정적 접속 화면을 등록한다.
-- 스킬 조회는 세션 선택 전에도 가능. 첫 목록 스냅샷과 후속 커서 사용, 변경·만료 시 처음부터 조회.
-- `getSkill`은 ID, `readSkillFile`은 검증된 루트 상대경로. `start.text`의 `#스킬명`은 명시 호출.
-- [이미지 업로드](images.md#사용자-이미지-첨부) · [스킬 페이지](skills.md#사용자-호출과-호스트-함수)
+- Common APIs use bearer auth; full UI additionally supports cookies/static login.
+- Skills are available before session selection; continue snapshots/cursors and restart after change/expiry. getSkill uses ID, resources use verified relative paths, #skill-name in start.text is explicit.
+- [Uploads](images.md#user-attachments) · [Skill pages](skills.md#user-invocation-and-host-functions).
+- Errors use Reply.error:{code,message}; HTTP maps to appropriate 4xx/5xx and never appends error JSON after writing a response.
 
-오류는 `Reply.error:{code,message}`로 반환한다.
-
-| 상황 | 응답 |
+| Failure | Result |
 | --- | --- |
-| 잘못된 ID·모델 설정 | `invalid_argument` |
-| 없는 세션·원문 | `not_found` |
-| 취소된 제어·조회 | `canceled`, HTTP 409 |
-| 관찰 마감 | HTTP 504 |
-| 용량 초과 | `resource_exhausted`, HTTP 429 |
+| Invalid ID/model | invalid_argument |
+| Missing session/original | not_found |
+| Cancelled control/read | canceled, HTTP 409 |
+| Observation deadline | HTTP 504 |
+| Capacity | resource_exhausted, HTTP 429 |
 
-- HTTP는 오류에 맞는 4xx/5xx 사용. 이미 쓰기 시작한 응답 뒤에 오류 JSON을 추가하지 않음.
-- RPC는 애플리케이션 오류 Reply와 인증·프레이밍·스트림의 RPC 상태를 모두 확인.
-- 저장·용량 오류는 취소로 덮지 않음. 세션 변경으로 읽기가 취소되면 최신 상태 확인 후 필요한 부분만 재조회.
+- RPC clients inspect both application Reply errors and transport/auth/framing/stream status.
+- Persistence/capacity errors override cancellation. Cancelled reads after session changes require fresh state and only necessary rereads.
 
-## 요청 상태와 복원
+## Request state and restoration
 
-**`start.key`는 같은 논리 요청의 실행을 한 번으로 묶는다.**
+- start.key binds one logical request to one execution.
 
-- 키 길이: 8~128바이트. 같은 세션·키·본문 재전송은 기존 작업 반환, 다른 본문은 conflict.
-- 입력 digest: native 텍스트·첨부 ID 순서·참조 경로. 첨부 만료·해제 후에도 같은 요청 조회 가능.
-- 접수 DB: `~/.meca/server-requests/<project-scope>/requests.db`. project-scope는 정규화 경로 SHA-256.
-- 저장 내용: 본문 대신 해시·작업 식별·상태. 실행 전에 접수, 완료 후 종료 상태 확정.
-- 현재 프로세스가 소유한 접수는 accepted/running/canceling. 이전 프로세스의 미완료 접수는 interrupted·uncertain.
-- 응답 유실은 `lookupRequest`로 확인. 새 키 재실행 전 실제 부분 효과 확인.
+- Keys: 8–128 bytes, scoped to session. Same key/input returns the task; different input conflicts.
+- Digest includes native text, ordered attachment IDs and paths. Expired/released attachments still permit duplicate lookup.
+- Admission DB: `~/.meca/server-requests/<project-scope>/requests.db`; scope is canonical-path SHA-256. Store hash, identity and state rather than body; commit admission before effects and terminal state after execution.
+- Current-process admissions are accepted/running/canceling; incomplete records from a prior process become interrupted/uncertain.
+- Lost responses use lookupRequest; inspect effects before resubmitting a new key.
 
-| `Task.persistence` | 의미 |
+| Task.persistence | Meaning |
 | --- | --- |
-| `pending` | 현재 프로세스가 접수·실행 소유 |
-| `confirmed` | 종료 상태 저장 확인 |
-| `uncertain` | 종료 저장·효과 확인 불가 |
+| pending | Current process owns admission/execution |
+| confirmed | Terminal persistence confirmed |
+| uncertain | Completion/effects cannot be confirmed |
 
-- 완료 쓰기 실패는 취소와 독립된 읽기로 저장 여부 확인.
-- 확인 불가: `code=completion_not_saved`, `persistence=uncertain`, 해당 프로세스의 새 접수 차단.
-- 실행·쓰기 자동 재시도 없음. 지원하지 않는 저장 형식은 원본 보존·열기 거절.
-- `start.text="!compact"`: 유휴 세션, 이미지·참조 없이 접수. cancel 가능, 완료 시 요약·알림 저장. [압축](configuration.md#프롬프트와-compaction)
-
-승인:
-
-- 서버 발급 approval ID와 task ID에 일회성 바인딩.
-- 재사용·다른 작업·종료된 승인: conflict.
-- All Mighty: `approval_required` 생략, 출처 `all_mighty` 기록.
-- 실행 시 대상·버전·사용자 지시 재확인. 잘린 근거는 `detail.approvalId`로 조회.
-- 거절·취소·실행기 마감·승인 대기 5분은 해당 승인 종료.
-
-실행·원문 식별:
-
-- 내부 도구 `tool.parentExecutionId`는 부모 Code Mode, `tool.executionId`는 개별 실행, `batchId`는 병렬 묶음.
-- `statistics.codeExecutions`·`toolExecutions`: 코드·시작한 내부 도구 실행 수, JSON 정수 문자열.
-- Code Mode의 `status`·`result`·`return_status`·`fallback`·`observations`는 도구 결과 본문. `detail.view=TOOL_RESULT`로 부모·내부 결과 각각 조회.
-- 모델용 자동 전달 잘림과 저장 원문·API 상세 한도는 별도.
-- 모델용 JSON 표현은 모델 문맥에만 적용. `history`·`detail`은 저장 기록을 기준으로 조회. [표현과 원문](model-connections.md#모델용-무손실-표현)
-- `execution.statistics`: 완료 사용량·최신 진행 표본. `startedAt`·`measuredMillis`로 처리량 계산.
-- `activity`: 제한된 도구·팀·진행·재시도 상태. 확정 원문은 history/detail.
-- 모델·스킬·세션/작업 목록·파일 탐색의 조회 입장: 4건, 부족하면 즉시 `resource_exhausted`.
-- `commands`: 동기화된 실행 메타데이터, 긴 명령은 `truncated` 접두부. `resources`: 서버 RSS.
-
-[Code Mode 결과](codemode.md#반환과-실행-기록) · [WebUI 복원](webui-api.md#상태와-스트림-복원)
+- Failed terminal writes trigger an independent read unaffected by cancellation. Unknown completion returns completion_not_saved/uncertain and blocks new admissions in that process.
+- Never automatically repeat effects/writes; unsupported storage formats preserve originals and fail.
+- start.text=!compact requires idle session without images/paths; supports cancellation and persists summary/notice. [Compaction](configuration.md#prompts-and-compaction).
+- Approval IDs bind once to server-issued task/approval identities; reused, foreign or closed approvals conflict. All Mighty omits approval_required and records its source.
+- Recheck target, revision and instructions at execution. detail.approvalId supplies full evidence. Denial/cancel/deadline/five-minute wait closes approval.
+- Nested tools use parentExecutionId/executionId/batchId. Code/tool counts are JSON integer strings.
+- Code result status/result/return_status/fallback/observations are tool bodies; TOOL_RESULT fetches parent/children independently. Model fallback truncation and API original limits remain distinct.
+- Model-only JSON representation never rewrites history/detail. execution.statistics includes final usage/latest progress with startedAt/measuredMillis; activity is bounded progress, not authoritative originals.
+- Model/skill/session/task/directory read admission: four; reject immediately when full. Long command metadata is a truncated prefix; resources reports RSS.
+- [Code results](codemode.md#returns-and-execution-records) · [Browser restoration](webui-api.md#state-and-stream-restoration).
 
 ## SSE
 
-- `POST /v1/command`: application/json Command → Reply.
-- `GET /v1/events`: SSE Notification. 재개는 `Last-Event-ID` 우선, 다음으로 `cursor`.
-- 본문 필터: `workspace_id`·`session_id`. 생략 시 전체 사건, 작업·승인·generation 전이는 전역 수신.
-- `task_id`: 작업 한정.
+- POST /v1/command exchanges JSON. GET /v1/events streams Notifications; Last-Event-ID precedes cursor for replay.
+- workspace_id/session_id filter bodies; omission receives all. Task/approval/generation transitions remain global. task_id narrows to one task.
 
 ```sh
 curl --no-buffer -H "Authorization: Bearer $(cat ~/.meca/server.token)" \
@@ -253,16 +215,15 @@ curl --no-buffer -H "Authorization: Bearer $(cat ~/.meca/server.token)" \
 ```
 
 ```json
-{"id":"submit","start":{"sessionId":"<returned-session-id>","key":"<stable-request-key>","text":"README를 검토해줘"}}
+{"id":"submit","start":{"sessionId":"<returned-session-id>","key":"<stable-request-key>","text":"Review README"}}
 ```
 
-- event: `snapshot` 또는 `event`. id: Notification 커서. data: JSON 한 줄.
-- 필터로 본문을 생략한 구간: `event: cursor`와 id. 본문·heartbeat로 렌더링하지 않음.
-- 작업이 없어도 구독 유지. [heartbeat](#스트리밍과-heartbeat)
+- event is snapshot/event, id is the cursor and data is one JSON line. Omitted-body segments emit event:cursor with ID, never body/heartbeat content.
+- Idle subscriptions remain open; [heartbeat](#streaming-and-heartbeat) keeps them observable.
 
 ## WebSocket
 
-`/v1/socket`에 ws/wss로 접속하고 첫 프레임 인증 후 명령·구독을 주고받는다.
+- Connect ws/wss /v1/socket and authenticate before commands/watches.
 
 ```json
 {"command":{"id":"read-state","state":{}}}
@@ -276,171 +237,148 @@ curl --no-buffer -H "Authorization: Bearer $(cat ~/.meca/server.token)" \
 {"unwatch":{}}
 ```
 
-- 명령 id: 1~128바이트. 응답·이벤트는 Notification oneof와 Reply.id로 구분.
-- 연결당 구독 하나. 새 watch는 이전 구독 정리 후 교체.
-- 작업 한정: `watch:{cursor,taskId}`.
-- unwatch·연결 종료는 작업 실행을 취소하지 않음.
+- Command IDs: 1–128 bytes; distinguish events/replies through Notification oneof and Reply.id.
+- One subscription per connection; new watch joins/replaces the old. watch.taskId narrows scope.
+- Unwatch/disconnect does not cancel work.
 
-## gRPC·gRPC-Web·Connect
+## gRPC, gRPC-Web and Connect
 
-grpc 모드는 [Connect-Go](https://connectrpc.com/docs/go/grpc-compatibility/)로 세 wire protocol을 제공한다.
+- grpc mode exposes three wire protocols through [Connect-Go](https://connectrpc.com/docs/go/grpc-compatibility/).
+- /meca.v1.MecaService/Call: Command → Reply. /meca.v1.MecaService/WatchEvents: WatchRequest → streaming Notification.
+- Native gRPC needs HTTP/2 through TLS or loopback cleartext; proxies must preserve streams/trailers.
+- Browser gRPC-Web/Connect shares schemas with separate call/watch requests. Reconnect by cancelling the old watch and supplying cursor/taskId.
+- Normal builds use checked-in Go bindings; generate other languages from Protobuf.
 
-- `/meca.v1.MecaService/Call`: Command → Reply.
-- `/meca.v1.MecaService/WatchEvents`: WatchRequest → server-streaming Notification.
-- native gRPC: HTTP/2 필수. TLS 또는 loopback 평문 HTTP/2.
-- 프록시는 HTTP/2·스트림·trailer 유지 필요.
-- 브라우저는 gRPC-Web·Connect의 같은 schema 사용. 명령·관찰은 별도 호출.
-- 재접속: WatchEvents 취소 후 같은 cursor·taskId로 구독.
-- 일반 빌드·설치는 포함된 Go 바인딩 사용. 다른 언어는 `.proto`로 생성.
+## Streaming and heartbeat
 
-## 스트리밍과 heartbeat
-
-| 항목 | 동작 |
+| Transport | Heartbeat |
 | --- | --- |
-| heartbeat | 마지막 애플리케이션 출력 5초 후, 다음 출력까지 1초마다 |
-| SSE | `: heartbeat` 주석·빈 줄 flush |
-| 외부 WebSocket·RPC | `event.kind="heartbeat"` Notification |
-| 내장 UI 관찰 | `event:"heartbeat", payload:{}` |
+| Schedule | After five seconds without application output, every second until output resumes |
+| SSE | Flushed comment/blank line |
+| External WebSocket/RPC | Notification event.kind=heartbeat |
+| Embedded UI | event:heartbeat, empty payload |
 
-- heartbeat는 cursor·이력·재생 로그·사용량에서 제외. 마지막 커서를 덮지 않음.
-- task 필터가 있으면 다른 작업의 활동은 해당 heartbeat 유예에 영향 없음.
-- SSE 첫 출력·첫 델타·제어·완료·heartbeat는 즉시 flush.
-- 연속 델타는 받은 묶음 끝 또는 약 64KiB에서 flush. 별도 대기 타이머·큐 없음.
-- 구독 취소·쓰기 실패 시 관찰자 대기·타이머 종료.
-- 파일 `FileChange`는 변경·재조회 알림만 제공.
+- Heartbeats never enter cursor/history/replay/usage or overwrite replay position. Other tasks do not reset task-filtered idle grace.
+- Flush first output/delta, controls, completion and heartbeat immediately. Continuous deltas flush at received-batch end/about 64KiB without an extra timer/queue.
+- Unsubscribe/write failure ends observer waits/timers. FileChange signals change/rescan only.
 
-## 이벤트·재접속·수명
+## Events, reconnection and lifetimes
 
-- 커서: 프로세스 epoch + 단조 증가 번호. 재시작은 새 epoch, 선택 세션 변경은 유지.
-- 사건: 실제 workspace·session·task·agent·run·generation, 작업별 sequence, occurredAt·가능한 errorCode.
-- 첫 구독·만료/다른 epoch cursor: snapshot. 보관 cursor: 이후 사건 재생.
-- snapshot 적용 후 저장 이력은 history로 별도 조회. 다음 과거 페이지는 `before`, 빈 페이지에서 종료.
-- 기본 snapshot의 session·model·team은 native 선택, tasks·executions는 활성 작업 첫 페이지. `state.afterTask=nextTask`로 후속 조회.
-- task 필터는 해당 작업의 상태만 구성. 단일 task/execution은 선택 세션 또는 대표 작업. approvals·drafts는 taskId로 구분.
-- 초안 키: task·agent·generation. `assistant_delta`는 추가, `draft_reset`은 교체. progress·response·thinking은 완성 본문.
-- `committed`는 generation 출력의 이력 저장 상태. 새 history 확인 전 초안 유지, 이후 중복 표시 해제.
-- 원문 조회는 `draft`; 완료 후 `historySequence` 또는 도구 참조로 `detail` 조회. generation/reset/revision 변경은 이전 페이지 폐기.
-- 저장 이력과 일치한 메모리 초안은 회수하고 같은 generation 읽기를 이력에 연결. 큰 임시 파일 원문은 종료·다음 generation까지 조회 가능.
+- Cursor combines process epoch and monotonic sequence. Restart changes epoch; selected-session changes do not.
+- Events carry actual scope, run/generation, task sequence, occurredAt and available error code.
+- New/expired/foreign-epoch cursors receive snapshots; retained cursors replay later events.
+- Read history separately after snapshots; page backwards with before until empty.
+- Default snapshot session/model/team follows native selection; active tasks/executions page with state.afterTask=nextTask. Task filters construct only their state; approvals/drafts retain task identity.
+- Draft identity is task/agent/generation; assistant_delta appends, draft_reset replaces, progress/response/thinking are complete bodies.
+- committed means generation persistence, but retain drafts until fresh history confirms. Read live originals through draft, later detail via historySequence/tool reference; discard pages on generation/reset/revision changes.
+- Release memory drafts matching history and route reads to history. Large temporary originals remain until request end/next generation.
+- Detail JSON is public presentation, independent of Go/DB internals.
 
-상세 JSON은 내부 Go·DB 구조체와 독립된 공개 문서다.
-
-| kind | 공개 본문 |
+| Detail kind | Body |
 | --- | --- |
-| `tool` | `event`: 완전한 표시 이벤트 |
-| `message` | `sequence`, `message:{id,role,content,incomplete}` |
-| `event` | `sequence`, `event`: 완전한 표시 이벤트 |
-| `approval` | `approval:{preview,command}`. command는 directory와 findings의 command·reasons·targets |
+| tool | Full presentation event |
+| message | Sequence and message id/role/content/incomplete |
+| event | Sequence/full event |
+| approval | Preview/command directory/findings with commands/reasons/targets |
 
-- event: kind·agent·final·runId·text·thinking·callId·approvalSource·changePreview와 존재하는 call·output·operation·reference·usage·statistics·team.
-- call: executionId·parentExecutionId·id·name·arguments. reference: sessionId·sequence.
-- arguments·output은 원래 JSON. 원본 숫자도 유지. sequence·토큰·시간·순서·revision의 64비트 정수는 문자열.
-- operation은 실행·상태·명령·결과·실패·프로세스·파일 변경의 공개 관측만 포함.
-- checkpoint·Provider continuation·캡처·실행 판정 대상은 제외.
+- Events include available kind/agent/final/run/text/thinking/call/approval source/change preview and call/output/operation/reference/usage/statistics/team.
+- Calls retain execution/parent IDs, provider ID, name and arguments; references retain session/sequence. Arguments/output preserve original JSON and numeric notation; 64-bit metadata integers are strings.
+- Operations expose actual execution/status/command/result/failure/process/file observations, excluding checkpoints, provider continuation, captures and private execution candidates.
+- Detail views: DOCUMENT (default JSON), TOOL_REQUEST/TOOL_RESULT (separate JSON), TEXT/THINKING (history body); approvals allow DOCUMENT only.
+- Assemble UTF-8 text fragments through nextOffset under one revision. Server/source/redaction/view changes conflict. [Paging/search](webui-api.md#semantic-originals-and-search).
 
-```json
-{"kind":"tool","event":{"kind":"tool_succeeded","call":{"id":"write","name":"write_file","arguments":{"reason":"Save verified result","path":"result.txt","content":"written"}},"output":{"ok":true}}}
-```
+### Input and connection limits
 
-- detail view: `DOCUMENT` 기본 JSON, `TOOL_REQUEST`·`TOOL_RESULT` 인자/결과 JSON, `TEXT`·`THINKING` 이력 본문. 승인 원문은 DOCUMENT만 허용.
-- `text`는 UTF-8 조각. 같은 revision의 `nextOffset`으로 조립. 서버·원문·마스킹·view 변경은 conflict.
-- [페이지·검색 계약](webui-api.md#의미-단위-원문과-검색) · [공개 표시 사건](#공개-이력과-표시-사건)
-
-### 입력과 연결 한도
-
-| 대상 | 한도 |
+| Resource | Limit |
 | --- | --- |
-| 제어 요청 / 요청 텍스트 | 17MiB / 16MiB |
-| 입력 예약 | 합계 32MiB, 실제 읽기를 32KiB 단위 예약 |
-| 이미지 업로드 예약 | 별도 합계 128MiB |
-| TCP 연결 | 64개, HTTP·TLS 해석 전 적용·유휴 포함 |
-| 일반 HTTP / 관찰 스트림 / 작업 제어 | 32 / 16 / 4개 |
-| HTTP/2 연결별 스트림 | 37개: 일반 32·제어 4·거절 여유 1 |
-| 헤더 / 본문·프레임 읽기 / 쓰기 | 5초 / 30초 / 15초 |
-| WebSocket 인증 | 5초 |
-| HTTP JSON 응답 인코딩 | 합계 32MiB, 전송 완료까지 유지 |
+| Control / prompt | 17MiB / 16MiB |
+| Input reservations | 32MiB total, reads reserved in 32KiB units |
+| Upload reservations | Separate 128MiB |
+| TCP | 64 before HTTP/TLS parsing, including idle |
+| Ordinary HTTP / observation / controls | 32 / 16 / 4 |
+| HTTP/2 streams/connection | 37: ordinary 32, controls four, rejection spare one |
+| Headers / body-frame reads / writes | 5 / 30 / 15 seconds |
+| Socket authentication | Five seconds |
+| JSON response encoding | 32MiB total until send completes |
 
-- 해석한 명령은 처리·응답까지 디코딩 크기의 예약 유지. 압축 RPC는 해제 전 17MiB 예약 후 실제 크기로 조정.
-- 입력을 다 읽으면 읽기 마감 해제. 완료 명령 예약은 다음 소켓 프레임 대기 전에 반환.
-- 초과 연결은 즉시 닫고 용량 부족 입력은 작업 접수 전에 거절.
-- `/v1/tasks/`·작업공간 namespace의 승인·취소는 별도 제어 입장 사용.
-- 큰 JSON 응답만 협상된 gzip 적용. 자원 부족 오류도 상관관계 ID 크기 제한.
+- Decoded commands retain reservations through reply; compressed RPC reserves 17MiB before decompression, then adjusts.
+- Clear read deadlines after complete input; return completed-command reservations before awaiting the next frame.
+- Close excess connections immediately; reject capacity before admission. Namespaced task approvals/cancel use independent control admission.
+- Negotiate gzip only for large JSON; bound correlation IDs even in exhausted-resource errors.
 
-### 조회와 캐시 한도
+### Read and cache limits
 
-| 대상 | 한도 |
+| Resource | Limit |
 | --- | --- |
-| 세션 목록 | 1~100건, 기본 50 |
-| 세션 목록 snapshot | 2분, 8건·합계 8MiB, 개별 2MiB. ID·정렬 시각 보관 |
-| 이력 페이지 | 1~100건, 기본 32 |
-| 이력 표시 / 상세 원문 복원 | 32MiB / 512MiB. 큰 복원은 동시 1건 |
-| 상세 페이지 | 1~65536바이트, 기본 65536 |
-| 상세·파일 캐시 | 문서 4건, 문서별 메모리 64KiB, 압축 파일 합계 64MiB |
-| 캐시 블록 | 독립 압축 64KiB. 필요한 페이지만 복원 |
-| 공용 payload 예약 | 원문 조회·journal 변환 합계 512MiB |
-| 원문 작업 입장 | 가중 예산 8: 작은 history·이미지 메타데이터 1, 편집·미리보기·detail 2, 이미지 복원·축소 5 |
+| Session page | 1–100, default 50 |
+| Session snapshots | Two minutes; eight/8MiB total, 2MiB each; IDs/sort times only |
+| History page | 1–100, default 32 |
+| History display / original restoration | 32MiB / 512MiB; one large restoration |
+| Detail page | 1–65536 bytes, default 65536 |
+| Detail/file cache | Four documents, 64KiB memory each, 64MiB compressed files total |
+| Independent compressed blocks | 64KiB; restore requested pages only |
+| Shared payload reservations | 512MiB across originals/journal conversion |
+| Weighted original admission | Eight: small history/image metadata one, editor/preview/detail two, image restore/resize five |
 
-- 목록 cursor는 프로젝트·정렬 경계·프로세스에 바인딩. 변경·만료·재시작은 처음부터 재조회.
-- 후속 목록은 저장 ID·시각에 해당하는 DB만 조회. 변경·삭제 세션은 건너뛰고 새 목록에서 확인.
-- 미리보기는 작은 scratch로 전체 무결성 검사. 원문 크기만으로 표시 거절하지 않음.
-- 큰 원문·입장·payload 예산 부족은 대기열 없이 `resource_exhausted`, 예약 반환. 원본 삭제·잘림 없음.
-- 캐시 한도·디스크 여유 부족은 캐시 없이 페이지 수집. 세션 export는 이 API 읽기 한도와 별도.
-- 이미지 메타데이터 예약은 픽셀 작업 대기 전에 반환. 디코딩·원본 바이트 예산도 적용.
-- 논리적인 읽기·변환 예약과 OS RSS는 별도.
+- Catalog cursors bind project/order/process; changes/expiry/restart require new pages. Continue by saved IDs/times; skip changed/deleted sessions and see them in a fresh list.
+- Previews verify complete integrity with small scratch buffers; large original size alone does not reject display.
+- Large-read/admission/payload exhaustion returns resource_exhausted without waiting/deletion/truncation; return reservations.
+- Cache/disk shortage falls back to uncached page reads. Export has separate budgets. Return image-metadata reservations before decode admission; decode/source-byte budgets still apply.
+- Logical reservations differ from OS RSS.
 
-### 이벤트·초안·이미지 한도
+### Event, draft and image limits
 
-| 대상 | 한도 |
+| Resource | Limit |
 | --- | --- |
-| 공통 이벤트 보관 | 2048건·8MiB 중 먼저 도달한 값 |
-| 이벤트 본문·Thinking | 각각 16KiB, 큰 델타 분할 |
-| snapshot 초안 | 출처별 본문·Thinking 각각 4KiB, 합계 512KiB. `truncated`·`textBytes`·`thinkingBytes` 제공 |
-| 초안 메모리 | 원문·미리보기 합계 16MiB, 메모리 원문 필드당 128KiB |
-| 초안 임시 파일 | 프로세스 합계 512MiB. reset·종료 시 해제 |
-| 방향 수정 대기열 | 16건·합계 1MiB |
-| native 작업 오류 | 4KiB, 읽기 전 필드 크기 검사 |
-| 임시 이미지 | 16개·합계 256MiB·5분 |
-| 이미지 입력 | 한 장 64MiB·67108864픽셀, 요청당 8개·128MiB |
-| 공용 이미지 디코딩 | 768MiB |
-| 저장 이미지 썸네일 | 최대 변 256px PNG, 캐시 32개·4MiB |
-| 관찰자 공유 사건·JSON | 128개·1MiB, 동시 관찰 중에만 유지 |
+| Event retention | First of 2048 entries / 8MiB |
+| Event body/Thinking | 16KiB each; split large deltas |
+| Snapshot drafts | 4KiB each body/Thinking per source, 512KiB total; truncated/byte totals supplied |
+| Draft memory | 16MiB originals/previews, 128KiB per original field |
+| Draft temp files | 512MiB process-wide; release on reset/end |
+| Steering queue | 16 entries / 1MiB |
+| Native task error | 4KiB; check before reading |
+| Temporary images | 16 / 256MiB / five minutes |
+| Input images | 64MiB and 67108864 pixels each; eight/128MiB per request |
+| Shared image decode | 768MiB |
+| Stored thumbnails | 256px PNG; cache 32/4MiB |
+| Observer-shared events/JSON | 128/1MiB only while concurrently observed |
 
-- 임시 이미지는 불변 바이트 대여. 서버 종료 시 만료 타이머 취소·합류.
-- 저장 이미지: `/v1/sessions/{sessionId}/images/{sequence}/{index}`. 선택 여부와 무관하게 인증·세션 접근 검사.
-- `?thumbnail=1`: JPEG·PNG·WebP EXIF 방향 반영, 같은 원본의 동시 변환 병합.
-- 썸네일 적중에도 원본 메타데이터·DB/WAL·접근 확인, 전송까지 읽기 대여. 원본·썸네일 모두 no-store.
-- 공유 사건 캐시는 마스킹 변경·공유 관찰 종료 시 회수.
+- Temporary image bytes are immutable loans; shutdown cancels/joins expiry timers.
+- Stored image routes enforce authentication/session access even when unselected. Thumbnails handle JPEG/PNG/WebP EXIF and coalesce same-source work.
+- Cache hits recheck source metadata, DB/WAL and access; retain read loans through send. Originals/thumbnails are no-store.
+- Redaction changes/last observer release evict shared events.
 
-### 저장과 종료
+### Storage and shutdown
 
-| 대상 | 한도 |
+| Resource | Limit |
 | --- | --- |
-| 프로젝트 대화 할당 | 4096개 |
-| 서버 접수 기록 | 100000개 |
-| 세션 DB | 페이지 상한 512MiB. 기존 초과 DB는 보존·추가 성장 차단 |
-| 새 저장 할당·캡처 증가 | 파일시스템 여유 1GiB 확인 |
-| 실행기 재조회 로그·결과 | 256MiB·256건 |
+| Project conversation allocations | 4096 |
+| Server admission records | 100000 |
+| Session DB pages | 512MiB; preserve existing excess and block growth |
+| New allocation/capture growth | Require 1GiB free space |
+| Executor retrievable logs/results | 256MiB / 256 entries |
 
-- WAL은 checkpoint로 정리하되 활성 reader 동안 별도 공간 사용 가능.
-- 확정적으로 게시 전 실패한 예약은 한 번 반환. 게시·커밋 시도 또는 결과 불확실 예약은 유지.
-- 90%부터 `storage_capacity_low` 기록. 한도 도달 시 새 할당만 거절, 기존 조회·중복 확인·완료 기록 유지.
-- 기존 DB·접수 기록 자동 삭제·불확실 counter 초기화 없음. OS 디스크 quota와 별도.
-- 재조회 로그는 DB 확정된 오래된 결과부터 회수. 미확정 결과를 보존하며 공간 부족은 오류.
-- 원자적 교체는 쓰는 파일 한 개만큼 추가 공간 사용 가능. 임시 파일 만료는 DB·export에 영향 없음.
-- 느린 관찰자·쓰기 실패는 해당 연결만 종료. 접수 작업은 서버 context에서 계속 실행.
-- 정상 종료: 새 접수 차단 → 모델·도구·승인 취소/합류 → 실행기·클라이언트·DB·잠금 해제.
-- 강제 종료 후 실제 저장·부분 효과 확인. 불확실한 도구 효과 재생 없음.
+- Checkpoint WAL while allowing additional space for active readers.
+- Return reservations exactly once only for confirmed pre-publication failure; retain after attempted publication/commit or uncertain outcome.
+- From 90% log storage_capacity_low. At capacity reject new allocations only; keep reads/deduplication/completion.
+- Never delete existing DBs/admissions or reset uncertain counters automatically. These limits are separate from OS quotas.
+- Evict oldest DB-confirmed retrievable results first; preserve unconfirmed output and fail on exhaustion.
+- Atomic replacement may need one extra file's space. Temp-file expiry never removes DB/export originals.
+- Slow/broken observers close only their connection; admitted tasks continue in server context.
+- Shutdown blocks admission, cancels/joins models/tools/approvals, then releases executors/clients/DBs/locks.
+- After forced exit inspect persistence/effects without replay.
 
-## 개발과 생성
+## Development and generation
 
-| 모듈 | 기능 |
+| Owner | Responsibility |
 | --- | --- |
-| `internal/commands/server` | 작업·선택/실행 세션·승인·이벤트·원문 읽기 대여 |
-| `internal/serverapi` | 인증·전송·공개 투영 |
-| `internal/serverapi/eventstream` | heartbeat·SSE 작성 |
-| `internal/serverapi/detail` | 원문 마스킹·페이지 캐시 |
-| `internal/storage/serverrequests` | native 접수·종료 저장 |
+| internal/commands/server | Tasks, selected/execution sessions, approvals, events, original read loans |
+| internal/serverapi | Auth, transport and public projections |
+| internal/serverapi/eventstream | Heartbeat/SSE |
+| internal/serverapi/detail | Redaction/page cache |
+| internal/storage/serverrequests | Admission/termination persistence |
 
-일반 제품 빌드는 포함된 생성 코드를 사용한다. 재생성은 `protoc`와 고정된 Go generator를 사용한다.
+- Normal builds use checked-in bindings; regeneration uses protoc and pinned generators.
 
 ```sh
 go build -modfile=devtools/go.mod -o bin/devtools/ \
@@ -452,46 +390,36 @@ PATH="$PWD/bin/devtools:$PATH" protoc -I api \
   api/meca/v1/*.proto
 ```
 
-`api/meca/v1/*.proto`를 수정하고 descriptor·메시지·RPC 바인딩을 함께 생성한다. 생성 파일은 직접 편집·수동 분할하지 않으며 350줄 제한에서 제외한다.
+- Edit api/meca/v1/*.proto and regenerate descriptors/messages/RPC bindings together. Never manually edit/split generated files; they are exempt from 350 lines.
 
-## 동시 읽기와 세션 귀속
+## Concurrent reads and session ownership
 
-- state의 sessionId·taskId는 같은 대화에 속해야 함. 불일치는 `invalid_argument`.
-- 세션 지정 응답은 해당 대화의 작업만 포함. 팀 설정 이벤트도 실제 대상 sessionId 사용.
-- task 한 건 조회는 전체 목록 정렬·복사 생략.
-- 명시 세션의 history/detail은 읽기 대여 사용. 닫는 세션의 읽기는 취소·합류.
-- 세션 교체 정리 실패 시 snapshot/state 재조회.
-- 팀원 재참여에도 generation 증가. 이전 페이지는 conflict.
-- 초안 임시 저장 실패는 해당 파일·예약을 반환하고 모델 작업은 유지.
-- `selectFile:{selected:false}`는 저장된 경로를 정확히 지정. 실제 파일 삭제·이동 후 또는 이미 해제된 선택도 처리 가능.
-- 없는 저장 이미지 sequence는 HTTP 404/not_found.
+- state session/task mismatch is invalid_argument. Session replies/events use actual target sessions. Single-task reads avoid sorting/copying all tasks.
+- Reopening a retired writer waits for that session’s cleanup to release its lease. Cancellation stops the wait before storage or admission; ongoing tasks and observers retain their independent lifetimes.
+- Explicit-session history/detail uses read loans; closing cancels/joins readers. Cleanup failure on replacement requires fresh snapshot/state.
+- Rejoining peers increment generation and invalidate old pages. Draft spool failure releases its resources while preserving model work.
+- Deselect exact stored paths even after move/deletion or prior deselection. Missing image sequences return 404/not_found.
 
-## 작업공간 자원과 파일 감시
+## Workspace resources and file watches
 
-- 작업공간은 전역 `workspaces`에 실제 절대경로로 저장, 사용 시 런타임 개방.
-- 기본 작업공간·활성 대여/실행/업로드·불확실 저장을 제외하고 idle 4개 유지.
-- 닫는 중 재개방은 대기, 종료는 모든 정리 완료 확인.
-- `GET /v1/files/events`, RPC `WatchFiles`: 활성 디렉터리 한 개의 변경 알림. 공통 관찰 한도 적용.
-- 감시 취소 시 watcher·작업공간 대여 반환.
-- 파일 작업 접수 DB: 작업공간별 100000건, 본문·처리 중 예약 합계 32MiB, DB 64MiB.
-- 결과 저장 공간 확보 후 파일 효과 실행. 재시작 뒤 완료 불명은 `uncertain`.
+- Global workspaces store canonical absolute paths and open lazily. Keep four idle runtimes excluding default, active loans/executions/uploads and uncertain storage.
+- Reopening waits for closing; shutdown joins every cleanup.
+- GET /v1/files/events and RPC WatchFiles observe one directory under common observer limits; cancellation releases watcher/workspace loan.
+- Per-workspace mutation DB: 100000 receipts, 32MiB pending bodies/reservations and 64MiB DB. Reserve result storage before effects; unknown completion after restart is uncertain.
+- [Mutations](webui-api.md#ui-and-api-mapping) · [UI observer](webui-api.md#embedded-observer-and-recovery).
 
-[파일 변경·접수](webui-api.md#화면과-api의-대응) · [UI 관찰](webui-api.md#내장-ui-관찰과-복구)
+## Public history and presentation events
 
-## 공개 이력과 표시 사건
-
-| 형식 | 본문 |
+| Type | Body |
 | --- | --- |
-| `HistoryItem` | sequence·truncated와 message/event/completion 중 하나 |
-| `message` | 사용자·에이전트 본문·이미지 메타데이터 |
-| `completion` | COMPLETED·FAILED·INTERRUPTED·DENIED·EXHAUSTED 상태와 statistics |
-| 공개 `Event` | message/work/notice/tool/completion 중 하나 |
-| 팀 발언 / 기여 | message / work.summary·work.details |
-| `notice` | RETRYING·COMPACTION_STARTED·COMPACTION_FINISHED·SKILL_READ와 스킬 메타데이터 |
+| HistoryItem | sequence/truncated plus exactly one message/event/completion |
+| message | User/agent text and image metadata |
+| completion | COMPLETED, FAILED, INTERRUPTED, DENIED or EXHAUSTED plus statistics |
+| Public Event | Exactly one message/work/notice/tool/completion |
+| Team speech/contribution | message or work.summary/details |
+| notice | RETRYING, COMPACTION_STARTED, COMPACTION_FINISHED, SKILL_READ and skill metadata |
 
-- 입·퇴장·작업·사용량·승인 전이는 표시 본문 없는 제어 사건.
-- notice·completion에 임의 답변 본문을 넣지 않음. 종료 사유는 해당 history sequence의 detail로 조회.
-- `request_finished.historyThrough`·`Task.historyThrough`: 확정된 표시 이력 경계.
-- `HistoryPage.through`가 경계에 도달하면 live 완료 출력 해제 가능.
-- `historySequence`: 공개 저장 위치. `originalReference`: 원본 소유 대화·순서. 네트워크 cursor와 별도.
-- `request_finished.outcome`·`HistoryItem.completion`: 실행 결과. 접수 DB의 answered는 종료 저장 상태이며 결과 미확인 시 outcome 생략.
+- Membership, task, usage and approval transitions are controls without display prose. Notices/completion never carry arbitrary answers; termination detail uses history sequence.
+- request_finished.historyThrough/Task.historyThrough confirms display history; HistoryPage.through reaching it permits retiring live completion.
+- historySequence is public storage position, originalReference identifies source session/order, and network cursor is separate.
+- request_finished.outcome/HistoryItem.completion is execution outcome. Admission answered means terminal persistence; omit outcome when unconfirmed.

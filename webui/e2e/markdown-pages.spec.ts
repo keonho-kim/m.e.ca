@@ -28,8 +28,8 @@ test('dense ordered responses expose their last entry inline with bounded render
   });
   await connectBrowser(page, fixture);
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   const controls = page.getByRole('group', { name: '본문 페이지', exact: true });
@@ -37,7 +37,7 @@ test('dense ordered responses expose their last entry inline with bounded render
   const next = controls.getByRole('button', { name: '다음 페이지', exact: true });
   let pages = 0;
   while (await next.isEnabled()) {
-    expect(await page.locator('.meca-prose *').count()).toBeLessThan(4000);
+    expect(await page.locator('.astryx-markdown *').count()).toBeLessThan(4000);
     expect(++pages).toBeLessThan(12);
     await next.click();
     await expect(controls).toBeVisible();

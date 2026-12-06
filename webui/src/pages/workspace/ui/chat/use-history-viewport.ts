@@ -1,14 +1,14 @@
 // Purpose: Coordinate virtual history measurement and reader-position restoration with Astryx follow ownership.
 // Pattern: Conversation-owned viewport hook.
 // Usage: Chat supplies saved rows; the hook releases its position entry through bounded retention.
-// Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/patches/@astryxdesign%2Fcore@0.7.17.patch.
+// Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/patches/@astryxdesign%2Fcore@0.7.19.patch.
 import { useChatLayoutContext } from '@astryxdesign/core/Chat';
-import { type Range, useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { toolGroupIdentity, toolIdentity } from '@/pages/workspace/model/chat-events';
 import type { HistoryRowValue } from '@/pages/workspace/model/history-rows';
 import { type Target, targetKey } from '@/pages/workspace/model/store';
-import { focusedRange } from '@/pages/workspace/ui/focused-range';
+import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
 
 const positions = new Map<string, number>();
 export function useHistoryViewport(
@@ -17,24 +17,25 @@ export function useHistoryViewport(
   target: Target
 ) {
   const scroll = useChatLayoutContext()?.scroll;
-  const [focused, setFocused] = useState(-1);
-  const getItemKey = useCallback(
-    (index: number) => {
-      const row = visibleRows[index];
-      return (
-        (row &&
+  const keys = useMemo(
+    () =>
+      visibleRows.map(
+        (row, index) =>
           ('item' in row
             ? (row.item.event &&
                 (toolGroupIdentity(row.item.event) || toolIdentity(row.item.event))) ||
               row.item.presentation ||
               row.item.sequence
-            : row.sequence)) ??
-        index
-      );
-    },
+            : row.sequence) ?? index
+      ),
     [visibleRows]
   );
-  const rangeExtractor = useCallback((range: Range) => focusedRange(range, focused), [focused]);
+  const { rangeExtractor, setFocused: retainFocus } = useFocusedRange(keys);
+  const setFocused = useCallback(
+    (index: number) => retainFocus(index < 0 ? null : (keys[index] ?? null)),
+    [retainFocus, keys]
+  );
+  const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys]);
   const virtual = useVirtualizer({
     count: visibleRows.length,
     getScrollElement: () => scroller,

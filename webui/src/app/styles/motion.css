@@ -15,13 +15,13 @@
   to { transform: translateY(0); }
 }
 @layer utilities {
-  .meca-pane-enter {
+  [data-enter="pane"] {
     animation: meca-pane-enter var(--duration-fast-max) var(--ease-entrance) backwards;
   }
-  .meca-content-reveal {
+  [data-enter="detail"] {
     animation: meca-content-reveal var(--duration-fast-max) var(--ease-entrance) backwards;
   }
   @media (prefers-reduced-motion: reduce) {
-    .meca-pane-enter, .meca-content-reveal { animation: none; }
+    [data-enter="pane"], [data-enter="detail"] { animation: none; }
   }
 }

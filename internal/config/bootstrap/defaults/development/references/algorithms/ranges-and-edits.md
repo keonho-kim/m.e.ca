@@ -1,6 +1,6 @@
 # Ranges, edits and reusable representations
 
-Choose the representation from the queries and updates the owner actually receives. State whether coordinates are stable, what one revision represents and when derived state becomes obsolete.
+- Choose the representation from the queries and updates the owner actually receives. State whether coordinates are stable, what one revision represents and when derived state becomes obsolete.
 
 ## Mapping scroll offsets to variable-size items
 

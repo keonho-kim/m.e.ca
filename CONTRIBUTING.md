@@ -1,28 +1,24 @@
-# 기여 정책
+# Contribution policy
 
-M.E.CA는 개인이 단독 개발·관리하며 외부 코드 기여는 받지 않습니다. 버그 제보는 환영합니다.
+- M.E.CA is developed and maintained by one person. External code contributions are not accepted; bug reports and feature requests are welcome.
+- Report issues through [GitHub Issues](https://github.com/keonho-kim/m.e.ca/issues). Follow [security reporting](SECURITY.md) for vulnerabilities.
 
-## 버그 제보
+## Bug reports
 
-[GitHub Issues](https://github.com/keonho-kim/m.e.ca/issues)에 다음 정보를 알려주세요.
+- Include the minimum information needed to reproduce the problem:
 
-- 사용한 M.E.CA 버전·종류(`tui`/`server`/`full`)와 운영체제·터미널. 종류는 `meca --help` 첫 줄에서 확인
-- 문제를 재현하는 순서
-- 예상한 동작과 실제 동작
-- 필요한 범위의 오류 메시지
-- Provider 종류, TUI·CLI·서버·WebUI 실행 방식과 서버 전송 방식(`sse`·`socket`·`grpc`), `--ui` 등 관련 실행 옵션
-- 팀·스킬 관련 문제라면 팀 사용 여부, 스킬 출처·이름과 TUI `!skills` 또는 API `listSkills` 진단. 비공개 지침 원문 대신 재현에 필요한 최소 예시
-- 도구 관련 문제라면 부모 `codemode`와 내부 호스트 함수 중 실패한 단계, 비식별 코드 예시, 실제 실행 여부와 반환 상태
-- 입력 토큰·모델용 JSON 표현 문제라면 서빙 모델 ID·양자화·로드 context·출력 설정, 사용량과 본문 토큰 비교 중 어느 수치인지 구분. [적용 범위](docs/model-connections.md#모델용-무손실-표현) · [진단 필드](docs/diagnostics.md#운영-로그)
+- MECA version, distribution (`tui`, `server` or `full`), operating system and terminal. The first line of `meca --help` identifies the distribution.
+- Reproduction steps, expected behavior, actual behavior and relevant error messages.
+- Provider, interface, server transport (`sse`, `socket` or `grpc`) and relevant options such as `--ui`.
+- Team or skill issues: team state, skill source/name and TUI `!skills` or API `listSkills` diagnostics. Replace private instructions with a minimal example.
+- Tool issues: the failing `codemode` or host-call stage, sanitized code, whether effects occurred and the returned status.
+- Model-input issues: serving model ID, quantization, loaded context, output settings and whether the number represents provider usage or body-token comparison. See [selection conditions](docs/model-connections.md#lossless-model-representation) and [diagnostic fields](docs/diagnostics.md#operational-logs).
 
-API Key·서버 Bearer 토큰·비밀번호·대화 원문·사용자 프로젝트의 비공개 코드는 제보에 포함하지 마세요. HTTP 헤더·환경 변수·경로나 로그에 인증정보와 개인정보가 있으면 먼저 가려주세요. 지원 계약은 [모델 연결](docs/model-connections.md)과 [서버 API](docs/server.md)에서 확인할 수 있습니다.
+- Remove API keys, bearer tokens, passwords, private conversations and project code from reports. Redact secrets and personal information in headers, environment variables, paths and logs.
+- Consult [model connections](docs/model-connections.md) and the [server API](docs/server.md) for supported contracts.
+- The maintainer decides implementation, scheduling, design, merging and publication. A report does not guarantee a change.
 
-보안 취약점의 상세 내용은 공개 Issue 대신 [보안 제보 안내](SECURITY.md)를 따릅니다.
+## Code proposals
 
-기능 제안도 Issues로 받습니다. 구현 여부·일정·설계·병합·배포는 관리자가 결정하며, 제보나 제안이 반영을 보장하지는 않습니다.
-
-## 코드 변경 제안
-
-외부 Pull Request·코드 패치·소스 파일은 받지 않습니다. 변경하고 싶은 동작은 코드 대신 요구사항이나 재현 사례로 설명해 주세요.
-
-코드 기여 수락 정책은 [Apache License 2.0](LICENSE)에 따른 사용·수정·재배포 권한과 별개입니다. 라이선스 조건을 준수한 수정본 배포는 허용되며, 원본 저장소에 변경 사항을 병합할 의무는 관리자에게 없습니다.
+- External pull requests, patches and source submissions are not accepted. Describe the desired behavior or reproduction case instead.
+- This policy does not restrict the rights to use, modify or redistribute under the [Apache License 2.0](LICENSE), and does not oblige the maintainer to merge changes.

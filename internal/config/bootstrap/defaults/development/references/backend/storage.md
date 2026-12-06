@@ -1,6 +1,6 @@
 # Storage decisions
 
-Select an authority before selecting accelerators. Avoid a default SQLite → PostgreSQL → Redis ladder: deployment, write contention, recovery and access shape determine the choice.
+- Select an authority before selecting accelerators. Avoid a default SQLite → PostgreSQL → Redis ladder: deployment, write contention, recovery and access shape determine the choice.
 
 | Need | Read |
 | --- | --- |
@@ -25,8 +25,8 @@ Select an authority before selecting accelerators. Avoid a default SQLite → Po
 | Object storage | Large immutable bytes should leave transactional rows small | Metadata/object publication, integrity, lifecycle and orphan recovery |
 | Dedicated search engine | Retrieval features or scale exceed the relational access path | Another projection, freshness, deletion, authorization and rebuild ownership |
 
-Redis can be an authority only after its persistence, acknowledgement and failover model satisfies the product's loss budget. A broker or cache is not made durable by naming it a database. A database is not too small merely because it is embedded.
+- Redis can be an authority only after its persistence, acknowledgement and failover model satisfies the product's loss budget. A broker or cache is not made durable by naming it a database. A database is not too small merely because it is embedded.
 
-For combinations, document authority → projection/update mechanism → visibility delay → stale/missing behavior → rebuild. Put bytes and write amplification beside latency. A read cache that duplicates an already hot database working set may add more memory and invalidation work than useful throughput.
+- For combinations, document authority → projection/update mechanism → visibility delay → stale/missing behavior → rebuild. Put bytes and write amplification beside latency. A read cache that duplicates an already hot database working set may add more memory and invalidation work than useful throughput.
 
-Place the chosen storage work inside a [transactional command](compositions/transactional-command.md), [read model](compositions/read-model.md) or another fitting composition. Storage choice alone does not assign business, transaction or publication ownership. Use the [worked studies](design-studies.md) for concrete cost comparisons.
+- Place the chosen storage work inside a [transactional command](compositions/transactional-command.md), [read model](compositions/read-model.md) or another fitting composition. Storage choice alone does not assign business, transaction or publication ownership. Use the [worked studies](design-studies.md) for concrete cost comparisons.

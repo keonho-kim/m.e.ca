@@ -3,9 +3,11 @@
 // Usage: bun test src/pages/workspace/api/events-replay.test.ts.
 // Related: webui/src/pages/workspace/api/events.ts, webui/src/pages/workspace/model/history-handoff.ts.
 import { expect, test } from 'bun:test';
-import { TestSocket as Connection, streamFetch } from '#test/event-stream';
+import { TestSocket as Connection, settleStream, streamFetch } from '#test/event-stream';
 import { observe } from '@/pages/workspace/api/events';
+import { clearFollowups } from '@/pages/workspace/model/followups';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
+import { awaitSubmission, clearPending } from '@/pages/workspace/model/submission';
 import type { EventJson, SnapshotJson } from '@/shared/api';
 import { queries } from '@/shared/api';
 
@@ -47,5 +49,97 @@ test('duplicate and old-epoch controls cannot overwrite a completed task in the 
     globalThis.fetch = original.fetch;
     globalThis.WebSocket = original.WebSocket;
     useWorkspaceStore.setState(original.state);
+  }
+});
+
+test('stale completions cannot start queued work or invalidate freshly loaded history', async () => {
+  const original = {
+    fetch: globalThis.fetch,
+    WebSocket: globalThis.WebSocket,
+    state: useWorkspaceStore.getState(),
+  };
+  const target = { workspace: 'w', session: 's' };
+  const history = ['history', 'w', 's', '0'];
+  const starts: string[] = [];
+  let started!: () => void;
+  const submission = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const ready = new Promise<Connection>((resolve) => {
+    Connection.ready = resolve;
+  });
+  let dispose: (() => void) | undefined;
+  try {
+    queries.clear();
+    clearFollowups();
+    clearPending();
+    useWorkspaceStore.setState({ ...useWorkspaceStore.getInitialState(), selection: target }, true);
+    globalThis.WebSocket = Connection as unknown as typeof WebSocket;
+    globalThis.fetch = streamFetch(async (_url, options) => {
+      const command = JSON.parse(String(options?.body));
+      if (command.state)
+        return Response.json({
+          state: {
+            cursor: 'epoch:10',
+            workspaceId: 'w',
+            tasks: [{ id: 't', sessionId: 's', status: 'running' }],
+          },
+        });
+      if (command.start) {
+        starts.push(command.start.text);
+        started();
+        return Response.json({ task: { id: 'next', status: 'running' } });
+      }
+      throw new Error('Unexpected replay fixture command');
+    });
+    dispose = observe(target);
+    const source = await ready;
+    useWorkspaceStore.getState().enqueue(target, {
+      text: 'queued once',
+      paths: [],
+      files: [],
+      revision: 0,
+    });
+    const emit = (cursor: string) =>
+      source.dispatchEvent(
+        new MessageEvent('event', {
+          data: JSON.stringify({
+            event: {
+              workspaceId: 'w',
+              sessionId: 's',
+              taskId: 't',
+              kind: 'request_finished',
+              cursor,
+              status: 'answered',
+              outcome: { status: 'completed' },
+            },
+          }),
+        })
+      );
+    queries.setQueryData(history, { items: [] });
+    for (const cursor of ['epoch:9', 'epoch:10', 'old:99']) emit(cursor);
+    await settleStream();
+    expect(starts).toEqual([]);
+    expect(useWorkspaceStore.getState().tasks.t?.status).toBe('running');
+    expect(queries.getQueryState(history)?.isInvalidated).toBe(false);
+
+    emit('epoch:11');
+    await submission;
+    await awaitSubmission(target);
+    expect(starts).toEqual(['queued once']);
+    queries.setQueryData(history, { items: ['fresh'] });
+    emit('epoch:11');
+    emit('old:100');
+    await settleStream();
+    expect(starts).toEqual(['queued once']);
+    expect(queries.getQueryState(history)?.isInvalidated).toBe(false);
+  } finally {
+    dispose?.();
+    clearFollowups();
+    clearPending();
+    queries.clear();
+    globalThis.fetch = original.fetch;
+    globalThis.WebSocket = original.WebSocket;
+    useWorkspaceStore.setState(original.state, true);
   }
 });

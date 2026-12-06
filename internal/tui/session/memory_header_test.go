@@ -19,7 +19,7 @@ func TestMemoryHeaderMatchesFullScreenAcrossViews(t *testing.T) {
 		a.render()
 		for _, value := range []uint64{1 << 40, 42 << 20, 0} {
 			a.memory.read = func() (uint64, error) { return value, nil }
-			a.memory.sample()
+			a.memory.sample(a.language)
 			body := screenRows(a, 24)[1:]
 			a.renderHeader()
 			if !slices.Equal(body, screenRows(a, 24)[1:]) {
@@ -47,7 +47,7 @@ func TestMemoryHeaderPreservesInputSelectionAndScroll(t *testing.T) {
 	_, style, _ := a.screen.Get(2, r.y)
 	visible := &a.chat.chatVisible[0]
 	a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-	a.memory.sample()
+	a.memory.sample(a.language)
 	a.renderHeader()
 	_, refreshedStyle, _ := a.screen.Get(2, r.y)
 	if !a.textSelection.Active() || selected != a.textSelection.Text() || style != refreshedStyle ||
@@ -70,7 +70,7 @@ func TestMemoryHeaderPreservesSmallTerminalPrompt(t *testing.T) {
 			a.render()
 			want := screenLine(a.screen, 0, size[0])
 			a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-			a.memory.sample()
+			a.memory.sample(a.language)
 			a.renderHeader()
 			if got := screenLine(a.screen, 0, size[0]); got != want {
 				t.Fatalf("%s %v: memory refresh overwrote the resize prompt: %q -> %q", page, size, want, got)

@@ -13,13 +13,13 @@ import (
 )
 
 func (a *app) modelSettingsShortcuts() []view.Shortcut {
-	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "종료"}}
+	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}}
 	f := a.connection.modelForm
 	if a.menuInput.String() == ":q" {
-		return append(keys, view.Shortcut{Key: "Enter", Label: "복귀"}, view.Shortcut{Key: "Esc", Label: "취소"})
+		return append(keys, view.Shortcut{Key: "Enter", Label: "Back"}, view.Shortcut{Key: "Esc", Label: "Cancel"})
 	}
 	if command, err := commands.Parse(a.menuInput.String()); err == nil && (command.Kind == commands.Exit || command.Kind == commands.NewSession) {
-		return append(keys, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(command.Kind)}, view.Shortcut{Key: "Esc", Label: "취소"})
+		return append(keys, view.Shortcut{Key: "Enter", Label: a.commandEnterLabel(command.Kind)}, view.Shortcut{Key: "Esc", Label: "Cancel"})
 	}
 	if f != nil && f.Confirm {
 		return settingsConfirmationShortcuts()
@@ -28,30 +28,30 @@ func (a *app) modelSettingsShortcuts() []view.Shortcut {
 		if !a.work.state.agent() && !a.work.state.stopping() {
 			keys = append(keys, view.Shortcut{Key: "Enter", Label: "Review save"})
 		}
-		return append(keys, view.Shortcut{Key: "Esc", Label: "연결 취소"})
+		return append(keys, view.Shortcut{Key: "Esc", Label: "Cancel connection"})
 	}
 	if f != nil && f.Editing {
-		move, tab := "이동", "Next setting"
+		move, tab := "Move", "Next setting"
 		escape := "Finish editing"
 		if a.work.state.active() {
-			escape = "조회 취소"
+			escape = "Cancel lookup"
 		}
 		if f.Row == modelsettings.Name && len(f.Hints) > 0 {
-			move, tab = "선택", "입력"
+			move, tab = "Select", "Input"
 		}
 		return append(keys, view.Shortcut{Key: "↑/↓", Label: move}, view.Shortcut{Key: "Tab", Label: tab}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear field"}, view.Shortcut{Key: "Esc", Label: escape})
 	}
-	keys = append(keys, view.Shortcut{Key: "↑/↓", Label: "이동"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "닫기"})
+	keys = append(keys, view.Shortcut{Key: "↑/↓", Label: "Move"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
 	if f == nil {
 		return keys
 	}
 	if f.Details {
-		keys = append(keys, view.Shortcut{Key: "PgUp/PgDn", Label: "모델 정보"})
+		keys = append(keys, view.Shortcut{Key: "PgUp/PgDn", Label: "Model information"})
 	}
 	label, previous := "", false
 	switch f.Row {
 	case modelsettings.Endpoint, modelsettings.Credential, modelsettings.Name:
-		label = "입력"
+		label = "Input"
 	case modelsettings.Provider, modelsettings.Destination:
 		label, previous = "Next value", true
 	case modelsettings.Thinking, modelsettings.Effort:
@@ -73,17 +73,17 @@ func (a *app) modelSettingsShortcuts() []view.Shortcut {
 		if count > 1 {
 			label, previous = "Next value", true
 		} else if count == 1 && f.Row == modelsettings.Effort {
-			label = "선택"
+			label = "Select"
 		}
 	case modelsettings.Information:
-		label = "열기"
+		label = "Open"
 		if f.Details {
-			label = "닫기"
+			label = "Close"
 		}
 	case modelsettings.Diagnostic:
 		next := f.Selection()
 		if a.connection.client != nil && next.Connection.ID == a.connection.selection.Connection.ID && next.Model == a.connection.selection.Model && !f.ControlsChanged && !f.KeyChanged {
-			label = "실행"
+			label = "Run"
 		}
 	}
 	if label != "" {

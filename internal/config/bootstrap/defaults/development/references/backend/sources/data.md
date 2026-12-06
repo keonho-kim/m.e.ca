@@ -1,6 +1,6 @@
 # Database primary sources
 
-Vendor manuals describe their configured product, not a generic SQL guarantee. Use the manual for the actual deployment version; a moving `current` alias does not pin behavior. These pointers support the [storage map](../storage.md).
+- Vendor manuals describe their configured product, not a generic SQL guarantee. Use the manual for the actual deployment version; a moving `current` alias does not pin behavior. These pointers support the [storage map](../storage.md).
 
 ## SQLite
 
@@ -44,4 +44,4 @@ Vendor manuals describe their configured product, not a generic SQL guarantee. U
 
 ## Connection boundary
 
-[PgBouncer's feature map](https://www.pgbouncer.org/features.html) identifies which session assumptions change under transaction/statement pooling, including prepared-plan support conditions. Check pooler and driver versions together; a pooling-mode label is not enough.
+- [PgBouncer's feature map](https://www.pgbouncer.org/features.html) identifies which session assumptions change under transaction/statement pooling, including prepared-plan support conditions. Check pooler and driver versions together; a pooling-mode label is not enough.

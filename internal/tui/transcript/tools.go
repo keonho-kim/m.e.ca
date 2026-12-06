@@ -26,7 +26,7 @@ func (f Formatter) ToolBlock(event runrecord.Event, expanded bool) viewport.Bloc
 	if !expanded {
 		return viewport.Block{Text: summary, Summary: summary}
 	}
-	arguments := indentTool(f.Language.Text("인자 형식 확인 필요"))
+	arguments := indentTool(f.Language.Text("Check argument format"))
 	if err == nil {
 		arguments = f.displayArguments(args)
 	}
@@ -51,7 +51,7 @@ func (f Formatter) toolBlockWithArguments(event runrecord.Event, arguments strin
 	if event.Kind == "tool_started" || event.Kind == "tool_waiting" {
 		status := "Running"
 		if event.Kind == "tool_waiting" {
-			status = "실행 대기"
+			status = "Waiting to execute"
 		}
 		return viewport.Block{Text: "\n  " + label + " · " + f.Language.Text(status) + "…\n" + arguments}
 	}

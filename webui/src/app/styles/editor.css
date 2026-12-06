@@ -1,0 +1,33 @@
+/* Purpose: Style the documented plain-text editor adapter and its owned Highlight ranges.
+ * Pattern: Token-backed external component boundary.
+ * Usage: The HTML stylesheet entry loads these rules; Editor publishes its presentation mode.
+ * Related: webui/src/shared/ui/code-editor/index.tsx, webui/src/shared/ui/code-editor/syntax.ts. */
+@layer utilities {
+  [data-editor-mode] {
+    min-height: 100%;
+    min-width: 0;
+    width: 100%;
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-sm);
+    line-height: 1.625;
+    flex: 0 0 auto;
+  }
+  [data-editor-mode="plain"] { flex: 1 1 0%; }
+  [data-editor-mode] textarea:focus-visible {
+    outline: 2px solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+  [data-editor-mode] pre::highlight(astryx-keyword) { color: var(--color-syntax-keyword); }
+  [data-editor-mode] pre::highlight(astryx-string) { color: var(--color-syntax-string); }
+  [data-editor-mode] pre::highlight(astryx-comment) { color: var(--color-syntax-comment); }
+  [data-editor-mode] pre::highlight(astryx-number) { color: var(--color-syntax-number); }
+  [data-editor-mode] pre::highlight(astryx-function) { color: var(--color-syntax-function); }
+  [data-editor-mode] pre::highlight(astryx-type) { color: var(--color-syntax-type); }
+  [data-editor-mode] pre::highlight(astryx-tag) { color: var(--color-syntax-tag); }
+  [data-editor-mode] pre::highlight(astryx-attribute) { color: var(--color-syntax-attribute); }
+  [data-editor-mode] pre::highlight(astryx-property) { color: var(--color-syntax-property); }
+  [data-editor-mode] pre::highlight(astryx-operator) { color: var(--color-syntax-operator); }
+  [data-editor-mode] pre::highlight(astryx-constant) { color: var(--color-syntax-constant); }
+  [data-editor-mode] pre::highlight(astryx-punctuation) { color: var(--color-syntax-punctuation); }
+  [data-editor-mode] pre::highlight(astryx-variable) { color: var(--color-syntax-variable); }
+}

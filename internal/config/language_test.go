@@ -12,7 +12,7 @@ import (
 )
 
 func TestLanguageConfiguration(t *testing.T) {
-	for _, value := range []string{"auto", "ko", "en"} {
+	for _, value := range []string{"auto", "ko", "en", "zh-CN", "ja", "fr", "de", "es", "pt-BR"} {
 		t.Run(value, func(t *testing.T) {
 			root := t.TempDir()
 			if err := os.WriteFile(filepath.Join(root, Filename), []byte("language = \""+value+"\"\n"), 0600); err != nil {
@@ -31,7 +31,7 @@ func TestLanguageConfiguration(t *testing.T) {
 			}
 		})
 	}
-	for _, value := range []string{"", "kr", "ja", "EN"} {
+	for _, value := range []string{"", "kr", "it", "EN", "zh-TW", "pt-PT"} {
 		root := t.TempDir()
 		if err := os.WriteFile(filepath.Join(root, Filename), []byte("language = \""+value+"\"\n"), 0600); err != nil {
 			t.Fatal(err)

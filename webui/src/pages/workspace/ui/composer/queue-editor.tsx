@@ -29,7 +29,6 @@ export function QueueEditor({
       }}
       purpose="form"
       width={760}
-      className="queue-modal"
     >
       <Layout
         header={

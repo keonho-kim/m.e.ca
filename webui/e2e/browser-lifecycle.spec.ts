@@ -21,7 +21,7 @@ test('a cached page reauthenticates and reads a fresh snapshot without resubmitt
   await create(page);
   const current = page.url();
   const workspace = new URL(current).pathname.split('/')[3] ?? '';
-  await expect(page.locator('.execution-status')).toContainText(/입력 0.*출력 0/);
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 0.*출력 0/);
   await page.goto(`${fixture.url}/ui/favicon.svg`);
   let probes = 0;
   page.on('request', (request) => {

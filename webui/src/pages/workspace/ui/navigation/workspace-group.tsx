@@ -12,6 +12,7 @@ import { HStack, Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout
 import { SideNavItem, useSideNavCollapse } from '@astryxdesign/core/SideNav';
 import { Text } from '@astryxdesign/core/Text';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { Folder, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { changed } from '@/pages/workspace/api/queries';
@@ -22,7 +23,7 @@ import { WorkspaceSessions } from '@/pages/workspace/ui/navigation/workspace-ses
 import type { SessionJson, WorkspaceJson } from '@/shared/api';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { describeError, failure } from '@/shared/lib/errors';
+import { captureError, describeError, failure } from '@/shared/lib/errors';
 
 export function WorkspaceGroup({
   workspace,
@@ -42,7 +43,7 @@ export function WorkspaceGroup({
   const [expanded, setExpanded] = useState(id === target.workspace),
     [deleting, setDeleting] = useState<SessionJson | null>(null);
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState<Error | string>('');
   const running = useWorkspaceStore((s) => workspaceTasks(id, s.tasks));
   useEffect(() => {
     if (id === target.workspace) setExpanded(true);
@@ -55,7 +56,7 @@ export function WorkspaceGroup({
       target.workspace === id &&
       target.session === deleting.id
     ) {
-      setError(describeError(failure('draft_changed')));
+      setError(failure('draft_changed'));
       return;
     }
     setBusy(true);
@@ -66,19 +67,19 @@ export function WorkspaceGroup({
       if (target.session === deleting.id) navigate({ workspace: id, session: '' });
       setDeleting(null);
     } catch (error) {
-      setError(describeError(error));
+      setError(captureError(error));
       reportError(error);
     } finally {
       setBusy(false);
     }
   };
   return (
-    <VStack className="workspace-group" gap={1}>
+    <VStack data-testid="workspace-group" gap={1}>
       <SideNavItem
         ref={labelRef}
         label={workspace.name ?? ''}
-        className="workspace-name"
-        icon={<Icon icon={'meca:folder'} />}
+        data-testid="workspace-name"
+        icon={<Icon icon={Folder} />}
         collapsible={{
           isCollapsed: !expanded,
           onCollapsedChange: (collapsed) => setExpanded(!collapsed),
@@ -91,14 +92,14 @@ export function WorkspaceGroup({
         }}
       >
         {/* Long labels must not determine the collapsible grid's inline size. */}
-        <VStack gap={1} style={{ contain: 'inline-size' }}>
+        <VStack gap={1} data-inline-contained>
           {expanded && (
             <>
               <Button
                 label={t('newChat')}
                 size="sm"
                 variant="ghost"
-                icon={<Icon icon={'meca:add'} />}
+                icon={<Icon icon={Plus} />}
                 onClick={() => create(id)}
               />
               <WorkspaceSessions
@@ -128,7 +129,6 @@ export function WorkspaceGroup({
           }}
           width={480}
           purpose="form"
-          className="confirm-modal"
         >
           <Layout
             header={
@@ -144,7 +144,7 @@ export function WorkspaceGroup({
                 <VStack gap={4}>
                   <Text>{t('deleteConfirm')}</Text>
                   <Text color="secondary">{deleting.summary || t('untitled')}</Text>
-                  {error && <Banner status="error" title={error} />}
+                  {error && <Banner status="error" title={describeError(error, t)} />}
                 </VStack>
               </LayoutContent>
             }

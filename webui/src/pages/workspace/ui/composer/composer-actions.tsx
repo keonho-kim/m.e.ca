@@ -8,6 +8,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack } from '@astryxdesign/core/Layout';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { ListOrdered, Users } from 'lucide-react';
 import { useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { team } from '@/pages/workspace/model/commands';
@@ -34,7 +35,7 @@ export function ComposerActions({
         <ToggleButton
           label={t('team')}
           isIconOnly
-          icon={<Icon icon={'meca:users'} />}
+          icon={<Icon icon={Users} />}
           isPressed={teamEnabled}
           isDisabled={busy || pending || !target.workspace}
           onPressedChange={(value) => {
@@ -61,7 +62,7 @@ export function ComposerQueueAction({
       <IconButton
         label={t('queue')}
         variant="ghost"
-        icon={<Icon icon="meca:queue" />}
+        icon={<Icon icon={ListOrdered} />}
         isDisabled={disabled}
         onClick={() => submit(true)}
       />

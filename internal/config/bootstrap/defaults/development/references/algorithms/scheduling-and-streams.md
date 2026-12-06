@@ -1,6 +1,6 @@
 # Scheduling and stream processing
 
-Define ordering, completion and retention before choosing a queue or summary. The cases below describe the in-process representation. Use the backend guides for durable acceptance, retry ownership and service admission.
+- Define ordering, completion and retention before choosing a queue or summary. The cases below describe the in-process representation. Use the backend guides for durable acceptance, retry ownership and service admission.
 
 ## Delayed tasks and expiring entries
 

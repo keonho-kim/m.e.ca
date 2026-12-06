@@ -13,8 +13,8 @@ const png = Buffer.from(
 async function create(page: Page) {
   const previous = page.url();
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
@@ -69,7 +69,7 @@ test('images form one native carousel above the composer with hover and keyboard
     expect(Math.abs(rect.y - first.y)).toBeLessThan(2);
   }
   const frame = await carousel.boundingBox().then(required),
-    composer = await page.locator('.composer').boundingBox().then(required);
+    composer = await page.locator('[data-testid="composer"]').boundingBox().then(required);
   expect(frame.y + frame.height).toBeLessThanOrEqual(composer.y);
   const cards = await carousel.locator('.composer-image').all();
   expect(cards).toHaveLength(8);

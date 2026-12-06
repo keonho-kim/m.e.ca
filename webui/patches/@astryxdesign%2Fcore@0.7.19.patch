@@ -1,5 +1,5 @@
 diff --git a/dist/Chat/ChatContext.d.ts b/dist/Chat/ChatContext.d.ts
-index 0551cc48b15883d3aad371c1738d7017038de8fd..f80599ec472b248682249856457d91bb695e745e 100644
+index 0551cc4..f80599e 100644
 --- a/dist/Chat/ChatContext.d.ts
 +++ b/dist/Chat/ChatContext.d.ts
 @@ -57,6 +57,7 @@ export interface ChatComposerContextValue {
@@ -11,7 +11,7 @@ index 0551cc48b15883d3aad371c1738d7017038de8fd..f80599ec472b248682249856457d91bb
      scrollContainerRef: React.RefObject<HTMLElement | null>;
      /** Callback ref for the message list content element — layout observes it for size changes. */
 diff --git a/dist/Chat/ChatLayout.js b/dist/Chat/ChatLayout.js
-index bc4c4c85922329b88aa71160c3190d9e75cb201f..ea0016012a6ac6e421357aa38df0e184b99ce3fe 100644
+index bc4c4c8..ea00160 100644
 --- a/dist/Chat/ChatLayout.js
 +++ b/dist/Chat/ChatLayout.js
 @@ -310,7 +310,7 @@ export function ChatLayout({
@@ -36,7 +36,7 @@ index bc4c4c85922329b88aa71160c3190d9e75cb201f..ea0016012a6ac6e421357aa38df0e184
    // --- Derived styles ---
    const showEmpty = !hasVisibleContent(children);
 diff --git a/dist/Chat/useChatStreamScroll.d.ts b/dist/Chat/useChatStreamScroll.d.ts
-index bb7b0cee313cebc1f58377ec17b86f56e61dda56..72018ce0293692a3da3c3c69764e2625f20b4830 100644
+index bb7b0ce..72018ce 100644
 --- a/dist/Chat/useChatStreamScroll.d.ts
 +++ b/dist/Chat/useChatStreamScroll.d.ts
 @@ -49,6 +49,7 @@ export interface UseChatStreamScrollOptions {
@@ -48,373 +48,191 @@ index bb7b0cee313cebc1f58377ec17b86f56e61dda56..72018ce0293692a3da3c3c69764e2625
      isScrolledUp: boolean;
      /** Whether auto-scroll is locked (following content). */
 diff --git a/dist/Chat/useChatStreamScroll.js b/dist/Chat/useChatStreamScroll.js
-index e4e326a04ffa57d4c7e0743aa254a0aebea727d1..2f110a42c56156061a164d7d764688a66d37aedb 100644
+index abe4360..3c97ca4 100644
 --- a/dist/Chat/useChatStreamScroll.js
 +++ b/dist/Chat/useChatStreamScroll.js
-@@ -1,67 +1,21 @@
- // Copyright (c) Meta Platforms, Inc. and affiliates.
- 
--'use client';
--
--/**
-- * @file useChatStreamScroll.ts
-- * @input Uses React refs, state, callbacks, useMediaQuery, the page-scroller
-- *   rules, and the input stream's document scroll events when the page itself
-- *   scrolls
-- * @output Exports useChatStreamScroll hook for AI chat scroll behavior
-- * @position Utility hook — used by ChatLayout, also usable standalone
-- *
-- * Spring-based scroll-to-bottom with lock/unlock:
-- * - Locked (default): content growth auto-scrolls to bottom via rAF spring
+@@ -12,8 +12,8 @@
+  *
+  * Spring-based scroll-to-bottom with lock/unlock:
+  * - Locked (default): content growth auto-scrolls to bottom via rAF spring
 - * - Scrolling up (any source): unlocks immediately
 - * - Scrolling settles at bottom: re-locks on scrollend
-- * - The first fill positions instantly (whether content is present at
-- *   mount or arrives async); only subsequent growth springs
-- * - `scrollToBottom({behavior: 'instant'})` jumps in one frame, no animation
-- * - Under `prefers-reduced-motion`, every spring path falls back to the
-- *   same instant jump — following still works, it just doesn't animate
-- * - Fractional spring position is retained between frames so browsers that
-- *   round scrollTop do not strand the animation short of the bottom
-- *
++ * - Upward reader input or unlock(): pauses automatic following
++ * - Downward input settling at the bottom: re-locks on scrollend
+  * - The first fill positions instantly (whether content is present at
+  *   mount or arrives async); only subsequent growth springs
+  * - `scrollToBottom({behavior: 'instant'})` jumps in one frame, no animation
+@@ -23,12 +23,9 @@
+  * - Fractional spring position is retained between frames so browsers that
+  *   round scrollTop do not strand the animation short of the bottom
+  *
 - * Reads user intent from position: a scroll that lands above the last
 - * position this hook set or saw is the reader — wheel, touch, scrollbar
 - * drag, keyboard, everything, including a move the spring's next frame
 - * would otherwise outrun. While following, the hook owns the position:
 - * it disables scroll anchoring on the container, so the only move the
 - * browser makes on its own is a resize clamp onto the bottom.
-- *
-- * SYNC: When modified, update:
-- * - /packages/core/src/Chat/index.ts (exports)
-- */
--import { useCallback, useEffect, useRef, useState } from 'react';
-+"use client";
-+import { useCallback, useEffect, useRef, useState } from "react";
- import { useMediaQuery } from "../hooks/useMediaQuery.js";
- import { setScrollAnchoringOff } from "../privateAttributes/scrollAnchoring.stylex.js";
- import { subscribeInput } from "../utils/inputStream.js";
--import { scrollEventTarget, scrollportTop, scrollsPage } from "../utils/pageScroller.js";
--
--// =============================================================================
--// Types
--// =============================================================================
--
--// =============================================================================
--// Hook
--// =============================================================================
--
--const SIXTY_FPS_MS = 1000 / 60;
--
--// The scrollers whose hook follows the newest message now, kept in step with
--// each hook's lock.
--const following = new WeakSet();
-+import {
-+  scrollEventTarget,
-+  scrollportTop,
-+  scrollsPage
-+} from "../utils/pageScroller.js";
- 
--/**
-- * Whether the stream scroll on `scroller` follows its newest message now, as
-- * its lock says. Internal to Chat.
-- */
--export function isFollowingNewest(scroller) {
-+var SIXTY_FPS_MS = 1000 / 60;
-+var following = new WeakSet;
-+function isFollowingNewest(scroller) {
-   return following.has(scroller);
- }
--
--// The lock's marks on the scroller: anchoring off while the hook follows, and
--// the state `isFollowingNewest` reads.
- function markFollowing(el, locked) {
-   setScrollAnchoringOff(el, locked);
-   if (locked) {
-@@ -70,7 +24,7 @@ function markFollowing(el, locked) {
-     following.delete(el);
-   }
- }
--export function useChatStreamScroll({
-+function useChatStreamScroll({
-   scrollRef,
-   enabled = true,
-   lockThreshold = 10,
-@@ -82,27 +36,14 @@ export function useChatStreamScroll({
++ * Reader input pauses following before the next frame. Layout corrections
++ * alone do not imply reader intent. While following, scroll anchoring is
++ * disabled so the browser and the spring do not compete for the position.
+  *
+  * SYNC: When modified, update:
+  * - /packages/core/src/Chat/index.ts (exports)
+@@ -83,6 +80,7 @@ export function useChatStreamScroll({
    const [isScrolledUp, setIsScrolledUp] = useState(false);
    const [isLocked, setIsLocked] = useState(true);
    const lockedRef = useRef(true);
--  // True until the initial fill has been positioned — consumed by the first
--  // scrollIfLocked that sees scrollable content.
++  const readingRef = useRef(false);
+   // True until the initial fill has been positioned — consumed by the first
+   // scrollIfLocked that sees scrollable content.
    const initialFillPendingRef = useRef(true);
-   const velocityRef = useRef(0);
-   const springPositionRef = useRef(undefined);
-   const animatingRef = useRef(false);
-   const lastTickRef = useRef(undefined);
--  // The spring's pending frame, so a jump can cancel it for real.
-   const rafRef = useRef(0);
--  // The last position this hook set or saw. Updated by every write of ours
--  // (spring frame, jump, scrollToMessage) as well as by every scroll event,
--  // so a reader's move that lands between two spring frames still shows as
--  // "above where we put it" even when the next frame's write outran it.
-   const lastScrollTopRef = useRef(0);
--
--  // While following, this hook is the only thing that should move the
--  // container: scroll anchoring is off, so the browser's one remaining move
--  // is the resize clamp onto the bottom, and every other upward move is the
--  // reader. Unlocked, the element's own anchoring applies again — a reader up
--  // in the history wants it when content above them changes.
--  const setLocked = useCallback(locked => {
-+  const setLocked = useCallback((locked) => {
+@@ -105,12 +103,14 @@ export function useChatStreamScroll({
+   // in the history wants it when content above them changes.
+   const setLocked = useCallback(locked => {
      lockedRef.current = locked;
++    if (locked) readingRef.current = false;
      setIsLocked(locked);
      const el = scrollRef.current;
-@@ -110,9 +51,7 @@ export function useChatStreamScroll({
+     if (el != null) {
        markFollowing(el, locked);
      }
    }, [scrollRef]);
--
--  // --- Spring animation ---
--
 +  const isFollowing = useCallback(() => lockedRef.current, []);
-   const animate = useCallback(() => {
-     const el = scrollRef.current;
-     if (!el || !lockedRef.current) {
-@@ -131,7 +70,6 @@ export function useChatStreamScroll({
-     const position = Math.max(0, Math.min(target, springPositionRef.current ?? el.scrollTop));
-     const diff = target - position;
-     if (Math.abs(diff) < 0.5 && Math.abs(velocityRef.current) < 0.1) {
--      // eslint-disable-next-line react-compiler/react-compiler -- imperative DOM: scrollTop assignment
-       el.scrollTop = target;
-       animatingRef.current = false;
-       lastTickRef.current = undefined;
-@@ -147,9 +85,6 @@ export function useChatStreamScroll({
-     lastScrollTopRef.current = el.scrollTop;
-     rafRef.current = requestAnimationFrame(animate);
-   }, [scrollRef, damping, stiffness, mass]);
--
--  // Jump to the bottom in a single frame — cancels any in-flight spring so
--  // a later animation tick can't fight the assignment.
-   const jumpToBottom = useCallback(() => {
-     const el = scrollRef.current;
-     if (!el) {
-@@ -162,10 +97,7 @@ export function useChatStreamScroll({
-     el.scrollTop = el.scrollHeight - el.clientHeight;
-     lastScrollTopRef.current = el.scrollTop;
-   }, [scrollRef]);
--  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
--
--  // Every spring entry point (scrollToBottom, lock, scrollIfLocked growth
--  // follow) funnels through here, so this one branch covers them all.
-+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-   const startAnimation = useCallback(() => {
-     if (!lockedRef.current) {
-       return;
-@@ -181,30 +113,24 @@ export function useChatStreamScroll({
-       rafRef.current = requestAnimationFrame(animate);
-     }
-   }, [animate, jumpToBottom, prefersReducedMotion, scrollRef]);
--
--  // --- Public API ---
--
--  const scrollToBottom = useCallback(options => {
-+  const scrollToBottom = useCallback((options) => {
-     setLocked(true);
-     setIsScrolledUp(false);
-     initialFillPendingRef.current = false;
--    if (options?.behavior === 'instant') {
-+    if (options?.behavior === "instant") {
-       jumpToBottom();
-       return;
-     }
+ 
+   // --- Spring animation ---
+ 
+@@ -225,28 +225,34 @@ export function useChatStreamScroll({
      startAnimation();
-   }, [setLocked, startAnimation, jumpToBottom]);
--  const scrollToMessage = useCallback(el => {
-+  const scrollToMessage = useCallback((el) => {
-     const container = scrollRef.current;
-     if (!container) {
-       return;
-     }
-     const top = scrollportTop(container);
-     const offset = el.getBoundingClientRect().top - top + container.scrollTop;
--    container.scrollTo({
--      top: offset,
--      behavior: 'instant'
--    });
-+    container.scrollTo({ top: offset, behavior: "instant" });
-     lastScrollTopRef.current = container.scrollTop;
-   }, [scrollRef]);
-   const scrollToLastMessage = useCallback(() => {
-@@ -212,7 +138,7 @@ export function useChatStreamScroll({
-     if (!container) {
-       return;
-     }
--    const messages = container.getElementsByClassName('astryx-chat-message');
-+    const messages = container.getElementsByClassName("astryx-chat-message");
-     const last = messages[messages.length - 1];
-     if (last instanceof HTMLElement) {
-       scrollToMessage(last);
-@@ -225,6 +151,7 @@ export function useChatStreamScroll({
    }, [setLocked, startAnimation]);
    const unlock = useCallback(() => {
++    readingRef.current = true;
      setLocked(false);
 +    cancelAnimationFrame(rafRef.current);
      animatingRef.current = false;
    }, [setLocked]);
    const scrollIfLocked = useCallback(() => {
-@@ -234,10 +161,6 @@ export function useChatStreamScroll({
-     if (!lockedRef.current) {
+     if (!enabled) {
        return;
      }
--    // Initial fill: content appearing for the first time (e.g. an
--    // async-loaded conversation) positions in one frame instead of
--    // spring-flying from the top. Stays pending through empty/loading
--    // resizes until the container is actually scrollable.
-     const el = scrollRef.current;
++    const el = scrollRef.current;
+     if (!lockedRef.current) {
++      if (el) {
++        const height = scrollsPage(el) ? el.clientHeight : el.offsetHeight;
++        setIsScrolledUp(el.scrollHeight - el.scrollTop - height > buttonThreshold);
++      }
+       return;
+     }
+     // Initial fill: content appearing for the first time (e.g. an
+     // async-loaded conversation) positions in one frame instead of
+     // spring-flying from the top. Stays pending through empty/loading
+     // resizes until the container is actually scrollable.
+-    const el = scrollRef.current;
      if (initialFillPendingRef.current && el && el.scrollHeight > el.clientHeight) {
        initialFillPendingRef.current = false;
-@@ -246,11 +169,6 @@ export function useChatStreamScroll({
+       jumpToBottom();
+       return;
      }
      startAnimation();
-   }, [enabled, startAnimation, jumpToBottom, scrollRef]);
--
--  // --- Event listeners ---
--
--  // Syncs the scroll and scrollend listeners with `enabled`: the stream
--  // container's own, or the document's when the container scrolls the page.
-   useEffect(() => {
-     const el = scrollRef.current;
-     if (!el || !enabled) {
-@@ -260,74 +178,131 @@ export function useChatStreamScroll({
-     markFollowing(el, lockedRef.current);
-     const doc = el.ownerDocument;
-     const isPage = scrollsPage(el);
--    // The root's offsetHeight is the page's height. Its clientHeight is the
--    // viewport's, which is what the reader sees.
+-  }, [enabled, startAnimation, jumpToBottom, scrollRef]);
++  }, [enabled, startAnimation, jumpToBottom, scrollRef, buttonThreshold]);
+ 
+   // --- Event listeners ---
+ 
+@@ -264,32 +270,62 @@ export function useChatStreamScroll({
+     // The root's offsetHeight is the page's height. Its clientHeight is the
+     // viewport's, which is what the reader sees.
      const shownHeight = () => isPage ? el.clientHeight : el.offsetHeight;
 +    let pointerActive = false;
-+    let upwardIntent = false;
 +    let touchY;
-+    const onPointerDown = (event) => {
++    const onPointerDown = event => {
++      // Only a scrollbar drag owns subsequent scroll events; clicking a tool
++      // or selecting text must not turn a layout correction into reader intent.
 +      pointerActive = event.target === el && event.offsetX >= el.clientWidth;
-+      touchY = event.pointerType === "touch" ? event.clientY : undefined;
++      touchY = event.pointerType === 'touch' ? event.clientY : undefined;
 +    };
-+    const releaseFollowing = () => {
-+      upwardIntent = true;
-+      setLocked(false);
-+      cancelAnimationFrame(rafRef.current);
-+      animatingRef.current = false;
-+    };
-+    const nestedScroller = (target) => {
-+      for (let node = target instanceof Element ? target : null;node && node !== el; node = node.parentElement) {
-+        if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))
-+          return true;
++    const nestedScroller = target => {
++      for (let node = target instanceof Element ? target : null; node && node !== el; node = node.parentElement) {
++        if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return true;
 +      }
 +      return false;
 +    };
-+    const onPointerMove = (event) => {
++    const onPointerMove = event => {
 +      if (touchY !== undefined && !nestedScroller(event.target)) {
-+        if (event.clientY > touchY)
-+          releaseFollowing();
-+        else if (event.clientY < touchY)
-+          upwardIntent = false;
++        if (event.clientY > touchY) unlock();else if (event.clientY < touchY) readingRef.current = false;
 +      }
-+      if (touchY !== undefined)
-+        touchY = event.clientY;
++      if (touchY !== undefined) touchY = event.clientY;
 +    };
 +    const onPointerEnd = () => {
 +      pointerActive = false;
 +      touchY = undefined;
 +    };
-+    const onWheel = (event) => {
-+      if (event.defaultPrevented || event.ctrlKey || nestedScroller(event.target))
-+        return;
-+      if (event.deltaY < 0)
-+        releaseFollowing();
-+      else if (event.deltaY > 0)
-+        upwardIntent = false;
++    const onWheel = event => {
++      if (event.defaultPrevented || event.ctrlKey || nestedScroller(event.target)) return;
++      if (event.deltaY < 0) unlock();else if (event.deltaY > 0) readingRef.current = false;
 +    };
-+    const onFocusIn = (event) => {
++    const onKeyDown = event => {
 +      const target = event.target;
-+      if (target instanceof HTMLElement && target !== el && !target.closest(".astryx-chat-composer, .composer"))
-+        releaseFollowing();
-+    };
-+    const onKeyDown = (event) => {
-+      const target = event.target;
-+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select")))
-+        return;
-+      if (["ArrowDown", "PageDown", "End"].includes(event.key) || event.key === " " && !event.shiftKey)
-+        upwardIntent = false;
-+      if (!nestedScroller(event.target) && (["ArrowUp", "PageUp", "Home"].includes(event.key) || event.key === " " && event.shiftKey))
-+        releaseFollowing();
++      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
++      if (['ArrowDown', 'PageDown', 'End'].includes(event.key) || event.key === ' ' && !event.shiftKey) readingRef.current = false;
++      if (!nestedScroller(event.target) && (['ArrowUp', 'PageUp', 'Home'].includes(event.key) || event.key === ' ' && event.shiftKey)) unlock();
 +    };
      const onScroll = () => {
--      const {
--        scrollTop,
--        scrollHeight
--      } = el;
-+      const { scrollTop, scrollHeight } = el;
+       const {
+         scrollTop,
+         scrollHeight
+       } = el;
        const dist = scrollHeight - scrollTop - shownHeight();
 -
 -      // Button visibility
 -      setIsScrolledUp(dist > buttonThreshold);
        const isScrollingUp = scrollTop < lastScrollTopRef.current;
-+      if (pointerActive && scrollTop > lastScrollTopRef.current)
-+        upwardIntent = false;
++      if (pointerActive && scrollTop > lastScrollTopRef.current) readingRef.current = false;
        lastScrollTopRef.current = scrollTop;
--
+ 
 -      // With anchoring off, the browser only ever moves a following
 -      // container up to clamp it onto a new, smaller bottom, and a reader
 -      // scrolling up never lands there. (clientHeight, not dist: offsetHeight
 -      // includes borders and a horizontal scrollbar.)
++      // Only a scrollbar drag makes a position change reader input here.
++      // A resize clamp onto the bottom preserves following. clientHeight
++      // excludes the borders and horizontal scrollbar counted by offsetHeight.
        const landedAtBottom = scrollHeight - scrollTop - el.clientHeight < 1;
 -      if (isScrollingUp && !landedAtBottom && lockedRef.current) {
 -        setLocked(false);
 -        animatingRef.current = false;
 -      }
-+      if (isScrollingUp && !landedAtBottom && lockedRef.current && pointerActive)
-+        releaseFollowing();
++      if (isScrollingUp && !landedAtBottom && lockedRef.current && pointerActive) unlock();
 +      setIsScrolledUp(!lockedRef.current && dist > buttonThreshold);
      };
      const onScrollEnd = () => {
        const dist = el.scrollHeight - el.scrollTop - shownHeight();
 -      if (dist <= lockThreshold) {
-+      if (dist <= lockThreshold && !upwardIntent) {
++      if (dist <= lockThreshold && !readingRef.current) {
          setLocked(true);
 +        setIsScrolledUp(false);
        }
      };
--
--    // A scroll of the page fires at the document, not at its root element.
-     const eventTarget = scrollEventTarget(el);
-     const view = eventTarget === doc ? doc.defaultView : null;
-     const stopPageListeners = [];
-     if (view != null) {
--      const atDocument = listener => event => {
-+      const atDocument = (listener) => (event) => {
-         if (event.target === eventTarget) {
-           listener();
-         }
-       };
--      stopPageListeners.push(subscribeInput(view, 'scroll', atDocument(onScroll)), subscribeInput(view, 'scrollend', atDocument(onScrollEnd)));
-+      stopPageListeners.push(subscribeInput(view, "scroll", atDocument(onScroll)), subscribeInput(view, "scrollend", atDocument(onScrollEnd)));
-     } else {
--      el.addEventListener('scroll', onScroll, {
--        passive: true
--      });
--      el.addEventListener('scrollend', onScrollEnd);
-+      el.addEventListener("scroll", onScroll, { passive: true });
-+      el.addEventListener("scrollend", onScrollEnd);
+ 
+@@ -310,25 +346,47 @@ export function useChatStreamScroll({
+       });
+       el.addEventListener('scrollend', onScrollEnd);
      }
--
--    // Initial scroll to bottom — content already present at mount.
++    el.addEventListener('keydown', onKeyDown);
++    el.addEventListener('wheel', onWheel, {
++      passive: true
++    });
++    el.addEventListener('pointerdown', onPointerDown, {
++      passive: true
++    });
++    el.addEventListener('pointermove', onPointerMove, {
++      passive: true
++    });
++    doc.defaultView?.addEventListener('pointerup', onPointerEnd);
++    doc.defaultView?.addEventListener('pointercancel', onPointerEnd);
+ 
+     // Initial scroll to bottom — content already present at mount.
 -    requestAnimationFrame(() => {
 -      if (el.scrollHeight > el.clientHeight) {
-+    el.addEventListener("focusin", onFocusIn);
-+    el.addEventListener("keydown", onKeyDown);
-+    el.addEventListener("wheel", onWheel, { passive: true });
-+    el.addEventListener("pointerdown", onPointerDown, { passive: true });
-+    el.addEventListener("pointermove", onPointerMove, { passive: true });
-+    doc.defaultView?.addEventListener("pointerup", onPointerEnd);
-+    doc.defaultView?.addEventListener("pointercancel", onPointerEnd);
 +    const initialFrame = requestAnimationFrame(() => {
 +      if (lockedRef.current && el.scrollHeight > el.clientHeight) {
          el.scrollTop = el.scrollHeight - el.clientHeight;
@@ -429,35 +247,25 @@ index e4e326a04ffa57d4c7e0743aa254a0aebea727d1..2f110a42c56156061a164d7d764688a6
        for (const stop of stopPageListeners) {
          stop();
        }
--      el.removeEventListener('scroll', onScroll);
--      el.removeEventListener('scrollend', onScrollEnd);
-+      el.removeEventListener("scroll", onScroll);
-+      el.removeEventListener("scrollend", onScrollEnd);
-+      el.removeEventListener("focusin", onFocusIn);
-+      el.removeEventListener("keydown", onKeyDown);
-+      el.removeEventListener("wheel", onWheel);
-+      el.removeEventListener("pointerdown", onPointerDown);
-+      el.removeEventListener("pointermove", onPointerMove);
-+      doc.defaultView?.removeEventListener("pointerup", onPointerEnd);
-+      doc.defaultView?.removeEventListener("pointercancel", onPointerEnd);
+       el.removeEventListener('scroll', onScroll);
+       el.removeEventListener('scrollend', onScrollEnd);
++      el.removeEventListener('keydown', onKeyDown);
++      el.removeEventListener('wheel', onWheel);
++      el.removeEventListener('pointerdown', onPointerDown);
++      el.removeEventListener('pointermove', onPointerMove);
++      doc.defaultView?.removeEventListener('pointerup', onPointerEnd);
++      doc.defaultView?.removeEventListener('pointercancel', onPointerEnd);
        markFollowing(el, false);
      };
-   }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked]);
+-  }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked]);
++  }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked, unlock]);
    return {
 +    isFollowing,
      isScrolledUp,
      isLocked,
      scrollToBottom,
-@@ -338,3 +313,7 @@ export function useChatStreamScroll({
-     scrollToLastMessage
-   };
- }
-+export {
-+  isFollowingNewest,
-+  useChatStreamScroll
-+};
 diff --git a/dist/Markdown/Markdown.d.ts b/dist/Markdown/Markdown.d.ts
-index 87920630aee929a9d352b601066bb87a0e66d7d8..eda322a08afd60f92d5360a4d10f9880b96f7cf1 100644
+index 8792063..eda322a 100644
 --- a/dist/Markdown/Markdown.d.ts
 +++ b/dist/Markdown/Markdown.d.ts
 @@ -131,6 +131,10 @@ export interface MarkdownProps<Plugins extends ReadonlyArray<MarkdownPluginEntry
@@ -481,7 +289,7 @@ index 87920630aee929a9d352b601066bb87a0e66d7d8..eda322a08afd60f92d5360a4d10f9880
      var displayName: string;
  }
 diff --git a/dist/Markdown/Markdown.js b/dist/Markdown/Markdown.js
-index 3f0e4a374ebf97b9730edbf6d4defaa89c6b6f03..9797770325dd479515c6249c6d0553119e4feace 100644
+index 3f0e4a3..9797770 100644
 --- a/dist/Markdown/Markdown.js
 +++ b/dist/Markdown/Markdown.js
 @@ -1394,6 +1394,8 @@ export function Markdown({
@@ -593,7 +401,7 @@ index 3f0e4a374ebf97b9730edbf6d4defaa89c6b6f03..9797770325dd479515c6249c6d055311
      // Numbers are assigned in encounter order during rendering.
      const citationCtx = sources ? {
 diff --git a/dist/Markdown/parser.js b/dist/Markdown/parser.js
-index 411f0d2b0fb5ffdd055c12f90655ff18f517bcc9..f6fba64cf07b530762f94a6ebdbc117ebc7731cc 100644
+index 411f0d2..f6fba64 100644
 --- a/dist/Markdown/parser.js
 +++ b/dist/Markdown/parser.js
 @@ -3822,15 +3822,19 @@ export function parseMarkdownIncremental(input, state, arg) {
@@ -655,181 +463,25 @@ index 411f0d2b0fb5ffdd055c12f90655ff18f517bcc9..f6fba64cf07b530762f94a6ebdbc117e
  
    // The unsettled tail is trimmed before parsing, so its offset in the
 diff --git a/dist/hooks/useStreamingText.js b/dist/hooks/useStreamingText.js
-index 46c7eb2bda03324b8df54565edd5de6be60abb18..9e59e8fe3dbe3a828adf51a39101d6a082802547 100644
+index 2504094..b73d279 100644
 --- a/dist/hooks/useStreamingText.js
 +++ b/dist/hooks/useStreamingText.js
-@@ -1,37 +1,12 @@
- // Copyright (c) Meta Platforms, Inc. and affiliates.
- 
--'use client';
-+"use client";
- 
--/**
-- * @file useStreamingText.ts
-- * @input React state, effects and refs; useMediaQuery; useTheme
-- * @output useStreamingText hook for smooth text streaming
-- * @position Core hook; smooths bursty streamed text into a steady reveal.
-- *   Timing comes from the motion tokens, with defaults outside a theme.
-- *
-- * SYNC: When modified, update:
-- * - /packages/core/src/hooks/index.ts (exports)
-- * - /packages/core/src/hooks/useStreamingText.test.ts (tests)
-- */
--import { useEffect, useMemo, useRef, useState } from 'react';
-+import { useEffect, useMemo, useRef, useState } from "react";
- import { useMediaQuery } from "./useMediaQuery.js";
- import { useTheme } from "../theme/useTheme.js";
--
--/**
-- * Speed presets for streaming text reveal.
-- * - `'natural'` — steady character-by-character reveal (~2 chars/frame)
-- * - `'fast'` — faster reveal, scales with backlog (~4 chars/frame)
-- * - `'instant'` — no animation, returns full text immediately
-- */
--
--// Fallback values when no Theme provider is present
--const FALLBACK_TICK_MS = 50;
--const FALLBACK_TICK_MS_FAST = 8;
--
--/**
-- * Parse a CSS duration string (e.g. "175ms", "0.15s") to milliseconds.
-- * Returns null if unparseable.
-- */
-+var FALLBACK_TICK_MS = 50;
-+var FALLBACK_TICK_MS_FAST = 8;
- function parseDuration(value) {
-   const ms = value.match(/^([\d.]+)ms$/);
-   if (ms) {
-@@ -43,155 +18,70 @@ function parseDuration(value) {
-   }
-   return null;
- }
--const CHARS_PER_TICK = {
-+var CHARS_PER_TICK = {
-   natural: 10,
-   fast: 4,
-   instant: Infinity
- };
--
--// One shared segmenter. The granularity is fixed, and the locale does not
--// change grapheme boundaries.
--const graphemeSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {
--  granularity: 'grapheme'
--}) : null;
-+var graphemeSegmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
- function isLowSurrogate(codeUnit) {
--  return codeUnit >= 0xdc00 && codeUnit <= 0xdfff;
-+  return codeUnit >= 56320 && codeUnit <= 57343;
- }
--
--/**
-- * Snap a UTF-16 code-unit offset down to the start of the grapheme cluster
-- * it falls inside, so slicing `text` at the returned offset never splits a
-- * surrogate pair, flag sequence, or ZWJ emoji mid-glyph. Offsets at the
-- * start/end of the string are returned unchanged (nothing to snap).
-- *
-- * Falls back to snapping off a lone low surrogate when `Intl.Segmenter` is
-- * unavailable — narrower than full grapheme-cluster awareness (a ZWJ
-- * sequence or flag pair can still split in that path), but it's what's
-- * achievable without a full grapheme-aware dependency, and it's strictly
-- * better than the unguarded default of never checking at all.
-- */
--export function snapToGraphemeBoundary(text, offset) {
-+function snapToGraphemeBoundary(text, offset) {
-   if (offset <= 0 || offset >= text.length) {
-     return offset;
-   }
-   if (graphemeSegmenter) {
--    // The guard above keeps offset in range, so `containing` is defined. The
--    // `??` satisfies the wider type.
-     return graphemeSegmenter.segment(text).containing(offset)?.index ?? offset;
-   }
-   return isLowSurrogate(text.charCodeAt(offset)) ? offset - 1 : offset;
- }
--
--/**
-- * Smooths bursty streamed text into a steady character-by-character reveal.
-- *
-- * Returns a string that grows steadily toward `targetText`. When `isStreaming`
-- * is false, returns the full `targetText` immediately. When the user prefers
-- * reduced motion, the progressive reveal is skipped entirely and the full
-- * `targetText` is returned immediately.
-- *
-- * The reveal cadence itself advances by a fixed number of UTF-16 code units
-- * per tick, not on word or markdown-syntax boundaries — but the rendered
-- * slice is always snapped back to the nearest grapheme cluster boundary, so
-- * a tick landing mid-surrogate-pair or mid-emoji-sequence never renders a
-- * broken glyph.
-- *
-- * @example
-- * ```
-- * const displayed = useStreamingText(rawText, isStreaming);
-- * return <Markdown>{displayed}</Markdown>;
-- * ```
-- *
-- * @example
-- * ```
-- * const displayed = useStreamingText(rawText, isStreaming, { speed: 'fast' });
-- * ```
-- */
--export function useStreamingText(targetText, isStreaming, options) {
--  const speed = options?.speed ?? 'natural';
-+function useStreamingText(targetText, isStreaming, options) {
-+  const speed = options?.speed ?? "natural";
-   const charsPerTick = CHARS_PER_TICK[speed];
--
--  // Tick timing comes from the motion tokens: natural uses
--  // --duration-fast-min, and fast uses half of it, at least 4ms.
--  const {
--    token
--  } = useTheme();
-+  const { token } = useTheme();
-   const tickMs = useMemo(() => {
--    if (speed === 'instant') {
-+    if (speed === "instant") {
-       return 0;
-     }
--    const base = parseDuration(token('--duration-fast-min'));
-+    const base = parseDuration(token("--duration-fast-min"));
-     if (base == null) {
--      return speed === 'fast' ? FALLBACK_TICK_MS_FAST : FALLBACK_TICK_MS;
-+      return speed === "fast" ? FALLBACK_TICK_MS_FAST : FALLBACK_TICK_MS;
-     }
--    // The per-frame tick is about 1/10 of the fast-min duration, so a 130ms
--    // token gives a 13ms tick (natural) or a 6.5ms tick (fast).
--    const tick = speed === 'fast' ? base / 20 : base / 10;
-+    const tick = speed === "fast" ? base / 20 : base / 10;
+@@ -130,6 +130,12 @@ export function useStreamingText(targetText, isStreaming, options) {
      return Math.max(4, Math.round(tick));
    }, [token, speed]);
--
--  // Where the reveal restarts: at 0 on a clear (a new message), at the whole
--  // text on a stream's end. Adjusted during render, and only then, never per
--  // chunk. State, not refs: a render React discards takes its adjustment with
--  // it. The frame clock alone advances `revealed`, which counts only within
--  // its restart's epoch.
--  const [restart, setRestart] = useState({
--    epoch: 0,
--    len: 0
--  });
--  const [revealed, setRevealed] = useState({
--    epoch: 0,
--    len: 0
--  });
-+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-+  const instant = !isStreaming || speed === "instant" || prefersReducedMotion;
-+  const [restart, setRestart] = useState({ epoch: 0, len: 0 });
-+  const [revealed, setRevealed] = useState({ epoch: 0, len: 0 });
-   const displayedLen = revealed.epoch === restart.epoch ? revealed.len : restart.len;
-   const targetRef = useRef(targetText);
-   const lastTickRef = useRef(0);
-   const rafRef = useRef(null);
-   targetRef.current = targetText;
-   if (targetText.length === 0 && displayedLen !== 0) {
--    setRestart(previous => ({
--      epoch: previous.epoch + 1,
--      len: 0
--    }));
-+    setRestart((previous) => ({ epoch: previous.epoch + 1, len: 0 }));
+ 
++  // Reduced motion skips the progressive reveal and shows the full text. It is
++  // the person's setting, followed live so a change mid-stream takes effect,
++  // or a theme's reducedMotion: 'always'.
++  const reducesMotion = useReducesMotion();
++  const instant = !isStreaming || speed === 'instant' || reducesMotion;
++
+   // Where the reveal restarts: at 0 on a clear (a new message), at the whole
+   // text on a stream's end. Adjusted during render, and only then, never per
+   // chunk. State, not refs: a render React discards takes its adjustment with
+@@ -154,45 +160,35 @@ export function useStreamingText(targetText, isStreaming, options) {
+       len: 0
+     }));
    }
 -  const [wasStreaming, setWasStreaming] = useState(isStreaming);
 -  if (isStreaming !== wasStreaming) {
@@ -840,18 +492,23 @@ index 46c7eb2bda03324b8df54565edd5de6be60abb18..9e59e8fe3dbe3a828adf51a39101d6a0
 -        len: targetText.length
 -      }));
 -    }
++  // Commit visible catch-up so resuming animation cannot rewind displayed text.
 +  if (instant && displayedLen !== targetText.length) {
-+    setRestart((previous) => ({ epoch: previous.epoch + 1, len: targetText.length }));
++    setRestart(previous => ({
++      epoch: previous.epoch + 1,
++      len: targetText.length
++    }));
    }
+ 
+-  // Reduced motion skips the progressive reveal and shows the full text. It is
+-  // the person's setting, followed live so a change mid-stream takes effect,
+-  // or a theme's reducedMotion: 'always'.
+-  const reducesMotion = useReducesMotion();
 -
--  // Reduced motion skips the progressive reveal and shows the full text.
--  // useMediaQuery follows a preference change mid-stream.
--  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
--
--  // Syncs the revealed text with an animation-frame clock while the text
--  // streams.
+   // Syncs the revealed text with an animation-frame clock while the text
+   // streams.
    useEffect(() => {
--    if (!isStreaming || speed === 'instant' || prefersReducedMotion) {
+-    if (!isStreaming || speed === 'instant' || reducesMotion) {
 +    if (instant) {
        return;
      }
@@ -867,13 +524,15 @@ index 46c7eb2bda03324b8df54565edd5de6be60abb18..9e59e8fe3dbe3a828adf51a39101d6a0
 -            return previous;
 -          }
 -          return {
--            epoch: restart.epoch,
++        if (position < target.length) {
++          position = Math.min(position + charsPerTick, target.length);
++          setRevealed({
+             epoch: restart.epoch,
 -            len: Math.min(currentLen + charsPerTick, target.length)
 -          };
 -        });
-+        if (position < target.length) {
-+          position = Math.min(position + charsPerTick, target.length);
-+          setRevealed({ epoch: restart.epoch, len: position });
++            len: position
++          });
 +        }
        }
 -      rafRef.current = requestAnimationFrame(tick);
@@ -881,24 +540,19 @@ index 46c7eb2bda03324b8df54565edd5de6be60abb18..9e59e8fe3dbe3a828adf51a39101d6a0
      }
      rafRef.current = requestAnimationFrame(tick);
      return () => {
-@@ -200,9 +90,13 @@ export function useStreamingText(targetText, isStreaming, options) {
+@@ -201,8 +197,8 @@ export function useStreamingText(targetText, isStreaming, options) {
          rafRef.current = null;
        }
      };
--  }, [isStreaming, charsPerTick, tickMs, speed, prefersReducedMotion, restart]);
--  if (!isStreaming || speed === 'instant' || prefersReducedMotion) {
+-  }, [isStreaming, charsPerTick, tickMs, speed, reducesMotion, restart]);
+-  if (!isStreaming || speed === 'instant' || reducesMotion) {
 +  }, [instant, charsPerTick, tickMs, restart, targetText]);
-+  if (!isStreaming || speed === "instant" || prefersReducedMotion) {
++  if (instant) {
      return targetText;
    }
    return targetText.slice(0, snapToGraphemeBoundary(targetText, displayedLen));
- }
-+export {
-+  snapToGraphemeBoundary,
-+  useStreamingText
-+};
 diff --git a/src/Chat/ChatContext.tsx b/src/Chat/ChatContext.tsx
-index c457cc476f5a86bd388269a5261bd75d9d6e87cb..db9b040abbbe9dfd75d6d6097078941ec8cf172d 100644
+index c457cc4..db9b040 100644
 --- a/src/Chat/ChatContext.tsx
 +++ b/src/Chat/ChatContext.tsx
 @@ -108,6 +108,7 @@ export function useChatComposerContext(): ChatComposerContextValue | null {
@@ -910,7 +564,7 @@ index c457cc476f5a86bd388269a5261bd75d9d6e87cb..db9b040abbbe9dfd75d6d6097078941e
    scrollContainerRef: React.RefObject<HTMLElement | null>;
    /** Callback ref for the message list content element — layout observes it for size changes. */
 diff --git a/src/Chat/ChatLayout.tsx b/src/Chat/ChatLayout.tsx
-index b2c2b3255e9242d34e2a201d8f958ca7a867150e..47b492ce10e6f34b49d1408ecba389b52ffdbf00 100644
+index b2c2b32..47b492c 100644
 --- a/src/Chat/ChatLayout.tsx
 +++ b/src/Chat/ChatLayout.tsx
 @@ -385,7 +385,7 @@ export function ChatLayout({
@@ -934,10 +588,37 @@ index b2c2b3255e9242d34e2a201d8f958ca7a867150e..47b492ce10e6f34b49d1408ecba389b5
  
    // --- Derived styles ---
 diff --git a/src/Chat/useChatStreamScroll.ts b/src/Chat/useChatStreamScroll.ts
-index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb036042ef7 100644
+index 99f5241..56b4787 100644
 --- a/src/Chat/useChatStreamScroll.ts
 +++ b/src/Chat/useChatStreamScroll.ts
-@@ -109,6 +109,9 @@ export interface UseChatStreamScrollReturn {
+@@ -12,8 +12,8 @@
+  *
+  * Spring-based scroll-to-bottom with lock/unlock:
+  * - Locked (default): content growth auto-scrolls to bottom via rAF spring
+- * - Scrolling up (any source): unlocks immediately
+- * - Scrolling settles at bottom: re-locks on scrollend
++ * - Upward reader input or unlock(): pauses automatic following
++ * - Downward input settling at the bottom: re-locks on scrollend
+  * - The first fill positions instantly (whether content is present at
+  *   mount or arrives async); only subsequent growth springs
+  * - `scrollToBottom({behavior: 'instant'})` jumps in one frame, no animation
+@@ -23,12 +23,9 @@
+  * - Fractional spring position is retained between frames so browsers that
+  *   round scrollTop do not strand the animation short of the bottom
+  *
+- * Reads user intent from position: a scroll that lands above the last
+- * position this hook set or saw is the reader — wheel, touch, scrollbar
+- * drag, keyboard, everything, including a move the spring's next frame
+- * would otherwise outrun. While following, the hook owns the position:
+- * it disables scroll anchoring on the container, so the only move the
+- * browser makes on its own is a resize clamp onto the bottom.
++ * Reader input pauses following before the next frame. Layout corrections
++ * alone do not imply reader intent. While following, scroll anchoring is
++ * disabled so the browser and the spring do not compete for the position.
+  *
+  * SYNC: When modified, update:
+  * - /packages/core/src/Chat/index.ts (exports)
+@@ -110,6 +107,9 @@ export interface UseChatStreamScrollReturn {
    /** Whether the user has scrolled up past buttonThreshold. */
    isScrolledUp: boolean;
  
@@ -947,7 +628,23 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
    /** Whether auto-scroll is locked (following content). */
    isLocked: boolean;
  
-@@ -205,6 +208,8 @@ export function useChatStreamScroll({
+@@ -174,6 +174,7 @@ export function useChatStreamScroll({
+   const [isLocked, setIsLocked] = useState(true);
+ 
+   const lockedRef = useRef(true);
++  const readingRef = useRef(false);
+   // True until the initial fill has been positioned — consumed by the first
+   // scrollIfLocked that sees scrollable content.
+   const initialFillPendingRef = useRef(true);
+@@ -197,6 +198,7 @@ export function useChatStreamScroll({
+   const setLocked = useCallback(
+     (locked: boolean) => {
+       lockedRef.current = locked;
++      if (locked) readingRef.current = false;
+       setIsLocked(locked);
+       const el = scrollRef.current;
+       if (el != null) {
+@@ -206,6 +208,8 @@ export function useChatStreamScroll({
      [scrollRef],
    );
  
@@ -956,32 +653,56 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
    // --- Spring animation ---
  
    const animate = useCallback(() => {
-@@ -341,6 +346,7 @@ export function useChatStreamScroll({
+@@ -339,7 +343,9 @@ export function useChatStreamScroll({
+   }, [setLocked, startAnimation]);
  
    const unlock = useCallback(() => {
++    readingRef.current = true;
      setLocked(false);
 +    cancelAnimationFrame(rafRef.current);
      animatingRef.current = false;
    }, [setLocked]);
  
-@@ -386,14 +392,58 @@ export function useChatStreamScroll({
+@@ -347,14 +353,18 @@ export function useChatStreamScroll({
+     if (!enabled) {
+       return;
+     }
++    const el = scrollRef.current;
+     if (!lockedRef.current) {
++      if (el) {
++        const height = scrollsPage(el) ? el.clientHeight : el.offsetHeight;
++        setIsScrolledUp(el.scrollHeight - el.scrollTop - height > buttonThreshold);
++      }
+       return;
+     }
+     // Initial fill: content appearing for the first time (e.g. an
+     // async-loaded conversation) positions in one frame instead of
+     // spring-flying from the top. Stays pending through empty/loading
+     // resizes until the container is actually scrollable.
+-    const el = scrollRef.current;
+     if (
+       initialFillPendingRef.current &&
+       el &&
+@@ -365,7 +375,7 @@ export function useChatStreamScroll({
+       return;
+     }
+     startAnimation();
+-  }, [enabled, startAnimation, jumpToBottom, scrollRef]);
++  }, [enabled, startAnimation, jumpToBottom, scrollRef, buttonThreshold]);
+ 
+   // --- Event listeners ---
+ 
+@@ -385,32 +395,62 @@ export function useChatStreamScroll({
      // viewport's, which is what the reader sees.
      const shownHeight = () => (isPage ? el.clientHeight : el.offsetHeight);
  
 +    let pointerActive = false;
-+    let upwardIntent = false;
 +    let touchY: number | undefined;
 +    const onPointerDown = (event: PointerEvent) => {
 +      // Only a scrollbar drag owns subsequent scroll events; clicking a tool
 +      // or selecting text must not turn a layout correction into reader intent.
 +      pointerActive = event.target === el && event.offsetX >= el.clientWidth;
 +      touchY = event.pointerType === 'touch' ? event.clientY : undefined;
-+    };
-+    const releaseFollowing = () => {
-+      upwardIntent = true;
-+      setLocked(false);
-+      cancelAnimationFrame(rafRef.current);
-+      animatingRef.current = false;
 +    };
 +    const nestedScroller = (target: EventTarget | null) => {
 +      for (let node = target instanceof Element ? target : null; node && node !== el; node = node.parentElement) {
@@ -991,27 +712,23 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
 +    };
 +    const onPointerMove = (event: PointerEvent) => {
 +      if (touchY !== undefined && !nestedScroller(event.target)) {
-+        if (event.clientY > touchY) releaseFollowing();
-+        else if (event.clientY < touchY) upwardIntent = false;
++        if (event.clientY > touchY) unlock();
++        else if (event.clientY < touchY) readingRef.current = false;
 +      }
 +      if (touchY !== undefined) touchY = event.clientY;
 +    };
 +    const onPointerEnd = () => { pointerActive = false; touchY = undefined; };
 +    const onWheel = (event: WheelEvent) => {
 +      if (event.defaultPrevented || event.ctrlKey || nestedScroller(event.target)) return;
-+      if (event.deltaY < 0) releaseFollowing();
-+      else if (event.deltaY > 0) upwardIntent = false;
-+    };
-+    const onFocusIn = (event: FocusEvent) => {
-+      const target = event.target;
-+      if (target instanceof HTMLElement && target !== el && !target.closest('.astryx-chat-composer, .composer')) releaseFollowing();
++      if (event.deltaY < 0) unlock();
++      else if (event.deltaY > 0) readingRef.current = false;
 +    };
 +    const onKeyDown = (event: KeyboardEvent) => {
 +      const target = event.target;
 +      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
 +          (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select')))) return;
-+      if (['ArrowDown', 'PageDown', 'End'].includes(event.key) || (event.key === ' ' && !event.shiftKey)) upwardIntent = false;
-+      if (!nestedScroller(event.target) && (['ArrowUp', 'PageUp', 'Home'].includes(event.key) || (event.key === ' ' && event.shiftKey))) releaseFollowing();
++      if (['ArrowDown', 'PageDown', 'End'].includes(event.key) || (event.key === ' ' && !event.shiftKey)) readingRef.current = false;
++      if (!nestedScroller(event.target) && (['ArrowUp', 'PageUp', 'Home'].includes(event.key) || (event.key === ' ' && event.shiftKey))) unlock();
 +    };
      const onScroll = () => {
        const {scrollTop, scrollHeight} = el;
@@ -1019,38 +736,41 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
  
 -      // Button visibility
 -      setIsScrolledUp(dist > buttonThreshold);
- 
+-
        const isScrollingUp = scrollTop < lastScrollTopRef.current;
-+      if (pointerActive && scrollTop > lastScrollTopRef.current) upwardIntent = false;
++      if (pointerActive && scrollTop > lastScrollTopRef.current) readingRef.current = false;
        lastScrollTopRef.current = scrollTop;
  
-       // With anchoring off, the browser only ever moves a following
-@@ -402,16 +452,15 @@ export function useChatStreamScroll({
-       // includes borders and a horizontal scrollbar.)
+-      // With anchoring off, the browser only ever moves a following
+-      // container up to clamp it onto a new, smaller bottom, and a reader
+-      // scrolling up never lands there. (clientHeight, not dist: offsetHeight
+-      // includes borders and a horizontal scrollbar.)
++      // Only a scrollbar drag makes a position change reader input here.
++      // A resize clamp onto the bottom preserves following. clientHeight
++      // excludes the borders and horizontal scrollbar counted by offsetHeight.
        const landedAtBottom = scrollHeight - scrollTop - el.clientHeight < 1;
  
 -      if (isScrollingUp && !landedAtBottom && lockedRef.current) {
 -        setLocked(false);
 -        animatingRef.current = false;
 -      }
-+      if (isScrollingUp && !landedAtBottom && lockedRef.current && pointerActive) releaseFollowing();
++      if (isScrollingUp && !landedAtBottom && lockedRef.current && pointerActive) unlock();
 +      setIsScrolledUp(!lockedRef.current && dist > buttonThreshold);
      };
  
      const onScrollEnd = () => {
        const dist = el.scrollHeight - el.scrollTop - shownHeight();
 -      if (dist <= lockThreshold) {
-+      if (dist <= lockThreshold && !upwardIntent) {
++      if (dist <= lockThreshold && !readingRef.current) {
          setLocked(true);
 +        setIsScrolledUp(false);
        }
      };
  
-@@ -434,9 +483,17 @@ export function useChatStreamScroll({
+@@ -433,9 +473,16 @@ export function useChatStreamScroll({
        el.addEventListener('scrollend', onScrollEnd);
      }
  
-+    el.addEventListener('focusin', onFocusIn);
 +    el.addEventListener('keydown', onKeyDown);
 +    el.addEventListener('wheel', onWheel, {passive: true});
 +    el.addEventListener('pointerdown', onPointerDown, {passive: true});
@@ -1066,7 +786,7 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
          el.scrollTop = el.scrollHeight - el.clientHeight;
          lastScrollTopRef.current = el.scrollTop;
          initialFillPendingRef.current = false;
-@@ -444,16 +501,27 @@ export function useChatStreamScroll({
+@@ -443,16 +490,26 @@ export function useChatStreamScroll({
      });
  
      return () => {
@@ -1078,7 +798,6 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
        }
        el.removeEventListener('scroll', onScroll);
        el.removeEventListener('scrollend', onScrollEnd);
-+      el.removeEventListener('focusin', onFocusIn);
 +      el.removeEventListener('keydown', onKeyDown);
 +      el.removeEventListener('wheel', onWheel);
 +      el.removeEventListener('pointerdown', onPointerDown);
@@ -1087,7 +806,8 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
 +      doc.defaultView?.removeEventListener('pointercancel', onPointerEnd);
        markFollowing(el, false);
      };
-   }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked]);
+-  }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked]);
++  }, [scrollRef, enabled, lockThreshold, buttonThreshold, setLocked, unlock]);
  
    return {
 +    isFollowing,
@@ -1095,7 +815,7 @@ index 342408df86699dba9709707708d69037ff432f8f..145369e7fad62a74d211e1db94b58cb0
      isLocked,
      scrollToBottom,
 diff --git a/src/Markdown/Markdown.tsx b/src/Markdown/Markdown.tsx
-index 358e6a6806fb4b605cf89f180d6ae7f7633e84f1..f6aa5fe470e5234f42ec057eeadaea795e94c118 100644
+index 358e6a6..f6aa5fe 100644
 --- a/src/Markdown/Markdown.tsx
 +++ b/src/Markdown/Markdown.tsx
 @@ -299,6 +299,10 @@ export interface MarkdownProps<
@@ -1234,7 +954,7 @@ index 358e6a6806fb4b605cf89f180d6ae7f7633e84f1..f6aa5fe470e5234f42ec057eeadaea79
      // Numbers are assigned in encounter order during rendering.
      const citationCtx: CitationContext | null = sources
 diff --git a/src/Markdown/parser.ts b/src/Markdown/parser.ts
-index 3d11657279d40a7f9a2c30b1d0efd7d07c49671d..46cb45f9ef6ce092e51722cab6ab27353b0295bd 100644
+index 3d11657..46cb45f 100644
 --- a/src/Markdown/parser.ts
 +++ b/src/Markdown/parser.ts
 @@ -5019,6 +5019,20 @@ export function parseMarkdownAstIncremental(
@@ -1322,25 +1042,24 @@ index 3d11657279d40a7f9a2c30b1d0efd7d07c49671d..46cb45f9ef6ce092e51722cab6ab2735
  
    // The unsettled tail is trimmed before parsing, so its offset in the
 diff --git a/src/hooks/useStreamingText.ts b/src/hooks/useStreamingText.ts
-index acc340c81b41706c2db6234dbefcd302cbbd69ce..f47f3cc35eee3f8c0c44eb83066b6ebf76ebeb4c 100644
+index c11c287..314f138 100644
 --- a/src/hooks/useStreamingText.ts
 +++ b/src/hooks/useStreamingText.ts
-@@ -145,6 +145,14 @@ export function useStreamingText(
+@@ -145,6 +145,13 @@ export function useStreamingText(
      return Math.max(4, Math.round(tick));
    }, [token, speed]);
  
-+  // Reduced motion skips the progressive reveal and shows the full text.
-+  // useMediaQuery follows a preference change mid-stream.
-+  const prefersReducedMotion = useMediaQuery(
-+    '(prefers-reduced-motion: reduce)',
-+  );
++  // Reduced motion skips the progressive reveal and shows the full text. It is
++  // the person's setting, followed live so a change mid-stream takes effect,
++  // or a theme's reducedMotion: 'always'.
++  const reducesMotion = useReducesMotion();
 +
-+  const instant = !isStreaming || speed === 'instant' || prefersReducedMotion;
++  const instant = !isStreaming || speed === 'instant' || reducesMotion;
 +
    // Where the reveal restarts: at 0 on a clear (a new message), at the whole
    // text on a stream's end. Adjusted during render, and only then, never per
    // chunk. State, not refs: a render React discards takes its adjustment with
-@@ -163,49 +171,31 @@ export function useStreamingText(
+@@ -163,48 +170,31 @@ export function useStreamingText(
    if (targetText.length === 0 && displayedLen !== 0) {
      setRestart(previous => ({epoch: previous.epoch + 1, len: 0}));
    }
@@ -1353,21 +1072,20 @@ index acc340c81b41706c2db6234dbefcd302cbbd69ce..f47f3cc35eee3f8c0c44eb83066b6ebf
 -        len: targetText.length,
 -      }));
 -    }
-+  // Commit visible catch-up as state so discarded renders cannot rewind it.
++  // Commit visible catch-up so resuming animation cannot rewind displayed text.
 +  if (instant && displayedLen !== targetText.length) {
 +    setRestart(previous => ({epoch: previous.epoch + 1, len: targetText.length}));
    }
  
--  // Reduced motion skips the progressive reveal and shows the full text.
--  // useMediaQuery follows a preference change mid-stream.
--  const prefersReducedMotion = useMediaQuery(
--    '(prefers-reduced-motion: reduce)',
--  );
+-  // Reduced motion skips the progressive reveal and shows the full text. It is
+-  // the person's setting, followed live so a change mid-stream takes effect,
+-  // or a theme's reducedMotion: 'always'.
+-  const reducesMotion = useReducesMotion();
 -
    // Syncs the revealed text with an animation-frame clock while the text
    // streams.
    useEffect(() => {
--    if (!isStreaming || speed === 'instant' || prefersReducedMotion) {
+-    if (!isStreaming || speed === 'instant' || reducesMotion) {
 +    if (instant) {
        return;
      }
@@ -1400,12 +1118,15 @@ index acc340c81b41706c2db6234dbefcd302cbbd69ce..f47f3cc35eee3f8c0c44eb83066b6ebf
      }
  
      rafRef.current = requestAnimationFrame(tick);
-@@ -215,7 +205,7 @@ export function useStreamingText(
+@@ -214,9 +204,9 @@ export function useStreamingText(
          rafRef.current = null;
        }
      };
--  }, [isStreaming, charsPerTick, tickMs, speed, prefersReducedMotion, restart]);
+-  }, [isStreaming, charsPerTick, tickMs, speed, reducesMotion, restart]);
 +  }, [instant, charsPerTick, tickMs, restart, targetText]);
  
-   if (!isStreaming || speed === 'instant' || prefersReducedMotion) {
+-  if (!isStreaming || speed === 'instant' || reducesMotion) {
++  if (instant) {
      return targetText;
+   }
+ 

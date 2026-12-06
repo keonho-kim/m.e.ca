@@ -6,6 +6,7 @@
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { Moon, Sun } from 'lucide-react';
 import { useAppearance, useResolvedTheme } from '@/shared/config';
 import { useLocale } from '@/shared/i18n';
 
@@ -18,8 +19,7 @@ export function ThemeShortcut() {
       <IconButton
         label={t('theme')}
         variant="ghost"
-        className="theme-shortcut"
-        icon={<Icon icon={mode === 'dark' ? 'meca:sun' : 'meca:moon'} />}
+        icon={<Icon icon={mode === 'dark' ? Sun : Moon} />}
         onClick={() =>
           useAppearance
             .getState()

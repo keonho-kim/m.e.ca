@@ -24,12 +24,12 @@ test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
   const previous = page.url();
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
-  await expect(page.locator('.execution-status')).toContainText(/입력 0.*출력 0/);
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 0.*출력 0/);
 });
 const target = (page: Page) => {
   const parts = new URL(page.url()).pathname.split('/');
@@ -54,7 +54,7 @@ test('one batch rename reconciles 24 references before a queued send can start',
     });
   }
   await page.reload();
-  await expect(page.locator('.composer')).toContainText(selected[23]!);
+  await expect(page.locator('[data-testid="composer"]')).toContainText(selected[23]!);
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   let entered!: () => void, release!: () => void;
   const applied = new Promise<void>((resolve) => {
@@ -137,11 +137,11 @@ test('page restoration refreshes usage missed while observation was suspended', 
         ).task?.status
     )
     .toBe('answered');
-  await expect(page.locator('.execution-status')).toContainText(/입력 0.*출력 0/);
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 0.*출력 0/);
   restored = true;
   await page.evaluate(() => {
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
-  await expect(page.locator('.execution-status')).toContainText(/입력 13.*출력 7/);
-  await expect(page.locator('.completion-summary')).toContainText(/입력 13.*출력 7/);
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 13.*출력 7/);
+  await expect(page.locator('[data-testid="completion-summary"]')).toContainText(/입력 13.*출력 7/);
 });

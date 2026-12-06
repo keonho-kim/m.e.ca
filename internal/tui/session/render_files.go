@@ -43,12 +43,7 @@ func (a *app) renderFiles(w, h int) {
 				mode = a.language.Text("Raw")
 			}
 		}
-		display.Preview = &view.FilePreviewDisplay{Path: p.Path, Mode: mode, Rows: p.Window(max(1, w-x), offset, max(1, h-2)), Full: p.Full, X: x}
-		if p.Loading || p.Error != "" || p.Content == "" || p.NeedsLayout(max(1, w-x)) {
-			for i := range display.Preview.Rows {
-				display.Preview.Rows[i].Text = a.language.Text(display.Preview.Rows[i].Text)
-			}
-		}
+		display.Preview = &view.FilePreviewDisplay{Path: p.Path, Mode: mode, Rows: p.Window(max(1, w-x), offset, max(1, h-2), a.language), Full: p.Full, X: x}
 		display.ColumnWidth = min(display.ColumnWidth, max(1, display.BrowserWidth-1))
 		if p.Full {
 			view.Files(a.screen, display, w, h)

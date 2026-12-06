@@ -1,47 +1,25 @@
-// Purpose: Select Korean or English UI text without modifying user, provider or stored values.
-// Pattern: Immutable presentation catalog.
-// Usage: Terminal sessions select a Language once and pass it to presentation functions.
-// Related: internal/tui/locale/system.go, internal/tui/locale/menus.go, internal/tui/locale/messages.go.
+// Purpose: Translate authored terminal labels and format localized message arguments.
+// Pattern: Public presentation API over immutable catalogs and x/text printers.
+// Usage: Terminal views pass canonical message keys while literal content bypasses translation.
+// Related: internal/tui/locale/catalog.go, internal/tui/locale/language.go.
 package locale
 
 import "fmt"
 
-type Language uint8
-
-const (
-	Korean Language = iota
-	English
-)
-
-type translation struct{ id, english, korean string }
-
-var catalog = func() map[string]translation {
-	index := map[string]translation{}
-	for _, entries := range [][]translation{menus, messages, controls, tools, model, approval} {
-		for _, entry := range entries {
-			for _, key := range []string{entry.id, entry.english, entry.korean} {
-				if key != "" {
-					index[key] = entry
-				}
-			}
-		}
+// Text reads immutable literal messages without allocating on the render path.
+// User/model content, paths, protocol identifiers and command output stay literal.
+func (l Language) Text(key string) string {
+	if text, ok := l.catalog().text[key]; ok {
+		return text
 	}
-	return index
-}()
-
-// Text accepts only application-authored UI labels. Literal content, paths,
-// command output and model identifiers must not pass through this lookup.
-func (l Language) Text(label string) string {
-	entry, ok := catalog[label]
-	if !ok {
-		return label
-	}
-	if l == Korean {
-		return entry.korean
-	}
-	return entry.english
+	return key
 }
 
-func (l Language) Format(label string, args ...any) string {
-	return fmt.Sprintf(l.Text(label), args...)
+// Format applies CLDR plurals and numeric formatting to application-authored formats.
+func (l Language) Format(key string, args ...any) string {
+	resources := l.catalog()
+	if format, exists := resources.textFormats[key]; exists {
+		return fmt.Sprintf(format, args...)
+	}
+	return resources.printer.Sprintf(key, args...)
 }

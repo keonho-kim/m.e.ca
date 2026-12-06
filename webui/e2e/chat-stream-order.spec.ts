@@ -13,7 +13,7 @@ test('automatic streaming never flashes the jump button, while reading history e
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await create(page);
   await send(page, 'SCROLL_BURST_FIXTURE');
-  await expect(page.locator('.live-output')).toContainText('Burst ready.');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Burst ready.');
   const button = page.locator('.astryx-chat-layout-scroll-button');
   await expect(button).toHaveAttribute('inert', '');
   await button.evaluate((node) => {
@@ -31,8 +31,8 @@ test('automatic streaming never flashes the jump button, while reading history e
   });
   await page.request.post(`${fixture.provider}/test/start-burst`);
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
-  await expect(page.locator('.history-rows')).toContainText('Completed burst.');
-  const scroller = page.locator('.workspace-body');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Completed burst.');
+  const scroller = page.locator('[data-testid="workspace-body"]');
   await expect
     .poll(() => scroller.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop))
     .toBeLessThan(2);
@@ -146,7 +146,7 @@ test('snapshot tool and skill entries stay between their neighboring generations
   for (let count = 0; count < 2; count++) {
     persisted = count === 1;
     await page.reload();
-    const output = page.locator('.live-output');
+    const output = page.locator('[data-testid="live-output"]');
     await expect(output).toContainText('Later reasoning after skill.');
     const text = (await output.textContent()) ?? '';
     expect(text.indexOf('Earlier reasoning')).toBeLessThan(text.indexOf('load_skill'));
@@ -219,13 +219,13 @@ test('virtual history and rejected tools never release following during reasonin
       )
       .toBe('answered');
     await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
-    await expect(page.locator('.live-output')).toHaveCount(0);
-    await expect(page.locator('.history-rows')).toContainText(prompt);
-    await expect(page.locator('.completion-summary').last()).toBeVisible();
+    await expect(page.locator('[data-testid="live-output"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="history-rows"]')).toContainText(prompt);
+    await expect(page.locator('[data-testid="completion-summary"]').last()).toBeVisible();
     await expect
       .poll(() =>
         page
-          .locator('.workspace-body')
+          .locator('[data-testid="workspace-body"]')
           .evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)
       )
       .toBeLessThan(2);

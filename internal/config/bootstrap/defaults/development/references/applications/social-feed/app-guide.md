@@ -1,8 +1,8 @@
 # Social feed and community discovery
 
-Use this when people follow accounts, publish to an audience and discover updates across a changing set of authors.
+- Use this when people follow accounts, publish to an audience and discover updates across a changing set of authors.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when people follow accounts, publish to an audience and discover update
 
 ## Borrow for this workflow
 
-Use [Forum](../forum/app-guide.md) for threaded replies and moderation. Use [Media](../media/app-guide.md) for pending processing and playback. Use [File sharing](../file-sharing/app-guide.md) when media retrieval must follow audience restrictions.
+- Use [Forum](../forum/app-guide.md) for threaded replies and moderation. Use [Media](../media/app-guide.md) for pending processing and playback. Use [File sharing](../file-sharing/app-guide.md) when media retrieval must follow audience restrictions.
 
-Mastodon Documentation “Posting to your profile” describes choosing visibility for a post.
+- Mastodon Documentation “Posting to your profile” describes choosing visibility for a post.
 
 ## Acceptance cases
 

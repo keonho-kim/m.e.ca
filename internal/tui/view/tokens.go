@@ -5,7 +5,6 @@
 package view
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -15,7 +14,7 @@ import (
 
 // Header replaces the top row, retaining unchanged cells and clearing only unused padding.
 func Header(screen tcell.Screen, title string, usage modelapi.TokenUsage, width int, activity Activity) {
-	tokens := fmt.Sprintf("%s %d · %s %d", activity.Language.Text("INPUT"), usage.Input, activity.Language.Text("OUTPUT"), usage.Output)
+	tokens := activity.Language.Format("%s %d · %s %d", activity.Language.Text("INPUT"), usage.Input, activity.Language.Text("OUTPUT"), usage.Output)
 	rate := activity.speedLabel(time.Now())
 	label := activity.Label()
 	withMemory := tokens

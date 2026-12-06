@@ -40,7 +40,7 @@ func (f Formatter) output(event runrecord.Event) toolOutput {
 	for _, key := range []string{"Truncated", "truncated", "more"} {
 		var more bool
 		if json.Unmarshal(fields[key], &more) == nil && more {
-			output.text += indentTool(f.Language.Text("[일부 결과만 표시됨]"))
+			output.text += indentTool(f.Language.Text("[Partial results shown]"))
 			break
 		}
 	}
@@ -51,5 +51,5 @@ func (f Formatter) resultSummary(event runrecord.Event) string {
 	if event.Text != "" {
 		return indentTool(f.Redact(event.Text))
 	}
-	return indentTool(f.Language.Text("표시할 요약 없음 · 원본 결과는 대화 기록에 보존됨"))
+	return indentTool(f.Language.Text("No summary · original result preserved in conversation history"))
 }

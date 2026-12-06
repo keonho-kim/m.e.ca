@@ -14,14 +14,16 @@ test('thinking streams as subdued Markdown and remains readable in saved history
 }) => {
   await create(page);
   await send(page, 'THINKING_FIXTURE');
-  const thinking = page.locator('.thinking');
+  const thinking = page.locator('[data-testid="thinking"]');
   await expect(thinking.getByRole('heading', { name: 'Plan', exact: true })).toBeVisible();
   await expect(thinking.locator('strong')).toHaveText('Inspect');
   await expect(thinking).toContainText('the workspace');
-  await expect(page.locator('.live-output .astryx-status-dot')).toHaveCount(0);
+  await expect(page.locator('[data-testid="live-output"] .astryx-status-dot')).toHaveCount(0);
   await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeVisible();
-  await expect(page.locator('.history-rows')).not.toContainText('Completed: THINKING_FIXTURE');
+  await expect(page.locator('[data-testid="history-rows"]')).not.toContainText(
+    'Completed: THINKING_FIXTURE'
+  );
   for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     expect(
@@ -39,10 +41,16 @@ test('thinking streams as subdued Markdown and remains readable in saved history
       await page.getByRole('button', { name: '화면 테마', exact: true }).click();
   }
   await page.request.post(`${fixture.provider}/test/release-thinking`);
-  await expect(page.locator('.history-rows')).toContainText('Completed: THINKING_FIXTURE');
-  await expect(page.locator('.history-rows .thinking')).toContainText('and verify the result.');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Completed: THINKING_FIXTURE'
+  );
+  await expect(page.locator('[data-testid="history-rows"] [data-testid="thinking"]')).toContainText(
+    'and verify the result.'
+  );
   await page.reload();
-  await expect(page.locator('.history-rows .thinking')).toContainText('and verify the result.');
+  await expect(page.locator('[data-testid="history-rows"] [data-testid="thinking"]')).toContainText(
+    'and verify the result.'
+  );
 });
 
 test('long live Markdown follows the newest output after durable history has settled', async ({
@@ -61,8 +69,8 @@ test('long live Markdown follows the newest output after durable history has set
     )
     .toBe(true);
   await expect(page.getByRole('log')).toContainText('LONG_STREAM_FIXTURE');
-  await expect(page.locator('.live-output')).toContainText('Fixture');
-  const scroller = page.locator('.workspace-body');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Fixture');
+  const scroller = page.locator('[data-testid="workspace-body"]');
   await scroller.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });

@@ -36,18 +36,18 @@ func (f Formatter) toolSummaryWithArguments(event runrecord.Event, args tool.Dis
 	case runrecord.ToolRunning:
 		status = "Running"
 	case runrecord.ToolPending:
-		status = "실행 대기"
+		status = "Waiting to execute"
 	case runrecord.ToolSucceeded:
-		status = "완료"
+		status = "Completed"
 	case runrecord.ToolFailed:
-		status = "실패"
+		status = "Failed"
 	case runrecord.ToolInterrupted:
-		status = "중단"
+		status = "Interrupted"
 	case runrecord.ToolSkipped:
-		status = "중단"
+		status = "Interrupted"
 	}
 	if event.Kind == "denied" {
-		status = "거부"
+		status = "Reject"
 	}
 	commandStatus, commandSummary := "", ""
 	if event.Call.Name == "execute_command" || event.Call.Name == "wait_command" || event.Call.Name == "cancel_command" {
@@ -88,7 +88,7 @@ func (f Formatter) toolSummaryWithArguments(event runrecord.Event, args tool.Dis
 		if len(args.Paths) > 0 {
 			target = args.Paths[0]
 			if len(args.Paths) > 1 {
-				target += f.Language.Format(" 외 %d개", len(args.Paths)-1)
+				target += f.Language.Format(" and %d more", len(args.Paths)-1)
 			}
 		}
 		if target != "" {
@@ -113,9 +113,9 @@ func (f Formatter) toolSummaryWithArguments(event runrecord.Event, args tool.Dis
 		case event.Kind == "tool_succeeded" && event.Call.Name == "view_image" && output.Width > 0 && output.Height > 0:
 			result = f.Language.Format("%s · %d × %d", strings.ToUpper(output.Format), output.Width, output.Height)
 		case event.Kind == "tool_succeeded" && output.Changed != nil && !*output.Changed:
-			result = f.Language.Text("변경 없음")
+			result = f.Language.Text("No changes")
 		case event.Kind == "tool_succeeded" && len(output.Created) > 0:
-			result = f.Language.Format("생성한 폴더 %d개", len(output.Created))
+			result = f.Language.Format("Created %d directories", len(output.Created))
 		case event.Kind == "tool_succeeded" && output.SizeBytes != nil:
 			result = f.Language.Format("%d bytes", *output.SizeBytes)
 		}

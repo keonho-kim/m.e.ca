@@ -39,12 +39,14 @@ test('multiple projects continue independently and one completed predecessor run
       0
     )
   ).toBe(3);
-  await expect(page.locator('.live-output')).toContainText('Fixture');
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Fixture');
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
   await page.request.post(`${fixture.provider}/test/release`);
-  await page.locator('.session-link').filter({ hasText: 'HOLD_FIXTURE alpha first' }).click();
-  await expect(page.locator('.history-rows')).toContainText('Captured follow-up once');
+  await page
+    .locator('[data-testid="session-row"]')
+    .filter({ hasText: 'HOLD_FIXTURE alpha first' })
+    .click();
   const parts = new URL(first).pathname.split('/');
   await expect
     .poll(
@@ -52,6 +54,12 @@ test('multiple projects continue independently and one completed predecessor run
         (await rpc(page, { listTasks: { sessionId: parts[5] } }, parts[3])).tasks?.items?.length
     )
     .toBe(2);
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Captured follow-up once'
+  );
+  expect(
+    (await rpc(page, { listTasks: { sessionId: parts[5] } }, parts[3])).tasks?.items?.length
+  ).toBe(2);
   await expect(page.getByRole('region', { name: '예약 요청' })).toBeHidden();
 });
 
@@ -61,7 +69,7 @@ test('long history keeps a bounded page window and can return to the latest save
 }) => {
   const workspaces = (await rpc(page, { listWorkspaces: {} })).workspaces!;
   await page.goto(`${fixture.url}/ui/w/${workspaces.defaultId}/c/${fixture.archiveSession}`);
-  await expect(page.locator('.history-rows')).toContainText('Archive message 299');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
   for (let index = 0; index < 4; index++) {
     const response = page.waitForResponse(
       (response) =>
@@ -74,8 +82,8 @@ test('long history keeps a bounded page window and can return to the latest save
     await response;
   }
   await page.getByRole('button', { name: '최근 대화로 돌아가기', exact: true }).click();
-  await expect(page.locator('.history-rows')).toContainText('Archive message 299');
-  expect(await page.locator('.history-row').count()).toBeLessThan(50);
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
+  expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(50);
 });
 
 test('deleting an idle conversation removes its saved content and browser navigation cannot restore it', async ({
@@ -83,13 +91,13 @@ test('deleting an idle conversation removes its saved content and browser naviga
 }) => {
   await create(page);
   await send(page, 'Delete this fixture conversation');
-  await expect(page.locator('.history-rows')).toContainText(
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
     'Completed: Delete this fixture conversation'
   );
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
   await page
-    .locator('.session-row[aria-current=page]')
-    .locator('..')
+    .getByTestId('session-row')
+    .filter({ has: page.locator('[aria-current="page"]') })
     .getByRole('button', { name: '대화 삭제', exact: true })
     .click();
   await page
@@ -99,6 +107,8 @@ test('deleting an idle conversation removes its saved content and browser naviga
   await expect(page).not.toHaveURL(/\/c\/session_/);
   await page.goBack();
   await expect(
-    page.locator('.history-rows').filter({ hasText: 'Delete this fixture conversation' })
+    page
+      .locator('[data-testid="history-rows"]')
+      .filter({ hasText: 'Delete this fixture conversation' })
   ).toHaveCount(0);
 });

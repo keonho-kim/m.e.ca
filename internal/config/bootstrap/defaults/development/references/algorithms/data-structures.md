@@ -1,8 +1,8 @@
 # Choose data structures by operations
 
-List the operations and their mix before choosing a representation. Include build cost, updates, queries, removals, iteration, memory and invalidation. Prefer a maintained native container when it fits. Define key identity, ordering and lifetime in the owner that uses the structure.
+- List the operations and their mix before choosing a representation. Include build cost, updates, queries, removals, iteration, memory and invalidation. Prefer a maintained native container when it fits. Define key identity, ordering and lifetime in the owner that uses the structure.
 
-Apply these choices through the practical [lookup and update cases](lookup-and-updates.md), [queue and stream cases](scheduling-and-streams.md), or [range and edit cases](ranges-and-edits.md). Each describes the state to keep, how to update it and which failures to check.
+- Apply these choices through the practical [lookup and update cases](lookup-and-updates.md), [queue and stream cases](scheduling-and-streams.md), or [range and edit cases](ranges-and-edits.md). Each describes the state to keep, how to update it and which failures to check.
 
 | Need | Fit and constraint |
 | --- | --- |
@@ -19,12 +19,12 @@ Apply these choices through the practical [lookup and update cases](lookup-and-u
 
 ## Map keys to the right representation
 
-Coordinate compression maps sparse ordered keys to dense ranks. Use it when queries depend on key order and the key set is known at build time. Preserve original endpoints for calculations that depend on distances or durations. New keys can require a rebuild or an ordered structure that accepts inserts.
+- Coordinate compression maps sparse ordered keys to dense ranks. Use it when queries depend on key order and the key set is known at build time. Preserve original endpoints for calculations that depend on distances or durations. New keys can require a rebuild or an ordered structure that accepts inserts.
 
-For example, to count occupied slots over arbitrary time ranges, sorted interval events and prefix sums may be enough for immutable inputs. For online point updates and sum queries on a known coordinate set, a Fenwick tree avoids rebuilding every prefix. A maximum-overlap query under range updates needs a different aggregate and can use a segment tree whose nodes maintain range maxima and pending additions.
+- For example, to count occupied slots over arbitrary time ranges, sorted interval events and prefix sums may be enough for immutable inputs. For online point updates and sum queries on a known coordinate set, a Fenwick tree avoids rebuilding every prefix. A maximum-overlap query under range updates needs a different aggregate and can use a segment tree whose nodes maintain range maxima and pending additions.
 
 ## Check cost at the owning boundary
 
-Account for object headers, pointers, duplicated keys and capacity retained after a spike. Measure bytes per item and cache behavior with representative cardinalities. Avoid keeping all originals plus a full index unless both serve a real consumer. Use an eviction, rebuild or release rule appropriate to the structure's lifetime.
+- Account for object headers, pointers, duplicated keys and capacity retained after a spike. Measure bytes per item and cache behavior with representative cardinalities. Avoid keeping all originals plus a full index unless both serve a real consumer. Use an eviction, rebuild or release rule appropriate to the structure's lifetime.
 
-Exercise updates, deletes, empty ranges, duplicate keys, adversarial ordering and any stale-entry handling. Compare results with a simple map, sorted scan or direct calculation on controlled inputs. Keep concurrency and snapshots explicit when multiple consumers see the structure.
+- Exercise updates, deletes, empty ranges, duplicate keys, adversarial ordering and any stale-entry handling. Compare results with a simple map, sorted scan or direct calculation on controlled inputs. Keep concurrency and snapshots explicit when multiple consumers see the structure.

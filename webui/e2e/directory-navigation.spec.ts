@@ -39,13 +39,13 @@ test('directory trails collapse leading depth within their panel and keep arrows
   await expect(page.getByRole('button', { name: 'file.constructor', exact: true })).toBeVisible();
   for (const name of ['one', 'two', 'three', 'four', 'five'])
     await page.getByRole('button', { name, exact: true }).click();
-  const trail = page.locator('.directory-breadcrumbs');
+  const trail = page.locator('[data-testid="directory-breadcrumbs"]');
   await expect(trail).toContainText('five');
   await expect(trail).toContainText('…');
   expect(await trail.locator('ol > li').count()).toBeLessThanOrEqual(4);
   expect(await trail.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-  const ratio = await page.locator('.directory-location').evaluate((node) => {
-    const trail = node.querySelector('.directory-breadcrumbs');
+  const ratio = await page.locator('[data-testid="directory-location"]').evaluate((node) => {
+    const trail = node.querySelector('[data-testid="directory-breadcrumbs"]');
     if (!trail) throw Error('directory breadcrumb missing');
     return trail.getBoundingClientRect().width / node.getBoundingClientRect().width;
   });
@@ -53,7 +53,7 @@ test('directory trails collapse leading depth within their panel and keep arrows
   await page.setViewportSize({ width: 1100, height: 850 });
   expect(
     await page
-      .locator('.directory-column')
+      .locator('[data-testid="directory-column"]')
       .evaluate((node) => node.scrollWidth <= node.clientWidth + 1)
   ).toBe(true);
   await trail.getByRole('button').first().click();

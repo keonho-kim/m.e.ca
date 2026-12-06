@@ -47,13 +47,9 @@ export const ToolCalls = memo(function ToolCalls({
     [events, live]
   );
   return (
-    <ChatMessage
-      sender="assistant"
-      name={events[0]?.agent || 'MECA'}
-      className="tool-message min-w-0 w-full"
-    >
+    <ChatMessage sender="assistant" name={events[0]?.agent || 'MECA'} data-testid="tool-message">
       <ChatMessageBubble variant="ghost" width="100%">
-        <VStack gap={4} className="min-w-0 w-full">
+        <VStack gap={4} width="100%">
           {entries.map((event, index) => (
             <ToolEntry key={toolIdentity(event) ?? index} event={event} target={target} />
           ))}
@@ -69,25 +65,27 @@ const ToolEntry = memo(function ToolEntry({ event, target }: ToolProps & { event
     name = event.tool?.name ?? t('toolResult');
   return (
     <VStack
-      className="tool-entry min-w-0 w-full"
+      data-testid="tool-entry"
+      width="100%"
       gap={0}
       paddingInlineStart={event.tool?.parentExecutionId ? 4 : 0}
     >
       <Collapsible
-        className="tool-disclosure min-w-0 grow"
+        data-testid="tool-disclosure"
+        data-slot="tool-disclosure"
         data-tone="tool"
         isOpen={open}
         onOpenChange={setOpen}
         chevronPosition="start"
         trigger={
           <ChatToolCalls
-            className="tool-calls"
+            data-testid="tool-calls"
             calls={[{ key: toolIdentity(event), name, status: toolStatus(event) }]}
           />
         }
       >
         {open && (
-          <VStack gap={4} width="100%" className="tool-content min-w-0">
+          <VStack gap={4} width="100%" data-testid="tool-content">
             {event.tool && <ToolRequest target={target} tool={event.tool} />}
             {reference ? (
               <DetailContent

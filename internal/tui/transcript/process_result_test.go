@@ -1,7 +1,7 @@
 // Purpose: Verify localized command outcomes replace exit-code metadata without changing execution records.
 // Pattern: Presentation contract regression tests.
 // Usage: go test ./internal/tui/transcript -run TestCommandOutcome.
-// Related: internal/tui/transcript/process_result.go, internal/tui/transcript/tool_summary.go, internal/tui/locale/tools.go.
+// Related: internal/tui/transcript/process_result.go, internal/tui/transcript/tool_summary.go, internal/tui/locale/messages/en/tools.json.
 package transcript
 
 import (

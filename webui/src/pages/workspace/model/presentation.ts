@@ -1,5 +1,5 @@
 // Purpose: Reduce hidden chat presentation work without suspending its event connection or task state.
-// Pattern: External-store observation of workspace visibility and native modal lifetime.
+// Pattern: Reference-counted external-store observation of visibility and native modal lifetime.
 // Usage: Event batching and live Markdown share the same presentation admission decision.
 // Related: webui/src/pages/workspace/api/events.ts, webui/src/pages/workspace/ui/chat/live-output.tsx.
 import { useSyncExternalStore } from 'react';
@@ -17,7 +17,25 @@ export function chatPresentationBlocked() {
   );
 }
 
+const subscribers = new Set<{ notify: () => void }>();
+let stopObservation: (() => void) | undefined;
+
 export function observeChatPresentation(listener: () => void) {
+  const subscriber = { notify: listener };
+  subscribers.add(subscriber);
+  stopObservation ??= watchPresentation(() => {
+    for (const current of [...subscribers]) if (subscribers.has(current)) current.notify();
+  });
+  return () => {
+    subscribers.delete(subscriber);
+    if (!subscribers.size) {
+      stopObservation?.();
+      stopObservation = undefined;
+    }
+  };
+}
+
+function watchPresentation(listener: () => void) {
   let previous = chatPresentationBlocked();
   // Native close/toggle events can run after React has detached the dialog.
   // Watch only its ancestor child lists so removal is observed without watching

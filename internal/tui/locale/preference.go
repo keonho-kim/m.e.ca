@@ -11,12 +11,13 @@ import (
 )
 
 func Resolve(ctx context.Context, preference config.Language) Language {
-	switch preference {
-	case config.LanguageKorean:
-		return Korean
-	case config.LanguageEnglish:
-		return English
-	default:
+	if preference == config.LanguageAuto {
 		return System(ctx)
 	}
+	for index, definition := range languages {
+		if definition.preference == preference {
+			return Language(index)
+		}
+	}
+	return English
 }

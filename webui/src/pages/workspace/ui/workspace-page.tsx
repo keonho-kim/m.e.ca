@@ -34,6 +34,7 @@ import { observeConversationCache } from '@/pages/workspace/api/cache-policy';
 import { observe } from '@/pages/workspace/api/events';
 import { capabilitiesOptions, changed, workspaceOptions } from '@/pages/workspace/api/queries';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
+import { observeUnsavedWork } from '@/pages/workspace/model/unsaved-work';
 import { useFileReferences } from '@/pages/workspace/model/use-file-references';
 import { EmptyChat } from '@/pages/workspace/ui/chat/empty-chat';
 import { chatWidth } from '@/pages/workspace/ui/chat/layout';
@@ -44,7 +45,8 @@ import { WorkspaceHeading } from '@/pages/workspace/ui/navigation/workspace-head
 import { WorkspaceToolbar } from '@/pages/workspace/ui/navigation/workspace-toolbar';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { discardRecoveryFile, setReloadWarning } from '@/shared/lib/reload';
+import { describeError } from '@/shared/lib/errors';
+import { discardRecoveryFile } from '@/shared/lib/reload';
 import { FeatureBoundary } from '@/shared/ui/recovery';
 
 const Settings = lazy(() => import('@/pages/workspace/ui/settings/settings'));
@@ -58,20 +60,7 @@ const FolderPicker = lazy(() => import('@/pages/workspace/ui/navigation/folder-p
 export default function WorkspaceShell() {
   const composerInput = useRef<ComposerHandle>(null);
   useEffect(observeConversationCache, []);
-  useEffect(() => {
-    const update = () => {
-      const state = useWorkspaceStore.getState();
-      setReloadWarning(
-        state.fileDirty ||
-          Object.values(state.inputs).some(
-            (input) => input.text.length > 0 || input.files.length > 0
-          ) ||
-          Object.values(state.queues).some((queue) => queue.length > 0)
-      );
-    };
-    update();
-    return useWorkspaceStore.subscribe(update);
-  }, []);
+  useEffect(observeUnsavedWork, []);
   const t = useLocale(),
     route = useNavigate();
   const params = useRouterState({ select: (state) => state.matches.at(-1)?.params }) as {
@@ -228,7 +217,12 @@ export default function WorkspaceShell() {
               workspaces={workspaces.data?.items ?? []}
             />
             {notice && (
-              <Banner status="error" title={notice} isDismissable onDismiss={dismissNotice} />
+              <Banner
+                status="error"
+                title={describeError(notice, t)}
+                isDismissable
+                onDismiss={dismissNotice}
+              />
             )}
             {workspaces.error && <Button label={t('retry')} onClick={() => workspaces.refetch()} />}
             {mode === 'chat' ? (
@@ -236,14 +230,10 @@ export default function WorkspaceShell() {
                 <ChatLayout
                   key={`${target.workspace}/${target.session}`}
                   ref={setScroller}
-                  className="workspace-body"
+                  data-testid="workspace-body"
                   density="balanced"
                   composer={composer}
-                  style={{
-                    height: !target.session || landing ? 'auto' : '100%',
-                    width: '100%',
-                    minWidth: 0,
-                  }}
+                  data-landing={!target.session || landing}
                 >
                   <FeatureBoundary key={`chat:${target.workspace}/${target.session}`}>
                     <Suspense
@@ -256,8 +246,8 @@ export default function WorkspaceShell() {
                       {target.session ? (
                         <Chat target={target} scroller={scroller} onEmpty={setLanding} />
                       ) : (
-                        <Center width="100%" className="min-w-0">
-                          <VStack width={chatWidth} paddingBlock={4} gap={5} className="min-w-0">
+                        <Center width="100%">
+                          <VStack width={chatWidth} paddingBlock={4} gap={5}>
                             <EmptyChat hasWorkspace={!!target.workspace} />
                           </VStack>
                         </Center>

@@ -24,7 +24,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 		t.Fatal(labels)
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyLeft, "", 0))
-	if a.choice != 2 {
+	if a.choice != len(languageChoices)-1 {
 		t.Fatal("left did not select the previous language")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))

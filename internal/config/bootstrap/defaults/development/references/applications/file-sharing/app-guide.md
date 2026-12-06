@@ -1,8 +1,8 @@
 # File upload, storage and sharing
 
-Use this when a file becomes a durable resource or an attachment that people can preview, download or share. Start from the parent record's audience and the actual conditions for an available file.
+- Use this when a file becomes a durable resource or an attachment that people can preview, download or share. Start from the parent record's audience and the actual conditions for an available file.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when a file becomes a durable resource or an attachment that people can
 
 ## Borrow for this workflow
 
-Use [Media](../media/app-guide.md) when files need rendition or playback processing. Apply the parent audience from [Forum](../forum/app-guide.md), [Messenger](../messenger/app-guide.md) or [Customer support](../customer-support/app-guide.md).
+- Use [Media](../media/app-guide.md) when files need rendition or playback processing. Apply the parent audience from [Forum](../forum/app-guide.md), [Messenger](../messenger/app-guide.md) or [Customer support](../customer-support/app-guide.md).
 
-Google Drive Help “Learn more about access to Google files” describes Viewer, Commenter and Editor roles.
+- Google Drive Help “Learn more about access to Google files” describes Viewer, Commenter and Editor roles.
 
 ## Acceptance cases
 

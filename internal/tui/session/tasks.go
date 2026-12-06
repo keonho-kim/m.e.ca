@@ -20,7 +20,7 @@ func (a *app) startRequest(input requestinput.Request) {
 	}
 	teamMode := a.team.enabled && !input.CompactOnly
 	if teamMode && a.opts.Team == nil {
-		a.status = a.language.Text("팀 실행 구성이 준비되지 않았습니다")
+		a.status = a.language.Text("Team execution is unavailable")
 		return
 	}
 	if teamMode {

@@ -7,7 +7,7 @@ import { useServerSession } from '@/entities/server-session';
 import { subscribeEventStream } from '@/pages/workspace/api/observer';
 import { queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { ApiError, describeError } from '@/shared/lib/errors';
+import { ApiError, captureError, describeError } from '@/shared/lib/errors';
 
 export function useFileEvents(workspace: string, folder: string, file: string, epoch: number) {
   const t = useLocale(),
@@ -16,7 +16,8 @@ export function useFileEvents(workspace: string, folder: string, file: string, e
   document.current = file;
   const key = JSON.stringify([workspace, folder, epoch]);
   const [ready, setReady] = useState(''),
-    [error, setError] = useState(''),
+    [error, setError] = useState<Error | string>(''),
+    [reconnecting, setReconnecting] = useState(false),
     [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!connected) return;
@@ -50,11 +51,12 @@ export function useFileEvents(workspace: string, folder: string, file: string, e
         },
       }),
       status: (value) => {
-        setError(value === 'reconnecting' ? t('fileWatchReconnecting') : '');
+        setReconnecting(value === 'reconnecting');
+        setError('');
       },
       failed: (value) => {
         setReady(key);
-        setError(describeError(value));
+        setError(captureError(value));
         return (
           !(value instanceof ApiError) ||
           [
@@ -67,6 +69,10 @@ export function useFileEvents(workspace: string, folder: string, file: string, e
         );
       },
     });
-  }, [workspace, folder, connected, key, t]);
-  return { ready: ready === key, error, revision };
+  }, [workspace, folder, connected, key]);
+  return {
+    ready: ready === key,
+    error: reconnecting ? t('fileWatchReconnecting') : describeError(error, t),
+    revision,
+  };
 }

@@ -8,6 +8,8 @@ import (
 	"context"
 	"os"
 	"strings"
+
+	"golang.org/x/text/language"
 )
 
 func System(ctx context.Context) Language {
@@ -48,15 +50,20 @@ func detect(getenv func(string) string, native func() string) Language {
 }
 
 func parse(name string) (Language, bool) {
-	base := strings.ToLower(strings.TrimSpace(name))
-	if i := strings.IndexAny(base, "_-.@"); i >= 0 {
-		base = base[:i]
+	name = strings.TrimSpace(name)
+	if i := strings.IndexAny(name, ".@"); i >= 0 {
+		name = name[:i]
 	}
-	switch base {
-	case "ko":
-		return Korean, true
-	case "en":
-		return English, true
+	tag, err := language.Parse(strings.ReplaceAll(name, "_", "-"))
+	if err != nil {
+		return English, false
+	}
+	base, _ := tag.Base()
+	for index, definition := range languages {
+		supported, _ := definition.tag.Base()
+		if base == supported {
+			return Language(index), true
+		}
 	}
 	return English, false
 }

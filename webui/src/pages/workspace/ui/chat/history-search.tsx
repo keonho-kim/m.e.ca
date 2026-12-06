@@ -79,13 +79,13 @@ export function HistorySearch({
         <Text type="supporting" color="secondary">
           {t('searchScope')}
         </Text>
-        {results.error && <Banner status="error" title={describeError(results.error)} />}
+        {results.error && <Banner status="error" title={describeError(results.error, t)} />}
         <ScrollableArea label={t('searchResults')} height="min(45dvh, 28rem)">
           <List>
             {items.map((item) => (
               <ListItem
                 key={`${item.sequence}:${item.thinking}`}
-                label={<Text className="whitespace-pre-wrap break-words">{item.excerpt}</Text>}
+                label={<Text data-content="literal">{item.excerpt}</Text>}
                 onClick={() => {
                   select({
                     historySequence: item.sequence,

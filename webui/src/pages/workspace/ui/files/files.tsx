@@ -121,9 +121,10 @@ export default function Files({ target }: { target: Target }) {
       <Layout
         height="fill"
         padding={0}
-        className="files-workspace meca-pane-enter"
+        data-testid="files-workspace"
+        data-enter="pane"
         content={
-          <LayoutContent padding={0} isScrollable={false} className="min-w-0" inert={mutating}>
+          <LayoutContent padding={0} isScrollable={false} inert={mutating}>
             {watchError && <Banner status="warning" title={watchError} />}
             {file ? (
               <FileDocument

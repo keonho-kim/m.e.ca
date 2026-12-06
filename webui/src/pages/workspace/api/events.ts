@@ -1,7 +1,7 @@
 // Purpose: Coalesce live text and usage while delivering task control events immediately.
 // Pattern: Multiplexed browser observer lifecycle with urgent application event delivery.
-// Usage: App reconnects from a freshly scoped snapshot when selection or connectivity changes.
-// Related: webui/src/pages/workspace/model/stream-projection.ts, webui/src/pages/workspace/model/execution.ts.
+// Usage: WorkspaceShell owns the observer; committed receipts gate cache and queue effects.
+// Related: webui/src/pages/workspace/model/stream-projection.ts, webui/src/pages/workspace/model/followups.ts.
 
 import { reportError } from '@/entities/server-session';
 import { invalidate } from '@/pages/workspace/api/cache-refresh';
@@ -12,7 +12,6 @@ import { readSnapshot, snapshotMetadata } from '@/pages/workspace/api/snapshots'
 import { forgetConversation } from '@/pages/workspace/model/deletion';
 import { refreshReferences } from '@/pages/workspace/model/file-references';
 import { completed } from '@/pages/workspace/model/followups';
-import { orderedEvents } from '@/pages/workspace/model/history-handoff';
 import {
   chatPresentationBlocked,
   observeChatPresentation,
@@ -43,9 +42,7 @@ export function observe(target: Target) {
     const values = batch;
     discardBatch();
     if (control) values.push(control);
-    const accepted = orderedEvents(values, useWorkspaceStore.getState().replayCursor).events;
-    if (!accepted.length) return;
-    useWorkspaceStore.getState().receive(accepted);
+    const accepted = useWorkspaceStore.getState().receive(values);
     if (!control || accepted.at(-1) !== control) return;
     projectEventCache([control]);
     const owner = { workspace: control.workspaceId ?? '', session: control.sessionId ?? '' };

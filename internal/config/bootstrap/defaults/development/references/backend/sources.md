@@ -1,6 +1,6 @@
 # Primary source index
 
-The topic references are original engineering synthesis; linked manuals, papers and articles are not copied into this bundle. Read the relevant original before depending on a version-specific guarantee or implementing cryptographic policy.
+- The topic references are original engineering synthesis; linked manuals, papers and articles are not copied into this bundle. Read the relevant original before depending on a version-specific guarantee or implementing cryptographic policy.
 
 | Source family | What it supports |
 | --- | --- |
@@ -19,8 +19,8 @@ The topic references are original engineering synthesis; linked manuals, papers 
 - **Research and company reports:** useful mechanisms and observed tradeoffs; their benchmarks and scale describe their systems. They are not evidence of this project's throughput, security or reliability.
 - **This skill's recommendations:** workload-dependent synthesis. The reference's tests and decision conditions explain how to validate them; they are not additional requirements of an external standard.
 
-The [composition map](compositions.md) turns relevant development-pattern principles into concrete roles and execution paths. The [design studies](design-studies.md) use fictional workloads and arithmetic; neither is evidence of measured production performance. The [evaluation cases](operations/skill-evaluation.md) specify a reasoning assessment, not a report that model evaluation has already run.
+- The [composition map](compositions.md) turns relevant development-pattern principles into concrete roles and execution paths. The [design studies](design-studies.md) use fictional workloads and arithmetic; neither is evidence of measured production performance. The [evaluation cases](operations/skill-evaluation.md) specify a reasoning assessment, not a report that model evaluation has already run.
 
-Confirm specification maturity, errata and SDK support for the versions used by the target service. Moving documentation aliases do not define deployment requirements.
+- Confirm specification maturity, errata and SDK support for the versions used by the target service. Moving documentation aliases do not define deployment requirements.
 
-For cryptographic material, inspect algorithm limitations, maintained implementation guidance and applicable module validation. A library's use of an algorithm does not by itself establish a validated cryptographic module. Publication metadata and announcements identify source scope; read the full specification or paper before treating it as implementation evidence.
+- For cryptographic material, inspect algorithm limitations, maintained implementation guidance and applicable module validation. A library's use of an algorithm does not by itself establish a validated cryptographic module. Publication metadata and announcements identify source scope; read the full specification or paper before treating it as implementation evidence.

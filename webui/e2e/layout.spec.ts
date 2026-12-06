@@ -19,8 +19,8 @@ test.beforeEach(async ({ server: fixture }) => {
 async function create(page: Page) {
   const previous = page.url();
   const group = page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) });
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) });
   await group.getByRole('button', { name: '새 대화', exact: true }).click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
   await expect(page.getByRole('combobox', { name: '작업 입력', exact: true })).toBeEnabled();
@@ -61,16 +61,20 @@ test('the empty composer accepts pointer typing after settings closes', async ({
 test('the header contains navigation and chat content uses 80 percent of its container', async ({
   page,
 }) => {
-  const header = page.locator('.workspace-header');
+  const header = page.locator('[data-testid="workspace-header"]');
   await expect(header.getByRole('button', { name: '작업', exact: true })).toHaveCount(0);
   await expect(
     header.getByRole('tablist', { name: '작업 화면', exact: true }).getByRole('tab')
   ).toHaveCount(3);
   await expect(header.getByText('alpha', { exact: true })).toHaveCount(0);
-  const body = await page.locator('.workspace-body').boundingBox().then(required);
-  const chat = await page.locator('.chat-content').boundingBox().then(required);
+  const body = await page.locator('[data-testid="workspace-body"]').boundingBox().then(required);
+  const chat = await page.locator('[data-testid="chat-content"]').boundingBox().then(required);
   expect(chat.width / body.width).toBeCloseTo(0.8, 1);
-  const composer = await page.locator('.composer').locator('..').boundingBox().then(required);
+  const composer = await page
+    .locator('[data-testid="composer"]')
+    .locator('..')
+    .boundingBox()
+    .then(required);
   expect(composer.width / body.width).toBeCloseTo(0.8, 1);
 });
 test('long code stays inside its document and leaves file controls reachable', async ({ page }) => {
@@ -92,7 +96,10 @@ test('long code stays inside its document and leaves file controls reachable', a
         .getByRole('radiogroup', { name: '파일 보기', exact: true })
         .boundingBox()
         .then(required);
-      const panel = await page.locator('.file-document').boundingBox().then(required);
+      const panel = await page
+        .locator('[data-testid="file-document"]')
+        .boundingBox()
+        .then(required);
       return panel.x + panel.width - selector.x - selector.width;
     })
     .toBeLessThan(20);
@@ -113,9 +120,11 @@ test('Markdown preview reads unsaved edits and preserves editor undo and redo', 
   const edited = await text();
   await page.getByRole('radio', { name: 'Preview', exact: true }).click();
   await expect(
-    page.locator('.file-document').getByRole('heading', { name: 'Unsaved preview', exact: true })
+    page
+      .locator('[data-testid="file-document"]')
+      .getByRole('heading', { name: 'Unsaved preview', exact: true })
   ).toBeVisible();
-  await expect(page.locator('.file-document strong')).toHaveText('Draft content');
+  await expect(page.locator('[data-testid="file-document"] strong')).toHaveText('Draft content');
   expect(await readFile(join(fixture.projectA, file), 'utf8')).toBe(original);
   await page.getByRole('radio', { name: 'Raw', exact: true }).click();
   expect(await text()).toBe(edited);
@@ -149,12 +158,12 @@ test('a narrow skill dialog shows a readable document and can return to its list
     )
     .toBeGreaterThan(8);
   await dialog
-    .locator('.skill-entry')
+    .locator('[data-testid="skill-entry"]')
     .filter({ hasText: 'development' })
     .getByRole('button')
     .first()
     .click();
-  const document = dialog.locator('.skill-document');
+  const document = dialog.locator('[data-testid="skill-document"]');
   await expect(
     document.getByRole('heading', { name: 'Software development', exact: true })
   ).toBeVisible();

@@ -14,19 +14,27 @@ test('team work and final speech retain their own rows through persistence and r
   await team.click();
   await expect(team).toHaveAttribute('aria-pressed', 'true');
   await send(page, 'TEAM_PRESENTATION_FIXTURE: verify the API together and report.');
-  await expect(page.locator('.completion-row')).toHaveCount(1);
+  await expect(page.locator('[data-testid="completion-row"]')).toHaveCount(1);
   const contributions = page
-    .locator('.team-contribution')
+    .locator('[data-testid="team-contribution"]')
     .filter({ hasText: 'TEAM_WORK_PROSE_CANARY' });
   await expect(contributions).toHaveCount(2);
-  await expect(page.locator('.chat-content')).toContainText('TEAM_FINAL_RESPONSE_CANARY');
-  await expect(page.locator('.completion-row')).not.toContainText(/CANARY|TEAM_PRESENTATION/);
+  await expect(page.locator('[data-testid="chat-content"]')).toContainText(
+    'TEAM_FINAL_RESPONSE_CANARY'
+  );
+  await expect(page.locator('[data-testid="completion-row"]')).not.toContainText(
+    /CANARY|TEAM_PRESENTATION/
+  );
   await expect(
-    page.locator('.chat-notice').filter({ hasText: /CANARY|TEAM_PRESENTATION/ })
+    page.locator('[data-testid="chat-notice"]').filter({ hasText: /CANARY|TEAM_PRESENTATION/ })
   ).toHaveCount(0);
-  await expect(page.locator('.live-output .team-contribution')).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid="live-output"] [data-testid="team-contribution"]')
+  ).toHaveCount(0);
   await page.reload();
   await expect(contributions).toHaveCount(2);
-  await expect(page.locator('.completion-row')).toHaveCount(1);
-  await expect(page.locator('.completion-row')).not.toContainText(/CANARY|TEAM_PRESENTATION/);
+  await expect(page.locator('[data-testid="completion-row"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="completion-row"]')).not.toContainText(
+    /CANARY|TEAM_PRESENTATION/
+  );
 });

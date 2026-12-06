@@ -1,6 +1,6 @@
 # Practical backend compositions
 
-Read the arrangement that matches the operation. Use the [general pattern guide](../patterns.md) for recognition and selection. Here a pattern earns its place through a real collaborator, owner, effect and cost. These are adaptable arrangements, not starter frameworks or required folders.
+- Read the arrangement that matches the operation. Use the [general pattern guide](../patterns.md) for recognition and selection. Here a pattern earns its place through a real collaborator, owner, effect and cost. These are adaptable arrangements, not starter frameworks or required folders.
 
 | Requirement | Arrangement | Useful pattern vocabulary |
 | --- | --- | --- |
@@ -14,9 +14,9 @@ Read the arrangement that matches the operation. Use the [general pattern guide]
 
 ## Read each arrangement as a design decision
 
-Trace the call path separately from the dependency graph. A handler calling a persistence adapter through an application-owned contract does not require the domain to import SQL. Describe what is atomic, who can mutate state, who owns cancellation and what survives a crash. Include the cost of wrappers, copies, queues, callbacks and retained state.
+- Trace the call path separately from the dependency graph. A handler calling a persistence adapter through an application-owned contract does not require the domain to import SQL. Describe what is atomic, who can mutate state, who owns cancellation and what survives a crash. Include the cost of wrappers, copies, queues, callbacks and retained state.
 
-Use the simplest fitting variant. A factory function is not GoF Factory Method; a directly composed family is not automatically Abstract Factory. Repository and unit-of-work concepts need meaningful persistence/commit behavior; a raw transaction alone is not an ORM change-tracking implementation. Direct error returns can express a fallible pipeline without ROP combinators. One process-owned client is not permission for a global Singleton service locator.
+- Use the simplest fitting variant. A factory function is not GoF Factory Method; a directly composed family is not automatically Abstract Factory. Repository and unit-of-work concepts need meaningful persistence/commit behavior; a raw transaction alone is not an ORM change-tracking implementation. Direct error returns can express a fallible pipeline without ROP combinators. One process-owned client is not permission for a global Singleton service locator.
 
 ## Patterns with narrower backend uses
 
@@ -30,6 +30,6 @@ Use the simplest fitting variant. A factory function is not GoF Factory Method; 
 | ECS / Spatial Partition | Proven bulk locality or spatial access requirements; use a suitable existing data/index implementation and account for update/rebuild cost. |
 | Template Method / Factory Method | An existing inheritance extension contract actually requires it; prefer explicit collaborators in a new simple module. |
 
-Use explicit branches and direct functions for variants, following the [shared pattern guide](../patterns.md). Named patterns have different scopes and are not all architecture-level alternatives.
+- Use explicit branches and direct functions for variants, following the [shared pattern guide](../patterns.md). Named patterns have different scopes and are not all architecture-level alternatives.
 
-For a chosen composition, write a short note identifying why it exists, the simpler rejected option, atomicity/lifetime, execution cost and a behavioral check. When the requirement disappears, remove the extra structure. [Pattern sources](sources/architecture.md) distinguish canonical terminology from this bundle's engineering arrangements.
+- For a chosen composition, write a short note identifying why it exists, the simpler rejected option, atomicity/lifetime, execution cost and a behavioral check. When the requirement disappears, remove the extra structure. [Pattern sources](sources/architecture.md) distinguish canonical terminology from this bundle's engineering arrangements.

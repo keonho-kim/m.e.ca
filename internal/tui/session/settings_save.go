@@ -60,6 +60,7 @@ func (a *app) receiveSettings(result *settingsResult) {
 		a.settings.Permission = result.config.Permission
 		if result.page == "language" {
 			a.language = result.language
+			a.memory.sample(a.language)
 			a.clearSelection()
 			a.chat.chatProjection = chatProjection{}
 			a.scrollbar = scrollbarState{}

@@ -27,7 +27,7 @@ export const Thinking = memo(function Thinking({
   }, [open, children, text, onReady]);
   return (
     <Collapsible
-      className="thinking w-full min-w-0"
+      data-testid="thinking"
       data-tone="thinking"
       isOpen={open}
       onOpenChange={setOpen}

@@ -2,6 +2,7 @@
 // Pattern: Astryx folder chooser with separate selection and navigation.
 // Usage: Sidebar opens this dialog; the native API owns filesystem changes.
 // Related: internal/serverapi/application.go, internal/fileview/directory_create.go.
+
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
@@ -10,16 +11,18 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack, Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Spinner } from '@astryxdesign/core/Spinner';
+import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useQuery } from '@tanstack/react-query';
+import { Folder, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { registerWorkspace } from '@/pages/workspace/model/workspace-picker';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { describeError, failure } from '@/shared/lib/errors';
+import { captureError, describeError, failure } from '@/shared/lib/errors';
 
 export default function FolderPicker({ navigate }: { navigate: (target: Target) => void }) {
   const t = useLocale();
@@ -27,7 +30,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
     [entry, setEntry] = useState('');
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState<Error | string>('');
   const [creating, setCreating] = useState(false),
     [name, setName] = useState('');
   const [offset, setOffset] = useState(0);
@@ -56,7 +59,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
       navigate(await registerWorkspace(value));
       useWorkspaceStore.getState().set({ picker: false });
     } catch (error) {
-      setError(describeError(error));
+      setError(captureError(error));
       reportError(error);
     } finally {
       setBusy(false);
@@ -74,7 +77,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
       setName('');
       await folder.refetch();
     } catch (error) {
-      setError(describeError(error));
+      setError(captureError(error));
       reportError(error);
     } finally {
       setBusy(false);
@@ -91,14 +94,13 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
       }}
       purpose="form"
       width={960}
-      className="folder-modal"
     >
       <Layout
         header={<DialogHeader title={t('addWorkspace')} onOpenChange={close} />}
         content={
           <LayoutContent padding={5}>
             <VStack gap={4}>
-              {error && <Banner status="error" title={error} />}
+              {error && <Banner status="error" title={describeError(error, t)} />}
               <HStack
                 as="form"
                 gap={3}
@@ -107,7 +109,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                   if (entry.trim()) changePath(entry.trim());
                 }}
               >
-                <VStack className="flex-1 min-w-0">
+                <StackItem size="fill">
                   <TextInput
                     label={t('path')}
                     width="100%"
@@ -116,12 +118,12 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                     onChange={setEntry}
                     isDisabled={busy}
                   />
-                </VStack>
+                </StackItem>
                 <Button
-                  className="shrink-0"
+                  data-slot="form-action"
                   type="button"
                   label={t('newFolder')}
-                  icon={<Icon icon="meca:folder-add" />}
+                  icon={<Icon icon={FolderPlus} />}
                   isDisabled={busy || !folder.data}
                   onClick={() => setCreating(true)}
                 />
@@ -135,7 +137,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                     void create();
                   }}
                 >
-                  <VStack className="flex-1 min-w-0">
+                  <StackItem size="fill">
                     <TextInput
                       label={t('folderName')}
                       value={name}
@@ -143,16 +145,16 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                       hasAutoFocus
                       isDisabled={busy}
                     />
-                  </VStack>
+                  </StackItem>
                   <Button
-                    className="shrink-0"
+                    data-slot="form-action"
                     type="submit"
                     label={t('create')}
                     isLoading={busy}
                     isDisabled={!name.trim()}
                   />
                   <Button
-                    className="shrink-0"
+                    data-slot="form-action"
                     label={t('cancel')}
                     isDisabled={busy}
                     onClick={() => setCreating(false)}
@@ -167,12 +169,12 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                   isDisabled={busy || !folder.data || folder.data.parent === folder.data.path}
                   onClick={() => changePath(folder.data?.parent ?? '')}
                 />
-                <Text type="supporting" className="break-all">
+                <Text type="supporting" data-content="path">
                   {folder.data?.path}
                 </Text>
               </HStack>
               {folder.isPending && <Spinner label={t('loading')} />}
-              {folder.error && <Banner status="error" title={describeError(folder.error)} />}
+              {folder.error && <Banner status="error" title={describeError(folder.error, t)} />}
               {folder.error && <Button label={t('retry')} onClick={() => folder.refetch()} />}
               <List>
                 {folder.data?.items?.map((value) => {
@@ -186,7 +188,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
                           {value.name}
                         </Text>
                       }
-                      startContent={<Icon icon="meca:folder" />}
+                      startContent={<Icon icon={Folder} />}
                       isSelected={selected === child}
                       isDisabled={busy}
                       onClick={() => setSelected(child)}
@@ -226,7 +228,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
         }
         footer={
           <VStack padding={4} gap={3}>
-            <Text type="supporting" color="secondary" className="break-all">
+            <Text type="supporting" color="secondary" data-content="path">
               {selected || folder.data?.path}
             </Text>
             <HStack gap={3} justify="end">

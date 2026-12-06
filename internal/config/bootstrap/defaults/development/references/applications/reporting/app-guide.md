@@ -1,8 +1,8 @@
 # Reporting, dashboards and analysis
 
-Use this when people inspect metrics, change scope, drill into records and share a result. Start from the decision and the data needed to support it.
+- Use this when people inspect metrics, change scope, drill into records and share a result. Start from the decision and the data needed to support it.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when people inspect metrics, change scope, drill into records and share
 
 ## Borrow for this workflow
 
-Use [Forms](../forms/app-guide.md) for versioned responses, [Administrative workspace](../admin-workspace/app-guide.md) for permission and bulk scope, and [Offline fieldwork](../offline-fieldwork/app-guide.md) for queued and accepted records.
+- Use [Forms](../forms/app-guide.md) for versioned responses, [Administrative workspace](../admin-workspace/app-guide.md) for permission and bulk scope, and [Offline fieldwork](../offline-fieldwork/app-guide.md) for queued and accepted records.
 
-Metabase Documentation “Dashboard filters” describes connecting filters to dashboard cards.
+- Metabase Documentation “Dashboard filters” describes connecting filters to dashboard cards.
 
 ## Acceptance cases
 

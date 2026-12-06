@@ -8,6 +8,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Toolbar } from '@astryxdesign/core/Toolbar';
+import { BookOpen, FolderOpen, MessageSquare, PanelLeft } from 'lucide-react';
 import { view } from '@/pages/workspace/model/commands';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { LanguageMenu } from '@/pages/workspace/ui/navigation/language-menu';
@@ -18,7 +19,8 @@ export function WorkspaceToolbar() {
     mobile = useAppShellMobile();
   return (
     <Toolbar
-      className="workspace-header min-w-0"
+      data-testid="workspace-header"
+      data-surface="workspace"
       label={t('workspaceView')}
       size="lg"
       startContent={
@@ -26,7 +28,7 @@ export function WorkspaceToolbar() {
           <IconButton
             label={t('open')}
             variant="ghost"
-            icon={<Icon icon={'meca:sidebar'} />}
+            icon={<Icon icon={PanelLeft} />}
             aria-expanded={mobile.isMobileNavOpen}
             aria-controls={mobile.mobileNavId}
             onClick={mobile.toggleMobileNav}
@@ -48,7 +50,7 @@ export function WorkspaceToolbar() {
             value="chat"
             id="meca-tab-chat"
             label={t('chat')}
-            icon={<Icon icon={'meca:message'} />}
+            icon={<Icon icon={MessageSquare} />}
             panelId="meca-work-area"
             isLabelHidden={mobile.isMobile}
           />
@@ -56,7 +58,7 @@ export function WorkspaceToolbar() {
             value="files"
             id="meca-tab-files"
             label={t('files')}
-            icon={<Icon icon={'meca:folder-open'} />}
+            icon={<Icon icon={FolderOpen} />}
             panelId="meca-work-area"
             isLabelHidden={mobile.isMobile}
           />
@@ -64,7 +66,7 @@ export function WorkspaceToolbar() {
             value="skills"
             id="meca-tab-skills"
             label={t('skills')}
-            icon={<Icon icon={'meca:book'} />}
+            icon={<Icon icon={BookOpen} />}
             panelId="meca-work-area"
             isLabelHidden={mobile.isMobile}
           />

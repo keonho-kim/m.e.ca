@@ -1,8 +1,8 @@
 # Media upload, processing and playback
 
-Use this when people publish, play or resume audio or video, or when a shared file needs renditions. Identify which variant is usable at each point in processing.
+- Use this when people publish, play or resume audio or video, or when a shared file needs renditions. Identify which variant is usable at each point in processing.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when people publish, play or resume audio or video, or when a shared fi
 
 ## Borrow for this workflow
 
-Use [File sharing](../file-sharing/app-guide.md) for transfer and protected access, [Content publishing](../content-publishing/app-guide.md) for release visibility and [Learning](../learning/app-guide.md) when playback contributes to a separate completion rule.
+- Use [File sharing](../file-sharing/app-guide.md) for transfer and protected access, [Content publishing](../content-publishing/app-guide.md) for release visibility and [Learning](../learning/app-guide.md) when playback contributes to a separate completion rule.
 
-YouTube Help “Upload YouTube videos” and “Low video quality after upload” describe upload visibility and the availability of higher qualities during processing.
+- YouTube Help “Upload YouTube videos” and “Low video quality after upload” describe upload visibility and the availability of higher qualities during processing.
 
 ## Acceptance cases
 

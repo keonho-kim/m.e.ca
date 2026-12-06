@@ -1,8 +1,8 @@
 # Messenger and team chat
 
-Use this when people exchange messages in a direct conversation, group or channel. Begin with the ability to send, find and reply to a message in a conversation the person can access.
+- Use this when people exchange messages in a direct conversation, group or channel. Begin with the ability to send, find and reply to a message in a conversation the person can access.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when people exchange messages in a direct conversation, group or channe
 
 ## Borrow for this workflow
 
-Use [File sharing](../file-sharing/app-guide.md) for upload and protected downloads. Use [Project management](../project-management/app-guide.md) when a message can create a work item with its own assignee and completion state.
+- Use [File sharing](../file-sharing/app-guide.md) for upload and protected downloads. Use [Project management](../project-management/app-guide.md) when a message can create a work item with its own assignee and completion state.
 
-Slack Help describes replies grouped around a message in “Use threads to organize discussions”. “Use lists in Slack” describes adding messages to a list and item-specific discussion threads.
+- Slack Help describes replies grouped around a message in “Use threads to organize discussions”. “Use lists in Slack” describes adding messages to a list and item-specific discussion threads.
 
 ## Acceptance cases
 

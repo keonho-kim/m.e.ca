@@ -1,6 +1,6 @@
 # Redis and cache primary sources
 
-`latest` documentation and Redis product names cover several deployment variants. Confirm commands, persistence, clustering and client support in the selected version/tier. These sources support [Redis/cache design](../storage/redis.md).
+- `latest` documentation and Redis product names cover several deployment variants. Confirm commands, persistence, clustering and client support in the selected version/tier. These sources support [Redis/cache design](../storage/redis.md).
 
 | Source | Use for |
 | --- | --- |
@@ -15,6 +15,6 @@
 | [Pub/Sub](https://redis.io/docs/latest/develop/pubsub/) | At-most-once delivery and lost-notification consequences |
 | [Memory optimization](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/) | Small-object encodings and measured representation tradeoffs |
 
-Redis's lock page presents its algorithm and assumptions. This skill does not treat a lease as a substitute for a durable invariant: the protected authority must reject stale owners. Historical examples and benchmark figures in documentation are not sizing guarantees for a present deployment.
+- Redis's lock page presents its algorithm and assumptions. This skill does not treat a lease as a substitute for a durable invariant: the protected authority must reject stale owners. Historical examples and benchmark figures in documentation are not sizing guarantees for a present deployment.
 
-[Caffeine's efficiency account](https://github.com/ben-manes/caffeine/wiki/Efficiency) describes Window TinyLFU admission/eviction and historical trace comparisons. Use it for cache-policy mechanisms, not a promise that a policy is best for every workload or a current legal/license assessment of alternatives mentioned in that historical article.
+- [Caffeine's efficiency account](https://github.com/ben-manes/caffeine/wiki/Efficiency) describes Window TinyLFU admission/eviction and historical trace comparisons. Use it for cache-policy mechanisms, not a promise that a policy is best for every workload or a current legal/license assessment of alternatives mentioned in that historical article.

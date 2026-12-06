@@ -19,7 +19,7 @@ test('an empty conversation has one composer with an upward image and skill menu
     page.getByRole('heading', { name: '어떤 작업을 시작할까요?', exact: true })
   ).toBeVisible();
   await expect(input(page)).toBeEnabled();
-  const composer = page.locator('.composer'),
+  const composer = page.locator('[data-testid="composer"]'),
     plus = composer.getByRole('button', { name: '첨부 및 스킬', exact: true });
   await expect(composer.getByRole('button', { name: /^모델 / })).toHaveCount(0);
   await expect(composer.getByRole('button', { name: /받아쓰기/ })).toHaveCount(0);
@@ -42,7 +42,9 @@ test('an empty conversation has one composer with an upward image and skill menu
   await expect(
     page.getByRole('heading', { name: '어떤 작업을 시작할까요?', exact: true })
   ).toBeHidden();
-  await expect(page.locator('.history-rows')).toContainText('Astryx composition contract');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Astryx composition contract'
+  );
 });
 
 test('composer accepts image drops and native and explicit clipboard shortcuts without duplicate attachment', async ({
@@ -60,7 +62,7 @@ test('composer accepts image drops and native and explicit clipboard shortcuts w
     );
     return data;
   }, bytes);
-  await page.locator('.composer').dispatchEvent('drop', { dataTransfer: transfer });
+  await page.locator('[data-testid="composer"]').dispatchEvent('drop', { dataTransfer: transfer });
   await expect(page.getByRole('group', { name: /^drop\.png/ })).toHaveCount(1);
   await input(page).dispatchEvent('drop', { dataTransfer: transfer });
   await expect(page.getByRole('group', { name: /^drop\.png/ })).toHaveCount(2);

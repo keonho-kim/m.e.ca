@@ -81,7 +81,7 @@ export function MoveDialog({
         </VStack>
         {folder.error && (
           <>
-            <Banner status="error" title={describeError(folder.error)} />
+            <Banner status="error" title={describeError(folder.error, t)} />
             <Button
               label={t('retry')}
               onClick={() => {
@@ -130,7 +130,7 @@ export function MoveDialog({
             }}
           />
         </HStack>
-        <Text className="break-all">{current}</Text>
+        <Text data-content="path">{current}</Text>
         <HStack gap={2} justify="end">
           <Button label={t('cancel')} onClick={close} />
           <Button

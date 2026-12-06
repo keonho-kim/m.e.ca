@@ -32,7 +32,7 @@ func TestCommandSuggestions(t *testing.T) {
 		}
 	}
 	filtered := Suggestions("!mo", describeCommand)
-	if len(filtered) != 1 || filtered[0].Name != "!model" {
+	if len(filtered) == 0 || filtered[0].Name != "!model" {
 		t.Fatalf("prefix filter: %v", filtered)
 	}
 	if len(Suggestions("!unknown", describeCommand)) != 0 {
@@ -48,14 +48,14 @@ func TestCommandSearchMatchesNamesAndDescriptions(t *testing.T) {
 		query string
 		want  []string
 	}{
-		{"!mo", []string{"!model"}},
+		{"!mo", []string{"!model", "!permission", "!team"}},
 		{"!odel", []string{"!model"}},
-		{"!모델", []string{"!model"}},
-		{"!추론", []string{"!model"}},
+		{"!model", []string{"!model"}},
+		{"!thinking", []string{"!model"}},
 		{"!lang", []string{"!language"}},
-		{"!언어", []string{"!language"}},
-		{"!새", []string{"!new"}},
-		{"!d", []string{"!dir", "!model"}},
+		{"!interface", []string{"!language"}},
+		{"!new", []string{"!new"}},
+		{"!d", []string{"!dir", "!model", "!permission", "!team", "!skills"}},
 		{"!unknown", nil},
 		{"model", nil},
 	} {

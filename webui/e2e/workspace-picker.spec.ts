@@ -29,7 +29,7 @@ test('local native cancellation leaves the current workspace unchanged and selec
   await mkdir(path, { recursive: true });
   await add.click();
   await expect(
-    page.locator('.workspace-name').filter({ hasText: 'native-selected' })
+    page.locator('[data-testid="workspace-name"]').filter({ hasText: 'native-selected' })
   ).toBeVisible();
   await expect(page).not.toHaveURL(before);
   await expect(page.getByRole('dialog')).toHaveCount(0);

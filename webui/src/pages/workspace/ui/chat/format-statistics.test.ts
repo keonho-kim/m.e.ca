@@ -3,11 +3,9 @@
 // Usage: bun test src/pages/workspace/ui/chat/format-statistics.test.ts.
 // Related: webui/src/pages/workspace/ui/chat/format-statistics.ts, internal/tui/transcript/run_summary.go.
 import { expect, test } from 'bun:test';
-import {
-  completionMeasurements,
-  throughput,
-  tokenSummary,
-} from '@/pages/workspace/ui/chat/format-statistics';
+import { measurementFormatters } from '@/pages/workspace/ui/chat/format-statistics';
+
+const { completionMeasurements, throughput, tokenSummary } = measurementFormatters('en');
 
 test('completed measurements report zero TPS when generation took time without output', () => {
   const rate = throughput({ generationMillis: '4000', usage: { input: '13' } });
@@ -34,4 +32,18 @@ test('numeric statistics never echo arbitrary API strings', () => {
   expect(text).not.toContain('ANOTHER_RESPONSE');
   expect(text).not.toContain('narrative');
   expect(text).not.toContain('Infinity');
+});
+
+test('locale changes update numeric separators without losing integer precision', () => {
+  const german = measurementFormatters('de-DE');
+  expect(
+    german.tokenSummary({ input: '9223372036854775807', cost: 1.25 }, (key) => key).join(' ')
+  ).toContain('9.223.372.036.854.775.807');
+  expect(german.throughput({ generationMillis: '1000', usage: { output: '1200' } })).toBe(
+    '1.200,0 tok/s'
+  );
+  expect(german.memory(1048576 * 12.5)).toBe('12,5 MiB');
+  const french = measurementFormatters('fr-FR').tokenSummary({ cost: 1.25 }, (key) => key);
+  expect(french.join(' ')).toContain('1,2500');
+  expect(french.join(' ')).toContain('$');
 });

@@ -1,8 +1,8 @@
 # Calendars and events
 
-Use this when people create, find or attend events and need their time, location or attendance state to stay understandable across changes.
+- Use this when people create, find or attend events and need their time, location or attendance state to stay understandable across changes.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when people create, find or attend events and need their time, location
 
 ## Borrow for this workflow
 
-Use [Booking](../booking/app-guide.md) when a slot or resource must be allocated exclusively. Use [Forum](../forum/app-guide.md) for an event discussion and [Messenger](../messenger/app-guide.md) for notification delivery and retries.
+- Use [Booking](../booking/app-guide.md) when a slot or resource must be allocated exclusively. Use [Forum](../forum/app-guide.md) for an event discussion and [Messenger](../messenger/app-guide.md) for notification delivery and retries.
 
-Google Calendar Help “Create a recurring event” describes changing one occurrence in a repeating event.
+- Google Calendar Help “Create a recurring event” describes changing one occurrence in a repeating event.
 
 ## Acceptance cases
 

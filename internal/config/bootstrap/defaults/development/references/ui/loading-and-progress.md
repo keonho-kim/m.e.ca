@@ -1,6 +1,6 @@
 # Choose feedback for the actual wait
 
-Identify the current resource/action, whether useful content exists, what work can be observed and what ends the state. Feedback should answer what the person can understand or safely do next, not decorate every request.
+- Identify the current resource/action, whether useful content exists, what work can be observed and what ends the state. Feedback should answer what the person can understand or safely do next, not decorate every request.
 
 | Situation | Possible treatment | Design boundary |
 | --- | --- | --- |
@@ -24,12 +24,12 @@ Identify the current resource/action, whether useful content exists, what work c
 - [Progress](loading/progress.md): measured/unknown work, action feedback, stages and streams.
 - [Delivery](loading/delivery.md): images, independent regions, continuation and optimistic continuity.
 
-These are level-3 resources from this map. Select one; do not add every technique to the page. The peer [interaction contract](interaction-contracts.md) owns state meaning and recovery.
+- These are level-3 resources from this map. Select one; do not add every technique to the page. The peer [interaction contract](interaction-contracts.md) owns state meaning and recovery.
 
 ## Design the attention hierarchy
 
-Keep known context and safe actions available. Place feedback by the region or operation it describes. A quiet refresh may need less emphasis than an uncertain commitment; a durable failure needs more persistence than routine acknowledgement. Reserve geometry so arriving content does not move the primary target repeatedly.
+- Keep known context and safe actions available. Place feedback by the region or operation it describes. A quiet refresh may need less emphasis than an uncertain commitment; a durable failure needs more persistence than routine acknowledgement. Reserve geometry so arriving content does not move the primary target repeatedly.
 
-Choose Pulse versus Shimmer from density and visual character. Do not combine a moving highlight, floating image, row stagger and several spinners in the same region. Minimalism still communicates waiting; every material needs readable status. Use accent to distinguish real state, not to imply every pending operation succeeded.
+- Choose Pulse versus Shimmer from density and visual character. Do not combine a moving highlight, floating image, row stagger and several spinners in the same region. Minimalism still communicates waiting; every material needs readable status. Use accent to distinguish real state, not to imply every pending operation succeeded.
 
-Logical state owns feedback. Ready, cached, empty, denied, failed and cancelled outcomes do not wait for a full animation cycle. Loading is not a reason to manufacture latency or simulated AI output. A prototype and a real operation must remain honestly distinguishable.
+- Logical state owns feedback. Ready, cached, empty, denied, failed and cancelled outcomes do not wait for a full animation cycle. Loading is not a reason to manufacture latency or simulated AI output. A prototype and a real operation must remain honestly distinguishable.

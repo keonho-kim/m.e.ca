@@ -37,8 +37,8 @@ export function runtimeNotices(): Plugin {
         }
       }
       const fallback: Record<string, string> = {
-        '@astryxdesign/core@0.7.17': 'astryx-0.7.17.LICENSE',
-        '@astryxdesign/theme-neutral@0.7.17': 'astryx-0.7.17.LICENSE',
+        '@astryxdesign/core@0.7.19': 'astryx-0.7.19.LICENSE',
+        '@astryxdesign/theme-neutral@0.7.19': 'astryx-0.7.19.LICENSE',
         '@stylexjs/stylex@0.19.1': 'stylex-0.19.1.LICENSE',
       };
       const missing: string[] = [];

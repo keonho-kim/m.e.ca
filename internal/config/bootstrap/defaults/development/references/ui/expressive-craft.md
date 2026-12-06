@@ -1,6 +1,6 @@
 # Preserve useful expression during anti-slop review
 
-Use this alongside the existing detector analysis when review is flattening a deliberate identity or the user asks for more diversity. The 62 source cues remain prompts to investigate. Classify an actual defect, an unchosen default and an intentional decision separately.
+- Use this alongside the existing detector analysis when review is flattening a deliberate identity or the user asks for more diversity. The 62 source cues remain prompts to investigate. Classify an actual defect, an unchosen default and an intentional decision separately.
 
 ## Positive cases and targeted corrections
 
@@ -16,21 +16,21 @@ Use this alongside the existing detector analysis when review is flattening a de
 | Texture or warmth | The brief and subject benefit from material distinction | Keep readable work, explicit control boundaries and clear selection; do not treat cream, paper or soft material as automatic quality |
 | Spacious or compact composition | Reading/focus or rapid comparison genuinely requires that rhythm | Remove empty filler or cramped essential text at its cause; keep the density that serves the work |
 
-These are permissions to reason, not exemptions from legibility, truthful state, accessibility or the requested scope. An intentional mistake remains a mistake. A warning should lead to a precise correction rather than a universal ban.
+- These are permissions to reason, not exemptions from legibility, truthful state, accessibility or the requested scope. An intentional mistake remains a mistake. A warning should lead to a precise correction rather than a universal ban.
 
 ## Preserve hierarchy while reducing noise
 
-Minimalism can keep decisive accents, strong type contrast and meaningful object scale. Editorial detail can lead with a subject and imagery while its controls stay compact. Neither requires bleaching all labels or copying a fixed serif/cream palette. Several accents can clarify distinct roles without turning every region into a primary signal.
+- Minimalism can keep decisive accents, strong type contrast and meaningful object scale. Editorial detail can lead with a subject and imagery while its controls stay compact. Neither requires bleaching all labels or copying a fixed serif/cream palette. Several accents can clarify distinct roles without turning every region into a primary signal.
 
-When a result feels flat or generic, inspect the working object, reading order, grouping and density before adding another material effect. A local control can gain clearer focus/selection while a surrounding reading surface remains calm. Preserve the useful direction and correct the actual comprehension or operating cost.
+- When a result feels flat or generic, inspect the working object, reading order, grouping and density before adding another material effect. A local control can gain clearer focus/selection while a surrounding reading surface remains calm. Preserve the useful direction and correct the actual comprehension or operating cost.
 
 ## Describe a useful correction
 
-Record the location and observed user cost, the actual cause, the smallest correction, the expression being retained and the relevant check. If an editorial title wraps awkwardly at a narrow width, adjust wrapping and scale, preserve the serif hierarchy and image-led layout, then recheck the same content at that width.
+- Record the location and observed user cost, the actual cause, the smallest correction, the expression being retained and the relevant check. If an editorial title wraps awkwardly at a narrow width, adjust wrapping and scale, preserve the serif hierarchy and image-led layout, then recheck the same content at that width.
 
-A second example: a dense schedule gives selected slots and ordinary rows the same treatment → make actual selection explicit with text, boundary and functional emphasis → retain aligned compact rows and tabular time → test selection and keyboard access, including unavailable choices.
+- A second example: a dense schedule gives selected slots and ordinary rows the same treatment → make actual selection explicit with text, boundary and functional emphasis → retain aligned compact rows and tabular time → test selection and keyboard access, including unavailable choices.
 
-Do not call a design generic solely because it uses a well-known pattern, or distinctive solely because it has unusual decoration. Evaluate whether the actual subject, content relationships and principal task are understandable.
+- Do not call a design generic solely because it uses a well-known pattern, or distinctive solely because it has unusual decoration. Evaluate whether the actual subject, content relationships and principal task are understandable.
 
 ## Give motion a coherent character
 
@@ -41,16 +41,16 @@ Do not call a design generic solely because it uses a well-known pattern, or dis
 | Spatial continuity | Drawer, inspector, object selection and related parent/detail work | Actual identity, direction, focus and interruption |
 | Editorial rhythm | A meaningful initial group or a considered public reveal | Ready content, bounded total delay and a useful static/reduced-motion version |
 
-Choose temporal behavior from the relationship, not an asset’s settings. Direct spatial input should not trail behind decorative easing, and a repeated list refresh should not replay a brand entrance. A short opacity change, an actual spring and a shared snapshot solve different problems; none is mandatory to make a page look finished.
+- Choose temporal behavior from the relationship, not an asset’s settings. Direct spatial input should not trail behind decorative easing, and a repeated list refresh should not replay a brand entrance. A short opacity change, an actual spring and a shared snapshot solve different problems; none is mandatory to make a page look finished.
 
-Choose a temporal vocabulary per product or meaningful region, then reuse it consistently. An operational form and an occasional celebratory moment can have different intensity for a reason. Do not add a configurable motion framework merely to expose a selector.
+- Choose a temporal vocabulary per product or meaningful region, then reuse it consistently. An operational form and an occasional celebratory moment can have different intensity for a reason. Do not add a configurable motion framework merely to expose a selector.
 
 ## Verify expression and operation together
 
-Capture the real implementation at the intended viewport and state. Compare hierarchy, silhouette, type, spacing, image role and emphasis against the brief/reference. Interact with the principal controls, including failure, interruption, keyboard and available reduced-effects checks. Distinguish source review from runtime evidence.
+- Capture the real implementation at the intended viewport and state. Compare hierarchy, silhouette, type, spacing, image role and emphasis against the brief/reference. Interact with the principal controls, including failure, interruption, keyboard and available reduced-effects checks. Distinguish source review from runtime evidence.
 
-Inspect whether a proposed correction improves the identified cost while keeping the valid direction. If the result becomes another neutral sidebar-and-card layout without a task reason, revisit what the review erased. A detector count or agent preference cannot prove improvement.
+- Inspect whether a proposed correction improves the identified cost while keeping the valid direction. If the result becomes another neutral sidebar-and-card layout without a task reason, revisit what the review erased. A detector count or agent preference cannot prove improvement.
 
-The same-brief studies illustrate choices, not trained-model performance or user preference. Use realistic requests and compare actual outputs when evaluating whether a skill produces better decisions. Do not add a score database or invoke independent reviewers without authorization.
+- The same-brief studies illustrate choices, not trained-model performance or user preference. Use realistic requests and compare actual outputs when evaluating whether a skill produces better decisions. Do not add a score database or invoke independent reviewers without authorization.
 
-Sources: the pinned Impeccable sources and classifications remain in the anti-slop map. Google's context discussion supports expressive hierarchy while retaining learned operation; Apple motion informs purposeful temporal behavior. These are independent interpretations, not redistributed upstream commands or code.
+- Sources: the pinned Impeccable sources and classifications remain in the anti-slop map. Google's context discussion supports expressive hierarchy while retaining learned operation; Apple motion informs purposeful temporal behavior. These are independent interpretations, not redistributed upstream commands or code.

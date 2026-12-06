@@ -2,6 +2,7 @@
 // Pattern: Virtualized Astryx selection list.
 // Usage: The shared skill browser uses this list in work areas and composer dialogs.
 // Related: webui/src/pages/workspace/ui/skills/skills.tsx, webui/src/pages/workspace/ui/focused-range.ts.
+
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -13,12 +14,14 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type Range, useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { BookOpen, Plus } from 'lucide-react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { Target } from '@/pages/workspace/model/store';
-import { focusedRange } from '@/pages/workspace/ui/focused-range';
+import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
 import { call, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
+import { VirtualWindow } from '@/shared/ui/virtual-window';
 export function SkillList({
   target,
   id,
@@ -50,9 +53,9 @@ export function SkillList({
     return items.filter((v) => `${v.name} ${v.description}`.toLowerCase().includes(needle));
   }, [items, query]);
   const scroller = useRef<HTMLDivElement>(null);
-  const [focused, setFocused] = useState(-1);
-  const rangeExtractor = useCallback((range: Range) => focusedRange(range, focused), [focused]);
-  const getItemKey = useCallback((index: number) => visible[index]?.id ?? index, [visible]);
+  const keys = useMemo(() => visible.map((value, index) => value.id ?? index), [visible]);
+  const { rangeExtractor, setFocused } = useFocusedRange(keys);
+  const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys]);
   const virtual = useVirtualizer({
     count: visible.length,
     getScrollElement: () => scroller.current,
@@ -62,7 +65,7 @@ export function SkillList({
     rangeExtractor,
   });
   return (
-    <VStack gap={4} padding={3} className="min-w-0">
+    <VStack gap={4} padding={3}>
       <TextInput label={t('searchSkills')} value={query} onChange={search} hasAutoFocus />
       {!!list.data?.pageParams[0] && (
         <Button
@@ -81,61 +84,57 @@ export function SkillList({
           }
         />
       )}
-      <VStack
-        ref={scroller}
-        style={{ height: `min(55vh, ${virtual.getTotalSize()}px)`, overflowY: 'auto' }}
-      >
+      <VStack ref={scroller} height={`min(55vh, ${virtual.getTotalSize()}px)`} isScrollable>
         <List
-          style={{ height: virtual.getTotalSize(), position: 'relative' }}
+          data-virtual-list
           onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(-1);
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
           }}
         >
-          {virtual.getVirtualItems().map((row) => {
-            const skill = visible[row.index];
-            if (!skill) return null;
-            return (
-              <ListItem
-                key={skill.id}
-                ref={virtual.measureElement}
-                data-index={row.index}
-                onFocusCapture={() => setFocused(row.index)}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  transform: `translateY(${row.start}px)`,
-                }}
-                label={
-                  <Text maxLines={1} hasTruncateTooltip>
-                    {skill.name}
-                  </Text>
-                }
-                description={skill.description}
-                className="skill-entry"
-                startContent={<Icon icon={'meca:book'} />}
-                isSelected={id === skill.id}
-                endContent={
-                  <Tooltip content={t('insertSkill')}>
-                    <IconButton
-                      label={`${skill.name} ${t('insertSkill')}`}
-                      variant="ghost"
-                      icon={<Icon icon="meca:add" />}
-                      isDisabled={!target.session}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onInsert(skill.id || skill.name || '');
-                      }}
-                    />
-                  </Tooltip>
-                }
-                onClick={() => {
-                  onSelect(skill.id ?? '');
-                }}
-              />
-            );
-          })}
+          <VirtualWindow
+            window={virtual.getVirtualItems()}
+            total={virtual.getTotalSize()}
+            spacerAs="li"
+          >
+            {(row) => {
+              const skill = visible[row.index];
+              if (!skill) return null;
+              return (
+                <ListItem
+                  key={skill.id}
+                  ref={virtual.measureElement}
+                  data-index={row.index}
+                  onFocusCapture={() => setFocused(keys[row.index] ?? null)}
+                  label={
+                    <Text maxLines={1} hasTruncateTooltip>
+                      {skill.name}
+                    </Text>
+                  }
+                  description={skill.description}
+                  data-testid="skill-entry"
+                  startContent={<Icon icon={BookOpen} />}
+                  isSelected={id === skill.id}
+                  endContent={
+                    <Tooltip content={t('insertSkill')}>
+                      <IconButton
+                        label={`${skill.name} ${t('insertSkill')}`}
+                        variant="ghost"
+                        icon={<Icon icon={Plus} />}
+                        isDisabled={!target.session}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onInsert(skill.id || skill.name || '');
+                        }}
+                      />
+                    </Tooltip>
+                  }
+                  onClick={() => {
+                    onSelect(skill.id ?? '');
+                  }}
+                />
+              );
+            }}
+          </VirtualWindow>
         </List>
       </VStack>
       {!list.isPending && !visible.length && <Text color="secondary">{t('noSkills')}</Text>}

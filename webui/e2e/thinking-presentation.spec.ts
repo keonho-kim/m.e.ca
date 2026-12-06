@@ -20,9 +20,13 @@ async function watchOrder(page: Page) {
     const trace: RenderTrace = { frame: 0, running: true, answers: 0, overlaps: 0 };
     Object.assign(window, { thinkingRenderTrace: trace });
     const sample = () => {
-      const row = [...document.querySelectorAll('.live-output .response-content')].at(-1);
-      const thinking = row?.querySelector('.thinking .meca-prose');
-      const answer = row?.querySelector(':scope > .meca-prose');
+      const row = [
+        ...document.querySelectorAll(
+          '[data-testid="live-output"] [data-testid="response-content"]'
+        ),
+      ].at(-1);
+      const thinking = row?.querySelector('[data-testid="thinking"] .astryx-markdown');
+      const answer = row?.querySelector(':scope > .astryx-markdown');
       if (answer?.textContent.trim()) {
         trace.answers++;
         if (thinking && !thinking.textContent.includes(tail)) {
@@ -60,14 +64,18 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     await connectBrowser(page, server);
     await create(page);
     await send(page, 'TOOL_CYCLE_FIXTURE THINKING_ORDER_FIXTURE');
-    const initial = page.locator('.live-output .thinking');
+    const initial = page.locator('[data-testid="live-output"] [data-testid="thinking"]');
     await expect(initial).toContainText('Stable initial tool reasoning');
     await page.screenshot({ path: info.outputPath('thinking-initial.png') });
     await watchOrder(page);
     try {
       await page.request.post(`${server.provider}/test/start-tool`);
-      const current = page.locator('.live-output .response-content').last();
-      await expect(current.locator(':scope > .meca-prose')).toContainText('Intermediate response');
+      const current = page
+        .locator('[data-testid="live-output"] [data-testid="response-content"]')
+        .last();
+      await expect(current.locator(':scope > .astryx-markdown')).toContainText(
+        'Intermediate response'
+      );
       await expect
         .poll(() =>
           page.evaluate(() => (Reflect.get(window, 'thinkingRenderTrace') as RenderTrace).answers)
@@ -78,28 +86,43 @@ for (const motion of ['no-preference', 'reduce'] as const) {
         trace.overlaps,
         `answer frame preceded reasoning: ${JSON.stringify(trace.firstOverlap)}`
       ).toBe(0);
-      await expect(current.locator('.thinking .meca-prose')).toContainText(thinkingTail);
-      await current.locator(':scope > .meca-prose').scrollIntoViewIfNeeded();
+      await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toContainText(
+        thinkingTail
+      );
+      await current.locator(':scope > .astryx-markdown').scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('thinking-before-answer.png') });
       const toggle = current.getByRole('button', { name: '추론', exact: true });
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await toggle.focus();
       await page.keyboard.press('Space');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(current.locator('.thinking .meca-prose')).toHaveCount(0);
+      await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toHaveCount(0);
       await page.keyboard.press('Enter');
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      await expect(current.locator('.thinking .meca-prose')).toContainText(thinkingTail);
-      await expect(current.locator(':scope > .meca-prose')).toContainText('Intermediate response');
+      await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toContainText(
+        thinkingTail
+      );
+      await expect(current.locator(':scope > .astryx-markdown')).toContainText(
+        'Intermediate response'
+      );
       await page.request.post(`${server.provider}/test/finish-tool`);
       await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
-      await expect(page.locator('.history-rows')).toContainText('Final tool-cycle answer.');
+      await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+        'Final tool-cycle answer.'
+      );
       await expect(
-        page.locator('.history-rows .thinking').last().getByRole('button')
+        page
+          .locator('[data-testid="history-rows"] [data-testid="thinking"]')
+          .last()
+          .getByRole('button')
       ).toHaveAttribute('aria-expanded', 'true');
       await page.reload();
-      await expect(page.locator('.history-rows')).toContainText('Final tool-cycle answer.');
-      await expect(page.locator('.history-rows .thinking').last()).toContainText(thinkingTail);
+      await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+        'Final tool-cycle answer.'
+      );
+      await expect(
+        page.locator('[data-testid="history-rows"] [data-testid="thinking"]').last()
+      ).toContainText(thinkingTail);
     } finally {
       await stopWatching(page);
     }
@@ -113,27 +136,31 @@ test('manually collapsed reasoning stays complete after reopening and reconnecti
   await connectBrowser(page, server);
   await create(page);
   await send(page, 'THINKING_FIXTURE HOLD_FIXTURE');
-  const current = page.locator('.live-output .response-content');
-  await expect(current.locator('.thinking .meca-prose')).toContainText('the workspace');
+  const current = page.locator('[data-testid="live-output"] [data-testid="response-content"]');
+  await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toContainText(
+    'the workspace'
+  );
   const toggle = current.getByRole('button', { name: '추론', exact: true });
   await toggle.focus();
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await page.request.post(`${server.provider}/test/release-thinking`);
-  await expect(current.locator(':scope > .meca-prose')).toContainText('Fixture');
-  await expect(current.locator('.thinking .meca-prose')).toHaveCount(0);
+  await expect(current.locator(':scope > .astryx-markdown')).toContainText('Fixture');
+  await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toHaveCount(0);
   await toggle.focus();
   await page.keyboard.press('Enter');
-  await expect(current.locator('.thinking .meca-prose')).toContainText(
+  await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toContainText(
     'and verify the result. [TODO]'
   );
-  await expect(current.locator(':scope > .meca-prose')).toContainText('Fixture');
+  await expect(current.locator(':scope > .astryx-markdown')).toContainText('Fixture');
   await page.reload();
-  await expect(current.locator(':scope > .meca-prose')).toContainText('Fixture');
-  await expect(current.locator('.thinking .meca-prose')).toContainText(
+  await expect(current.locator(':scope > .astryx-markdown')).toContainText('Fixture');
+  await expect(current.locator('[data-testid="thinking"] .astryx-markdown')).toContainText(
     'and verify the result. [TODO]'
   );
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
-  await expect(page.locator('.history-rows')).toContainText('and verify the result.');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'and verify the result.'
+  );
 });

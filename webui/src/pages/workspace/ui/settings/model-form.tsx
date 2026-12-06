@@ -21,7 +21,7 @@ import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { ModelFields } from '@/pages/workspace/ui/settings/model-fields';
 import { call, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { describeError } from '@/shared/lib/errors';
+import { captureError, describeError } from '@/shared/lib/errors';
 import { SaveConfirmation } from '@/shared/ui/save-confirmation';
 
 export function ModelForm({
@@ -46,8 +46,8 @@ export function ModelForm({
   const candidates = useModelCandidates();
   const [busy, setBusy] = useState(false);
   const [proposed, setProposed] = useState<ModelValues | null>(null);
-  const [status, setStatus] = useState(''),
-    [error, setError] = useState('');
+  const [status, setStatus] = useState<'' | 'diagnosed' | 'saved'>(''),
+    [error, setError] = useState<Error | string>('');
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -118,10 +118,10 @@ export function ModelForm({
         },
         request()
       );
-      setStatus(t('diagnosed'));
+      setStatus('diagnosed');
     } catch (error) {
       if (!controller.current?.signal.aborted) {
-        setError(describeError(error));
+        setError(captureError(error));
         reportError(error);
       }
     } finally {
@@ -153,12 +153,12 @@ export function ModelForm({
       form.reset({ ...value, credential: '' });
       const selected = useWorkspaceStore.getState().selection;
       if (selected.session) invalidate(stateOptions(selected).queryKey);
-      setStatus(t('saved'));
+      setStatus('saved');
       setProposed(null);
       onSaved();
     } catch (error) {
       if (!controller.current?.signal.aborted) {
-        setError(describeError(error));
+        setError(captureError(error));
         reportError(error);
       }
     } finally {
@@ -169,7 +169,6 @@ export function ModelForm({
     <VStack
       as="form"
       hidden={!active}
-      className="settings-form"
       gap={5}
       padding={6}
       onSubmit={form.handleSubmit((value) => {
@@ -180,7 +179,7 @@ export function ModelForm({
       <SaveConfirmation
         open={!!proposed}
         busy={busy}
-        error={error}
+        error={describeError(error, t)}
         close={() => setProposed(null)}
         save={() => {
           if (proposed) void save(proposed);
@@ -188,7 +187,7 @@ export function ModelForm({
       />
       {(state.error || providers.error) && (
         <>
-          <Banner status="error" title={describeError(state.error ?? providers.error)} />
+          <Banner status="error" title={describeError(state.error ?? providers.error, t)} />
           <Button
             label={t('retry')}
             size="sm"
@@ -199,7 +198,9 @@ export function ModelForm({
           />
         </>
       )}
-      {(error || candidates.error) && <Banner status="error" title={error || candidates.error} />}
+      {(error || candidates.error) && (
+        <Banner status="error" title={describeError(error || candidates.error, t)} />
+      )}
       <Text type="supporting" color="secondary">
         {t('defaultModelHelp')}
       </Text>
@@ -222,8 +223,8 @@ export function ModelForm({
             form.setValue('endpoint', provider.endpoint, { shouldDirty: true });
         }}
       />
-      {status && <FieldStatus type="success" message={status} />}
-      <HStack gap={3} justify="between" className="form-actions" wrap="wrap">
+      {status && <FieldStatus type="success" message={t(status)} />}
+      <HStack gap={3} justify="between" wrap="wrap">
         <Button label={t('diagnose')} onClick={() => diagnose()} isDisabled={busy || !ready} />
         <Button
           label={t('save')}

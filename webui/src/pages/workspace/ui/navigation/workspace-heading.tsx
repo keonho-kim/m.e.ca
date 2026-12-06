@@ -27,7 +27,7 @@ export function WorkspaceHeading({
     document.title = `${title} — MECA`;
   }, [title]);
   return (
-    <Heading level={1} className="sr-only">
+    <Heading level={1} data-visibility="accessible">
       {title}
     </Heading>
   );

@@ -6,7 +6,6 @@ package transcript
 
 import (
 	"fmt"
-	"strconv"
 	"time"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -18,9 +17,9 @@ func (f Formatter) runSummary(s runrecord.Statistics) viewport.Block {
 	duration := fmt.Sprintf("%02d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
 	input, output, rate := "—", "—", ""
 	if s.Usage != nil {
-		input, output = strconv.FormatInt(s.Usage.Input, 10), strconv.FormatInt(s.Usage.Output, 10)
+		input, output = f.Language.Format("%d", s.Usage.Input), f.Language.Format("%d", s.Usage.Output)
 		if measured := (runrecord.Throughput{Output: s.Usage.Output, Duration: time.Duration(s.GenerationMillis) * time.Millisecond}).Rate(); measured != nil {
-			rate = fmt.Sprintf("%.1f", *measured)
+			rate = f.Language.Format("%.1f", *measured)
 		}
 	}
 	text := f.Language.Text("Worked for") + " " + duration +

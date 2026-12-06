@@ -1,122 +1,107 @@
-# 호스트 실행과 승인 경계
+# Host execution and approval boundaries
 
-[문서 목록](README.md) · [런타임](runtime.md) · [도구](tools.md) · [설정](configuration.md)
+- MECA runs host shells and development tools with the execution user's permissions. A project is a working directory, not an OS sandbox. Every interface, provider and distribution shares this policy.
 
-**MECA는 호스트 셸·개발 도구를 실행 사용자 권한으로 사용한다. 프로젝트는 기본 작업 위치이며 OS 격리 경계가 아니다.** TUI·CLI·서버·WebUI와 모든 Provider에 같은 정책을 적용한다.
+- Every actual host call inside `codemode` is inspected/approved; scripts have no separate approval.
+- Shell AST inspection reads complete `tools.execute_command` strings.
+- Tokens, TLS and Origin control API access; file/command permissions remain a host boundary.
+- Fallback output uses persisted results without repeating approval or effects.
+- [Code Mode](codemode.md) · [Server authentication](server.md#authentication-and-network).
 
-- 모델은 `codemode` 안의 실제 호스트 호출마다 검사·승인받는다. 스크립트 자체는 별도 승인 없음.
-- 셸 AST는 `tools.execute_command`에 전달된 완성 명령 검사.
-- 서버 토큰·TLS·Origin은 API 접근 통제. 호스트 파일·명령 권한은 별도.
-- 반환 누락의 자동 전달은 저장된 결과만 사용하며 승인·실행을 반복하지 않음.
+## Shell and development environment
 
-[Code Mode](codemode.md) · [서버 인증·작업 제어](server.md)
+- Execute `/bin/sh -c` from the session's canonical project directory for every call. `cd` affects only that call.
+- Inherit HOME, PATH, TMPDIR, development settings, proxies and auth agents. Interactive aliases, functions and startup-file behavior are not guaranteed.
+- Use host DNS, mounts, networking and caches. OS permissions may allow external files, deletion, hard links and sockets.
+- Do not scan the entire project/cache before inspection.
+- Builds, tests, package installers and child code also use host permissions. Configure stronger isolation separately; MECA does not elevate privileges.
 
-이 경계는 `tui`·`server`·`full`의 도구 실행에 공통이다. 서버 전용 빌드도 같은 호스트 권한·승인 정책으로 작업하며, API 인증·TLS 조건은 [서버 가이드](server.md#인증과-네트워크)가 소유한다.
+## Automatic approval and file tools
 
-## 셸과 개발 환경
-
-- 실행: `/bin/sh -c`, 호출마다 세션의 정규화된 프로젝트 디렉터리에서 시작. `cd`는 해당 호출에만 적용.
-- 환경: HOME·PATH·TMPDIR·개발 설정·프록시·인증 에이전트 등 부모 환경 전달. 대화형 셸 별칭·함수·초기화 파일 재현은 미보장.
-- 자원: 호스트 DNS·마운트·네트워크·사용자 캐시 사용.
-- 접근: OS 권한에 따라 프로젝트 밖 파일·삭제·하드링크·소켓도 가능.
-- 검사 전 프로젝트·캐시 전체 순회 없음.
-- 빌드·테스트·패키지 설치의 하위 코드도 호스트 권한 사용. 강한 격리는 별도 실행 환경에서 구성하며 MECA는 권한을 승격하지 않음.
-
-## 자동 승인과 파일 도구
-
-| 모드 | 승인 대상 처리 | 기록 출처 |
+| Mode | Required approvals | Recorded source |
 | --- | --- | --- |
-| `default` | TUI·WebUI·API 클라이언트에 사용자 확인 요청. 비대화형 CLI는 승인 대상 호출 중단 | `user` |
-| `all_mighty` | 외부 전송·프로젝트 밖 삭제를 포함해 자동 승인 | `all_mighty` |
+| `default` | Ask TUI/WebUI/API clients; block calls requiring interaction in non-interactive CLI | `user` |
+| `all_mighty` | Automatically approve eligible effects, including external transfer/deletion | `all_mighty` |
 
-- 선택: TUI `!permission`, WebUI 설정, 서버 API `setSettings.permission` 또는 `config.toml.permission`. 요청 시작 시 고정.
-- 두 모드 모두 인자·자격 증명·보호 경로·대상 버전 검사. 준비한 실행은 한 번 수행.
-- 정책 기준: 세션 `project_root`. 개별 셸 `cd`와 독립.
-- 보호 경로 차단은 승인보다 우선. Git 변경 등 다른 승인 사유도 함께 적용.
+- Select with TUI `!permission`, WebUI settings, `setSettings.permission` or `config.toml.permission`; fix the mode at request start.
+- Both modes retain argument, credential, protected-path and target-revision checks. Prepared effects execute once.
+- Policy uses fixed session `project_root`, independent of shell `cd`. Protected paths override approval; other reasons such as Git mutation still apply.
 
-아래는 `~/workspace/meca/project` 세션의 기본 모드 예시다.
-
-| 명령 | 판정 |
+| Example in `~/workspace/meca/project` | Default decision |
 | --- | --- |
-| `rm sample.py`, `rm -rf src` | 내부 하위 경로 삭제: 자동 승인 |
-| `rm ../t2/sample.py` | 외부 경로 삭제: 승인 요청 |
-| `rm -rf .`, `rm -rf ..` | 프로젝트 루트 자체·상위 경로 삭제: 차단 |
-| `rm *.tmp`, `rm "$(cat target.txt)"` | 실행 전 삭제 대상을 확정할 수 없음: 승인 요청 |
-| `mv a.txt b.txt`, `mv src/a.txt .` | 출발지·실제 도착지가 내부 하위 경로: 자동 승인 |
-| `mv a.txt ../t2/a.txt` | 외부 경로로 이동: 승인 요청 |
-| `mv . ../backup` | 프로젝트 루트 자체 이동: 차단 |
-| `git rm sample.py` | 실제 Git 변경: 내부 파일이어도 승인 요청 |
+| `rm sample.py`, `rm -rf src` | Allow deletion of internal descendants |
+| `rm ../t2/sample.py` | Ask for external deletion |
+| `rm -rf .`, `rm -rf ..` | Block project-root/ancestor deletion |
+| `rm *.tmp`, `rm "$(cat target.txt)"` | Ask for unresolved targets |
+| `mv a.txt b.txt`, `mv src/a.txt .` | Allow when source and actual destination are internal descendants |
+| `mv a.txt ../t2/a.txt` | Ask for external move |
+| `mv . ../backup` | Block project-root move |
+| `git rm sample.py` | Ask for Git mutation even inside the project |
 
-- 전용 파일 도구: 일반 호스트 경로 사용. 상대경로는 프로젝트 기준.
-- 검증: 정규화·symlink 해석·원본 버전·정확한 부분 수정·승인 diff 연결.
-- 저장: 같은 디렉터리의 임시 파일을 원자적으로 교체.
-- 이동: `execute_command`의 `mv`, 셸 정책·OS 권한 적용.
-- 파일 도구·탐색기: MECA 상태·알려진 개인 비밀 경로 직접 접근 거부. 보호 루트·상위 경로 이동 차단.
-- 로그·저장·모델 문맥·표시에서 별도 자격 증명 마스킹.
-- 모델용 JSON 표현은 마스킹 후 적용하며 승인 대상·실제 실행·저장 원문을 바꾸지 않음. 토큰 비교는 선택한 LM Studio의 같은 origin·자격 증명 사용. [적용 조건](model-connections.md#모델용-무손실-표현)
+- Dedicated file tools use ordinary host paths; relative paths use the project.
+- Check normalization, symlinks, original revision, exact edits and approval diff binding.
+- Save by atomically replacing a same-directory temporary file. Moves use shell `mv` with shell policy/OS permissions.
+- File tools/explorers reject direct access to MECA state and known personal secret paths; block protected-root/ancestor moves.
+- Separately redact credentials in logs, storage, model context and presentation.
+- Model-only JSON representation follows redaction and leaves approval/effects/originals intact. Token comparison stays on the configured LM Studio origin with its credentials. [Conditions](model-connections.md#lossless-model-representation).
 
-## 셸 구문 분석과 사고 방지
+## Shell parsing and accident prevention
 
-준비 시와 실행 직전에 `mvdan/sh` AST로 인용·이스케이프·연결·파이프·리다이렉션·중첩 실행을 분석한다.
+- Parse with `mvdan/sh` during preparation and immediately before execution, including quotes, escapes, chaining, pipelines, redirects and nested execution.
 
-- 명령 이름을 확정한 뒤 [정밀 검사 목록](../internal/policy/command/inspection.go)의 인자 해석.
-- 목록 밖 실행 파일은 기본 허용 규칙 적용. 인자 문자열·내부 코드·하위 프로세스는 추적하지 않음.
-- 같은 셸의 별도 실행 단계·명령 치환·함수 본문·리다이렉션은 공통 검사.
-- 분석 중 명령·치환 실행 또는 glob의 실제 파일 확장 없음.
-- 미확정 대상·확장·동적 실행을 구분하고 실행 전 승인 내용과 재대조.
+- Resolve command names, then interpret arguments for the [selective inspection catalog](../internal/policy/command/inspection.go).
+- Other executables use default policy; their argument semantics, internal code and children are not traced.
+- Separately inspect shell stages, substitutions, function bodies and redirects without executing commands/substitutions or expanding globs.
+- Distinguish unresolved targets, expansions and dynamic execution; recheck them against approval before effects.
 
-| 검사 대상 | 세부 판단 |
+| Command family | Inspection |
 | --- | --- |
-| rm·rmdir·unlink | 내부 하위 경로 삭제 자동 승인·외부/미확정 대상 승인·보호 루트 차단 |
-| mv | 출발지·실제 도착지가 내부이면 자동 승인·외부/미확정 대상 승인·보호 경로 차단 |
-| cp·install·ln·mkdir·touch·truncate·tee·리다이렉션 | 실제 쓰기 대상 |
-| sed·gsed | 스크립트 효과·in-place 대상·백업 파일·별도 파일 출력·명령 실행 |
-| find·xargs | 조회 인자와 삭제·출력 파일·하위 명령 구분 |
-| git | 하위 명령·옵션·실행 설정에 따른 파괴 작업과 원격 변경 |
-| curl·wget·scp·rsync·ssh·sftp | 명시적 데이터 전송·원격 실행·불확실한 전송 설정 |
-| chmod·chown·chgrp·시스템 명령 | 권한·소유자·디스크·마운트 작업 |
-| 셸·env·command·eval 등 | 실제 실행 대상, 중첩 프로그램과 작업 경로 |
+| rm, rmdir, unlink | Internal deletion, external/unresolved approval and protected-root rejection |
+| mv | Source/actual destination, unresolved/external approval and protected paths |
+| cp, install, ln, mkdir, touch, truncate, tee, redirects | Actual write targets |
+| sed, gsed | Script effects, in-place/backup targets, separate output and execution |
+| find, xargs | Reads versus deletion/output/subcommands |
+| git | Subcommands/options/execution configuration, destructive operations and remote changes |
+| curl, wget, scp, rsync, ssh, sftp | Explicit transfer, remote execution and uncertain transfer settings |
+| chmod, chown, chgrp, system tools | Permissions, ownership, disks and mounts |
+| Shell, env, command, eval | Actual executables, nested programs and working directories |
 
-검사 범위는 명령문에 드러난 효과다. 임의 프로그램·하위 코드의 전체 파일·네트워크 효과를 격리하거나 안전성을 인증하지 않는다.
+- Inspection covers visible command effects; it neither isolates arbitrary programs nor certifies their complete file/network behavior.
 
-## 외부 전송 승인
+## Outbound transfer approval
 
-- 사용자 요청의 공개 URL 조회에 필요한 접속은 일반 네트워크 사용. 전송 정보는 작업에 필요한 범위로 제한.
-- 기본 모드: 확인된 외부 전송마다 전체 명령·사유·목적지를 제시하고 승인 요청.
-- 표시 목적지: URL 사용자 정보·쿼리 값·fragment 제외, 자격 증명 마스킹.
-- 거절: 복합 명령과 같은 실행 묶음 시작 전 중단.
-- All Mighty: 자동 승인. 비대화형·서버에도 같은 모드 적용.
+- Connections needed for requested public URL reads are ordinary network use; send only required information.
+- Default mode presents complete command, reason and sanitized destination for each identified outbound transfer.
+- Hide URL userinfo, query values, fragments and known credentials in destination display.
+- Rejection stops compound commands/the execution batch before startup. All Mighty automatically approves; the same modes apply to CLI/server.
 
-| 대상 | 검사 |
+| Operation | Inspection |
 | --- | --- |
-| curl·wget | 본문·업로드·form·명시적 인증·커스텀 헤더·쿼리·원격 변경 메서드·설정 파일·미확정 인자·미지원 옵션 |
-| 단순 다운로드·일반 개발 명령 | 기본 허용. 쿼리·헤더 등 전송 정보가 있으면 승인 대상 가능 |
-| 직접 지정한 loopback HTTP 테스트 | 추가 전송 승인 생략. 리다이렉트·프록시·주소 재지정 결합 시 예외 제외 |
-| scp·rsync | 원격 목적지 복사와 로컬 복사·다운로드 구분 |
-| ssh·sftp·Git push | 원격 실행·세션·변경 검사. 별칭·remote 설정에서 실제 주소 추측 없음 |
+| curl, wget | Bodies, uploads, forms, explicit auth, custom headers, queries, mutation methods, config files, unresolved arguments and unsupported options |
+| Simple downloads/development commands | Default allow; transmitted query/header data may require approval |
+| Explicit loopback HTTP tests | No extra transfer approval unless combined with redirects, proxies or remapping |
+| scp, rsync | Remote copy versus local copy/download |
+| ssh, sftp, Git push | Remote execution/sessions/mutation; no guessed address from aliases/remotes |
 
-- GET·파이프·중첩 셸·함수·변수로 감싼 경우도 해당 실행 노드 검사.
-- 문서에 인용된 명령은 실행 코드로 해석하지 않음.
-- 검사 범위 밖: 프로그램·의존성 내부 통신, 암묵적 설정·프록시, 숨겨진 전송 데이터. 네트워크 방화벽 기능은 제공하지 않음.
-- [데이터 전송 범위](../SYSTEM.md#네트워크-사용과-데이터-전송)
+- Inspect execution nodes even inside GET commands, pipes, nested shells, functions and variables. Quoted documentation commands are not execution.
+- Internal dependency traffic, implicit configuration/proxies and hidden payloads are outside inspection. MECA is not a firewall.
+- [Data transfer policy](../SYSTEM.md#network-use-and-data-transfer).
 
-## 브라우저 조작 승인
+## Browser action approval
 
-| 동작 | 기본 모드 |
+| Action | Default policy |
 | --- | --- |
-| HTTP(S) 열기·관찰·이어 읽기·스크롤·요소 대기·뷰포트·닫기 | 승인 생략 |
-| 클릭·입력·키·선택·체크/해제·호버·뒤로/앞으로·새로고침 | 승인 요청 |
+| Open HTTP(S), inspect, continue, scroll, wait, resize, close | No approval |
+| Click, type, press, select, check/uncheck, hover, history navigation, reload | Ask |
 
-- 전용 세션 사용. loopback에도 같은 기준 적용.
-- All Mighty는 승인 대상 자동 승인.
-- 실행 시 페이지 주소가 바뀌면 후보 거절.
-- 시간 초과 후에는 페이지 상태를 관찰하고 재시도 판단.
-- [브라우저 도구](tools.md#브라우저-연동)
+- Use a dedicated session, including for loopback. All Mighty approves eligible actions automatically.
+- Reject candidates if the page address changes before execution.
+- Observe current page state after a timeout before retrying.
+- [Browser tools](tools.md#browser-integration).
 
-## 부분 효과 확인
+## Partial effects
 
-- 실패·취소 전 실제 효과 확인 후 다음 작업 결정.
-- 셸 실행 전의 파일 관찰은 오래된 상태로 표시. 불확실한 실행은 현재 상태 재확인.
-- DNS·네트워크·인증·터미널은 해당 OS에서 실행 검증. 교차 빌드는 빌드 검증에 해당.
-
-[실행 결과·저장](runtime.md#출력과-저장) · [플랫폼 검증](development.md#플랫폼-실행-검증)
+- Inspect actual effects before choosing the next action after failure/cancellation.
+- Mark pre-shell file observations stale; recheck current state after uncertain execution.
+- Verify DNS, networking, authentication and terminal behavior on the actual OS. Cross-compilation proves builds only.
+- [Persistence](runtime.md#output-and-persistence) · [Platform verification](development.md#platform-verification).

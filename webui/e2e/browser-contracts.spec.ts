@@ -1,9 +1,68 @@
-// Purpose: Guard observer capacity, cached-module recovery and virtualized keyboard ownership.
+// Purpose: Guard startup loading, cached-module recovery and browser resource ownership.
 // Pattern: Browser regressions against the embedded isolated fixture.
 // Usage: Run through the Playwright browser suite.
 // Related: internal/serverapi/ui_observer.go, webui/src/shared/ui/recovery/index.tsx.
 import { expect } from '@playwright/test';
 import { connectBrowser, create, historyPage, test } from '#e2e/fixture';
+
+test('a delayed login module keeps loading feedback and then accepts authentication', async ({
+  page,
+  server,
+}) => {
+  let requested = false;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/ui/assets/connect-page-*.js', async (route) => {
+    requested = true;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto(`${server.url}/ui/`, { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => requested).toBe(true);
+    await expect(
+      page.getByRole('status').filter({ hasText: /서버 연결을 확인|작업 공간을 준비/ })
+    ).toBeVisible();
+    const token = page.getByRole('textbox', { name: /^서버 토큰/ });
+    await expect(token).toHaveCount(0);
+    release();
+    await expect(token).toBeFocused();
+    const { readFile } = await import('node:fs/promises');
+    await token.fill((await readFile(server.tokenFile, 'utf8')).trim());
+    await page.getByRole('button', { name: '연결', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '대화', exact: true })).toBeVisible();
+  } finally {
+    release();
+    await page.unroute('**/ui/assets/connect-page-*.js');
+  }
+});
+
+test('a restored session opens without downloading the login form', async ({ page, server }) => {
+  const loginRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/ui\/assets\/connect-page-[^/]+\.js/.test(request.url()))
+      loginRequests.push(request.url());
+  });
+  await connectBrowser(page, server);
+  expect(loginRequests).toEqual([]);
+});
+
+test('a missing login module recovers through the independent reload action', async ({
+  page,
+  server,
+}) => {
+  await page.route('**/ui/assets/connect-page-*.js', (route) =>
+    route.fulfill({ status: 404, body: 'missing login module' })
+  );
+  await page.goto(`${server.url}/ui/`);
+  const reload = page.getByRole('button', { name: /화면 다시 불러오기|Reload application/ });
+  await expect(reload).toBeVisible();
+  await page.unroute('**/ui/assets/connect-page-*.js');
+  await reload.click();
+  await expect(page.getByRole('textbox', { name: /^서버 토큰/ })).toBeFocused();
+});
 
 test('three file tabs leave HTTP requests available', async ({
   server: fixture,
@@ -93,10 +152,12 @@ test('focused tool rows stay mounted while distant history is visible', async ({
   await create(page);
   await expect
     .poll(() =>
-      page.locator('.workspace-body').evaluate((node) => node.scrollHeight > node.clientHeight)
+      page
+        .locator('[data-testid="workspace-body"]')
+        .evaluate((node) => node.scrollHeight > node.clientHeight)
     )
     .toBe(true);
-  const trigger = page.locator('.tool-disclosure > button').first();
+  const trigger = page.locator('[data-testid="tool-disclosure"] > button').first();
   const name = await trigger.evaluate((node) => {
     node.focus();
     return node.textContent;
@@ -115,5 +176,5 @@ test('focused tool rows stay mounted while distant history is visible', async ({
     parent.scrollTop = parent.scrollHeight;
   });
   await expect.poll(() => page.evaluate(() => document.activeElement?.textContent)).toBe(name);
-  await expect(page.locator('.tool-entry').filter({ hasText: name })).toHaveCount(1);
+  await expect(page.locator('[data-testid="tool-entry"]').filter({ hasText: name })).toHaveCount(1);
 });

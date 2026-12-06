@@ -12,7 +12,7 @@ export default defineConfig({
   projects: [
     {
       name: 'performance',
-      testMatch: '**/web-vitals.spec.ts',
+      testMatch: ['**/web-vitals.spec.ts', '**/resource-lifetime.spec.ts'],
       use: { browserName: 'chromium', channel: 'chromium' },
     },
     {

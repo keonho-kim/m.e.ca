@@ -1,8 +1,8 @@
 # Collaborative documents and wikis
 
-Use this when people edit a shared document, discuss changes and recover prior content. Choose the ownership and revision model before adding autosave or simultaneous editing.
+- Use this when people edit a shared document, discuss changes and recover prior content. Choose the ownership and revision model before adding autosave or simultaneous editing.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when people edit a shared document, discuss changes and recover prior c
 
 ## Borrow for this workflow
 
-Use [Content publishing](../content-publishing/app-guide.md) for public release and draft preview. Use [File sharing](../file-sharing/app-guide.md) for linked files and capability expiry. Use [Offline fieldwork](../offline-fieldwork/app-guide.md) if disconnection must preserve editable work.
+- Use [Content publishing](../content-publishing/app-guide.md) for public release and draft preview. Use [File sharing](../file-sharing/app-guide.md) for linked files and capability expiry. Use [Offline fieldwork](../offline-fieldwork/app-guide.md) if disconnection must preserve editable work.
 
-Google Docs Editors Help “Find out what’s changed in a file” describes version history and restoration.
+- Google Docs Editors Help “Find out what’s changed in a file” describes version history and restoration.
 
 ## Acceptance cases
 

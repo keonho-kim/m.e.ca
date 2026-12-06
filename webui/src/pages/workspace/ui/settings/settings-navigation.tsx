@@ -2,16 +2,18 @@
 // Pattern: Responsive Astryx navigation composition.
 // Usage: Settings owns the selected section and its edit state.
 // Related: webui/src/pages/workspace/ui/settings/settings.tsx, webui/src/shared/i18n/index.ts.
+
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
+import { Package, Play } from 'lucide-react';
 import { useLocale } from '@/shared/i18n';
 
 type Section = 'model' | 'execution';
 const sections = [
-  { id: 'model', icon: 'meca:package' },
-  { id: 'execution', icon: 'meca:play' },
+  { id: 'model', icon: Package },
+  { id: 'execution', icon: Play },
 ] as const;
 
 export function SettingsNavigation({

@@ -1,107 +1,87 @@
-# 에이전트 작동 방식
+# Agent runtime
 
-[문서 목록](README.md) · [제품 구조](../SYSTEM.md) · [도구](tools.md) · [실행 경계](execution-boundary.md)
+- TUI, CLI, server and WebUI share model, tool, approval and persistence contracts across all distributions.
 
-TUI·CLI·서버·WebUI는 같은 모델 요청·도구·승인·저장 흐름을 사용한다. 이 실행 계약은 `tui`·`server`·`full`에 공통이며, 각 종류의 시작 방식은 [지원 명령](cli.md#지원-명령)을 따른다.
+- [Product](../SYSTEM.md) · [Tools](tools.md) · [Execution boundaries](execution-boundary.md) · [Startup commands](cli.md#supported-commands).
 
-## 실행 흐름
+## Execution flow
 
-1. 사용자 요청·프로젝트·지침·스킬·저장 대화 준비.
-2. 답변·Thinking 스트리밍과 native `codemode` 호출 수집.
-3. JS·TS 실행, 내부 호출별 인자·정책 검사·승인.
-4. 실행 결과·상태 저장, 반환값·필요한 관찰을 모델에 전달.
-5. 남은 실행 정리, 최종 답변·사용량·중단 사유 전달.
+1. Prepare the request, project, instructions, skills and saved conversation.
+2. Stream answers and Thinking; collect native `codemode` calls.
+3. Execute JS/TS with per-host-call argument, policy and approval checks.
+4. Persist results/state and supply returns and required observations to the model.
+5. Join remaining execution and report the final answer, usage and termination reason.
 
-스크립트 자체는 별도 승인 없이 실행한다. [Code Mode 계약](codemode.md)
+- Scripts have no separate approval. [Code Mode](codemode.md).
 
-## 모델 요청 준비
+## Model request preparation
 
-- 선택한 Provider·모델과 현재 대화 사용.
-- 프로젝트 지침·스킬은 적용 범위와 출처를 유지해 문맥에 포함.
-- `codemode` 명세에 사용 가능한 `tools.*` 설명·객체 인자 포함.
-- Provider 어댑터가 연결별 요청 형식으로 변환. 설정·문맥 변경 시 재구성.
-- 지원 모델에서는 완료된 Code Mode 결과의 JSON 공백·이스케이프를 정리. 값·자료형·순서·숫자 표기를 확인하고 본문 토큰이 줄어들 때 적용.
-- 팀 참여자는 개인 문맥을 유지하고 공용 대화 공유.
+- Use the selected provider/model and current conversation.
+- Preserve instruction scope, skill provenance and private team contexts.
+- Generate available `tools.*` descriptions and object arguments in the `codemode` schema.
+- Adapters convert requests for each provider; configuration/context changes invalidate reuse.
+- Supported models can receive lossless JSON normalization after values, types, order, number notation and reduced body tokens are confirmed.
+- [Connections](model-connections.md) · [Representation](model-connections.md#lossless-model-representation) · [Registration](tools.md#core-registration-and-execution) · [Reuse](optimization-strategies.md#model-context-and-providers).
 
-[모델 연결](model-connections.md) · [모델용 무손실 표현](model-connections.md#모델용-무손실-표현) · [도구 등록](tools.md#코어-등록과-실행) · [문맥·인코딩 재사용](optimization-strategies.md#모델-문맥과-provider)
+## Model streams and recovery
 
-## 모델 스트림과 복구
+- Decode SSE/NDJSON in order; separate answer, Thinking, completed calls and heartbeat.
+- Chat Completions reads through termination; clean closure after `stop`/`tool_calls` commits received usage.
+- Execute only calls with complete, valid IDs and arguments.
+- Tool-only completion clears the preceding answer draft while preserving confirmed Thinking.
+- Agent/compaction idle timeout: `[loop].max_model_seconds`; metadata/diagnostics default: three minutes.
+- Receive waits, consumer work, DNS, connection, TLS and cancellation have separate time boundaries.
 
-- SSE·NDJSON을 순서대로 해석하고 답변·Thinking·완료된 native 호출 분리. heartbeat는 별도 처리.
-- Chat Completions는 종료 표식까지 수신. `stop`·`tool_calls` 뒤 정상 연결 종료도 수신 usage와 함께 확정.
-- 도구는 완성된 식별자·인자 검증 후 실행.
-- 텍스트 없이 도구 호출로 확정되면 이전 본문 초안 정리. 해당 응답의 확정 Thinking은 유지.
-- 에이전트·압축 무수신 한도: `[loop].max_model_seconds`. 메타데이터·진단 기본값: 3분.
-- 수신 대기·소비자 처리·DNS·연결·TLS·취소는 각각의 시간 경계 적용.
-
-| 상황 | 복구 |
+| Condition | Recovery |
 | --- | --- |
-| 복구 가능한 전송 오류 | 응답 도중에도 최초 포함 최대 4회. 대기 1·3·5초, 더 긴 `Retry-After`는 최대 30초 |
-| 재시도 응답의 앞부분 일치 | 새 내용만 이어 표시 |
-| 재시도 응답의 앞부분 불일치 | 검증·완료된 응답으로 교체 |
-| 정상 종료지만 답변·완성 호출 없음 | 초안 유지, 같은 판단에서 한 번 교정. Thinking-only·잘못된 호출 형식도 같은 예산 사용 |
-| 완성 호출의 인자 스키마 오류 | 해당 호출에 오류, 같은 묶음 나머지에 실행 보류 반환. 연속 오류 교정 최대 두 번 |
-| 실제 도구 실행 실패 | 도구 결과로 모델에 전달 |
+| Recoverable transport error, including interrupted output | Up to four attempts including the first; waits 1/3/5 seconds; longer `Retry-After` capped at 30 seconds |
+| Retry prefix matches | Append only new content |
+| Retry prefix differs | Replace with the validated, completed response |
+| Normal termination without answer or complete call | Retain draft; allow one correction for the decision, shared by Thinking-only and malformed-call output |
+| Complete call fails argument schema | Return its error and defer the remaining batch; allow at most two consecutive corrections |
+| Actual tool execution fails | Return the tool result to the model |
 
-- 재시도별 사용량을 별도 기록하고 표시 중인 답변·Thinking 유지.
-- 이미 실행한 도구의 확정 결과를 재시도 문맥에 포함.
-- 관찰 원문은 유효한 판단 저장 전까지 다음 요청·복원에 보존.
-- 모든 복구는 같은 작업의 모델 호출·시간 예산 사용.
+- Track usage per attempt, preserve visible output and include confirmed effects in retry context.
+- Retain original observations until a valid decision is persisted. Recovery shares the request's call/time budget.
+- Responses adapters for OpenAI/LM Studio reject duplicate event numbers, reconcile completed snapshots with content/refusal/Thinking deltas and execute only calls matching the confirmed list.
+- Output-limit continuation permits one tool-free request only for automatic output limits, an existing partial answer and pre-tokenizable vLLM text input that fits both requests in context.
+- Commit valid continuation text once with the existing answer. Thinking-only output, incomplete calls and manual limits retain partial results and the termination reason.
+- [Limits](configuration.md#body-limits) · [Budgets](configuration.md#automatic-approval-and-execution-budgets) · [Termination](../internal/provider/protocol/chunk.go) · [Retry](../internal/provider/transport/retry.go) · [Drafts](../internal/agent/run/reply_draft.go) · [Responses](../internal/provider/protocol/responses/complete.go) · [Correction](../internal/agent/run/tool_reply.go) · [Continuation](../internal/agent/run/text_continuation.go).
 
-Responses(OpenAI·LM Studio)는 이벤트 번호를 중복 적용하지 않는다. 본문·거절·Thinking 조각을 완료 스냅샷과 대조해 누락된 뒷부분을 복원하고, 확정 목록과 일치하는 도구만 실행한다.
+## Execution, approval and observation
 
-출력 한도에 도달한 부분 답변은 다음 조건에서 **도구 없는 이어쓰기 한 번**을 허용한다.
+- Independent work may run in parallel; shared targets/resources are coordinated at execution.
+- Recheck approval candidates immediately before effects.
+- Apply new instructions at safe boundaries and reconsider unexecuted proposals.
+- Collect already-started effects before the next decision. Do not claim complete inference of shell file effects.
+- [Host execution and approval](execution-boundary.md).
 
-- 자동 출력 설정이며 부분 답변 존재.
-- 원 요청·후속 요청의 입력 토큰 측정 가능, 후속 입력·출력이 컨텍스트 창에 수용 가능.
-- 지원 경로: 사전 토큰화가 가능한 vLLM 텍스트 요청.
-- 유효한 후속 본문은 기존 답변과 합쳐 한 번 저장.
-- Thinking-only·미완성 호출·수동 출력 상한이면 부분 결과와 종료 사유 보존.
+## Output and persistence
 
-[본문 한도](configuration.md#본문-한도) · [실행 예산](configuration.md#자동-승인과-실행-예산) · [종료 판정](../internal/provider/protocol/chunk.go) · [전송 재시도](../internal/provider/transport/retry.go) · [초안 복구](../internal/agent/run/reply_draft.go) · [Responses 확정](../internal/provider/protocol/responses/complete.go) · [인자 교정](../internal/agent/run/tool_reply.go) · [이어쓰기](../internal/agent/run/text_continuation.go)
+- Persist answers, Thinking, tool results and usage.
+- Commit related results and checkpoints together; uncertain storage is not success.
+- Explicit returns use `result`; successful calls without a return use bounded `fallback.outputs`.
+- Required instruction/image `needs_model` and error feedback remain separate.
+- Project history, original-body reads and model context are distinct projections.
+- Model-only JSON normalization leaves stored originals, calculations and approvals intact.
+- Completion statistics use validated numbers and states.
+- [Fallback output](codemode.md#automatic-output-without-a-return) · [Usage](usage.md#presentation-and-usage) · [Events](diagnostics.md) · [SQLite](optimization-strategies.md#conversation-storage-and-sqlite).
 
-## 실행·승인·관측
+## Context, compaction and resumption
 
-- 독립 작업은 병렬 가능. 같은 대상·공유 자원은 실행 경계에서 조율.
-- 승인 후보의 현재 유효성을 실제 실행 직전에 확인.
-- 새 사용자 지시는 안전한 경계에서 반영하고 미실행 후보 재검토.
-- 이미 시작한 효과는 결과 수집 후 다음 판단에 반영.
-- 셸 내부의 모든 파일 효과는 추정하지 않음.
+- Compaction summarizes history while preserving the source DB, current request, actual results and call/result relationships.
+- Unread observations and continuation cursors survive compaction.
+- Resume restores project, model and records; it does not reconnect old processes or replay uncertain effects.
+- Follow-ups are separate, view-owned requests; stopping or failure restores drafts.
+- [Compaction](configuration.md#prompts-and-compaction) · [Observation lifetime](tools.md#observations-and-continuation) · [Follow-ups](usage.md#stopping-and-follow-ups).
 
-[호스트 실행과 승인](execution-boundary.md)
+## Non-interactive execution
 
-## 출력과 저장
+- `tui`/`full`: `--print` emits the final answer, `--mode json` ordered events and `--export` stored originals.
+- Interactive approval requirements block under the saved policy.
+- `server` exposes equivalent work through the API. [CLI](cli.md#non-interactive-execution).
 
-- 답변·Thinking·도구 결과·사용량을 세션에 보존.
-- 관련 실행 결과·체크포인트를 함께 확정. 저장 불확실 상태는 성공으로 표시하지 않음.
-- 명시적 코드 반환은 `result`, 반환 없는 정상 종료는 제한된 `fallback.outputs` 사용.
-- 지침·이미지의 `needs_model`과 오류 피드백은 별도 전달.
-- 화면 이력·원문 조회·모델 문맥은 용도별로 투영.
-- 모델용 JSON 표현을 적용해도 저장 원문·코드 계산·승인 대상은 유지.
-- 완료 통계에는 상태·검증된 숫자 사용.
+## Server execution
 
-[반환·자동 전달](codemode.md#반환값-누락-시-자동-전달) · [사용량](usage.md#화면과-사용량) · [이벤트](diagnostics.md) · [SQLite 저장](optimization-strategies.md#대화-저장과-sqlite)
-
-## 문맥·압축·재개
-
-- 압축: 대화 이력을 요약하고 원본 DB·최신 요청·실제 도구 결과·호출 관계 보존.
-- 미열람 관찰과 이어 읽기 커서는 압축 뒤에도 유지.
-- 대화 재개: 프로젝트·모델 선택·기록 복원. 이전 프로세스 재연결·불확실한 효과 자동 재실행 없음.
-- 후속 예약은 화면 수명의 별도 요청. 중지·실패 시 초안 복구.
-
-[압축 설정](configuration.md#프롬프트와-compaction) · [관찰 수명](tools.md#관찰-결과와-이어-읽기) · [후속 요청](usage.md#중지와-후속-요청)
-
-## 비대화형 실행
-
-`tui`·`full`에서 제공한다. `server`는 동일한 작업을 API로 접수·조회한다.
-
-- `--print`: 최종 답변.
-- `--mode json`: 시간순 이벤트.
-- `--export`: 저장 원문.
-- 대화형 승인이 필요한 작업은 저장된 정책에 따라 차단.
-
-[CLI](cli.md#비대화형-실행)
-
-## 서버 실행
-
-서버는 접수 키·작업 ID·저장 상태로 중복 실행을 제어한다. 관찰 연결 종료는 작업을 취소하지 않으며 재접속도 작업을 재제출하지 않는다. [서버 API](server.md)
+- Admission keys, task IDs and durable state prevent duplicate execution.
+- Observer disconnection does not cancel tasks; reconnecting never resubmits them. [Server API](server.md).

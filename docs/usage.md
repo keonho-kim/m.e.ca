@@ -1,291 +1,222 @@
-# TUI 사용
+# TUI usage
 
-[문서 목록](README.md) · [CLI](cli.md) · [설정·백업](configuration.md) · [모델 연결](model-connections.md) · [WebUI](webui-design.md)
+- The TUI provides project conversations, model configuration, file references and team work in `tui`/`full`. Use `meca --help` for startup options; `server` uses the [API](server.md#startup).
 
-TUI는 프로젝트 대화·모델 설정·파일 참조·팀 작업을 제공한다. 실행 옵션은 `meca --help`에서 확인한다.
+- [CLI](cli.md) · [Configuration](configuration.md) · [Connections](model-connections.md) · [WebUI](webui-design.md).
+- Key names are capitalized; Shift appears only when required. In Y / Shift+N confirmations, y/Y accepts, uppercase N cancels and lowercase n is ignored.
+- Control is the default on macOS too; Cmd works only when forwarded by the terminal. Modified arrows, Ctrl+Backspace and Shift+Enter require distinguishable terminal events.
 
-- 키 이름은 대문자로 표시하며 Shift가 필요한 조합에만 `Shift+`를 붙인다.
-- `Y / Shift+N` 확인: `y`·`Y`는 진행, 대문자 `N`은 취소. 소문자 `n`은 무시.
-- macOS에서도 Control 키를 기본으로 사용한다. Cmd 조합은 터미널이 전달할 때만 대응한다.
-- Shift+화살표·Ctrl+화살표·Ctrl+Backspace·Shift+Enter는 터미널의 구분 전달이 필요하다.
+## Interface language
 
-이 문서는 `tui`·`full`의 터미널 화면을 다룬다. `server` 배포본은 [API 기동·인증](server.md#기동)을 사용한다.
+- Choose auto, English, Korean, Simplified Chinese, Japanese, French, German, Spanish or Brazilian Portuguese through `!language` while idle.
+- Use a UTF-8 terminal and a font covering the selected language.
 
-## 화면 언어
-
-`!language`에서 `auto`·한국어·English를 선택한다. 작업이 끝난 상태에서 변경한다.
-
-| 입력 | 동작 |
+| Input | Action |
 | --- | --- |
-| `←/→` | 언어 선택 |
-| `Enter` → `Y` | 전역 저장·즉시 적용 후 채팅 복귀 |
-| `Enter` → `Shift+N` | 변경 취소 후 채팅 복귀 |
-| 확인 중 `Esc` | 초안을 유지하고 설정으로 복귀 |
-| 설정 화면 `Esc` | 초안을 버리고 닫기 |
+| Left/right | Select language |
+| Enter → Y | Save globally, apply and return to chat |
+| Enter → Shift+N | Cancel and return |
+| Esc during confirmation | Retain draft and return to settings |
+| Esc in settings | Discard draft and close |
 
-- 저장 성공: 메뉴·상태·키맵·이력의 UI 라벨 갱신, 최신 대화 위치로 이동.
-- 저장 실패: 적용 중인 언어 유지. 저장 후 이력 조회 실패는 기존 표시 유지·오류 안내.
-- 파일 직접 수정: 재시작 후 적용. [설정 키](configuration.md#화면-언어)
-- 모델의 진행 안내·답변: 최신 사용자 요청의 언어. Thinking 언어는 제한하지 않음.
-- 사용자·모델·도구 원문, 모델명·명령·경로·diff·외부 진단은 번역하지 않음.
+- Saving updates labels and history presentation, then returns to the latest conversation position. A save failure keeps the active language; a history read failure retains visible content and shows an error.
+- Direct config edits apply after restart. Model responses follow the current request's language; Thinking is unrestricted.
+- TUI and WebUI share the saved interface choice. Opening and cancelling the language menu preserves it.
+- Command names and syntax such as `!language` and `!model` stay identical in every language. Descriptions, interface labels and measurements are localized; user/model/tool originals, identifiers, paths, diffs and external diagnostics remain literal.
+- Auto precedence: LC_ALL, LC_MESSAGES, LANG; C/POSIX means English. Other locales respect GNU LANGUAGE preferences. Without environment locale on macOS, use the first AppleLanguages entry; unsupported/failed lookup falls back to English.
+- Example: `LC_MESSAGES=ko_KR.UTF-8 meca`; LC_ALL takes precedence. [Configuration](configuration.md#interface-language).
 
-`auto`의 선택 순서:
+## Startup and model connection
 
-1. `LC_ALL` → `LC_MESSAGES` → `LANG`. C·POSIX는 영어.
-2. 그 외 로캘에서는 GNU `LANGUAGE`의 지원 언어 우선순위 적용.
-3. 환경 변수가 없는 macOS는 `AppleLanguages`의 첫 언어 사용.
-4. 지원 언어가 없거나 조회에 실패하면 영어.
+- First startup publishes missing defaults under ~/.meca. Ordinary startup lists project conversations/new conversation; meca resume lists all projects.
+- New conversations use the global model; restored sessions prioritize their saved selection.
+- !model configures provider, URL, API key, model ID, Thinking, effort and save scope.
 
-한국어 실행 예: `LC_MESSAGES=ko_KR.UTF-8 meca`. `LC_ALL`이 설정되어 있으면 그 값이 우선한다.
-
-## 시작과 모델 연결
-
-- 첫 실행: `~/.meca`의 누락된 기본 파일 준비.
-- 일반 시작: 현재 프로젝트의 대화 목록과 새 대화 항목.
-- `meca resume`: 모든 프로젝트의 대화 목록.
-- 새 대화: 전역 기본 모델. 복원 대화: 해당 세션의 모델 선택 우선.
-
-`!model`에서 Provider·Base URL·API Key·모델 ID·Thinking·추론 강도·저장 범위를 설정한다.
-
-| 입력 | 동작 |
+| Input | Action |
 | --- | --- |
-| `↑/↓`, `Tab` | 항목 이동 |
-| `→/←` | 편집 시작·다음 값 / 이전 값 |
-| 주소 편집 중 `Ctrl+U` | 주소 전체 지우기 |
-| `Enter` → `Y / Shift+N` | 저장 / 변경 취소 후 채팅 복귀 |
-| 확인 중 `Esc` | 초안 유지·설정 복귀 |
-| 설정 화면 `Esc` | 편집·정보 보기 닫기; 다시 누르면 초안 취소·채팅 복귀 |
+| Up/down, Tab | Change field |
+| Right/left | Start editing/next value or previous value |
+| Ctrl+U while editing URL | Clear address |
+| Enter → Y / Shift+N | Save / cancel and return to chat |
+| Esc during confirmation | Retain draft and return to settings |
+| Esc in settings | Close editing/information; again discards and returns |
 
-- 모델 ID 편집을 열 때 목록 조회. 타이핑은 받은 목록에서 부분일치·축약 검색(`q38` → `Qwen-3.8`).
-- 후보 선택: `↑/↓`, ID 채우기: `Tab`. 조회 실패·일치 없음에도 직접 입력 가능.
-- 모델 정보: `→`로 원본 식별 근거·추론 옵션·서버 한도 펼치기, `PgUp/PgDn`으로 읽기. 요청에는 서빙 ID 사용.
-- API Key는 마스킹. 인증 없는 로컬 서버는 빈 값 사용.
-- 연결 시 이미지 지원 확인. `!model` 연결 진단·`meca --diagnose`는 실제 응답·Thinking 검사. 도구 실행에는 별도 native tool calling·서버 parser 지원 필요.
-- 저장 중에도 입력·취소 처리. 저장 완료·불확실 상태는 [모델 저장 결과](configuration.md#모델-연결-재사용)에 따라 적용.
-
-[Provider별 주소·인증](model-connections.md#연결과-기본값) · [이미지 지원 검사](images.md) · [API Key 백업](configuration.md#api-key-암호화와-복구)
+- Opening model-ID editing fetches candidates; typing filters by substring/fuzzy matches (q38 → Qwen-3.8). Up/down chooses, Tab inserts; direct IDs remain available on discovery failure/no match.
+- Right expands identity evidence, controls and limits; PgUp/PgDn reads them. Requests retain serving IDs.
+- Keys are masked; unauthenticated local servers use empty keys. Connection checks vision; connection diagnostics/--diagnose exercise actual answers/Thinking. Tools separately require native calling/parsers.
+- Input/cancellation stays available during saves; confirmed/uncertain results follow the [commit contract](configuration.md#reusing-model-connections).
+- [Endpoints](model-connections.md#connection-and-defaults) · [Images](images.md) · [Credential backup](configuration.md#api-key-encryption-and-recovery).
 
 ## Thinking
 
-**`Ctrl+G`는 단일 모드의 추론 자동 접기를 전환한다.** 채팅·예약 편집·파일 입력에서 사용하며 기본값은 꺼짐이다.
+- Ctrl+G toggles automatic folding in single-agent chat, queue editing and file input; default is off.
 
-- 진행 중 추론은 펼침. 의미 있는 본문 도착 또는 생성 완료·중단 시 요약 행으로 접기.
-- 공백·줄바꿈만 받은 동안에는 추론 표시 유지. 자동 접기를 끄면 불러온 원문 펼치기.
-- 도구 접기·완료 통계는 독립. 팀 모드에서는 Thinking과 이 단축키 숨김.
-- 선택은 `[ui].auto_collapse_thinking`에 전역 저장. 새 대화·복원·재시작에서 사용.
-- 연속 전환은 마지막 선택 저장. 정상 종료는 대기 중 저장을 완료.
-- 저장 실패: 현재 화면 선택 유지, 오류·하단 `미저장`·진단 로그 표시. 새 대화·종료는 진행하며 이후에는 마지막 저장값 사용.
+- Active Thinking stays expanded. Meaningful answer content, completion or interruption folds it to a summary; whitespace-only content does not. Turning folding off restores loaded originals.
+- Tool folding/statistics are separate. Teams hide private Thinking and this shortcut.
+- Save only [ui].auto_collapse_thinking globally; use it for new/restored/restarted conversations. Rapid changes persist the latest selection; normal shutdown joins pending save.
+- Save failure retains the current display and shows error/unsaved status plus diagnostics. New conversations/shutdown remain available; later runs use the last stored value.
+- !model Thinking/effort controls generation, independently of folding. Display advertised defaults, mandatory-ON constraints and saved preferences; unknown state shows DEFAULT and omits controls.
+- Explicit ON/OFF requires support; no generation merely to infer defaults. Selecting effort from unspecified state enables Thinking. OFF retains preference without transmitting effort.
+- Keep IDs and ON/OFF/DEFAULT literal; use diagnostics to verify effect.
 
-`!model`의 Thinking·추론 강도는 생성 설정이다.
+## Commands and keyboard
 
-- 서버가 공개한 기본값·ON 전용 조건과 저장한 선택 표시.
-- 기본값·선택을 확인할 수 없으면 `DEFAULT`로 표시하고 제어 인자 생략.
-- 명시적 선택 후에는 지원되는 ON/OFF 전환. 기본값 확인만을 위한 모델 생성 요청 없음.
-- 강도는 서버 메타데이터·Provider API의 값 중 선택. 강도 선택 시 상태 미선택이면 ON 지정.
-- OFF에서도 강도 선호값은 보존하되 요청에는 생략.
-- 식별값·ON/OFF/DEFAULT는 그대로 표시. 실제 효과는 연결 진단으로 확인.
-
-## 내부 명령과 키보드
-
-| 입력 | 동작 |
+| Input | Action |
 | --- | --- |
-| !model | 연결·모델·Thinking 설정 |
-| !language | 화면 언어 설정·저장 확인 후 전역 적용 |
-| !permission | 실행 승인 모드·기본 / All Mighty·저장 확인 후 전역 적용 |
-| !dir [path] | 파일 탐색과 참조 선택 |
-| !team | 현재 대화의 팀 모드 켜기·끄기; 작업 중 전환은 다음 요청부터 적용 |
-| !skills | 스킬 목록·출처·오류 확인. Enter로 본문 미리보기, PgUp/PgDn으로 이동 |
-| `!compact` | 현재 대화의 문맥을 수동으로 압축. 대화에서 진행 중인 작업이 없을 때 실행 |
-| #스킬명 | 현재 요청에 스킬 명시. 자동완성의 Enter·Tab은 이름 삽입 |
-| !new | 현재 자원을 정리하고 같은 프로젝트에서 새 대화 시작 |
-| !quit, 선택 없는 Ctrl+C | 작업·자원을 정리하고 앱 종료 |
-| ! 뒤의 글자 | 명령 이름·설명을 부분일치 검색 |
-| 명령 후보 ↑/↓ / Enter / Tab | 이동 / 즉시 실행 / 입력만 |
-| Enter / Shift+Enter | 전송 / 줄바꿈; 입력창은 기본 최대 5행 |
-| Alt+V / macOS Ctrl+V | 로컬 클립보드 이미지 첨부. 입력 영역에 파란색 `[IMAGE:1]`, `[IMAGE:2]`로 표시 |
-| 본문 맨 앞 Backspace / Alt+Backspace | 마지막 첨부 이미지 제거 |
-| 입력창 ↑/↓ | 표시 줄 사이 커서 이동 |
-| Ctrl+↑/↓ | 이전 입력과 작성 중 초안 탐색 |
-| 작업 중 일반 입력의 Enter | 안전한 응답·도구 경계에서 방향 수정 전달 |
-| 작업 중 이미지가 있는 입력의 Enter | 이미지를 포함한 후속 요청 예약 |
-| 작업 중 일반 입력의 Tab | 개수 제한 없이 후속 요청을 대기열 끝에 추가 |
-| 채팅 Shift+↑/← | 가장 아래 예약을 입력창에서 편집 |
-| 큐 편집 중 Shift+↑/← · Shift+↓/→ | 이전·다음 예약 선택; 마지막 다음은 원래 입력으로 복귀 |
-| 큐 편집 중 Enter / Tab | 같은 큐 위치에 수정 저장 후 원래 입력으로 복귀 |
-| 큐 편집 중 Esc / Ctrl+Backspace | 편집 취소·원문 유지 / 선택한 예약 삭제 |
-| Ctrl+O | 실행 중인 도구·완료 결과 전체 접기·펼치기; 기본 접힘 |
-| Ctrl+G | 단일 모드의 추론 자동 접기 켜기·끄기; 전역 저장, 기본 꺼짐 |
-| Esc | 전경 UI 닫기; 전경 UI가 없으면 현재 작업 중지 |
-| PgUp/PgDn | 출력 스크롤 |
-| :q + Enter | 파일 탐색 외의 기능 화면 복귀 또는 세션 종료 |
+| !model | Connection/model/reasoning settings |
+| !language | Confirm global interface language |
+| !permission | Confirm global default/All Mighty policy |
+| !dir [path] | File browsing/reference selection |
+| !team | Toggle current conversation; active changes apply next request |
+| !skills | Catalog/source/errors; Enter previews, PgUp/PgDn reads |
+| !compact | Compact idle conversation |
+| #skill-name | Explicit skill; suggestion Enter/Tab inserts |
+| !new | Join current resources and open a new conversation in the project |
+| !quit, Ctrl+C without selection | Clean up and exit |
+| Text after ! | Search command names/descriptions |
+| Candidate up/down / Enter / Tab | Move / execute / insert |
+| Enter / Shift+Enter | Send / newline; input initially capped at five visible rows |
+| Alt+V / macOS Ctrl+V | Attach clipboard image; blue IMAGE markers |
+| Leading Backspace / Alt+Backspace | Remove last image |
+| Input up/down | Move by visual line |
+| Ctrl+up/down | Browse prior input/current draft |
+| Enter during active text input | Steer at safe response/tool boundary |
+| Enter with images during work | Queue image follow-up |
+| Tab during active plain input | Append FIFO follow-up, no count cap |
+| Chat Shift+up/left | Edit the last queued request |
+| Queue Shift+up/left or down/right | Previous/next queue item; beyond last restores original draft |
+| Queue Enter / Tab | Save at the same queue position, restore draft |
+| Queue Esc / Ctrl+Backspace | Cancel edits / delete item |
+| Ctrl+O | Toggle all tool results; default collapsed |
+| Ctrl+G | Toggle globally saved single-agent Thinking folding |
+| Esc | Close foreground UI, otherwise stop work |
+| PgUp/PgDn | Scroll output |
+| :q + Enter | Return from non-file feature screens or end session |
 
-- 명령 후보: 첫 명령 토큰 편집 중에만 표시. 이름·설명 부분일치 후 축약 검색(`!mdl` → `!model`).
-- 후보가 열려 있으면 `↑/↓`·`Tab`·`Esc`는 후보 조작 우선.
-- 자연어·인자·붙여넣기는 자동 실행하지 않음. `!dir` 입력의 `:q`는 일반 본문.
-- 하단 키맵: 현재 가능한 동작을 최대 두 줄에 표시. 종료·취소·실행·선택·포커스 전환 우선.
-- 보조 안내는 남는 공간에 배치. 부족하면 항목 단위 생략과 `…` 표시.
-- 중지 처리 중에는 방향 수정·예약·중지 안내 숨김.
+- Command candidates appear only while editing the first token; substring then fuzzy matching supports !mdl → !model. Open candidates own arrows/Tab/Esc first.
+- Natural text, arguments and paste never auto-execute; :q in !dir input is ordinary text.
+- Footer keymap uses at most two rows, prioritizing exit/cancel/execute/select/focus. Supporting hints use remaining room and omit whole entries with ellipsis when needed.
+- Hide steering/queue/stop hints while stopping.
 
-## 스킬
+## Skills
 
-`!skills`로 목록·출처·본문을 확인하고 `#스킬명`으로 요청에 지정한다. 에이전트도 필요한 설명·본문을 읽어 적용한다. [스킬 사용과 작성](skills.md)
+- Browse source/body with !skills; invoke with #skill-name. The agent can read and apply relevant instructions. [Authoring](skills.md).
 
-## 화면과 사용량
+## Presentation and usage
 
-- 대화: `> 사용자 입력` 뒤 응답 누적, 다음 요청 앞 두 줄 여백.
-- 하단: 입력창 → 모델명 → 키맵. 입력창은 여러 줄일 때 위로 확장.
-- 스크롤: 오른쪽 한 열의 스크롤바와 본문 사이 5칸 여백. 트랙 클릭은 페이지 이동, 손잡이 드래그는 위치 이동.
-- 이력 상단: 이전 기록 추가 조회. 하단: 새 출력 따라가기. 위로 이동하면 읽는 위치 유지.
-- 하단 복귀·새 요청 전송: 자동 따라가기 재개. 압축 전후에도 읽기 상태 유지.
-- 느린 터미널: 표시 갱신을 합치고 입력·붙여넣기·스크롤 우선. 수신·저장은 계속 진행.
-- 팀: 발신자 표시·Thinking 숨김. 토큰·비용은 참여 세션 합산, 시간은 요청 전체 기준.
-- 선택은 굵기·농도, 예약 편집은 푸른 글씨·굵기로 표시. 기본 터미널 배경 유지; diff·드래그 선택은 별도 색 사용.
+- Accumulate answers after user input, with two lines before the next request. Footer order: input, model, keymap; multiline input grows upward.
+- Right scrollbar has five text columns of separation; track clicks page and thumb drag seeks.
+- Load older history at the top; follow output at the bottom. Scrolling up preserves reading position; returning down/new submission resumes following. Compaction preserves reading state.
+- Slow terminals coalesce painting and prioritize input/paste/scroll without stopping receive/persistence.
+- Team output identifies authors and hides Thinking; usage/cost aggregate participants while elapsed time belongs to the request.
+- Selection uses weight/intensity; queue editing uses blue/bold. Preserve terminal background except diff/drag-selection colors.
+- Header shows state, elapsed time, RSS, input/output and TPS; OpenRouter adds total cost. Narrow screens prioritize relevant fields and compaction status.
 
-상단은 상태·작업 시간·메모리·입출력 토큰·TPS를 표시한다. OpenRouter에는 총 비용도 표시한다. 좁은 화면은 공간에 맞춰 항목을 줄이며 압축 중에는 `메모리 압축 중` 문구를 우선한다.
-
-| 지표 | 집계 기준 |
+| Metric | Source |
 | --- | --- |
-| `MEM` | MECA 프로세스 RSS. 팀 포함, 자식 프로세스·모델 서버·GPU 제외. 조회 불가 시 `—` |
-| INPUT/OUTPUT | 실제 Provider usage. 생성·도구 인자·재시도·압축 포함, 연결 진단 제외 |
-| TOTAL COST | OpenRouter가 보고한 `usage.cost`의 USD 합계. 보고된 부분만 합산 |
-| 생성 TPS | Ollama가 보고한 생성 토큰 수 ÷ 생성 시간 |
-| 수신 TPS | 서로 다른 수신 시점의 누적 출력 토큰 증가분 ÷ 시간 간격 |
+| MEM | MECA process RSS including teams; excludes child processes/model server/GPU; unknown is an em dash |
+| INPUT/OUTPUT | Actual provider usage, including generation/tool arguments/retries/compaction; excludes diagnostics |
+| TOTAL COST | Reported OpenRouter USD usage.cost only |
+| Generation TPS | Ollama generation tokens / generation duration |
+| Receive TPS | Growth in cumulative tokens / distinct receive interval |
 
-- 사용량은 수신 중 최신값으로 교체하고 종료·취소 시 한 번 합산. 누적 스냅샷·Thinking 중복 계산 방지.
-- 모델용 JSON 표현의 본문 토큰 비교는 INPUT/OUTPUT에 합산하지 않음. [적용 범위와 측정 구분](model-connections.md#모델용-무손실-표현)
-- 토큰 수신 전에는 마지막 숫자 유지, 첫 수신 전에는 0. 대화 복원 시 저장값 사용.
-- 비용 미수신은 `—`, 실제 무료 호출은 `$0`. 소수점 여섯 자리까지 표시하고 양수 최소 표시는 `<$0.000001`.
-- 첫 출력 전에는 대기 시간 표시. 답변·Thinking·도구 인자 도착 후 TPS 측정. 사용량을 마지막에 한 번만 받으면 TPS는 `—`.
-- 재시도·다음 호출은 새 측정. 팀은 가장 최근 시작한 활성 에이전트의 속도 표시.
+- Replace active cumulative snapshots; aggregate once at completion/cancellation, avoiding duplicate Thinking/tokens. Model-only body-token comparisons never enter totals.
+- Retain latest counts between updates; initial counts are zero and restored conversations use stored totals.
+- Missing cost is an em dash; reported free calls show $0. Display up to six decimals, with positive values below that as <$0.000001.
+- Show wait duration before first output; answer/Thinking/tool arguments start speed observation. A single final usage sample cannot establish TPS.
+- Retries/new calls start new measurements; teams show the newest active participant's rate.
+- Completion/stop/failure stores a summary with the checkpoint after partial output: wall time includes approval/tools/compaction, usage/cost uses actual reports, average TPS uses measured output/summed sampled call times, excluding tool/approval/post-completion waits and unknown samples.
+- Unknown usage shows an em dash and no TPS; reported zero stays zero. Centered summary is excluded from model/compaction context; alignment spaces are excluded from copy.
 
-완료·중지·실패 시 부분 응답 아래에 작업 요약을 표시하고 종료 체크포인트와 함께 저장한다.
+## Stopping and follow-ups
 
-- 작업 시간: 승인·도구·압축 포함.
-- 토큰·비용: 해당 작업에서 실제 보고된 값.
-- 평균 TPS: 측정된 출력 수 ÷ 해당 관측 시점까지의 호출 시간 합계. 도구·승인·완료 후 대기와 측정 불가 표본 제외.
-- 모든 호출이 사용량 미제공이면 토큰 `—`, TPS 숨김. 실제 보고된 0은 0.
-- 요약은 가운데 정렬하며 모델 문맥·압축 입력에 포함하지 않음. 정렬 여백은 복사에서 제외.
-
-## 중지와 후속 요청
-
-| 입력 방식 | 처리 |
+| Action | Behavior |
 | --- | --- |
-| 방향 수정 (`Enter`) | 현재 응답·도구를 마친 안전한 경계에서 반영. 미전달분은 중지·실패·종료 시 초안 복구 |
-| 후속 예약 (`Tab`) | 현재 작업의 정상 완료 후 FIFO로 한 요청씩 실행. 개수 제한 없음 |
-| 작업 중 `Esc` | 전경 UI가 없을 때 요청 중지. Thinking·부분 답변·도구 결과를 화면·DB에 보존 |
+| Steering with Enter | Apply at safe boundaries; restore undelivered input after stop/failure/exit |
+| Queue with Tab | Run FIFO after successful predecessor completion; no count cap |
+| Esc without foreground UI | Stop request; retain Thinking, partial answer and results on screen/in DB |
 
-- 예약 시 본문·이미지·선택 경로를 캡처. 이후 파일 선택 변경은 기존 예약에 영향 없음.
-- 예약 목록은 세션 메모리에 유지하고 실행된 요청부터 DB에 기록. `!` 로컬 명령은 예약하지 않음.
-- 실패·중지 시 남은 예약과 미전달 방향 수정을 작성 중 초안 앞에 복원하고 자동 실행 중단.
-- 합친 초안이 16MiB를 넘으면 원래 요청을 별도 보류 목록에 유지. 빈 채팅 입력의 `Enter`로 명시적 재개.
-- 미전달 방향 수정은 합계 32MiB, 편집용 입력 이력은 최근 200건·합계 16MiB. 저장 대화 원본은 보존.
-- 재개 문맥: 중단된 Thinking 제외, 부분 답변은 미완성 초안으로 인용. 사용자 요청·실제 도구 결과·새 지시 사용. 중단된 작업 자동 재생 없음.
-- 중지 안내는 다음 입력·화면 전환에서 사라짐.
+- Queue captures text, images and selected paths; later selection does not change it. Pending queue is session memory, persisted when executed. Local ! commands are not queued.
+- Failure/stop restores remaining queue/steering ahead of the draft and stops automatic continuation. If merged text exceeds 16MiB, preserve originals in a held list; Enter on empty chat explicitly resumes.
+- Undelivered steering budget: 32MiB. Editable input history: 200 entries/16MiB, separate from preserved conversation originals.
+- Resume excludes interrupted Thinking, quotes partial answers as incomplete, and uses requests/results/new instructions without replaying effects.
+- Stop notices clear on input/navigation.
+- Queue editing changes only text, preserving order/images/references and the original draft/cursor. Scroll to and highlight the selected item; reject empty body saves and require explicit deletion.
+- Save/cancel unsaved queue edits before moving. Enter saves queue content without executing local commands; Ctrl+up/down history is disabled.
+- Current work continues while next automatic request waits for editing to finish. Successful completion resumes; stop/failure restores drafts. Approval temporarily takes keymap priority. Automatic queue start does not close the file view.
+- Esc closes selection, suggestions, send confirmation, preview and queue editing before stopping. In files it returns to chat; while selection saves it cancels only send. In approvals it denies; during diagnostics it cancels diagnostics.
+- !new/!quit/unselected Ctrl+C join work, processes, connections and databases. !new preserves old conversations/global model connection.
 
-예약 편집은 본문만 수정하고 순서·첨부·참조를 유지한다.
+## File browsing and references
 
-- 원래 초안·커서를 보관하고 편집 종료 또는 마지막 예약 다음 이동 시 복원.
-- 선택 항목으로 스크롤하고 푸른색·굵기로 강조.
-- 빈 본문 저장 금지. 삭제는 `Ctrl+Backspace`로 명시.
-- 미저장 변경이 있으면 저장·취소 후 다른 예약으로 이동.
-- 편집 중 `Enter`는 큐 저장, 본문은 로컬 명령으로 실행하지 않음. 입력 이력 `Ctrl+↑/↓` 비활성.
-- 현재 작업은 계속하고 다음 예약의 자동 시작만 보류. 편집 종료 후 정상 완료이면 재개, 실패·중지이면 초안 복구.
-- 승인 요청은 승인 키맵을 우선하고 처리 후 편집으로 복귀. 다음 예약의 자동 시작은 열린 파일 화면 유지.
+- Use !dir [path] to browse and select references.
 
-`Esc`는 선택·후보·전송 확인·미리보기·큐 편집을 먼저 닫는다. 파일 탐색에서는 채팅으로 복귀하고, 선택 저장 대기 중에는 전송만 취소한다. 승인 화면에서는 거부, 진단 중에는 진단 취소다. `!new`·`!quit`·선택 없는 `Ctrl+C`는 작업·프로세스·연결·DB를 정리한다. `!new`는 기존 대화와 전역 모델 연결을 보존한다.
+- Show unchecked/checked markers; folders use slash/dotted underline with solid fallback. Space selects; arrows navigate; Shift+Tab changes input/browser focus.
+- Display project-relative paths internally and absolute paths externally; show up to three reference rows while retaining all selections.
+- Requests carry paths without auto-inserting content/Markdown links. @ stays literal.
+- Browsing/input remain usable during work. Enter confirms send/steer; active Tab confirms queue. Y submits/returns to chat; Shift+N/Esc retains draft, selection and file view.
+- Wait for selection persistence before send; failures, input changes or missing connections retain drafts. Esc during wait cancels only send.
 
-## 파일 탐색과 참조
-
-`!dir [path]`에서 파일·폴더를 탐색하고 요청 참조를 선택한다.
-
-- 표시: `[ ] / [x]` 선택 상태. 폴더는 `/`와 점선 밑줄; 미지원 터미널은 기본 밑줄.
-- 선택: `Space`. 폴더 이동: `←/→`. 입력·탐색 포커스: `Shift+Tab`.
-- 경로: 프로젝트 내부는 상대 경로, 외부는 절대 경로. 입력창 위 최대 세 줄 표시, 전체 선택은 세션에 보존.
-- 요청에는 참조 경로 목록 첨부. 파일 본문·Markdown 링크 자동 삽입 없음. `@`는 일반 문자.
-- 작업 중에도 탐색·입력 가능. `Enter`는 전송/방향 수정 확인, 작업 중 `Tab`은 예약 확인.
-- `Y`로 확정하면 채팅으로 돌아가 전송. `Shift+N`·`Esc`는 초안·선택·파일 화면 유지.
-- 선택 저장 완료 후 전송. 저장 실패·입력 변경·연결 부재 시 초안 유지. 대기 중 `Esc`는 전송만 취소.
-
-| 미리보기 조작 | 동작 |
+| Preview input | Action |
 | --- | --- |
-| 파일의 `Tab` / `Enter` | 오른쪽 절반 / 전체화면 미리보기 |
-| 미리보기의 `Tab`·`Enter` | 크기 전환 |
-| `↑/↓`·`PgUp/PgDn`·`Home/End`·휠 | 스크롤 |
-| `Shift+R` | Markdown Raw/렌더링 전환, 해당 모드 처음으로 이동 |
-| `Esc` | 미리보기 닫기; 탐색 화면에서는 채팅 복귀 |
+| File Tab / Enter | Right-half / fullscreen preview |
+| Preview Tab/Enter | Toggle size |
+| Arrows, PgUp/PgDn, Home/End, wheel | Scroll |
+| Shift+R | Toggle Markdown Raw/rendered, reset mode position |
+| Esc | Close preview; from browser return to chat |
 
-- UTF-8 파일은 처음 16MiB까지 조회. 생략·바이너리·읽기 실패 안내.
-- `.md`·`.markdown`은 기본 Markdown 표시, Mermaid는 코드 본문 표시. 그 외와 Raw는 줄 번호·원문 표시.
-- 최초 배치·폭 변경·모드 전환은 백그라운드 계산. 준비 중에도 닫기 가능. 모드 전환은 파일 재조회 없음.
-- 미리보기는 모델 도구·대화 기록에 추가하지 않음. 닫아도 작업·초안·선택 참조 유지.
-- 승인 요청이 오면 승인 화면으로 전환하고 처리 후 파일 화면·미리보기 복귀.
-- 현재 디렉터리 변경 알림을 150ms 동안 합쳐 목록·미리보기 갱신. 초안·포커스·선택·읽기 위치 유지.
-- 알림 누락은 재조회, 감시 불가는 이유 표시. 폴더를 다시 열면 재시도하며 이동·닫기·종료 시 감시 해제.
+- Read up to the first 16MiB of UTF-8 with explicit omission/binary/failure feedback.
+- .md/.markdown defaults to Markdown; Mermaid remains code. Other files/Raw show numbered originals.
+- Initial layout, resize and mode change run in background; close stays available. Switching modes never rereads files.
+- Previews do not become model tools/history; closing preserves work/draft/references. Approvals temporarily replace the view, then restore it.
+- Coalesce directory notifications for 150ms; refresh list/preview while preserving draft, focus, selection and scroll. Rescan missed events; show watch failures and retry on reopening. Navigation/close/exit releases watches.
 
-## 실행 범위와 승인
+## Execution scope and approval
 
-- `!permission`: `←/→` 선택 → `Enter` → `Y` 저장 / `Shift+N` 취소 / `Esc` 계속 편집. 이후 요청에 적용.
-- 도구 승인: `↑/↓`로 승인·거부 선택, `Enter` 확정, `Esc` 거부.
-- 파일 diff: 앞뒤 3줄 문맥, 추가 초록·삭제 빨강, `+/-`·행 번호·EOF·CRLF 표시. 비교 예산 초과 시 전체 제거·추가 표시.
-- 명령 승인: 전체 명령·작업 디렉터리·관련 하위 명령·대상·사유.
-- 이동 승인: 원본·대상. 일반 셸 삭제: 명령·대상.
+- !permission: arrows, Enter, Y to save / Shift+N to cancel / Esc to edit; applies to later requests.
+- Tool approval: arrows choose, Enter confirms, Esc denies.
+- File diffs include three context lines, green additions/red deletions, +/- markers, line numbers, EOF/CRLF; exceeded comparison budgets fall back to full remove/add.
+- Command approval shows complete command, directory, relevant subcommands, targets and reasons. Moves identify source/destination; shell deletion identifies command/targets.
+- [Policy](execution-boundary.md#automatic-approval-and-file-tools) · [File tools](tools.md#shell-and-file-operations).
 
-[승인 모드·호스트 권한](execution-boundary.md#자동-승인과-파일-도구) · [파일 도구](tools.md#셸과-파일-작업)
+## Tool results and Markdown
 
-## 도구 결과와 Markdown
+- Nest host tools under Code Mode. Undefined return is distinct from execution failure.
+- Preserve stdout/stderr/errors and localize status. Collapsed failure still shows diagnostic summary; originals retain exit code/full output with explicit display omissions.
+- File changes display actual committed diffs and before/after positions, retaining color/source through restore/folding. Ordinary +/- output is not a diff. Preview max 16MiB, never duplicated into model context.
+- Team command cards update the same command ID; elapsed updates affect headers only. Retry hints clear on the same sender's answer/output-token receipt.
+- Answers/Thinking use monochrome Markdown, with dimmed Thinking. Support headings, emphasis, code, lists, quotes, links and tables without external fetches.
+- Users, tools, Raw, queue and statistics remain literal. Strike syntax/tilde ranges stay literal.
+- Preserve code whitespace and graphemes; parser-limit fallback is plain source. Tables wrap cells, or use header-labeled entries on narrow screens.
+- Layout never changes stored/model originals.
+- [Results](codemode.md#returns-and-execution-records) · [Browser](tools.md#browser-integration) · [Rendering](optimization-strategies.md#tui-input-and-presentation).
 
-- Code Mode와 내부 도구는 부모·자식 관계로 표시. `return_status:undefined`는 반환값 누락 상태이며 실행 실패와 별도.
-- 명령 결과: stdout·stderr·실행 오류 보존. 성공·실패·중단·시간 초과를 UI 언어로 표시. 접힌 실패 결과에도 진단 요약 유지.
-- 종료 코드·전체 출력은 모델 결과·원본 기록에 보존. 화면 생략분은 표시.
-- 파일 변경: 성공한 후보의 실제 diff·편집 전후 줄 위치 표시. 이력 복원·접기 후에도 색상·원문 유지.
-- 일반 명령 출력의 `+/-`는 diff로 해석하지 않음. diff 미리보기는 최대 16MiB, 모델 문맥에 중복 삽입 없음.
-- 팀 명령: 같은 명령 ID의 카드에 최신 결과 반영. 시간 갱신은 카드 상단만 변경.
-- 재시도 안내: 같은 발신자의 응답 또는 출력 토큰 수신으로 해제.
+## Selection and copy
 
-응답·Thinking은 흑백 Markdown으로 표시하며 Thinking은 흐린 글씨를 사용한다.
+- Drag conversation/input/address/model/file text; Ctrl+C or forwarded Cmd+C copies. Unselected Ctrl+C exits; Backspace/Delete removes selected editable text.
+- Input, paste, scroll, navigation and resize clear selection.
+- Copy uses OSC 52, with local macOS pbcopy fallback; SSH never alters a remote Mac clipboard.
+- Exclude visual wraps/margins/scrollbar and preserve source newline/spacing. Offscreen drag auto-scroll is unsupported.
 
-- 제목·강조·코드·목록·인용·링크·표 지원. 외부 리소스 자동 조회 없음.
-- 사용자 입력·도구 출력·Raw·예약·작업 통계는 원문 표시.
-- 취소선은 해석하지 않아 `~문장~`·`~~문장~~`·`3~5일`을 그대로 표시.
-- 코드 공백·한글·이모지 grapheme 보존. 파싱 한도 초과 시 원문 표시.
-- 표는 본문 폭에 맞춰 셀 안에서 줄바꿈. 좁으면 헤더를 라벨로 쓰는 항목형 표시.
-- 배치는 저장 원문·모델 문맥을 변경하지 않음.
+## Long-command progress and cancellation
 
-[반환과 기록](codemode.md#반환과-실행-기록) · [브라우저 도구](tools.md#브라우저-연동) · [표시 구현](optimization-strategies.md#tui-입력과-표시)
+- Refresh elapsed/last stdout/stderr times each second; show status without output.
+- Independent calls may run concurrently; results in a batch display in call order.
+- Updates preserve folding; Ctrl+O works before the first result. Esc stops when no foreground UI owns it.
+- [Command lifetime](tools.md#shell-and-file-operations) · [Follow-ups](#stopping-and-follow-ups).
 
-## 드래그 선택과 복사
+## Model retry presentation
 
-- 대화·입력·주소·모델명·파일 화면에서 드래그 후 `Ctrl+C` 또는 전달된 `Cmd+C`로 복사.
-- 선택 없는 `Ctrl+C`는 종료. 선택한 편집 입력은 `Backspace/Delete`로 삭제.
-- 일반 입력·붙여넣기·스크롤·화면 전환·리사이즈는 선택 해제.
-- 복사는 OSC 52 사용. macOS 로컬에서는 필요 시 `pbcopy` 보완; SSH의 원격 Mac 클립보드는 변경하지 않음.
-- 자동 줄바꿈·화면 여백·스크롤바를 제외하고 원래 개행·공백 보존.
-- 화면 밖 드래그 자동 스크롤은 미지원.
+- During recovery retain current answer/Thinking and show retry state; hide incomplete arguments. Interruption retains available partial output/reason. [Recovery](runtime.md#model-streams-and-recovery).
 
-## 긴 명령의 진행과 취소
+## Long output
 
-- 경과 시간·stdout/stderr 마지막 출력 시점을 1초 간격으로 갱신. 출력이 없으면 상태 표시.
-- 독립 호출은 동시에 진행 가능하며 같은 묶음의 결과는 호출 순서로 표시.
-- 상태 갱신은 접힘 선택 유지. `Ctrl+O`는 첫 결과 전에도 사용 가능.
-- `Esc`: 전경 UI가 없으면 현재 요청 취소.
+- Tools default collapsed; Ctrl+O toggles all while retaining names/targets/status/error/change summaries.
+- Expanded detail restores at most 1MiB per read; retain source references/omission guidance beyond that. Folding/leaving cancels reads and rejects late cancelled results.
+- Model stdout/stderr each use 32KiB head/tail excerpts plus retrievable logs, accessible through cat/sed. Executor shutdown removes logs; collected originals remain in DB/export.
+- Capture max 16MiB per stream with explicit truncation. Output persistence failure is separate from exit code and stops the request.
+- Export with `meca --session ID --export`. [CLI](cli.md#non-interactive-execution).
 
-[명령 실행 수명](tools.md#셸과-파일-작업) · [중지와 후속 요청](#중지와-후속-요청)
+## Server execution and integration
 
-## 모델 응답의 재시도 표시
-
-복구 중에는 재시도 상태·현재 답변·Thinking을 표시한다. 미완성 도구 인자는 숨기고 중단 시 보존된 부분과 종료 사유를 남긴다. [스트림 복구](runtime.md#모델-스트림과-복구)
-
-## 긴 출력
-
-- 도구는 기본 접힘. `Ctrl+O`로 전체 전환하며 이름·대상·상태·오류/변경 요약은 유지.
-- 펼치기는 저장 원문을 한 번에 최대 1MiB 복원. 초과 시 안내와 원본 참조 유지.
-- 접기·채팅 이탈 시 상세 조회 취소. 늦은 취소 결과는 표시하지 않음.
-- 모델용 stdout·stderr: 각각 32KiB 앞뒤 발췌와 재조회 로그 경로. `cat`·`sed`로 추가 조회 가능.
-- 재조회 로그는 Executor 종료 시 제거. 수집 원본은 세션 DB·JSONL export에 보존.
-- 스트림별 수집 상한: 16MiB. 초과분은 생략 표시.
-- 출력 저장 실패는 프로세스 종료 코드와 별도로 기록하고 해당 요청 중단.
-- 전체 기록: `meca --session ID --export`. [비대화형 CLI](cli.md#비대화형-실행)
-
-## 서버 실행과 연동
-
-API 서버는 `server`·`full`, 내장 WebUI는 `full` 배포본에서 실행한다. [CLI](cli.md#서버와-내장-webui) · [서버 기동·인증](server.md#기동) · [WebUI](webui-design.md)
+- API requires server/full; embedded WebUI requires full. [CLI](cli.md#server-and-embedded-webui) · [Startup](server.md#startup) · [WebUI](webui-design.md).

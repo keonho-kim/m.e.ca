@@ -43,15 +43,18 @@ test('files use complete revision-bound saves and skills insert canonical mentio
   await expect(page.getByText('file changed', { exact: false })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /sample\.go$/ })).toContainText('return 43');
   await page
-    .locator('.document-toolbar')
+    .locator('[data-testid="document-toolbar"]')
     .getByRole('button', { name: '취소', exact: true })
     .click();
   await page.getByRole('button', { name: '변경 버리기', exact: true }).click();
-  await page.locator('.workspace-header').getByRole('tab', { name: '스킬', exact: true }).click();
-  await page.locator('.skill-entry').filter({ hasText: 'development' }).click();
-  await expect(page.locator('.skill-document')).toContainText('development');
   await page
-    .locator('.skill-entry')
+    .locator('[data-testid="workspace-header"]')
+    .getByRole('tab', { name: '스킬', exact: true })
+    .click();
+  await page.locator('[data-testid="skill-entry"]').filter({ hasText: 'development' }).click();
+  await expect(page.locator('[data-testid="skill-document"]')).toContainText('development');
+  await page
+    .locator('[data-testid="skill-entry"]')
     .filter({ hasText: 'development' })
     .getByRole('button', { name: /입력에 스킬 넣기/ })
     .click();
@@ -78,7 +81,9 @@ test('folder registration, authenticated images and task-bound approval are oper
   await modal.getByRole('textbox', { name: '경로', exact: true }).press('Enter');
   await expect(modal.getByText(/\/gamma$/).first()).toBeVisible();
   await modal.getByRole('button', { name: '폴더 선택', exact: true }).click();
-  await expect(page.locator('.workspace-name').filter({ hasText: 'gamma' })).toBeVisible();
+  await expect(
+    page.locator('[data-testid="workspace-name"]').filter({ hasText: 'gamma' })
+  ).toBeVisible();
   await create(page);
   const choosing = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '첨부 및 스킬', exact: true }).click();
@@ -99,7 +104,9 @@ test('folder registration, authenticated images and task-bound approval are oper
   await expect(modal).toBeVisible();
   await modal.getByRole('button', { name: '승인', exact: true }).click();
   await expect(modal).toBeHidden();
-  await expect(page.locator('.history-rows')).toContainText('Completed: APPROVAL_FIXTURE');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Completed: APPROVAL_FIXTURE'
+  );
   expect(await readFile(join(fixture.home, 'approval-written.txt'), 'utf8')).toBe(
     'approved fixture\n'
   );

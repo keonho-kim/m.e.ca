@@ -22,8 +22,8 @@ test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
   const previous = page.url();
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
@@ -52,7 +52,7 @@ test('two-MiB edits save successfully and excess paste leaves text and undo inta
 }) => {
   const input = await open(page, 'boundary-limit.txt');
   expect(await input.evaluate((element) => (element as HTMLTextAreaElement).maxLength)).toBe(limit);
-  await expect(page.locator('.text-editor pre')).toHaveCount(0);
+  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
   const rejected = await input.evaluate((element) => {
     const textarea = element as HTMLTextAreaElement;
     const before = textarea.value;
@@ -137,7 +137,7 @@ test('one completed Korean composition is one undo operation', async ({ page }) 
 
 test('crossing the syntax budget preserves the same input, focus and undo', async ({ page }) => {
   const input = await open(page, 'boundary-mode.js');
-  await expect(page.locator('.text-editor pre')).toHaveCount(1);
+  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
   const initialLength = await input.evaluate(
     (element) => (element as HTMLTextAreaElement).value.length
   );
@@ -146,23 +146,23 @@ test('crossing the syntax budget preserves the same input, focus and undo', asyn
     element.setAttribute('data-original-input', 'true');
   });
   await input.pressSequentially('x'.repeat(50));
-  await expect(page.locator('.text-editor pre')).toHaveCount(0);
+  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute('data-original-input', 'true');
   await input.press(`${modifier}+z`);
   expect(await input.evaluate((element) => (element as HTMLTextAreaElement).value.length)).toBe(
     initialLength
   );
-  await expect(page.locator('.text-editor pre')).toHaveCount(1);
+  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
 });
 
 test('repeated large replacements keep a viewport-sized editor without duplicate source DOM', async ({
   page,
 }) => {
   const input = await open(page, 'boundary-large.txt');
-  await expect(page.locator('.text-editor pre')).toHaveCount(0);
+  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
   const size = await input.boundingBox().then(required),
-    document = await page.locator('.file-document').boundingBox().then(required);
+    document = await page.locator('[data-testid="file-document"]').boundingBox().then(required);
   expect(size.height <= document.height).toBe(true);
   for (let cycle = 0; cycle < 3; cycle++) {
     await end(input);
@@ -176,7 +176,7 @@ test('repeated large replacements keep a viewport-sized editor without duplicate
       throw new Error('Large document replacement exceeded five seconds');
     }
   }
-  expect(await page.locator('.text-editor').locator('*').count()).toBeLessThan(5);
+  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(5);
   await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
 });
 

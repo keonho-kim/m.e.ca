@@ -3,6 +3,7 @@
 // Usage: WorkspaceShell supplies this to AppShell's sideNav slot.
 // Related: webui/src/pages/workspace/ui/navigation/workspace-group.tsx, webui/src/pages/workspace/ui/settings/theme-controls.tsx.
 
+import BrandMark from '@assets/favicon.svg?react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -14,6 +15,7 @@ import {
   type SideNavControlledCollapsible,
   SideNavHeading,
 } from '@astryxdesign/core/SideNav';
+import { FolderPlus, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { useWorkspacePicker } from '@/pages/workspace/model/workspace-picker';
 import { WorkspaceGroup } from '@/pages/workspace/ui/navigation/workspace-group';
@@ -46,11 +48,11 @@ export function Sidebar({
       header={
         collapsible.isCollapsed ? (
           <SideNavCollapseButton>
-            <Icon icon="meca:expand" />
+            <Icon icon={PanelLeftOpen} />
           </SideNavCollapseButton>
         ) : (
           <SideNavHeading
-            icon={<Icon icon="meca:brand" size="lg" />}
+            icon={<Icon icon={BrandMark} size="lg" />}
             heading="MECA"
             headerEndContent={
               <HStack gap={1}>
@@ -58,14 +60,14 @@ export function Sidebar({
                   label={t('addWorkspace')}
                   isDisabled={picker.busy}
                   variant="ghost"
-                  icon={<Icon icon={'meca:folder-add'} />}
+                  icon={<Icon icon={FolderPlus} />}
                   onClick={() => {
                     mobile.closeMobileNav();
                     void picker.open();
                   }}
                 />
                 <SideNavCollapseButton>
-                  <Icon icon="meca:collapse" />
+                  <Icon icon={PanelLeftClose} />
                 </SideNavCollapseButton>
               </HStack>
             }
@@ -79,7 +81,7 @@ export function Sidebar({
               isIconOnly={collapsible.isCollapsed}
               label={t('settings')}
               variant="ghost"
-              icon={<Icon icon={'meca:settings'} />}
+              icon={<Icon icon={Settings} />}
               onClick={() => {
                 mobile.closeMobileNav();
                 useWorkspaceStore.getState().set({ settings: { tab: 'model', target } });

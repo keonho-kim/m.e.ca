@@ -1,10 +1,10 @@
-// Purpose: Authenticate before downloading the application workspace and its reading/editor dependencies.
+// Purpose: Restore authentication before loading the workspace or connection form.
 // Pattern: Lazy browser composition root.
 // Usage: TanStack Router mounts App for every embedded UI route.
 // Related: webui/src/pages/workspace/ui/workspace-page.tsx, webui/src/pages/connect/ui/connection-loading.tsx.
 
 import { VStack } from '@astryxdesign/core/Layout';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, startTransition, useEffect, useState } from 'react';
 import { establishSession, useServerSession } from '@/entities/server-session';
 import { hasBrowserSession } from '@/features/server-access';
 import { ConnectionLoading, Login } from '@/pages/connect';
@@ -37,22 +37,23 @@ export function App() {
       })
       .catch(() => {})
       .finally(() => {
-        if (!controller.signal.aborted) setChecking(false);
+        // Keep the visible startup view while the connection form's chunk loads.
+        if (!controller.signal.aborted) startTransition(() => setChecking(false));
       });
     return () => controller.abort();
   }, []);
   const loading = <ConnectionLoading checking={checking} />;
-  if (checking) return loading;
   return (
     <>
-      {(connected || opened) && (
+      {!checking && (connected || opened) && (
         <VStack hidden={!connected} gap={4}>
           <Suspense fallback={loading}>
             <WorkspaceShell />
           </Suspense>
         </VStack>
       )}
-      {!connected && <Login />}
+      {/* Keep the boundary mounted while checking, so revealing the form needs no new fallback. */}
+      <Suspense fallback={loading}>{checking ? loading : !connected ? <Login /> : null}</Suspense>
     </>
   );
 }

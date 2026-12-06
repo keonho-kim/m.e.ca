@@ -158,4 +158,4 @@ $RECYCLE.BIN/
 /webui/src/app/styles/generated/
 
 # Generated Material glyphs are compiled from the pinned build dependency.
-/webui/src/shared/ui/file-icon/generated.tsx
+/webui/src/shared/ui/file-icon/generated/

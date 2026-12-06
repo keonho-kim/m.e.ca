@@ -1,7 +1,7 @@
 // Purpose: Render the selected model inside the fixed footer.
 // Pattern: Presentation renderer.
 // Usage: The session renderer supplies current values without sharing mutable task state.
-// Related: internal/tui/session/render.go, internal/tui/locale/menus.go, internal/tui/view/cells.go.
+// Related: internal/tui/session/render.go, internal/tui/locale/messages/en/menus.json, internal/tui/view/cells.go.
 package view
 
 import (

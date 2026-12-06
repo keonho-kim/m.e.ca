@@ -33,11 +33,11 @@ func (f Formatter) fileOutput(event runrecord.Event, body []byte) toolOutput {
 			if event.Kind != "tool_succeeded" {
 				return toolOutput{}
 			}
-			return toolOutput{text: indentTool(f.Language.Text("요청한 폴더가 이미 존재합니다"))}
+			return toolOutput{text: indentTool(f.Language.Text("Requested directories already exist"))}
 		}
-		text := indentTool(f.Language.Format("폴더 생성 완료 · %d개 (상위 폴더 포함)", len(result.Created)))
+		text := indentTool(f.Language.Format("Created %d directories (including parents)", len(result.Created)))
 		if event.Kind != "tool_succeeded" {
-			text = f.resultSummary(event) + indentTool(f.Language.Format("중단 전 생성한 폴더 · %d개", len(result.Created)))
+			text = f.resultSummary(event) + indentTool(f.Language.Format("Created before interruption: %d directories", len(result.Created)))
 		}
 		for _, path := range result.Created {
 			text += indentTool(f.Redact(path))
@@ -48,16 +48,16 @@ func (f Formatter) fileOutput(event runrecord.Event, body []byte) toolOutput {
 		return toolOutput{}
 	}
 	if !*result.Changed {
-		return toolOutput{text: indentTool(f.Language.Text("변경 없음"))}
+		return toolOutput{text: indentTool(f.Language.Text("No changes"))}
 	}
-	label := map[string]string{"write_file": "파일 저장 완료", "edit_file": "수정 완료"}[event.Call.Name]
+	label := map[string]string{"write_file": "File saved", "edit_file": "Edited"}[event.Call.Name]
 	if event.Operation != nil {
 		for _, change := range event.Operation.Changes {
 			if change.BeforeDigest != "" && change.BeforeDigest == change.AfterDigest {
-				label = "변경 없음"
+				label = "No changes"
 			}
 			if event.Call.Name == "write_file" && change.BeforeDigest == "missing" {
-				label = "파일 생성 완료"
+				label = "File created"
 			}
 		}
 	}
@@ -66,9 +66,9 @@ func (f Formatter) fileOutput(event runrecord.Event, body []byte) toolOutput {
 		if lines.OldStartLine > 0 {
 			old := lineRange(lines.OldStartLine, lines.OldEndLine)
 			if lines.Removed {
-				text += indentTool(f.Language.Text("삭제한 줄: ") + old)
+				text += indentTool(f.Language.Text("Removed lines: ") + old)
 			} else if lines.NewStartLine > 0 {
-				text += indentTool(f.Language.Format("기존 %s줄 → %s줄", old, lineRange(lines.NewStartLine, lines.NewEndLine)))
+				text += indentTool(f.Language.Format("Lines %s → %s", old, lineRange(lines.NewStartLine, lines.NewEndLine)))
 			}
 		}
 	}

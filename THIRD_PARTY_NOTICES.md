@@ -12,8 +12,8 @@ The full build combines TUI, CLI, API and embedded WebUI support.
 WebUI dependency notices are generated from the bundled modules and included as
 WEBUI_THIRD_PARTY_NOTICES.txt in full release archives and at /ui/THIRD_PARTY_NOTICES.txt
 when the embedded UI is enabled. The npm packages for Astryx Core and Neutral
-0.7.17 omit their root licenses. webui/licenses/astryx-0.7.17.LICENSE preserves
-the upstream MIT license retrieved from https://github.com/meta/astryx/blob/v0.7.17/LICENSE.
+0.7.19 omit their root licenses. webui/licenses/astryx-0.7.19.LICENSE preserves
+the upstream MIT license retrieved from https://github.com/meta/astryx/blob/v0.7.19/LICENSE.
 Both packages declare MIT and the fallbacks are pinned to their release tag. Development tools and
 test-only clients are outside the product dependency set. M.E.CA's own license is in LICENSE.
 react-simple-code-editor 0.14.1 includes the local Bun patch documented in

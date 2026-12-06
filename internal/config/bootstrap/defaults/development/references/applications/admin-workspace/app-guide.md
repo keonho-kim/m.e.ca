@@ -1,8 +1,8 @@
 # Administrative and multi-tenant workspaces
 
-Use this when operators manage records, members, roles or approvals within a workspace or organization. Make the actor, target and authority obvious at each consequential operation.
+- Use this when operators manage records, members, roles or approvals within a workspace or organization. Make the actor, target and authority obvious at each consequential operation.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when operators manage records, members, roles or approvals within a wor
 
 ## Borrow for this workflow
 
-Use [Forms](../forms/app-guide.md) for editable details, [Project work](../project-management/app-guide.md) for review stages and [Reporting](../reporting/app-guide.md) for scoped preview and export.
+- Use [Forms](../forms/app-guide.md) for editable details, [Project work](../project-management/app-guide.md) for review stages and [Reporting](../reporting/app-guide.md) for scoped preview and export.
 
-GitHub Docs “Roles in an organization” describes organization and repository access roles.
+- GitHub Docs “Roles in an organization” describes organization and repository access roles.
 
 ## Acceptance cases
 

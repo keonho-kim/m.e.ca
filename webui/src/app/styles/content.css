@@ -3,21 +3,18 @@
  * Usage: The app stylesheet imports these wrapping rules after Astryx utilities.
  * Related: webui/src/shared/ui/markdown/index.tsx, webui/src/shared/ui/code-preview/index.tsx. */
 @layer utilities {
-  .chat-content, .live-output, .history-row, .thinking, .meca-prose {
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-  .meca-prose pre, .meca-prose code, .meca-code, .meca-code code {
+  .astryx-markdown { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  [data-astryx-token] { min-width: 0; max-width: 100%; }
+  .astryx-markdown pre, .astryx-markdown code, .astryx-code-block, .astryx-code-block code {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: normal;
     min-width: 0;
     max-width: 100%;
   }
-  .meca-prose pre, .meca-code { overflow-x: clip; }
-  .meca-prose table { width: 100%; table-layout: fixed; }
-  .meca-prose th, .meca-prose td { overflow-wrap: anywhere; }
+  .astryx-markdown pre, .astryx-code-block { overflow-x: clip; }
+  .astryx-markdown table { width: 100%; table-layout: fixed; }
+  .astryx-markdown th, .astryx-markdown td { overflow-wrap: anywhere; }
 }
 
 @layer utilities {

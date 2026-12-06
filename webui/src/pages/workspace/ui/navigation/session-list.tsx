@@ -2,6 +2,7 @@
 // Pattern: Virtualized presentation list.
 // Usage: WorkspaceSessions supplies one bounded cursor window and scoped navigation callbacks.
 // Related: webui/src/pages/workspace/ui/navigation/workspace-sessions.tsx.
+
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -10,12 +11,14 @@ import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { SideNavItem, useSideNavCollapse } from '@astryxdesign/core/SideNav';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
-import { type Range, useVirtualizer } from '@tanstack/react-virtual';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { MessageSquare, Trash2 } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
-import { focusedRange } from '@/pages/workspace/ui/focused-range';
+import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
 import type { SessionJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
+import { VirtualWindow } from '@/shared/ui/virtual-window';
 
 export const SessionList = memo(function SessionList({
   items,
@@ -35,9 +38,9 @@ export const SessionList = memo(function SessionList({
   const t = useLocale(),
     scroller = useRef<HTMLDivElement>(null),
     selected = useRef('');
-  const [focused, setFocused] = useState(-1);
-  const getItemKey = useCallback((index: number) => items[index]?.id ?? index, [items]);
-  const rangeExtractor = useCallback((range: Range) => focusedRange(range, focused), [focused]);
+  const keys = useMemo(() => items.map((value, index) => value.id ?? index), [items]);
+  const { rangeExtractor, setFocused } = useFocusedRange(keys);
+  const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys]);
   const virtual = useVirtualizer({
     count: items.length,
     getScrollElement: () => scroller.current,
@@ -59,40 +62,36 @@ export const SessionList = memo(function SessionList({
       role="group"
       aria-label={t('conversations')}
       tabIndex={0}
-      style={{ height: `min(45vh, ${virtual.getTotalSize()}px)`, overflowY: 'auto' }}
+      height={`min(45vh, ${virtual.getTotalSize()}px)`}
+      isScrollable
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(-1);
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
       }}
     >
-      <VStack gap={0} style={{ height: virtual.getTotalSize(), position: 'relative' }}>
-        {virtual.getVirtualItems().map((row) => {
-          const session = items[row.index];
-          if (!session) return null;
-          return (
-            <VStack
-              key={row.key}
-              data-index={row.index}
-              ref={virtual.measureElement}
-              onFocusCapture={() => setFocused(row.index)}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                transform: `translateY(${row.start}px)`,
-              }}
-            >
-              <SessionRow
-                session={session}
-                workspace={workspace}
-                target={target}
-                running={running.has(session.id ?? '')}
-                navigate={navigate}
-                remove={remove}
-              />
-            </VStack>
-          );
-        })}
+      <VStack gap={0}>
+        <VirtualWindow window={virtual.getVirtualItems()} total={virtual.getTotalSize()}>
+          {(row) => {
+            const session = items[row.index];
+            if (!session) return null;
+            return (
+              <VStack
+                key={row.key}
+                data-index={row.index}
+                ref={virtual.measureElement}
+                onFocusCapture={() => setFocused(keys[row.index] ?? null)}
+              >
+                <SessionRow
+                  session={session}
+                  workspace={workspace}
+                  target={target}
+                  running={running.has(session.id ?? '')}
+                  navigate={navigate}
+                  remove={remove}
+                />
+              </VStack>
+            );
+          }}
+        </VirtualWindow>
       </VStack>
     </VStack>
   );
@@ -123,8 +122,8 @@ function SessionRow({
         ref={labelRef}
         label={label}
         aria-label={`${t('openConversation')}: ${label}`}
-        className="session-link session-row"
-        icon={<Icon icon="meca:message" size="xsm" />}
+        data-testid="session-row"
+        icon={<Icon icon={MessageSquare} size="xsm" />}
         isSelected={target.workspace === workspace && target.session === session.id}
         href={`/ui/w/${encodeURIComponent(workspace)}/c/${encodeURIComponent(session.id ?? '')}`}
         onClick={(event) => {
@@ -163,7 +162,7 @@ function SessionRow({
               label={t('deleteChat')}
               size="sm"
               variant="ghost"
-              icon={<Icon icon="meca:delete" size="xsm" />}
+              icon={<Icon icon={Trash2} size="xsm" />}
               onClick={() => remove(session)}
             />
           </HStack>

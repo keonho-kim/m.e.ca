@@ -4,22 +4,22 @@
 // Related: cmd/meca/ui_browser_test.go, webui/src/pages/workspace/ui/navigation/session-list.tsx.
 
 import { expect, type Page, type Response } from '@playwright/test';
-import { connectBrowser, test } from '#e2e/fixture';
+import { connectBrowser, rpc, test } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).waitFor();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).waitFor();
 });
 const operation = (response: Response, key: string) =>
   response.url().endsWith('/v1/command') && !!response.request().postDataJSON()?.[key];
 async function create(page: Page) {
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   const usage = page.waitForResponse((response) => operation(response, 'sessionUsage'));
   const sessions = page.waitForResponse((response) => operation(response, 'listSessions'));
   const workspaces = page.waitForResponse((response) => operation(response, 'listWorkspaces'));
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
   await expect(
@@ -55,10 +55,10 @@ test('conversation paging bounds DOM and evicted conversations retain their defa
       await invoke({ workspaceId, selectSession: { create: true } });
   });
   const group = page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) });
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) });
   await group.getByRole('button', { name: '이전 이력 더 보기', exact: true }).waitFor();
-  expect(await page.locator('.session-row').count()).toBeLessThan(25);
+  expect(await page.locator('[data-testid="session-row"]').count()).toBeLessThan(25);
   const next = page.waitForResponse(
     (response) =>
       operation(response, 'listSessions') &&
@@ -66,11 +66,37 @@ test('conversation paging bounds DOM and evicted conversations retain their defa
   );
   await group.getByRole('button', { name: '이전 이력 더 보기', exact: true }).click();
   expect((await (await next).json()).error).toBeUndefined();
-  expect(await page.locator('.session-row').count()).toBeLessThan(25);
+  expect(await page.locator('[data-testid="session-row"]').count()).toBeLessThan(25);
+  const list = group.getByRole('group', { name: '대화 목록', exact: true });
+  const first = list.getByRole('link').first();
+  const href = await first.evaluate((node) => {
+    if (!(node instanceof HTMLAnchorElement)) throw new Error('Expected a conversation link');
+    node.focus();
+    return node.getAttribute('href');
+  });
+  expect(href).toBeTruthy();
+  const added = await rpc(
+    page,
+    { selectSession: { create: true } },
+    new URL(cold).pathname.split('/')[3]
+  );
+  expect(added.state?.session?.id).toBeTruthy();
+  await expect(list.locator(`a[href$="/${added.state?.session?.id}"]`)).toBeAttached();
+  await list.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(100);
+  const retained = list.locator(`a[href=${JSON.stringify(href)}]`);
+  await expect(retained).toBeFocused();
+  expect(await list.locator('[data-testid="session-row"]').count()).toBeLessThan(25);
+  await list.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await expect(retained).toBeInViewport();
   await page.goto(cold);
   await page.getByLabel('작업 입력', { exact: true }).fill('Reopened after runtime eviction');
   await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
-  await expect(page.locator('.history-rows')).toContainText(
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
     'Completed: Reopened after runtime eviction'
   );
 });
@@ -89,7 +115,7 @@ test('a short task avoids repeated state and metadata refreshes', async ({ page 
   const workspaces = page.waitForResponse((response) => operation(response, 'listWorkspaces'));
   await page.getByLabel('작업 입력', { exact: true }).fill('Performance burst contract');
   await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
-  await expect(page.locator('.history-rows')).toContainText(
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
     'Completed: Performance burst contract'
   );
   await Promise.all([(await sessions).finished(), (await workspaces).finished()]);
@@ -114,15 +140,15 @@ test('the composer status line reads resources once and displays completed usage
   await page.reload();
   await expect(page.getByRole('navigation', { name: '워크스페이스', exact: true })).toBeVisible();
   await create(page);
-  await expect(page.locator('.execution-status')).toBeVisible();
-  await expect(page.locator('.execution-status')).toContainText(/입력 0.*출력 0/);
+  await expect(page.locator('[data-testid="execution-status"]')).toBeVisible();
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 0.*출력 0/);
   await expect.poll(() => resources).toBe(1);
   await page.getByLabel('작업 입력', { exact: true }).fill('METRICS_FIXTURE');
   await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
-  await expect(page.locator('.completion-summary')).toContainText(
+  await expect(page.locator('[data-testid="completion-summary"]')).toContainText(
     /소요 시간 \d{2}:\d{2}:\d{2}.*입력 13.*출력 7/
   );
-  await expect(page.locator('.execution-status')).toContainText(/입력 13.*출력 7/);
+  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 13.*출력 7/);
   expect(resources).toBe(1);
 });
 
@@ -134,8 +160,8 @@ test('long Thinking follows the newest output and respects an upward scroll', as
   const active = new URL(page.url());
   const archive = active.pathname.replace(/session_[^/]+$/, fixture.archiveSession);
   await page.goto(new URL(archive, active).href);
-  await expect(page.locator('.history-rows')).toContainText('Archive message 299');
-  const body = page.locator('.workspace-body');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
+  const body = page.locator('[data-testid="workspace-body"]');
   await body.hover();
   await page.mouse.wheel(0, -600);
   await expect
@@ -143,7 +169,7 @@ test('long Thinking follows the newest output and respects an upward scroll', as
     .toBeGreaterThan(100);
   await page.getByLabel('작업 입력', { exact: true }).fill('LONG_THINKING_FIXTURE');
   await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
-  const reasoning = page.locator('.live-output .thinking');
+  const reasoning = page.locator('[data-testid="live-output"] [data-testid="thinking"]');
   const gap = () => body.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
   await expect(reasoning).toContainText('First reasoning tail');
   await expect.poll(gap).toBeLessThan(12);
@@ -190,7 +216,7 @@ test('collapsed reasoning removes its Markdown while the request continues', asy
   const stop = page.getByRole('button', { name: '작업 중지', exact: true });
   await expect(stop).toBeVisible();
   try {
-    const reasoning = page.locator('.live-output .thinking');
+    const reasoning = page.locator('[data-testid="live-output"] [data-testid="thinking"]');
     const markdown = reasoning.locator('[data-tone=thinking]');
     await expect(markdown).toContainText('workspace');
     const toggle = reasoning.getByRole('button', { name: '추론', exact: true });

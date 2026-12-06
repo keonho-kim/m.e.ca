@@ -7,7 +7,7 @@ import { reportError, useServerSession } from '@/entities/server-session';
 import { capabilitiesOptions } from '@/pages/workspace/api/queries';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { call, type EditorDocumentJson, queries } from '@/shared/api';
-import { describeError, failure, isCancelled } from '@/shared/lib/errors';
+import { captureError, failure, isCancelled } from '@/shared/lib/errors';
 import { discardRecoveryFile, keepRecoveryFile, recoveryFile } from '@/shared/lib/reload';
 import type { EditorHandle } from '@/shared/ui/code-editor';
 
@@ -27,7 +27,7 @@ export function useDocument(target: Target, path: string, externalRevision: numb
   const [doc, setDoc] = useState<EditorDocumentJson | null>(null);
   const [busy, setBusy] = useState(true),
     [readonly, setReadonly] = useState(false);
-  const [problem, setProblem] = useState(''),
+  const [problem, setProblem] = useState<Error | string>(''),
     [reason, setReason] = useState('');
   const [maxBytes, setMaxBytes] = useState(0),
     [version, setVersion] = useState(0);
@@ -70,7 +70,7 @@ export function useDocument(target: Target, path: string, externalRevision: numb
       setChanged(false);
     } catch (error) {
       if (mounted.current && !controller.signal.aborted && !isCancelled(error)) {
-        setProblem(describeError(error));
+        setProblem(captureError(error));
         reportError(error);
       }
     } finally {

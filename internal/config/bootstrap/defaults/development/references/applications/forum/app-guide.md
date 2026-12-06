@@ -1,8 +1,8 @@
 # Forum, bulletin board and Q&A
 
-Use this when a durable topic or question anchors a conversation people can revisit. Choose the board, category or workspace where posting and reading occur.
+- Use this when a durable topic or question anchors a conversation people can revisit. Choose the board, category or workspace where posting and reading occur.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -20,9 +20,9 @@ Use this when a durable topic or question anchors a conversation people can revi
 
 ## Borrow for this workflow
 
-Use [File sharing](../file-sharing/app-guide.md) for attachments under the post's access policy. Use [Project management](../project-management/app-guide.md) for turning an idea into tracked work, [Content publishing](../content-publishing/app-guide.md) for promoting an answer into a draft, and [Social feed](../social-feed/app-guide.md) for follow, mute and audience changes.
+- Use [File sharing](../file-sharing/app-guide.md) for attachments under the post's access policy. Use [Project management](../project-management/app-guide.md) for turning an idea into tracked work, [Content publishing](../content-publishing/app-guide.md) for promoting an answer into a draft, and [Social feed](../social-feed/app-guide.md) for follow, mute and audience changes.
 
-GitHub Docs “About discussions” describes Q&A categories and marking replies as answers. “Managing discussions” describes creating an issue from a discussion.
+- GitHub Docs “About discussions” describes Q&A categories and marking replies as answers. “Managing discussions” describes creating an issue from a discussion.
 
 ## Acceptance cases
 

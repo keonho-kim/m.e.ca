@@ -60,7 +60,7 @@ test('large tool fields page independently and release their disclosures on coll
   });
   await connectBrowser(page, fixture);
   await create(page);
-  const trigger = page.locator('.tool-disclosure > button').first();
+  const trigger = page.locator('[data-testid="tool-disclosure"] > button').first();
   await trigger.click();
   await expect(page.getByText('First stdout page.', { exact: true })).toBeVisible();
   await expect(page.getByText('No stderr.', { exact: true })).toBeVisible();
@@ -68,5 +68,5 @@ test('large tool fields page independently and release their disclosures on coll
   await page.getByRole('button', { name: '다음 페이지', exact: true }).click();
   await expect(page.getByText('Second stdout page.', { exact: true })).toBeVisible();
   await trigger.click();
-  await expect(page.locator('.detail-content')).toHaveCount(0);
+  await expect(page.locator('[data-testid="detail-content"]')).toHaveCount(0);
 });

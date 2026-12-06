@@ -30,7 +30,7 @@ func (a *app) interruptTask() {
 	a.closeCommandHints()
 	a.status = ""
 	a.clearToolActivity()
-	a.stopNotice = a.language.Text("작업을 중지하고 정리하고 있습니다")
+	a.stopNotice = a.language.Text("Stopping and cleaning up")
 }
 func (a *app) startCompression() {
 	if a.work.state.stopping() {

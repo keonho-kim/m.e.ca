@@ -1,6 +1,6 @@
 # Application Best Dev Practices
 
-Start with one person completing one task. Trace their action through the interface, the operation that accepts it, the data that establishes its outcome, and the feedback or recovery path they see. Keep the requested scope and the project's existing stack, policies and state owners.
+- Start with one person completing one task. Trace their action through the interface, the operation that accepts it, the data that establishes its outcome, and the feedback or recovery path they see. Keep the requested scope and the project's existing stack, policies and state owners.
 
 ## Combine guides by feature
 
@@ -9,9 +9,9 @@ Start with one person completing one task. Trace their action through the interf
 3. **Borrow a specific capability.** Describe the behavior needed, the record and actor it belongs to, its authority, and what its outcome means to the main workflow. Apply that interface, state or recovery pattern where it fits. Use the main workflow's access and retention rules for the combined feature.
 4. **Check the join.** Walk through success and the applicable failure cases across the combined workflow. Check target identity, permission changes, retries or conflicts, and what the user sees when one part succeeds and another is still pending or fails.
 
-Treat the app guides as decision aids. When correctness depends on a condition, state the condition with the rule. Add optional stages, automation or integrations when the task calls for them. Use bundle-relative references and record service examples by name and documented feature.
+- Treat the app guides as decision aids. When correctness depends on a condition, state the condition with the rule. Add optional stages, automation or integrations when the task calls for them. Use bundle-relative references and record service examples by name and documented feature.
 
-When drag and drop, a context menu and a visible control request the same change, route them through one operation with the same target, permissions and outcomes. The [UI guide](ui.md) covers invoking, previewing and completing those interactions. Use [backend design](backend.md) to make their state, authorization and retry guarantees authoritative. Use [algorithms and data structures](algorithms.md) when computation or representation drives the cost.
+- When drag and drop, a context menu and a visible control request the same change, route them through one operation with the same target, permissions and outcomes. The [UI guide](ui.md) covers invoking, previewing and completing those interactions. Use [backend design](backend.md) to make their state, authorization and retry guarantees authoritative. Use [algorithms and data structures](algorithms.md) when computation or representation drives the cost.
 
 ## Use cases and representative services
 
@@ -45,12 +45,12 @@ When drag and drop, a context menu and a visible control request the same change
 
 ## Worked use cases
 
-**Community events.** Use the [Forum guide](applications/forum/app-guide.md) for the discussion, [Calendar](applications/calendar/app-guide.md) for occurrence times, and [Booking](applications/booking/app-guide.md) for capacity. Point the discussion at the occurrence and keep the reservation as the authority for a seat. Verify simultaneous requests for the last seat and cancellation of the shared occurrence.
+- **Community events.** Use the [Forum guide](applications/forum/app-guide.md) for the discussion, [Calendar](applications/calendar/app-guide.md) for occurrence times, and [Booking](applications/booking/app-guide.md) for capacity. Point the discussion at the occurrence and keep the reservation as the authority for a seat. Verify simultaneous requests for the last seat and cancellation of the shared occurrence.
 
-**Support portal with attachments.** Use [Customer support](applications/customer-support/app-guide.md) for ticket visibility, [Messenger](applications/messenger/app-guide.md) for pending and retried delivery where relevant, and [File sharing](applications/file-sharing/app-guide.md) for protected files. Bind each attachment to the reply or note it belongs to. After permission changes, verify both direct downloads and previously generated previews.
+- **Support portal with attachments.** Use [Customer support](applications/customer-support/app-guide.md) for ticket visibility, [Messenger](applications/messenger/app-guide.md) for pending and retried delivery where relevant, and [File sharing](applications/file-sharing/app-guide.md) for protected files. Bind each attachment to the reply or note it belongs to. After permission changes, verify both direct downloads and previously generated previews.
 
-**Offline inspection and reporting.** Use [Offline fieldwork](applications/offline-fieldwork/app-guide.md) for the local queue, [Forms](applications/forms/app-guide.md) for validation, and [Reporting](applications/reporting/app-guide.md) for the accepted dataset. Show queued capture on the device. Count the accepted revision once when a reconnect or retry repeats the submission.
+- **Offline inspection and reporting.** Use [Offline fieldwork](applications/offline-fieldwork/app-guide.md) for the local queue, [Forms](applications/forms/app-guide.md) for validation, and [Reporting](applications/reporting/app-guide.md) for the accepted dataset. Show queued capture on the device. Count the accepted revision once when a reconnect or retry repeats the submission.
 
 ## Verify the requested workflow
 
-Record the relevant actors, affected records, accepted outcome, visible feedback and recovery. Derive acceptance cases from the applicable boundaries and run the checks available in the target project. For design or review work, describe the proposed verification and keep the findings within the requested scope.
+- Record the relevant actors, affected records, accepted outcome, visible feedback and recovery. Derive acceptance cases from the applicable boundaries and run the checks available in the target project. For design or review work, describe the proposed verification and keep the findings within the requested scope.

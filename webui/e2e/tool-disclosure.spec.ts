@@ -9,13 +9,13 @@ import { type BrowserFixture, connectBrowser, historyPage, required, test } from
 async function openConversation(page: Page, fixture: BrowserFixture) {
   await connectBrowser(page, fixture);
   await page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) })
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) })
     .getByRole('button', { name: '새 대화', exact: true })
     .click();
 }
 async function orderedRows(page: Page) {
-  return page.locator('.history-row').evaluateAll((rows) =>
+  return page.locator('[data-testid="history-row"]').evaluateAll((rows) =>
     rows.every((row, index) => {
       const next = rows[index + 1];
       return (
@@ -39,8 +39,11 @@ const detailPage = (text: string) => ({
 
 async function alignedContent(tool: Locator) {
   const row = await tool.boundingBox().then(required);
-  const result = await tool.locator('.tool-content > .detail-content').boundingBox().then(required);
-  const request = await tool.locator('.tool-request').boundingBox().then(required);
+  const result = await tool
+    .locator('[data-testid="tool-content"] > [data-testid="detail-content"]')
+    .boundingBox()
+    .then(required);
+  const request = await tool.locator('[data-testid="tool-request"]').boundingBox().then(required);
   for (const box of [result, request]) {
     expect(Math.abs(row.x - box.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(row.width - box.width)).toBeLessThanOrEqual(1);
@@ -113,12 +116,12 @@ test('async results stay inline, wrap and push later rows immediately in both th
   });
   try {
     await openConversation(page, fixture);
-    const tool = page.locator('.tool-entry');
-    const trigger = tool.locator('.tool-disclosure > button');
+    const tool = page.locator('[data-testid="tool-entry"]');
+    const trigger = tool.locator('[data-testid="tool-disclosure"] > button');
     await expect(trigger).toHaveCount(1);
     await expect(tool.locator('.tool-request-action')).toHaveCount(0);
     await expect(tool.getByRole('button', { name: '요청 원문', exact: true })).toHaveCount(0);
-    await expect(page.locator('.tool-message')).toHaveAccessibleName('reviewer');
+    await expect(page.locator('[data-testid="tool-message"]')).toHaveAccessibleName('reviewer');
     expect(views).toEqual([]);
     await trigger.focus();
     await page.keyboard.press('Tab');
@@ -138,7 +141,7 @@ test('async results stay inline, wrap and push later rows immediately in both th
     expect(focus.style).not.toBe('none');
     expect(focus.height).toBeGreaterThanOrEqual(32);
     await trigger.press('Enter');
-    await expect(tool.locator('.detail-content')).toBeVisible();
+    await expect(tool.locator('[data-testid="detail-content"]')).toBeVisible();
     await alignedContent(tool);
     await expect(tool.getByRole('button', { name: '요청 원문', exact: true })).toHaveAttribute(
       'aria-expanded',
@@ -147,7 +150,7 @@ test('async results stay inline, wrap and push later rows immediately in both th
     expect(views).toEqual(['TOOL_RESULT']);
     expect(await orderedRows(page)).toBe(true);
     release();
-    await expect(tool.locator('.meca-code')).toContainText(stdout);
+    await expect(tool.locator('.astryx-code-block')).toContainText(stdout);
     expect(await orderedRows(page)).toBe(true);
     await expect(tool.getByText('execution-metadata', { exact: true })).toHaveCount(0);
     await tool.getByRole('button', { name: '실행 정보', exact: true }).click();
@@ -158,7 +161,7 @@ test('async results stay inline, wrap and push later rows immediately in both th
       if (theme === 'dark')
         await page.getByRole('button', { name: '화면 테마', exact: true }).click();
       await trigger.hover();
-      const chrome = await tool.locator('.tool-calls').evaluate((node) => {
+      const chrome = await tool.locator('[data-testid="tool-calls"]').evaluate((node) => {
         const style = getComputedStyle(node);
         return { background: style.backgroundColor, decoration: style.textDecorationLine };
       });
@@ -167,7 +170,7 @@ test('async results stay inline, wrap and push later rows immediately in both th
       const requestToggle = tool.getByRole('button', { name: '요청 원문', exact: true });
       await requestToggle.focus();
       await requestToggle.press('Enter');
-      const request = tool.locator('.tool-request-content');
+      const request = tool.locator('[data-testid="tool-request-content"]');
       await expect(request).toContainText('printf requested-command');
       await expect(request).not.toContainText(stdout);
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -194,7 +197,7 @@ test('async results stay inline, wrap and push later rows immediately in both th
       expect(await tool.evaluate((node) => node.scrollWidth <= node.clientWidth + 2)).toBe(true);
       expect(
         await tool
-          .locator('.meca-code')
+          .locator('.astryx-code-block')
           .evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 2))
       ).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -261,13 +264,13 @@ test('long saved narratives page inline and virtual history keeps a bounded moun
     } else await route.continue();
   });
   await openConversation(page, fixture);
-  const scroller = page.locator('.workspace-body');
-  const detail = page.locator('.detail-content');
+  const scroller = page.locator('[data-testid="workspace-body"]');
+  const detail = page.locator('[data-testid="detail-content"]');
   await expect(detail).toContainText('Stored narrative page one.');
   await scroller.hover();
   await page.mouse.wheel(0, -100000);
   await expect(page.getByText(/^History 0\./)).toBeVisible();
-  expect(await page.locator('.history-row').count()).toBeLessThan(24);
+  expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(24);
   await page.mouse.wheel(0, 100000);
   await expect(detail).toContainText('Stored narrative page one.');
   await detail.getByRole('button', { name: '다음 페이지', exact: true }).click();
@@ -278,6 +281,6 @@ test('long saved narratives page inline and virtual history keeps a bounded moun
   await detail.getByRole('button', { name: '이전 페이지', exact: true }).click();
   await expect(detail).toContainText('Stored narrative page one.');
   expect(await orderedRows(page)).toBe(true);
-  expect(await page.locator('.history-row').count()).toBeLessThan(24);
+  expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(24);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

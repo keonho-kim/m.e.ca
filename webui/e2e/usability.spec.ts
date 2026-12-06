@@ -18,8 +18,8 @@ async function login(page: Page, fixture: BrowserFixture, entireLine = false) {
 }
 async function createChat(page: Page) {
   const group = page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) });
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) });
   await group.getByRole('button', { name: '새 대화', exact: true }).click();
   await expect(page.getByRole('combobox', { name: '작업 입력', exact: true })).toBeEnabled();
 }
@@ -73,7 +73,7 @@ test('sidebar controls, settings labels and skill insertion stay in their work a
     ).toBe(false);
   }
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
-  const composer = page.locator('.composer');
+  const composer = page.locator('[data-testid="composer"]');
   await composer.getByRole('button', { name: '팀 모드', exact: true }).hover();
   await expect(page.getByRole('tooltip')).toContainText('팀 모드');
   await composer.getByRole('button', { name: '첨부 및 스킬', exact: true }).click();
@@ -112,7 +112,9 @@ test('workspace folder creation and explicit selection work without a clipped op
   await expect(dialog.getByRole('textbox', { name: '폴더 이름', exact: true })).toBeHidden();
   await dialog.getByRole('button', { name: '폴더 선택', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.workspace-name').filter({ hasText: name })).toBeVisible();
+  await expect(
+    page.locator('[data-testid="workspace-name"]').filter({ hasText: name })
+  ).toBeVisible();
   await page.getByRole('button', { name: '워크스페이스 추가', exact: true }).click();
   await dialog.getByRole('textbox', { name: '경로', exact: true }).fill(fixture.home);
   await dialog.getByRole('textbox', { name: '경로', exact: true }).press('Enter');

@@ -28,7 +28,7 @@ test('document policies retain clipboard support and render without Trusted Type
   expect(favicon.headers()['cache-control']).toContain('no-cache');
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   await page.getByRole('button', { name: 'sample.go', exact: true }).click();
-  await expect(page.locator('.text-editor textarea')).toBeVisible();
+  await expect(page.locator('[data-editor-mode] textarea')).toBeVisible();
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await expect(input(page)).toBeVisible();
   const reports = await page.evaluate(() => Reflect.get(window, 'policyDirectives') as string[]);
@@ -44,7 +44,7 @@ test('authentication expiry closes sensitive settings and preserves composer and
   await input(page).fill('Unsent local draft');
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   await page.getByRole('button', { name: 'sample.go', exact: true }).click();
-  const editor = page.locator('.text-editor textarea');
+  const editor = page.locator('[data-editor-mode] textarea');
   await expect(editor).toBeVisible();
   await editor.fill('package unsaved_draft\n');
   await page.getByRole('button', { name: '설정', exact: true }).click();

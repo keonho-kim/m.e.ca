@@ -27,7 +27,7 @@ func TestLocalizedThinkingChoicePositions(t *testing.T) {
 		a.render()
 		y := 2 + modelsettings.Thinking
 		shown := screenLine(a.screen, y, 80)
-		if !strings.Contains(shown, lang.Text("Thinking")) || !strings.Contains(shown, "ON / OFF") || strings.Contains(shown, "DEFAULT") {
+		if !strings.Contains(shown, lang.Text("thinking")) || !strings.Contains(shown, "ON / OFF") || strings.Contains(shown, "DEFAULT") {
 			t.Fatal(shown)
 		}
 		_, selected, _ := a.screen.Get(25, y)

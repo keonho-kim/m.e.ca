@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import type { ModelValues } from '@/pages/workspace/model/model-values';
 import { call, type ModelCandidateJson } from '@/shared/api';
-import { describeError, failure } from '@/shared/lib/errors';
+import { captureError, failure } from '@/shared/lib/errors';
 
 type CatalogConnection = Pick<ModelValues, 'provider' | 'endpoint' | 'credential'>;
 function sameConnection(a: CatalogConnection, b: CatalogConnection) {
@@ -15,7 +15,7 @@ function sameConnection(a: CatalogConnection, b: CatalogConnection) {
 
 export function useModelCandidates() {
   const [pending, setPending] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState<Error | string>('');
   const [models, setModels] = useState<ModelCandidateJson[]>([]);
   const cached = useRef<{ connection: CatalogConnection; models: ModelCandidateJson[] } | null>(
     null
@@ -68,7 +68,7 @@ export function useModelCandidates() {
         return result;
       } catch (error) {
         if (!controller.signal.aborted) {
-          setError(describeError(error));
+          setError(captureError(error));
           reportError(error);
         }
         return [];

@@ -12,12 +12,12 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useState } from 'react';
 import { authenticate } from '@/features/server-access';
 import { useLocale } from '@/shared/i18n';
-import { describeError } from '@/shared/lib/errors';
+import { captureError, describeError } from '@/shared/lib/errors';
 import { Wordmark } from '@/shared/ui/wordmark';
 
 export function Login() {
   const t = useLocale(),
-    [error, setError] = useState('');
+    [error, setError] = useState<Error | string>('');
   const [token, setToken] = useState(''),
     [busy, setBusy] = useState(false);
   return (
@@ -37,7 +37,7 @@ export function Login() {
               await authenticate(token.trim());
               setToken('');
             } catch (error) {
-              setError(describeError(error));
+              setError(captureError(error));
             } finally {
               setBusy(false);
             }
@@ -52,7 +52,7 @@ export function Login() {
             autoComplete="off"
             hasAutoFocus
           />
-          {error && <Banner status="error" title={error} />}
+          {error && <Banner status="error" title={describeError(error, t)} />}
           <Button label={t('login')} type="submit" variant="primary" isLoading={busy} />
         </VStack>
       </VStack>

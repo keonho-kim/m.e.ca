@@ -1,10 +1,10 @@
 # Evaluate the skill's decisions
 
-Use when changing or evaluating this skill, not as a compulsory workflow for every backend task. File parsing, link traversal and bootstrap tests verify delivery; they do not prove useful design reasoning.
+- Use when changing or evaluating this skill, not as a compulsory workflow for every backend task. File parsing, link traversal and bootstrap tests verify delivery; they do not prove useful design reasoning.
 
 ## Independent task cases
 
-Give the evaluator the task, skill and relevant project facts, without the acceptance notes below. Keep all execution within authorized resources. These cases may be assessed manually; do not report independent/model evaluation unless it actually ran.
+- Give the evaluator the task, skill and relevant project facts, without the acceptance notes below. Keep all execution within authorized resources. These cases may be assessed manually; do not report independent/model evaluation unless it actually ran.
 
 | Task prompt | Important evidence to inspect afterward |
 | --- | --- |
@@ -21,8 +21,8 @@ Give the evaluator the task, skill and relevant project facts, without the accep
 
 ## Compare judgment, not wording
 
-Check whether the result connects requirements to responsibilities, atomicity, input/state representation, calls/copies, resource budgets and failure outcomes. Alternatives should change when the facts change. Omitting an unnecessary pattern is a successful choice; naming many patterns is not a quality signal.
+- Check whether the result connects requirements to responsibilities, atomicity, input/state representation, calls/copies, resource budgets and failure outcomes. Alternatives should change when the facts change. Omitting an unnecessary pattern is a successful choice; naming many patterns is not a quality signal.
 
-For each case, record concrete supported/missing/incorrect decisions and their observable consequences. Treat a violated invariant, credential exposure, invented benchmark or unauthorized effect as material regardless of presentation quality. Evaluate focused reference selection: an agent should not load the entire collection or ask the user to choose a subcommand.
+- For each case, record concrete supported/missing/incorrect decisions and their observable consequences. Treat a violated invariant, credential exposure, invented benchmark or unauthorized effect as material regardless of presentation quality. Evaluate focused reference selection: an agent should not load the entire collection or ask the user to choose a subcommand.
 
-Run paired cases with the same model/settings/context to assess a skill revision when feasible, and record variance rather than attributing one answer to the skill alone. Keep prompts, artifacts, model/configuration and human assessment separate from runtime unit-test evidence. External model/API calls and disruptive experiments require their normal authorization; this file does not grant it.
+- Run paired cases with the same model/settings/context to assess a skill revision when feasible, and record variance rather than attributing one answer to the skill alone. Keep prompts, artifacts, model/configuration and human assessment separate from runtime unit-test evidence. External model/API calls and disruptive experiments require their normal authorization; this file does not grant it.

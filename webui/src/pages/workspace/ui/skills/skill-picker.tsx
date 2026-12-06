@@ -38,7 +38,7 @@ export function SkillPicker({
         }
         content={
           <LayoutContent padding={0} isScrollable={false}>
-            <VStack height="60dvh" gap={0} className="min-h-0">
+            <VStack height="60dvh" gap={0} minHeight={0}>
               <Suspense fallback={<Spinner label={t('loading')} />}>
                 <Skills
                   target={target}

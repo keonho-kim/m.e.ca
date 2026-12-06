@@ -1,109 +1,92 @@
-# WebUI 사용 가이드
+# WebUI guide
 
-[문서 목록](README.md) · [서버 기동](server.md) · [연동 API](webui-api.md)
+- The embedded WebUI ships in `full` and requires no Bun, Node or separate frontend server at runtime. `server` exposes bearer-authenticated APIs without UI assets, cookies or UI-only routes.
 
-WebUI는 `full` 바이너리에 포함된다. 실행 환경에 Bun·Node·별도 프론트 서버가 필요하지 않다. `server`는 WebUI 자산·쿠키 인증·UI 전용 경로를 포함하지 않으며 [Bearer 기반 API](server.md#인증과-네트워크)로 사용한다.
+- [Server startup](server.md) · [Integration API](webui-api.md).
 
-## 사용 시작
+## Getting started
 
 ```sh
 meca /path/to/project --server --ui
 ```
 
-1. `http://127.0.0.1:8787/ui/` 접속.
-2. 서버 터미널의 `Server token: …` 입력. Provider API Key와 별도.
-3. 왼쪽 아래 설정에서 모델 연결.
+1. Open `http://127.0.0.1:8787/ui/`.
+2. Enter the terminal's `Server token: …`, separate from provider keys.
+3. Configure a model in bottom-left settings.
 
-[주소·TLS·인증 옵션](server.md#기동)
+- [Address, TLS and authentication](server.md#startup).
 
-## 화면과 이동
+## Navigation
 
-- 왼쪽 작업공간·대화 목록: 선택·생성·삭제. 작업공간 선택 후 첫 전송에서 대화 생성.
-- 상단 탭: 대화·파일·스킬. 사이드바 접기는 상단, 설정·테마는 하단.
-- 대화 링크: 새 탭으로 열기 가능.
-- 작업공간 추가: 로컬은 OS 폴더 선택창, 원격은 서버 탐색 모달. 모달에서 폴더 생성·선택 가능.
-- 대화 검색: 저장된 메시지·추론을 검색하고 원문 위치로 이동. 도구 원문은 제외.
-- 여러 작업공간에서 동시 실행 가능. 대화 이동 후에도 접수된 작업 유지.
-- 미저장 파일 이탈 시 변경 확인.
+- Left workspace/conversation list supports selection, creation and deletion. First send creates a conversation for the selected workspace.
+- Header tabs select chat/files/skills. Sidebar collapse is above; settings/theme below. Conversation links open in new tabs.
+- Local workspace addition uses the OS folder picker; remote access uses a server folder modal supporting creation/selection.
+- Conversation search covers saved messages/Thinking and navigates original positions, excluding tool originals.
+- Workspaces run independently; accepted tasks continue after navigation. Leaving unsaved files asks for confirmation.
 
-## 명령과 설정
+## Commands and settings
 
-| 명령 | 화면 |
+| Command | UI |
 | --- | --- |
-| `!model` | 설정 → 모델 |
-| `!permission` | 설정 → 실행 → 승인 모드 |
-| `!team` | 컴포저 팀 버튼 / 설정 → 실행 |
-| `!language` | 상단 언어 메뉴 |
-| `!dir [path]` | 파일 탭 |
-| `!skills` | 스킬 탭 / 컴포저 `+` → 스킬 |
-| `!compact` | 유휴 대화의 문맥 압축 |
+| !model | Settings → Model |
+| !permission | Settings → Execution → Approval |
+| !team | Composer team toggle / Execution settings |
+| !language | Header language menu |
+| !dir [path] | Files tab |
+| !skills | Skills tab / plus menu |
+| !compact | Idle-conversation compaction |
 
-- 모델 설정: 전역 기본값. 모델 ID 필드에서 현재 주소의 목록 조회.
-- 팀 선택: 현재 대화에 적용.
-- 설정 변경: 저장 확인 후 적용. 오류 시 입력 유지.
-- 대화 관리: 화면의 새 대화·삭제 기능 사용.
+- Model settings save the global default; model-ID discovery follows the current endpoint.
+- Team selection belongs to the current conversation. Confirm saves; retain input on failure. Use UI actions for conversation creation/deletion.
+- The language menu offers system selection, English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese. Save the choice globally; drafts, editors and active work retain their state.
+- Command names and syntax stay the same in every language; command descriptions follow the selected language.
+- App copy, Astryx controls, plural forms, numeric metrics, USD amounts and approval timestamps share the active locale. User/model text, code, paths and server originals remain literal.
 
-| 입력 | 동작 |
+| Input | Action |
 | --- | --- |
-| `Enter` | 전송 / 응답 중 방향 수정 |
-| `Shift+Enter` | 줄바꿈 |
-| `Ctrl/Cmd+Enter` | 후속 요청 예약 |
-| 빈 입력의 전송 버튼 | 작업 중지 |
+| Enter | Send / steer active work |
+| Shift+Enter | New line |
+| Ctrl/Cmd+Enter | Queue follow-up |
+| Send button with empty input | Stop active work |
 
-- 후보가 열려 있으면 후보 선택 우선. IME 조합 중 Enter는 제출하지 않음.
-- 이미지: `+`·드롭·붙여넣기로 첨부, 썸네일 X로 제거. 명시적 클립보드 입력은 `Alt+V`, macOS `Ctrl+V`.
-- 클립보드 권한·보안 컨텍스트가 맞지 않으면 파일 선택 사용.
-- 스킬: `+`에서 선택해 입력에 삽입.
-- [이미지 조건](images.md) · [스킬](skills.md)
+- Open suggestions take precedence; IME Enter never submits during composition.
+- Reopen an open command or skill menu after resizing the viewport to refresh its position.
+- Attach through plus/drop/paste; remove with thumbnail X. Explicit clipboard shortcuts: Alt+V, macOS Ctrl+V. Use file selection when clipboard permissions/security context prevent reading.
+- Select skills from plus to insert mentions. [Images](images.md) · [Skills](skills.md).
 
-## 작업 상태와 출력
+## Task state and output
 
-**서버가 접수한 작업은 브라우저를 닫아도 계속된다.** 미제출 초안·후속 예약은 열린 화면에서 관리한다.
+- Accepted server tasks continue after the browser closes. Unsent drafts/follow-ups belong to the open page.
 
-- 답변·Thinking·도구·완료 통계 구분. 컴포저 아래에 현재 사용량, 응답 끝에 작업 통계 표시.
-- 도구 이름을 클릭해 결과 펼치기. 내부 `요청 원문`에서 인자 확인. 큰 결과는 필드·페이지별 조회.
-- 결과 조회는 저장 기록을 사용. [모델용 JSON 표현](model-connections.md#모델용-무손실-표현)과 원문 표시는 별도.
-- Code Mode와 내부 도구는 한 그룹으로 표시하고 내부 작업 들여쓰기.
-- 승인 모달: 작업명·대상·사유 우선, 상세 명령·diff는 `원문 보기`.
-- 실시간 출력의 표시 순서·행 위치를 저장 이력에서도 유지.
-- 자동 따라가기 중 하단 이동 버튼 숨김. 이전 내용을 읽을 때 표시.
-- 선택한 팀원이 목록에서 사라지면 전체 보기로 복귀.
-- 저장 이력 확인 전까지 최종 응답 유지. 같은 서버·대화 재연결에서도 미확인 완료 출력 보존.
+- The transcript separates answers, Thinking, tools and completion statistics. Current usage appears under the composer; task metrics follow output.
+- Tool names expand results; the request disclosure reads arguments lazily. Large results page by field/range from stored originals, independent of model-only JSON representation.
+- Code Mode groups nested tools with indentation. Approvals show the tool, target and reasons; details expose the command or diff.
+- Saved history follows live publication order. Long conversations load in pages and render a visible window while retaining focused rows and reading position.
+- The jump-to-bottom button appears while reading earlier content and stays hidden during automatic following. Transcript focus pauses following; composer focus leaves it active.
+- A missing selected team member resets the filter to all members. Completed output remains visible until saved history confirms it, including same-server reconnects.
+- Answers appear after Thinking character presentation/Markdown completion. Whitespace-only deltas do not start an answer.
+- Thinking can be folded while work continues. Reduced motion and stored history display text immediately.
+- [Stream restoration](webui-api.md#state-and-stream-restoration).
 
-**본문은 Thinking의 글자 표시와 Markdown 완료 후 나타난다.**
+## Connection and recovery
 
-- 공백·줄바꿈만 받은 상태는 본문 시작에서 제외.
-- Thinking은 제목·배경·접기 아이콘으로 표시. 키보드로 수동 접기 가능.
-- 수동으로 접으면 본문 대기 해제. 화면 대기 중에도 수신·저장 지속.
-- 축소 모션·저장 이력은 글자 즉시 표시.
+- Reconnect with a fresh token after restart/expiry. Expiry clears sensitive forms/caches while protecting drafts.
+- Refreshing or closing the page may lose browser drafts. If the UI cannot load, recovery offers unsaved-file download or explicit discard and reload.
+- Reconnection never resubmits accepted work.
 
-[상태·스트림 복원](webui-api.md#상태와-스트림-복원)
+## File and content safety
 
-## 연결과 복구
+- Selecting files opens editing; Markdown Preview/Raw reads the draft, and ordinary preview clicks return to Raw.
+- Files remain unchanged until save. Editing accepts complete UTF-8 documents up to 2MiB and checks external revisions.
+- Binary, oversized or redacted files are read-only. Entry menus support reference, rename, move and deletion; folder drop moves files.
+- Remote Markdown images remain links rather than auto-loading. Attachment previews are derived images separate from originals.
+- [Paging, revisions and mutations](webui-api.md).
 
-- 서버 재시작·인증 만료: 새 토큰으로 연결.
-- 인증 종료: 민감한 설정 입력·조회 캐시 정리, 미전송 입력·편집 초안 보호.
-- 새로고침·페이지 종료: 브라우저 초안 유실 가능.
-- 모듈 로딩 실패: 복구 화면에서 미저장 파일 다운로드 또는 폐기 후 다시 로드.
-- 연결 복구: 접수된 작업을 새 작업으로 재제출하지 않음.
+## Visual system
 
-## 파일·콘텐츠 안전성
+- Light by default; dark/system choices persist. Monochrome surfaces use semantic status colors; modals/menus/lists stay opaque.
+- Long answers, code and tables wrap within the content area. Controls support narrow layouts, keyboard input and reduced motion.
 
-- 파일 선택 즉시 편집. Markdown은 Preview/Raw 전환, 미리보기 본문 클릭 시 편집 복귀.
-- 미리보기는 현재 초안 사용. 저장 전에는 파일 유지.
-- 편집 상한: 전체 UTF-8 문서 2MiB. 외부 변경은 충돌 확인 후 처리.
-- 바이너리·크기 초과·마스킹된 파일: 읽기 전용.
-- 목록 메뉴: 참조·이름 변경·이동·삭제. 폴더 드롭으로 이동 가능.
-- 원격 Markdown 이미지: 자동 로드 없이 링크 표시. 첨부: 원본과 분리된 파생 이미지 표시.
-- [페이지·revision·파일 변경 API](webui-api.md)
+## Related guides
 
-## 시각 체계
-
-- 테마: 라이트 기본, 다크·시스템 선택.
-- 표면: 흑백 중심과 상태색. 모달·드롭다운·선택 목록은 불투명.
-- 긴 답변·코드·표: 내용 영역 안에서 줄바꿈.
-- 좁은 화면·키보드·축소 모션 지원.
-
-## 빌드·자원·검증
-
-[UI 디자인](../webui/DESIGN.md) · [빌드·브라우저 검증](development.md#내장-webui) · [상태·렌더링 구현](optimization-strategies.md#webui-상태와-렌더링)
+- [Design contract](../webui/DESIGN.md) · [Build/browser procedures](development.md#embedded-webui) · [State/rendering ownership](optimization-strategies.md#webui-state-and-rendering).

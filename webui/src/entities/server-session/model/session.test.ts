@@ -29,6 +29,6 @@ test('intentional request cancellation does not create a failure notice', () => 
   reportError(failure('network'));
   expect(useServerSession.getState().notice).toBeTruthy();
   reportError(new ApiError('canceled', 'partial file operation'));
-  expect(useServerSession.getState().notice).toBe('partial file operation');
+  expect(useServerSession.getState().notice).toMatchObject({ message: 'partial file operation' });
   useServerSession.setState(before);
 });

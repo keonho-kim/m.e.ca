@@ -56,9 +56,9 @@ func (a *app) finishWorker(n notice) {
 		}
 	}
 	if stopped && errors.Is(n.Err, context.Canceled) && a.page == "chat" {
-		a.stopNotice = a.language.Text("중지했습니다. 다음 입력으로 이어갈 수 있습니다")
+		a.stopNotice = a.language.Text("Stopped. Send a message to continue")
 		if n.SetupRevision > 0 {
-			a.stopNotice = a.language.Text("연결 작업을 취소했습니다")
+			a.stopNotice = a.language.Text("Connection cancelled")
 		}
 	}
 	if n.Commit != nil {
@@ -89,7 +89,7 @@ func (a *app) finishWorker(n notice) {
 		a.status = a.opts.Vault.Redact(err.Error())
 	}
 	if n.Diagnostic && n.Err == nil {
-		a.status = a.language.Text("모델 연결 진단을 통과했습니다")
+		a.status = a.language.Text("Model connection diagnostics passed")
 	}
 	if n.Diagnostic && a.connection.modelForm != nil && a.connection.modelForm.Saving {
 		if n.Err != nil {

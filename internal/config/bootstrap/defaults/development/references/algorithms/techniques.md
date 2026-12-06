@@ -1,8 +1,8 @@
 # Algorithm techniques
 
-Start with a simple reference computation or a small hand-checkable example. State what a candidate must preserve, including tie-breaking, ordering, numeric precision and any permitted approximation. Express costs using the dimensions that vary independently, such as records, edges, distinct keys, requested results and input bytes.
+- Start with a simple reference computation or a small hand-checkable example. State what a candidate must preserve, including tie-breaking, ordering, numeric precision and any permitted approximation. Express costs using the dimensions that vary independently, such as records, edges, distinct keys, requested results and input bytes.
 
-For concrete construction steps, use [dependencies and allocation](dependency-and-allocation.md) for graph scheduling, incremental evaluation, matching and budget selection. Use [ranges and edits](ranges-and-edits.md) for sweeps and incremental parsing, and [scheduling and streams](scheduling-and-streams.md) for bounded selection and merge processing.
+- For concrete construction steps, use [dependencies and allocation](dependency-and-allocation.md) for graph scheduling, incremental evaluation, matching and budget selection. Use [ranges and edits](ranges-and-edits.md) for sweeps and incremental parsing, and [scheduling and streams](scheduling-and-streams.md) for bounded selection and merge processing.
 
 ## Choose the structure of the computation
 
@@ -29,6 +29,6 @@ For concrete construction steps, use [dependencies and allocation](dependency-an
 
 ## Compare using the actual output
 
-For a read-heavy dependency graph, determine if callers need one reachable path, all downstream nodes, or repeated reachability queries from a small set of roots. A per-root walk uses `O(V + E)` time with an adjacency list and avoids storing all pairs. Reusing a rooted result can save walks when the graph version stays stable and roots recur. A full reachability table has quadratic space in the worst case, even when the input graph is sparse.
+- For a read-heavy dependency graph, determine if callers need one reachable path, all downstream nodes, or repeated reachability queries from a small set of roots. A per-root walk uses `O(V + E)` time with an adjacency list and avoids storing all pairs. Reusing a rooted result can save walks when the graph version stays stable and roots recur. A full reachability table has quadratic space in the worst case, even when the input graph is sparse.
 
-Verify optimized results against the simple implementation on small generated and boundary inputs. Include empty inputs, ties, disconnected nodes, cycles, numeric limits and worst-case shapes when they apply. Measure output-sensitive algorithms at realistic result sizes. For approximate results, specify allowed error, deterministic expectations and how accuracy will be measured against an exact reference.
+- Verify optimized results against the simple implementation on small generated and boundary inputs. Include empty inputs, ties, disconnected nodes, cycles, numeric limits and worst-case shapes when they apply. Measure output-sensitive algorithms at realistic result sizes. For approximate results, specify allowed error, deterministic expectations and how accuracy will be measured against an exact reference.

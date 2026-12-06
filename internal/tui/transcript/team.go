@@ -14,9 +14,9 @@ import (
 
 func (f Formatter) teamEvent(event runrecord.Event) []viewport.Block {
 	if event.Kind == "team_notice" {
-		label := "입장했습니다"
+		label := "Joined"
 		if event.Text == "left" {
-			label = "퇴장했습니다"
+			label = "Left"
 		}
 		return []viewport.Block{{Text: event.Agent + " · " + f.Language.Text(label), Thinking: true}}
 	}
@@ -24,10 +24,10 @@ func (f Formatter) teamEvent(event runrecord.Event) []viewport.Block {
 	if event.Team != nil && event.Team.Work != nil {
 		work := event.Team.Work
 		if len(work.Paths) > 0 {
-			text += "\n\n" + f.Language.Text("작업 경로") + ": " + strings.Join(work.Paths, ", ")
+			text += "\n\n" + f.Language.Text("Working paths") + ": " + strings.Join(work.Paths, ", ")
 		}
 		if work.Contract != "" {
-			text += "\n\n" + f.Language.Text("함께 맞출 내용") + ": " + work.Contract
+			text += "\n\n" + f.Language.Text("Shared details") + ": " + work.Contract
 		}
 	}
 	body := f.TeamBody(text)
@@ -41,7 +41,7 @@ func (f Formatter) teamEvent(event runrecord.Event) []viewport.Block {
 			target = ""
 		}
 		if target == "user" {
-			target = f.Language.Text("사용자")
+			target = f.Language.Text("You")
 		}
 		for _, name := range event.Team.Mentions {
 			if name == event.Agent || name == event.Team.ReplyAuthor {
@@ -53,7 +53,7 @@ func (f Formatter) teamEvent(event runrecord.Event) []viewport.Block {
 			target += name
 		}
 		if target != "" {
-			header.Text += f.Language.Format(" · %s에게", f.Redact(target))
+			header.Text += f.Language.Format(" · to %s", f.Redact(target))
 		}
 	}
 	return []viewport.Block{header, body}
@@ -73,7 +73,7 @@ func (f Formatter) TeamBody(text string) viewport.Block {
 func (f Formatter) TeamHeader(agent string, final bool) viewport.Block {
 	header := "**" + agent + "**"
 	if final {
-		header += " · " + f.Language.Text("작업 결과")
+		header += " · " + f.Language.Text("Work results")
 	}
 	return viewport.Block{Text: header, Markdown: true, KeepWithNext: true, SpaceAfter: 1}
 }

@@ -12,8 +12,8 @@ test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
   const previous = page.url();
   const group = page
-    .locator('.workspace-group')
-    .filter({ has: page.locator('.workspace-name', { hasText: 'alpha' }) });
+    .locator('[data-testid="workspace-group"]')
+    .filter({ has: page.locator('[data-testid="workspace-name"]', { hasText: 'alpha' }) });
   await group.getByRole('button', { name: '새 대화', exact: true }).click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
 });
@@ -70,7 +70,7 @@ test('a long project name exposes its full path through the native tooltip', asy
     new RegExp(name)
   );
   await dialog.getByRole('button', { name: '폴더 선택', exact: true }).click();
-  const item = page.locator('.workspace-name').filter({ hasText: name });
+  const item = page.locator('[data-testid="workspace-name"]').filter({ hasText: name });
   await expect(item).toBeVisible();
   await item.hover();
   await expect(page.getByRole('tooltip')).toContainText(path);

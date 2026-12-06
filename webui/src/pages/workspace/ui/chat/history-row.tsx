@@ -64,7 +64,7 @@ export const HistoryRow = memo(function HistoryRow({
   return (
     <>
       {event?.message?.thinking ? (
-        <ChatMessage sender="assistant" name={event.agent || 'MECA'} className="min-w-0 w-full">
+        <ChatMessage sender="assistant" name={event.agent || 'MECA'}>
           <ChatMessageBubble variant="ghost" width="100%">
             <Thinking text={event.message.thinking}>
               {item.truncated ? (
@@ -96,7 +96,6 @@ export const HistoryRow = memo(function HistoryRow({
       ) : item.text || item.images?.length || thinking ? (
         <ChatMessage
           sender={user ? 'user' : 'assistant'}
-          className="w-full min-w-0"
           name={user ? undefined : event?.agent || 'MECA'}
         >
           <ChatMessageBubble
@@ -107,7 +106,7 @@ export const HistoryRow = memo(function HistoryRow({
             }
           >
             {user ? (
-              <VStack className="min-w-0 max-w-full" gap={2}>
+              <VStack maxWidth="100%" gap={2}>
                 {item.truncated ? (
                   <DetailContent
                     target={target}
@@ -120,7 +119,7 @@ export const HistoryRow = memo(function HistoryRow({
                   <ReferenceText text={content?.text ?? ''} />
                 )}
                 {!!content?.paths.length && (
-                  <HStack gap={2} wrap="wrap" className="min-w-0">
+                  <HStack gap={2} wrap="wrap">
                     {content.paths.map((path) => (
                       <ReferenceToken key={path} value={path} />
                     ))}
@@ -128,7 +127,7 @@ export const HistoryRow = memo(function HistoryRow({
                 )}
               </VStack>
             ) : (
-              <VStack gap={6} width="100%" className="response-content">
+              <VStack gap={6} width="100%" data-testid="response-content">
                 {thinkingText && (
                   <Thinking
                     text={thinkingText}

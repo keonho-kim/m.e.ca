@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/keonho-kim/meca/internal/config"
+	"github.com/keonho-kim/meca/internal/tui/locale"
 )
 
 type memoryFrameScreen struct {
@@ -20,12 +22,28 @@ type memoryFrameScreen struct {
 	frames atomic.Int64
 }
 
+func TestMemoryLanguageChangeRefreshesLabel(t *testing.T) {
+	a := screenFixture(t)
+	a.memory.read = func() (uint64, error) { return 42 << 20, nil }
+	a.memory.sample(a.language)
+	next := a.opts.Config
+	next.Language = config.LanguageFrench
+	a.receiveSettings(&settingsResult{page: "language", config: &next, language: locale.French})
+	a.render()
+	if !strings.Contains(screenLine(a.screen, 0, 80), "MÉM 42,0 MiB") {
+		t.Fatal("unchanged RSS retained its previous language", screenLine(a.screen, 0, 80))
+	}
+	if a.memory.sample(a.language) {
+		t.Fatal("a stable localized memory label requested another repaint")
+	}
+}
+
 func (s *memoryFrameScreen) Show() { s.frames.Add(1); s.Screen.Show() }
 
 func TestMemoryCounterPlacementAcrossScreens(t *testing.T) {
 	a := screenFixture(t)
 	a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-	a.memory.sample()
+	a.memory.sample(a.language)
 	for _, page := range []string{"chat", "model", "language", "permission", "files"} {
 		a.page = page
 		a.render()
@@ -83,11 +101,11 @@ func TestMemoryClockSkipsUnchangedIdleRepaints(t *testing.T) {
 func TestMemoryReadFailureReplacesStaleValue(t *testing.T) {
 	a := screenFixture(t)
 	a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-	if !a.memory.sample() || a.memory.sample() {
+	if !a.memory.sample(a.language) || a.memory.sample(a.language) {
 		t.Fatal("unchanged sample requested another repaint")
 	}
 	a.memory.read = func() (uint64, error) { return 0, errors.New("unavailable") }
-	if !a.memory.sample() || a.memory.sample() {
+	if !a.memory.sample(a.language) || a.memory.sample(a.language) {
 		t.Fatal("unavailable sample did not replace the previous value once")
 	}
 	a.render()
@@ -99,13 +117,13 @@ func TestMemoryReadFailureReplacesStaleValue(t *testing.T) {
 func TestMemoryRoundedChangesReuseLabel(t *testing.T) {
 	for _, base := range []uint64{42 << 20, 1 << 30} {
 		memory := memoryUsage{read: func() (uint64, error) { return base, nil }}
-		memory.sample()
+		memory.sample(locale.Korean)
 		var page uint64
 		memory.read = func() (uint64, error) { page ^= 4096; return base + page, nil }
-		if memory.sample() {
+		if memory.sample(locale.Korean) {
 			t.Fatal("a page change within display precision requested repaint")
 		}
-		if allocs := testing.AllocsPerRun(100, func() { memory.sample() }); allocs != 0 {
+		if allocs := testing.AllocsPerRun(100, func() { memory.sample(locale.Korean) }); allocs != 0 {
 			t.Fatalf("rounded unchanged sample allocated: %v", allocs)
 		}
 	}
@@ -113,10 +131,10 @@ func TestMemoryRoundedChangesReuseLabel(t *testing.T) {
 
 func BenchmarkUnchangedMemorySample(b *testing.B) {
 	memory := memoryUsage{read: func() (uint64, error) { return 42 << 20, nil }}
-	memory.sample()
+	memory.sample(locale.Korean)
 	b.ReportAllocs()
 	for b.Loop() {
-		memory.sample()
+		memory.sample(locale.Korean)
 	}
 }
 
@@ -126,9 +144,9 @@ func BenchmarkRoundedMemorySample(b *testing.B) {
 		page ^= 4096
 		return 42<<20 + page, nil
 	}}
-	memory.sample()
+	memory.sample(locale.Korean)
 	b.ReportAllocs()
 	for b.Loop() {
-		memory.sample()
+		memory.sample(locale.Korean)
 	}
 }

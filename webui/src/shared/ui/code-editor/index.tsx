@@ -19,7 +19,7 @@ import { codeLanguage } from '@/shared/lib/code-language';
 import { failure } from '@/shared/lib/errors';
 import { type SimpleEditorHandle, trimEditorHistory } from '@/shared/ui/code-editor/history';
 import { editorTextAdmission } from '@/shared/ui/code-editor/input';
-import { canHighlight, paintSyntax, syntaxClasses } from '@/shared/ui/code-editor/syntax';
+import { canHighlight, paintSyntax } from '@/shared/ui/code-editor/syntax';
 
 export type EditorHandle = {
   text: () => string;
@@ -168,7 +168,8 @@ const Editor = memo(function Editor({
       ref={root}
       gap={0}
       height="100%"
-      className="min-h-0 min-w-0 overflow-auto"
+      minHeight={0}
+      isScrollable
       onPasteCapture={(event) => {
         const pasted = event.clipboardData.getData('text/plain');
         if (!pasted) return;
@@ -187,10 +188,8 @@ const Editor = memo(function Editor({
         plain={plain}
         acceptValue={accept}
         maxLength={maxBytes}
-        className="text-editor min-h-full font-mono text-sm leading-relaxed"
-        style={{ flex: plain ? '1 1 0%' : '0 0 auto', minWidth: 0, width: '100%' }}
-        preClassName={syntaxClasses}
-        textareaClassName="focus-visible:outline-2 focus-visible:outline-(--focus-outline-color) focus-visible:-outline-offset-2"
+        data-testid="text-editor"
+        data-editor-mode={plain ? 'plain' : 'syntax'}
         padding="var(--spacing-5)"
         value={text}
         highlight={plainText}

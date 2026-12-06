@@ -1,6 +1,6 @@
-// Purpose: Cache one current-process memory label for the terminal header without persisting samples.
+// Purpose: Cache the current rounded RSS label for the active terminal language.
 // Pattern: Event-loop-owned projection with a native-reader boundary.
-// Usage: The adaptive status clock samples memory; every screen reuses the latest formatted value.
+// Usage: The status clock and language adoption update one label reused by every screen.
 // Related: internal/processmemory/resident_darwin.go, internal/processmemory/resident_linux.go, internal/tui/view/memory.go.
 package session
 
@@ -8,13 +8,15 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/processmemory"
+	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 type memoryUsage struct {
-	read  func() (uint64, error)
-	value view.MemorySize
-	label string
+	read     func() (uint64, error)
+	value    view.MemorySize
+	label    string
+	language locale.Language
 }
 
 func memoryInterval(active bool) time.Duration {
@@ -24,7 +26,7 @@ func memoryInterval(active bool) time.Duration {
 	return time.Second
 }
 
-func (m *memoryUsage) sample() bool {
+func (m *memoryUsage) sample(language locale.Language) bool {
 	read := m.read
 	if read == nil {
 		read = processmemory.ResidentBytes
@@ -34,9 +36,9 @@ func (m *memoryUsage) sample() bool {
 		value = 0
 	}
 	size := view.ResidentMemory(value)
-	if size == m.value && m.label != "" {
+	if size == m.value && m.language == language && m.label != "" {
 		return false
 	}
-	m.value, m.label = size, size.Label()
+	m.value, m.language, m.label = size, language, size.Label(language)
 	return true
 }

@@ -1,6 +1,6 @@
 // Purpose: Own local command names and ranked search over names and descriptions.
 // Pattern: Simple Module (fixed command catalog).
-// Usage: The parser recognizes canonical names; the TUI queries Suggestions as the user types.
+// Usage: The parser owns command names; terminal and API clients localize English descriptions.
 // Related: internal/commands/parse.go, internal/tui/session/hints.go, internal/commands/catalog_test.go.
 package commands
 
@@ -16,15 +16,15 @@ var catalog = []struct {
 	name, description string
 	kind              Kind
 }{
-	{"!model", "모델 선택 · 추론 설정", Model},
-	{"!language", "언어 설정", Language},
-	{"!permission", "승인 모드", Permission},
-	{"!dir", "파일 탐색", Directory},
-	{"!new", "새 세션", NewSession},
-	{"!quit", "앱 종료", Exit},
-	{"!team", "팀 모드 전환", Team},
-	{"!skills", "스킬 목록 · 설명 · 본문", Skills},
-	{compactCommand, "대화 문맥 압축", Compact},
+	{"!model", "Select model · Thinking settings", Model},
+	{"!language", "Interface language", Language},
+	{"!permission", "Permission mode", Permission},
+	{"!dir", "Browse files", Directory},
+	{"!new", "New session", NewSession},
+	{"!quit", "Exit application", Exit},
+	{"!team", "Toggle team mode", Team},
+	{"!skills", "Skills · descriptions · instructions", Skills},
+	{compactCommand, "Compact conversation context", Compact},
 }
 
 func Suggestions(input string, describe func(string) string) []Suggestion {

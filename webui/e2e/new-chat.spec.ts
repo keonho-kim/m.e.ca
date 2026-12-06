@@ -20,10 +20,10 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await expect(input(page)).toHaveAttribute('contenteditable', 'false');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   await expect(input(page)).toHaveAttribute('contenteditable', 'true');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
-  const landing = await page.locator('.composer').boundingBox();
+  const landing = await page.locator('[data-testid="composer"]').boundingBox();
   await page.locator('input[type=file]').setInputFiles({
     name: 'first-image.png',
     mimeType: 'image/png',
@@ -43,7 +43,7 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
   await expect
     .poll(async () => {
-      const created = await page.locator('.composer').boundingBox();
+      const created = await page.locator('[data-testid="composer"]').boundingBox();
       return Math.abs((created?.y ?? -1000) - (landing?.y ?? 0));
     })
     .toBeLessThan(2);
@@ -88,7 +88,7 @@ test('a rejected creation keeps the draft and retry submits it once', async ({
   server: fixture,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   let creations = 0;
   let starts = 0;
   await page.route('**/v1/command', async (route) => {
@@ -118,7 +118,7 @@ test('creation does not redirect or submit after switching workspaces', async ({
   const beta = workspaces?.items?.find((workspace) => workspace.name === 'beta');
   if (!beta?.id) throw new Error('The fixture did not register the beta workspace');
   const destination = new URL(`/ui/w/${beta.id}`, fixture.url).href;
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -145,13 +145,13 @@ test('creation does not redirect or submit after switching workspaces', async ({
   try {
     await send(page, 'Keep alpha draft after navigation');
     await ready;
-    await page.locator('.workspace-name').filter({ hasText: 'beta' }).click();
+    await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'beta' }).click();
     await expect(page).toHaveURL(destination);
     release();
     await settled;
     await expect(input(page)).toHaveAttribute('contenteditable', 'true');
     await expect(page).toHaveURL(destination);
-    await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+    await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
     await expect(input(page)).toHaveText('Keep alpha draft after navigation');
     expect(starts).toBe(0);
   } finally {
@@ -164,7 +164,7 @@ test('team command and toggle prepare a conversation and preserve draft ownershi
   page,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   await send(page, '!team');
   await expect(page).toHaveURL(/\/c\/session_/);
   await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
@@ -172,7 +172,7 @@ test('team command and toggle prepare a conversation and preserve draft ownershi
     'true'
   );
   await expect(input(page)).toHaveText('');
-  await page.locator('.workspace-name').filter({ hasText: 'beta' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'beta' }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
   await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -194,7 +194,7 @@ test('unsaved files prevent session creation without moving the draft', async ({
   server: fixture,
 }) => {
   await connectBrowser(page, fixture);
-  await page.locator('.workspace-name').filter({ hasText: 'alpha' }).click();
+  await page.locator('[data-testid="workspace-name"]').filter({ hasText: 'alpha' }).click();
   await input(page).fill('Draft beside an edited file');
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   await page.getByRole('button', { name: 'sample.go', exact: true }).click();

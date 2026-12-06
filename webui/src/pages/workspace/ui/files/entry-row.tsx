@@ -2,6 +2,7 @@
 // Pattern: Astryx presentation with dnd-kit pointer and keyboard bindings.
 // Usage: DirectoryColumn supplies the visible entry and owns the mutation dialog.
 // Related: webui/src/pages/workspace/ui/files/directory-column.tsx, webui/src/pages/workspace/ui/files/entry-dialog.tsx.
+
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu';
 import { useMergedRefs } from '@astryxdesign/core/hooks';
@@ -10,6 +11,7 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack } from '@astryxdesign/core/Layout';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { useDraggable, useDroppable } from '@dnd-kit/react';
+import { ArrowLeft, EllipsisVertical, Folder, Plus, SquarePen, Trash2 } from 'lucide-react';
 import type { Ref } from 'react';
 import { useLocale } from '@/shared/i18n';
 import { FileIcon } from '@/shared/ui/file-icon';
@@ -19,7 +21,6 @@ export type EntryAction = { entry: DirectoryEntry; kind: 'rename' | 'delete' | '
 
 export function EntryRow({
   entry,
-  top,
   busy,
   referenced,
   canReference,
@@ -32,7 +33,6 @@ export function EntryRow({
   onMenuChange,
 }: {
   entry: DirectoryEntry;
-  top: number;
   busy: boolean;
   referenced: boolean;
   canReference: boolean;
@@ -58,8 +58,7 @@ export function EntryRow({
       ref={ref}
       data-index={index}
       onFocusCapture={onFocus}
-      className="directory-row"
-      style={{ position: 'absolute', width: '100%', top }}
+      width="100%"
       align="center"
       gap={1}
     >
@@ -68,12 +67,12 @@ export function EntryRow({
           ref={drag.handleRef}
           aria-keyshortcuts="Alt+Space"
           label={name}
-          className="grow min-w-0 justify-start cursor-grab"
+          data-file-entry
           variant={drop.isDropTarget ? 'primary' : 'ghost'}
-          icon={directory ? <Icon icon="meca:folder" /> : <FileIcon path={path} />}
+          icon={directory ? <Icon icon={Folder} /> : <FileIcon path={path} />}
           endContent={
             directory ? (
-              <HStack align="center" justify="center" className="self-center shrink-0">
+              <HStack align="center" justify="center" data-slot="file-suffix">
                 <Icon icon="chevronRight" size="sm" />
               </HStack>
             ) : undefined
@@ -91,32 +90,32 @@ export function EntryRow({
             label={`${t('entryActions')} · ${name}`}
             variant="ghost"
             size="sm"
-            icon={<Icon icon="meca:file-actions" />}
+            icon={<Icon icon={EllipsisVertical} />}
             isDisabled={busy}
           />
         )}
       >
         <DropdownMenuItem
           label={t(referenced ? 'removeReference' : 'addReference')}
-          icon="meca:add"
+          icon={Plus}
           isDisabled={!canReference}
           onClick={() => reference(directory ? `${path}/` : path, !referenced)}
         />
         <DropdownMenuItem
           label={t('renameEntry')}
-          icon="meca:edit"
+          icon={SquarePen}
           isDisabled={!revision}
           onClick={() => selectAction({ entry, kind: 'rename' })}
         />
         <DropdownMenuItem
           label={t('moveEntry')}
-          icon="meca:folder"
+          icon={Folder}
           isDisabled={!revision}
           onClick={() => selectAction({ entry, kind: 'move' })}
         />
         <DropdownMenuItem
           label={t('deleteEntry')}
-          icon="meca:delete"
+          icon={Trash2}
           variant="destructive"
           isDisabled={!revision}
           onClick={() => selectAction({ entry, kind: 'delete' })}
@@ -143,7 +142,7 @@ export function ParentFolderButton({
       label={t('parent')}
       variant={drop.isDropTarget ? 'primary' : 'ghost'}
       isDisabled={busy}
-      icon={<Icon icon="meca:back" />}
+      icon={<Icon icon={ArrowLeft} />}
       onClick={open}
     />
   );

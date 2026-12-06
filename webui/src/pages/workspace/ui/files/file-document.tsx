@@ -18,6 +18,7 @@ import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { FileHeader } from '@/pages/workspace/ui/files/file-header';
 import { FilePages, FilePreview } from '@/pages/workspace/ui/files/file-preview';
 import { useLocale } from '@/shared/i18n';
+import { describeError } from '@/shared/lib/errors';
 import { MarkdownText } from '@/shared/ui/markdown';
 
 const Editor = lazy(() => import('@/shared/ui/code-editor'));
@@ -96,13 +97,14 @@ export function FileDocument({
   });
   return (
     <>
-      <Heading level={2} className="sr-only">
+      <Heading level={2} data-visibility="accessible">
         {path}
       </Heading>
       <Layout
         height="fill"
         padding={0}
-        className="file-document min-w-0 max-w-full"
+        data-testid="file-document"
+        data-surface="document"
         header={
           <FileHeader
             path={path}
@@ -125,7 +127,7 @@ export function FileDocument({
             {...previewClick}
             padding={doc && mode === 'raw' ? 0 : 5}
             isScrollable={!doc || mode === 'preview'}
-            className={`min-w-0 ${doc && mode === 'preview' ? 'cursor-text' : ''}`}
+            data-editable-preview={!!doc && mode === 'preview'}
           >
             {changed && (
               <Banner
@@ -137,7 +139,7 @@ export function FileDocument({
               />
             )}
             {doc && (
-              <VStack hidden={mode !== 'raw'} height="100%" gap={0} className="min-h-0 min-w-0">
+              <VStack hidden={mode !== 'raw'} height="100%" gap={0} minHeight={0}>
                 <Suspense fallback={<Spinner label={t('loading')} />}>
                   <Editor
                     key={`${path}:${version}`}
@@ -156,12 +158,12 @@ export function FileDocument({
             )}
             {doc && mode === 'preview' && <MarkdownText text={draftPreview ?? ''} />}
             {!doc && (
-              <VStack gap={4} className="min-w-0">
+              <VStack gap={4}>
                 {busy && <Spinner label={t('loading')} />}
                 {problem && (
                   <Banner
                     status="error"
-                    title={problem}
+                    title={describeError(problem, t)}
                     endContent={<Button label={t('retry')} onClick={() => read()} />}
                   />
                 )}

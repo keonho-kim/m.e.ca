@@ -1,6 +1,6 @@
-// Purpose: Project ordered events into bounded drafts, durable-history handoffs and task indicators.
+// Purpose: Admit replay frames once and project bounded drafts, history handoffs and task indicators.
 // Pattern: Pure presentation reducer.
-// Usage: Zustand applies batches without subscribing the whole application to each token.
+// Usage: Zustand commits the projection and returns its accepted frames to gate transport effects.
 // Related: webui/src/pages/workspace/model/store.ts, webui/src/pages/workspace/api/events.ts.
 
 import { isHistoryBoundary } from '@/pages/workspace/model/chat-events';
@@ -65,9 +65,13 @@ export function snapshotDrafts(
   return values;
 }
 
-export function applyEvents(state: WorkspaceState, batch: EventJson[]): Partial<WorkspaceState> {
-  let { drafts, tasks, events, approvals, historyRevision, statistics, completionThrough } = state;
+export function applyEvents(
+  state: WorkspaceState,
+  batch: EventJson[]
+): { state: Partial<WorkspaceState>; accepted: readonly EventJson[] } {
   const ordered = orderedEvents(batch, state.replayCursor);
+  if (!ordered.events.length) return { state, accepted: ordered.events };
+  let { drafts, tasks, events, approvals, historyRevision, statistics, completionThrough } = state;
   for (const e of compactDeltas(ordered.events)) {
     if (
       state.removedTarget &&
@@ -216,16 +220,19 @@ export function applyEvents(state: WorkspaceState, batch: EventJson[]): Partial<
     completionThrough === state.completionThrough &&
     ordered.cursor === state.replayCursor
   )
-    return state;
+    return { state, accepted: ordered.events };
   return {
-    drafts,
-    tasks,
-    events,
-    approvals,
-    historyRevision,
-    statistics,
-    completionThrough,
-    replayCursor: ordered.cursor,
+    state: {
+      drafts,
+      tasks,
+      events,
+      approvals,
+      historyRevision,
+      statistics,
+      completionThrough,
+      replayCursor: ordered.cursor,
+    },
+    accepted: ordered.events,
   };
 }
 

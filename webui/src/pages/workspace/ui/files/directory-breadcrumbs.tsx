@@ -31,12 +31,12 @@ export function DirectoryBreadcrumbs({
   const hidden = trail.slice(0, trail.length - count);
   if (!trail.length) return null;
   return (
-    <HStack width="80%" className="relative min-w-0" gap={0}>
+    <HStack width="80%" data-slot="breadcrumb-trail" gap={0}>
       <Breadcrumbs
         ref={overflow.containerRef}
         label={t('fileWorkspace')}
         variant="default"
-        className="min-w-0 w-full directory-breadcrumbs"
+        data-testid="directory-breadcrumbs"
       >
         {!!hidden.length && (
           <BreadcrumbItem
@@ -54,23 +54,16 @@ export function DirectoryBreadcrumbs({
             key={entry.path}
             isCurrent={index === visible.length - 1}
             onClick={busy ? undefined : () => open(entry.path)}
-            className="min-w-0"
           >
-            <Text type="body" maxLines={1} hasTruncateTooltip className="min-w-0">
+            <Text type="body" maxLines={1} hasTruncateTooltip>
               {entry.label}
             </Text>
           </BreadcrumbItem>
         ))}
       </Breadcrumbs>
-      <HStack
-        ref={overflow.measureRef}
-        gap={0}
-        className="absolute invisible pointer-events-none h-0 overflow-hidden w-max"
-        aria-hidden
-        inert
-      >
+      <HStack ref={overflow.measureRef} gap={0} data-slot="breadcrumb-measure" aria-hidden inert>
         {candidates.map((entry) => (
-          <HStack key={entry.path} gap={2} className="shrink-0">
+          <HStack key={entry.path} gap={2} data-slot="breadcrumb-part">
             <Text type="body">{entry.label}</Text>
             <Text type="body">/</Text>
           </HStack>

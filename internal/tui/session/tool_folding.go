@@ -12,7 +12,7 @@ func (a *app) hasToolDetails() bool {
 
 func (a *app) toggleToolDetails() {
 	if !a.hasToolDetails() {
-		a.stopNotice = a.language.Text("접거나 펼칠 도구 결과가 없습니다")
+		a.stopNotice = a.language.Text("No tool results to fold or expand")
 		return
 	}
 	a.chat.output.ToggleDetails()
@@ -24,8 +24,8 @@ func (a *app) toggleToolDetails() {
 	}
 	if a.chat.output.Collapsed {
 		a.cancelToolDetail()
-		a.stopNotice = a.language.Text("도구 결과 접음 · Ctrl+O로 펼치기")
+		a.stopNotice = a.language.Text("Tool results folded · Ctrl+O to expand")
 	} else {
-		a.stopNotice = a.language.Text("도구 결과 펼침 · PgUp/PgDn으로 스크롤")
+		a.stopNotice = a.language.Text("Tool results expanded · PgUp/PgDn to scroll")
 	}
 }

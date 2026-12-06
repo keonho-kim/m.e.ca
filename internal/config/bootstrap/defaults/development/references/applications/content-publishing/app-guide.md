@@ -1,8 +1,8 @@
 # Content editing, review and publishing
 
-Use this when authors prepare content and a public or shared audience sees a selected release. Trace one draft from authoring through preview, publication and later correction.
+- Use this when authors prepare content and a public or shared audience sees a selected release. Trace one draft from authoring through preview, publication and later correction.
 
-[Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
+- [Do & Don’t](do-and-dont.md) · [Implementation Q&A](implementation-qa.md)
 
 ## Main flow
 
@@ -21,9 +21,9 @@ Use this when authors prepare content and a public or shared audience sees a sel
 
 ## Borrow for this workflow
 
-Use [Collaborative documents](../collaborative-docs/app-guide.md) for drafts and revision conflicts, [Media](../media/app-guide.md) for readiness and [Social feed](../social-feed/app-guide.md) when an audience receives a published entry. Use [Forum](../forum/app-guide.md) for promoting a discussion or accepted answer into a draft, and [File sharing](../file-sharing/app-guide.md) for checking the audience of included attachments.
+- Use [Collaborative documents](../collaborative-docs/app-guide.md) for drafts and revision conflicts, [Media](../media/app-guide.md) for readiness and [Social feed](../social-feed/app-guide.md) when an audience receives a published entry. Use [Forum](../forum/app-guide.md) for promoting a discussion or accepted answer into a draft, and [File sharing](../file-sharing/app-guide.md) for checking the audience of included attachments.
 
-WordPress Documentation “Revisions” describes comparing and restoring revisions of content.
+- WordPress Documentation “Revisions” describes comparing and restoring revisions of content.
 
 ## Acceptance cases
 

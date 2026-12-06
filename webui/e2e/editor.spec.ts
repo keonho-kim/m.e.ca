@@ -43,17 +43,20 @@ test('syntax uses ranges without token DOM and the first word edit remains undoa
   const editor = await open(page, 'editor-word.js');
   await expect(editor).toHaveValue(source);
   const inputBounds = await editor.boundingBox().then(required),
-    documentBounds = await page.locator('.file-document').boundingBox().then(required);
+    documentBounds = await page
+      .locator('[data-testid="file-document"]')
+      .boundingBox()
+      .then(required);
   expect(inputBounds.height / documentBounds.height).toBeGreaterThan(0.75);
   await expect
     .poll(() =>
-      page.locator('.text-editor pre').evaluate((pre) => {
+      page.locator('[data-editor-mode] pre').evaluate((pre) => {
         const highlight = CSS.highlights.get('astryx-keyword');
         return [...(highlight ?? [])].filter((range) => pre.contains(range.startContainer)).length;
       })
     )
     .toBeGreaterThan(0);
-  expect(await page.locator('.text-editor').locator('*').count()).toBeLessThan(10);
+  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(10);
   await atEnd(editor);
   await editor.pressSequentially('X');
   await expect(editor).toHaveValue(`${source}X`);
@@ -66,7 +69,7 @@ test('syntax uses ranges without token DOM and the first word edit remains undoa
 test('HTML source is literal and IME Enter is left to the browser', async ({ page }) => {
   const editor = await open(page, 'editor-literal.html');
   await expect(editor).toHaveValue(/<img src=x onerror=/);
-  await expect(page.locator('.text-editor img')).toHaveCount(0);
+  await expect(page.locator('[data-editor-mode] img')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.dataset.editorInjected)).toBeUndefined();
   const result = await editor.evaluate((element) => {
     const input = element as HTMLTextAreaElement;
@@ -136,8 +139,10 @@ test('a many-line file opens once and remains editable with bounded DOM and undo
   });
   const editor = await open(page, 'editor-large.ts');
   await expect(editor).toHaveValue(large);
-  expect(await page.locator('.file-document').locator('*').count()).toBeLessThan(2000);
-  expect(await page.locator('.text-editor').locator('*').count()).toBeLessThan(10);
+  expect(await page.locator('[data-testid="file-document"]').locator('*').count()).toBeLessThan(
+    2000
+  );
+  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(10);
   await atEnd(editor);
   await editor.pressSequentially('X');
   await expect(editor).toHaveValue(`${large}X`);

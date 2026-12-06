@@ -24,29 +24,29 @@ func identifiedName(selected connection.Selection, redact func(string) string) s
 
 func identityLines(selected connection.Selection, contextLength int, redact func(string) string, lang locale.Language) []string {
 	if selected.Model == "" {
-		return []string{lang.Text("연결된 모델이 없습니다.")}
+		return []string{lang.Text("No model connected.")}
 	}
-	lines := []string{lang.Text("요청 모델: ") + redact(selected.Model), lang.Format("설정 컨텍스트 예산: %d 토큰", contextLength)}
+	lines := []string{lang.Text("Requested model: ") + redact(selected.Model), lang.Format("Configured context budget: %d tokens", contextLength)}
 	reported := 0
 	if selected.Details != nil {
 		reported = selected.Details.ContextWindow
 	}
-	lines = append(lines, lang.Format("적용 컨텍스트 예산: %d 토큰", connection.EffectiveContextLength(contextLength, reported)))
+	lines = append(lines, lang.Format("Effective context budget: %d tokens", connection.EffectiveContextLength(contextLength, reported)))
 	if info := selected.Details; info != nil {
 		lines = append(lines, lang.Format("Image input: %s", imageStatus(selected, lang)))
 		if info.ImageInput.Detail != "" {
 			lines = append(lines, redact(info.ImageInput.Detail))
 		}
 		if info.ContextWindow > 0 {
-			lines = append(lines, lang.Format("서빙 컨텍스트 한도: %d 토큰", info.ContextWindow))
+			lines = append(lines, lang.Format("Serving context limit: %d tokens", info.ContextWindow))
 		} else {
-			lines = append(lines, lang.Text("서빙 컨텍스트 한도: 서버 미제공"))
+			lines = append(lines, lang.Text("Serving context limit: not reported"))
 		}
 		if info.MaxInput > 0 {
-			lines = append(lines, lang.Format("입력 한도: %d 토큰", info.MaxInput))
+			lines = append(lines, lang.Format("Input limit: %d tokens", info.MaxInput))
 		}
 		if info.MaxOutput > 0 {
-			lines = append(lines, lang.Format("출력 한도: %d 토큰", info.MaxOutput))
+			lines = append(lines, lang.Format("Output limit: %d tokens", info.MaxOutput))
 		}
 		if info.Notice != "" {
 			lines = append(lines, redact(info.Notice))
@@ -57,24 +57,24 @@ func identityLines(selected connection.Selection, contextLength int, redact func
 	}
 	report := selected.Identity
 	if report == nil {
-		return append(lines, lang.Text("식별 정보가 없습니다. 다시 연결하여 조회하세요."))
+		return append(lines, lang.Text("Identity unavailable. Reconnect to query."))
 	}
-	states := map[string]string{"reported": lang.Text("서버 원본 선언"), "ambiguous": lang.Text("복수 모델 / 동적 라우팅"), "family": lang.Text("모델군·아키텍처 정보만 확인"), "unknown": lang.Text("원본 식별 불가")}
-	lines = append(lines, lang.Text("식별 상태: ")+states[report.State()])
+	states := map[string]string{"reported": lang.Text("Server original declaration"), "ambiguous": lang.Text("Multiple models / dynamic routing"), "family": lang.Text("Family / architecture information only"), "unknown": lang.Text("Original model unidentified")}
+	lines = append(lines, lang.Text("Identity: ")+states[report.State()])
 	if report.Unavailable {
-		lines = append(lines, lang.Text("메타데이터를 조회할 수 없습니다 (미지원·권한·응답·시간 제한)."))
+		lines = append(lines, lang.Text("Metadata unavailable (support, authorization, response or timeout)."))
 		if report.Failure != "" {
 			lines = append(lines, redact(report.Failure))
 		}
 	}
 	if report.Incomplete {
-		lines = append(lines, lang.Text("일부 메타데이터를 확인하지 못했습니다."))
+		lines = append(lines, lang.Text("Some metadata could not be confirmed."))
 	}
-	control := lang.Text("미지원 / 미검증")
+	control := lang.Text("Unsupported / unverified")
 	if selected.ThinkingSupported {
 		control = lang.Text("Available through server metadata / provider API")
 	}
-	lines = append(lines, lang.Text("Thinking ON/OFF: ")+control, lang.Text("Advertised Thinking options and verified controls are separate."), lang.Text("서버 선언은 실제 가중치의 동일성을 보증하지 않습니다."), "")
+	lines = append(lines, lang.Text("Thinking ON/OFF: ")+control, lang.Text("Advertised Thinking options and verified controls are separate."), lang.Text("Server declarations do not guarantee weight identity."), "")
 	for _, fact := range report.Facts {
 		lines = append(lines, "  "+fact.Field+": "+redact(fact.Value), "    "+lang.Text("Source: ")+fact.Source)
 	}

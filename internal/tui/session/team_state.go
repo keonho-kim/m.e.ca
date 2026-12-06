@@ -30,13 +30,13 @@ func (a *app) toggleTeam() {
 		}
 	}
 	a.team.enabled = value
-	text := "팀 모드 OFF"
+	text := "Team mode OFF"
 	if value {
-		text = "팀 모드 ON"
+		text = "Team mode ON"
 	}
 	text = a.language.Text(text)
 	if a.work.state.agent() {
-		text += a.language.Text(" · 다음 요청부터 적용")
+		text += a.language.Text(" · Applies to the next request")
 	}
 	a.stopNotice = text
 }
@@ -44,7 +44,7 @@ func (a *app) teamCaption() string {
 	if !a.team.enabled && !a.team.active {
 		return ""
 	}
-	label := a.language.Text("팀")
+	label := a.language.Text("Team")
 	if a.team.view.Count() == 0 {
 		return label
 	}

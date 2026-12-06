@@ -1,4 +1,4 @@
-// Purpose: Compile selected MUI Material glyphs into dependency-free SVG components.
+// Purpose: Extract selected MUI Material glyphs into SVG source assets.
 // Pattern: Build-time asset adapter with a pinned upstream license.
 // Usage: The check/build scripts generate the file icon module before TypeScript compilation.
 // Related: webui/src/shared/ui/file-icon/index.tsx, webui/scripts/notices.ts.
@@ -22,29 +22,37 @@ const names = {
   terminal: 'TerminalOutlined',
   file: 'DescriptionOutlined',
 };
-const target = fileURLToPath(new URL('../src/shared/ui/file-icon/generated.tsx', import.meta.url));
-const entries: string[] = [];
+const directory = fileURLToPath(new URL('../src/shared/ui/file-icon/generated/', import.meta.url));
+await mkdir(directory, { recursive: true });
+async function write(name: string, value: string) {
+  const target = `${directory}/${name}`;
+  if ((await readFile(target, 'utf8').catch(() => '')) !== value) await writeFile(target, value);
+}
+const imports: string[] = [];
 for (const [name, source] of Object.entries(names)) {
   const module = await import(`@mui/icons-material/${source}`);
   const markup = renderToStaticMarkup(createElement(module.default));
   const svg = markup.match(/<svg\b[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/);
   if (!svg || /<(?!\/?(?:path|g|circle|rect|polygon|polyline|line|ellipse)\b)/.test(svg[2] ?? ''))
     throw Error(`Unsupported SVG shape: ${source}`);
-  const content = svg[2]
-    ?.replaceAll('fill-rule=', 'fillRule=')
-    .replaceAll('clip-rule=', 'clipRule=');
-  entries.push(
-    `${JSON.stringify(name)}: (props: SVGProps<SVGSVGElement>) => <svg {...props} viewBox=${JSON.stringify(svg[1])} fill="currentColor">${content}</svg>`
+  await write(
+    `${name}.svg`,
+    `<!-- Generated from @mui/icons-material/${source}; MIT. -->\n` +
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svg[1]}" fill="currentColor">${svg[2]}</svg>\n`
   );
+  imports.push(`import ${name} from '@/shared/ui/file-icon/generated/${name}.svg?react';`);
 }
-const output = `// Purpose: Preserve selected upstream Material glyphs without their styling runtime.
-// Pattern: Generated static icon dictionary; do not edit.
-// Usage: scripts/file-icons.ts generates this module for the Astryx file icon adapter.
+await write(
+  'index.ts',
+  `// Purpose: Expose selected upstream Material SVG assets without their styling runtime.
+// Pattern: Generated asset catalog; do not edit.
+// Usage: FileIcon renders these build-time SVG components through Astryx Icon.
 // Related: webui/scripts/file-icons.ts, webui/src/shared/ui/file-icon/index.tsx.
-// Source: @mui/icons-material; its MIT license is included in distributed browser notices.
-import type { SVGProps } from 'react';
-export const fileGlyphs = {\n${entries.join(',\n')}\n};\n`;
-await mkdir(fileURLToPath(new URL('../src/shared/ui/file-icon/', import.meta.url)), {
-  recursive: true,
-});
-if ((await readFile(target, 'utf8').catch(() => '')) !== output) await writeFile(target, output);
+// Source: @mui/icons-material; MIT license is included in distributed browser notices.
+${imports.sort().join('\n')}
+export const fileGlyphs = {
+${Object.keys(names)
+  .map((name) => `  ${name},`)
+  .join('\n')}
+};\n`
+);

@@ -11,7 +11,7 @@ export function NoticeRow({ notice }: { notice: NoticeJson }) {
   const t = useLocale();
   const text = eventNotice(notice, t);
   return text ? (
-    <HStack gap={2} className="chat-notice min-w-0">
+    <HStack gap={2} data-testid="chat-notice">
       <Text type="supporting" color="secondary">
         {text}
       </Text>

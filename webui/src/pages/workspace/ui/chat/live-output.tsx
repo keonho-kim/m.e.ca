@@ -23,12 +23,12 @@ export function LiveOutput({
   history: HistoryItemJson[];
   inspect: InspectionActions;
 }) {
-  const t = useLocale(),
-    visible = useVisibleOutput();
+  const t = useLocale();
+  const blocked = useChatPresentationBlocked();
+  const visible = useVisibleOutput(blocked);
   const { drafts, events } = visible;
   const [agent, setAgent] = useState('');
   const selected = useWorkspaceStore((s) => s.selection);
-  const blocked = useChatPresentationBlocked();
   const streaming = useWorkspaceStore((s) => s.streamStatus === 'connected');
   const sources =
     selected.workspace === target.workspace && selected.session === target.session
@@ -52,7 +52,13 @@ export function LiveOutput({
   );
   if (!sources.length && !events.length) return null;
   return (
-    <VStack width="100%" className="live-output" gap={8} paddingBlockStart={8}>
+    <VStack
+      width="100%"
+      data-testid="live-output"
+      data-slot="transcript"
+      gap={8}
+      paddingBlockStart={8}
+    >
       {agents.length > 1 && (
         <Selector
           label={t('agent')}
@@ -127,8 +133,7 @@ export function LiveOutput({
 
 // Keep one immutable projection while covered. The canonical store continues
 // processing approvals, completion and queues; no copied transcript is retained.
-function useVisibleOutput() {
-  const blocked = useChatPresentationBlocked();
+function useVisibleOutput(blocked: boolean) {
   const [owner] = useState(() => {
     const initial = useWorkspaceStore.getState();
     let previous = { drafts: initial.drafts, events: initial.events, tasks: initial.tasks };

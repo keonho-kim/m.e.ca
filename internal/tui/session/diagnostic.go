@@ -12,7 +12,7 @@ import (
 
 func (a *app) diagnoseModel() {
 	if a.work.state.active() || a.connection.client == nil {
-		a.status = a.language.Text("모델을 선택하고 현재 작업을 마친 뒤 진단하세요")
+		a.status = a.language.Text("Select a model and finish the current task before diagnostics")
 		return
 	}
 	ctx, cancel := context.WithCancel(a.ctx)
@@ -22,7 +22,7 @@ func (a *app) diagnoseModel() {
 	if a.connection.modelForm == nil {
 		a.page = "chat"
 	}
-	a.status = a.language.Text("모델 연결 진단 중")
+	a.status = a.language.Text("Checking model connection")
 	a.connection.setupRevision++
 	revision := a.connection.setupRevision
 	client, selection, settings := a.connection.client, a.connection.selection, a.opts.Config.InferenceSettings()

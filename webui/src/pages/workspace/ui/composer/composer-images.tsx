@@ -109,13 +109,7 @@ export const ComposerImages = memo(function ComposerImages({
   if (!files?.length) return null;
   const occurrences = new Map<File, number>();
   return (
-    <Carousel
-      aria-label={t('attachedImages')}
-      gap={2}
-      padding={3}
-      hasSnap
-      className="composer-images self-start max-w-full"
-    >
+    <Carousel aria-label={t('attachedImages')} gap={2} padding={3} hasSnap>
       {files.map((file) => {
         const occurrence = occurrences.get(file) ?? 0;
         occurrences.set(file, occurrence + 1);

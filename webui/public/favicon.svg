@@ -1,7 +1,7 @@
 <!-- Purpose: Own the monochrome ME/CA monogram for browser and application branding.
 Pattern: Shared vector artwork with a reusable fragment.
-Usage: The HTML favicon and Astryx's meca:brand icon use this local asset.
-Related: webui/index.html, webui/src/shared/ui/icons/index.tsx. -->
+Usage: The HTML favicon and SideNavHeading's Astryx Icon share this asset.
+Related: webui/index.html, webui/src/pages/workspace/ui/navigation/sidebar.tsx. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 628 628">
   <g id="meca-mark">
     <path fill="#000" d="M0 0h628v628H0z"/>

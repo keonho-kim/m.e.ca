@@ -1,85 +1,77 @@
-# MECA 제품 명세
+# MECA product specification
 
-[문서 목록](docs/README.md) · [개발 가이드](docs/development.md) · [서버 API](docs/server.md)
+- MECA uses one coding engine across the TUI, non-interactive CLI, API server and embedded WebUI.
 
-MECA는 TUI·비대화형 CLI·서버·내장 WebUI에서 같은 코딩 실행기를 사용한다.
+- [Documentation](docs/README.md) · [Development](docs/development.md) · [Server API](docs/server.md).
 
-## 제품과 실행
+## Product and execution
 
-- `tui`·`full`의 `meca`는 현재 프로젝트, `meca <path>`는 지정 프로젝트의 TUI를 시작한다. 저장 대화는 해당 프로젝트와 함께 복원한다. `server`·`full`의 API 기동은 `meca [path] --server`를 사용한다.
-- `meca develop`은 설치된 개발 스킬의 참고 자료를 검색한다. 로컬 명령·비대화형 실행·설치 관리는 [CLI](docs/cli.md)를 따른다.
-- `tui`는 TUI·비대화형 CLI, `server`는 순수 API 서버, `full`은 TUI·CLI·서버·내장 WebUI를 포함한다. Provider·도구·팀·스킬·저장 형식은 세 종류가 공유한다.
-- `server`는 TUI·클립보드 화면 입력·데스크톱 폴더 선택·WebUI 자산·쿠키 인증·UI 전용 경로를 컴파일에서 제외한다. 공통 API 인증·이미지·브라우저 자동화 도구는 유지한다. 설치·삭제·업그레이드·도움말·개발 자료 검색은 세 종류가 제공한다.
-- macOS·Linux를 대상으로 하며 WSL은 Linux 배포본을 사용한다. 소스 도구 체인과 빌드는 [개발 가이드](docs/development.md#소스-빌드)를 따른다.
-- 대화·설정은 로컬에 저장하고 모델 요청은 사용자가 선택한 Provider에 보낸다. 호스트 프로그램의 네트워크 사용은 별도 실행 경계다.
+- In `tui` and `full`, `meca` opens the current project and `meca <path>` opens a selected project. Saved conversations restore their project. Start the API in `server` or `full` with `meca [path] --server`.
+- `meca develop` searches installed development references. The [CLI contract](docs/cli.md) owns local commands, non-interactive execution and installation management.
+- `tui` includes TUI and conversation CLI; `server` includes the API; `full` includes all interfaces. Providers, tools, teams, skills and storage formats are shared.
+- The `server` build excludes TUI, clipboard input, desktop folder selection, WebUI assets, cookie authentication and UI-only routes. Shared API authentication, image handling and browser tools remain available. All distributions provide installation, removal, upgrades, help and development search.
+- Target platforms are macOS and Linux; WSL uses Linux archives. See [source builds](docs/development.md#source-builds).
+- Conversations and settings stay local. Model requests go to the selected provider; host programs have their own network execution boundary.
 
-## 대화와 도구 실행
+## Conversation and tool execution
 
-공통 시스템 지침은 대화와 합의에서 사용자가 지금 원하는 결과, 직접 하려는 일과 요청 범위를 이해하도록 안내한다. 필요한 증거·행동·응답 깊이·완료 기준은 그 이해에 따라 결정한다. 주제나 특정 표현을 고정된 실행 모드로 분류하지 않으며, 제안·스킬 읽기·도구 오류가 작업 범위를 확장하지 않는다.
+- System instructions derive intent, scope, evidence, response depth and completion criteria from the current request and conversation. Topics and phrases do not select fixed modes. Suggestions, skill reads and tool errors do not expand authorization.
+- Execution follows these steps:
+  1. Prepare system instructions, project instructions and retained history. Code Mode describes available functions and arguments.
+  2. The model answers or selects necessary computation, observation and changes. Its single execution tool is `codemode`; the embedded runner validates and executes JS/TS bodies and their `tools.*` calls. Ordinary response text is never executed as commands.
+  3. Every host call checks policy, approval, current target and revision at execution. The script itself has no separate approval.
+  4. Persist results, partial effects and usage; return explicit values, bounded fallback output, required instructions and images to the model.
+- Each code call owns an isolated execution context and cleanup. Independent results reach JavaScript after persistence; follow-up calls still undergo conflict checks against active work.
+- TypeScript transformation and JavaScript execution are embedded. Interrupted code is not replayed automatically. See [Code Mode](docs/codemode.md).
+- `undefined` differs from explicit `null`. Successful calls without a return forward confirmed, redacted results from the same call in `fallback.outputs`, up to 512KiB of encoded JSON. Oversized results receive UTF-8 excerpts and truncation markers. No operation is repeated, local values are not reconstructed, and explicit returns receive no fallback additions.
+- File and shell tools share approval policy. Confirmed calls remain linked to actual results. Cancellation preserves observed effects; uncertain outcomes require inspection before another action. See [runtime](docs/runtime.md) and [tools](docs/tools.md).
+- `internal/tools/browser` owns browser observation, manipulation and web retrieval. Registration follows host availability; dedicated sessions collect observations within the request. See [browser integration](docs/tools.md#browser-integration).
 
-1. 시스템 지침, 프로젝트 지침과 보존된 대화를 준비한다. 실제 사용 가능한 기능의 설명과 인자는 Code Mode 명세에 포함한다.
-2. 모델은 요청을 충족하는 일반 응답이나 필요한 계산·관찰·변경을 선택한다. 모델에 노출하는 실행 도구는 `codemode` 하나이며, 호출을 완성·검사한 뒤 내장 실행기가 JS·TS 본문과 그 안의 `tools.*` 호스트 함수를 처리한다. 일반 응답 텍스트를 명령으로 실행하지 않는다.
-3. 코드 안의 각 도구 호출에서 정책·승인·현재 대상과 버전을 확인한 뒤 실행한다. 스크립트 자체에는 별도 승인을 요청하지 않는다.
-4. 내부 결과·부분 효과·사용량을 저장하고 코드의 반환값, 반환 누락 시 제한된 도구 출력, 필요한 지침·이미지를 다음 모델 판단에 전달한다.
+## Request state and context
 
-코드 호출마다 독립 실행 컨텍스트를 만들고 자원을 회수한다. 독립 도구의 결과는 저장된 직후 코드에 전달하며, 후속 호출도 진행 중인 작업과 충돌 검사를 거친다. TS 변환과 JS 실행은 바이너리에 포함하며 외부 런타임 설치를 요구하지 않는다. 중단된 코드를 자동 재실행하지 않는다. [Code Mode 계약](docs/codemode.md)을 따른다.
+- Request execution owns context, compaction, encoding and tool lifetimes. Compaction preserves source history, current instructions and native call/result relationships. Answer delivery and implementation correctness remain distinct.
+- Completed Code Mode JSON may receive lossless whitespace/escape normalization after redaction. Independent token comparison verifies values, types, order and numeric notation; supported models adopt it only when body tokens decrease. Storage, JavaScript and approval use originals. Unsupported input, insufficient budgets and measurement failures pass originals through. See [selection](docs/model-connections.md#lossless-model-representation) and [ownership](docs/optimization-strategies.md#lossless-model-representation).
+- Steering applies at safe boundaries. Queued follow-ups become separate requests. Inspect already-started effects before deciding the next operation; resume interrupted conversations from persisted state.
+- Team participants share projects, public discussion and assigned scopes while retaining private context and Thinking. Preserve user instructions, approvals and shared-work ordering. See [teams](docs/team.md).
+- Final-answer publication and request termination are separate boundaries. The last participant may publish while a departing peer is still cleaning up. Termination joins all participants; cleanup failures retain the published answer and report failure.
+- Skills preserve source identity and revision. `!skills`, `#skill-name` and host reads expose instructions; the bundled development skill owns references and validation guidance for the requested scope. See [skills](docs/skills.md) and [bundled content](docs/builtin-skills.md).
 
-코드의 `undefined` 결과는 명시적 `null` 반환과 구분한다. 정상 종료에서 반환값이 없으면 같은 코드 호출에서 저장이 확인된 성공 결과를 비밀값 제거 후 `fallback.outputs`에 자동 전달한다. 배열은 JSON 기준 최대 512KiB이며 한도 안의 결과는 전부 전달한다. 초과한 출력만 실제 인코딩 크기에 맞춰 UTF-8 발췌와 잘림 표시를 제공한다. 원래 작업을 다시 실행하지 않고, 반환하지 않은 지역 계산값을 재구성하지 않는다. 정상적인 명시적 반환에는 자동 전달 결과를 덧붙이지 않는다.
+## Presentation and input
 
-파일·셸 도구는 같은 승인 정책을 따른다. 실행기는 확정한 호출과 실제 결과를 연결하며 장기 작업을 마치기 전에 남은 실행 상태를 확인한다. 취소나 오류 후에는 관찰한 부분 효과를 보존하고, 결과가 불확실하면 현재 상태를 확인한 뒤 다음 작업을 판단한다. [실행 흐름](docs/runtime.md) · [도구 목록과 코어 연동](docs/tools.md)
+- The TUI event loop owns input, focus and terminal state. The browser owns drafts, queued requests, selection and presentation. Neither replaces execution state or durable history.
+- Responses, Thinking, tools, persistent notices and completion statistics remain distinct. Statistics contain observed tokens, cost and TPS; durable completion must be confirmed before live output becomes history.
+- Input acceptance, model context and presentation use separate budgets. Page or virtualize large bodies while preserving access to originals.
+- TUI and WebUI share eight interface languages. Localize presentation copy and measurements while keeping command syntax, identifiers and stored originals unchanged. [Language preferences](docs/configuration.md#interface-language).
+- Preserve keyboard and IME input, focus, wrapping, reduced motion and unsaved edits. [TUI](docs/usage.md) and [WebUI](docs/webui-design.md) have separate interaction contracts.
 
-브라우저 조작·관찰과 웹 문서 조회는 `internal/tools/browser`가 소유한다. 도구는 호스트의 설치 상태에 맞춰 등록하고, 실행 계정의 전용 세션에서 요청 범위 안의 관찰을 수집한다. [브라우저 연동](docs/tools.md#브라우저-연동)
+## Providers and images
 
-## 작업 상태와 문맥
+- Provider adapters own discovery, connection, request conversion and stream decoding. Capabilities come from metadata, diagnostics and actual errors rather than model names. See [connections](docs/model-connections.md).
+- Images are immutable snapshots distinct from text. Send them only to confirmed vision-capable models; keep thumbnail and model-source lifetimes separate. TUI clipboard and browser attachment input are separate adapters. See [formats and limits](docs/images.md).
 
-요청 실행은 문맥·압축·인코딩·도구 수명을 소유한다. 압축은 원본 이력을 삭제하지 않으며 최신 사용자 지시와 native 호출·결과의 관계를 보존한다. 답변 전달과 구현 정확성은 구분한다.
+## Execution, storage and security
 
-완료된 Code Mode 결과는 모델에 보낼 JSON의 공백·이스케이프를 정리할 수 있다. 독립 토큰 비교로 값·자료형·순서·숫자 표기를 확인하고, 지원 모델에서 본문 토큰이 줄어들 때 적용한다. 저장 원문·코드 계산·승인은 원래 결과를 사용하며, 미지원 형식·예산 부족·측정 실패는 원문으로 전달한다. 이 표현 변환은 대화 이력을 요약하는 압축과 별개다. [적용 범위](docs/model-connections.md#모델용-무손실-표현) · [구현과 자원 수명](docs/optimization-strategies.md#모델용-무손실-표현)
+- A project is a default working location, not an OS sandbox. Commands run as the host user. Approval, protected paths, source checks and cancellation do not replace isolation. See [execution boundaries](docs/execution-boundary.md).
+- Storage owners commit related results and checkpoints consistently. Uncertain persistence is not success. Unsupported formats are rejected with source data preserved.
+- API keys are encrypted with AES-256-GCM in `~/.meca/credentials.db`; immutable versioned keys reside in `credential-keys/keys.db`.
+- Installation verifies atomic key creation, persistence and lookup through the real adapter. Directories use 0700 and the key database uses 0600. Full access to the state directory permits decryption.
+- Secrets are excluded from logs, model context and public events. The [configuration guide](docs/configuration.md) owns backup, recovery, upgrade and removal contracts.
 
-방향 수정은 실행의 안전한 경계에서 반영하고, 후속 예약은 별도 요청으로 처리한다. 이미 시작한 효과는 결과를 확인한 뒤 판단한다. 중단된 대화는 저장 상태를 바탕으로 재개한다.
+### Network use and data transfer
 
-팀 모드는 독립된 대화와 문맥을 가진 에이전트들이 프로젝트·공개 대화·담당 범위를 공유한다. 개인 Thinking과 공용 결과를 구분하고, 사용자 지시·승인·공유 작업의 순서를 보존한다. [팀 계약](docs/team.md)을 따른다.
+- Allow connections required to read requested public URLs. Send only the information each destination needs.
+- WebFetch extracts and pages source content locally. Exclude retrieval proxies, telemetry and unrelated cookies, credentials, local files or conversations.
+- Send the selected model only the body and context needed for its decision. See [WebFetch](docs/tools.md#web-document-retrieval).
 
-최종 응답의 게시와 요청의 종료는 별도 경계다. 퇴장이 확정된 동료의 자원 정리가 남아 있어도 마지막 팀원은 응답을 게시할 수 있다. 요청은 모든 참여자의 정리를 기다리며, 정리 실패는 이미 게시한 응답을 지우지 않고 실패 상태로 전달한다.
+## Server and WebUI
 
-스킬은 `SKILL.md`에 작성한 작업 지침이다. `!skills`, `#스킬명`과 Code Mode 안의 읽기 함수를 통해 탐색·호출하고 출처와 원문 revision을 유지한다. 기본 `development` 스킬이 개발 방향과 검증 방법을 소유하고 앱·UI·백엔드·알고리즘 참고 자료를 연결한다. 시스템 지침은 현재 요청에 필요한 전문 지식을 선택하도록 안내하며, 스킬은 그 범위에서 적용한다. [스킬 계약](docs/skills.md)과 [기본 스킬 구성](docs/builtin-skills.md)을 따른다.
+- The server owns accepted request lifetimes. Disconnecting an observer does not cancel work; cancellation is explicit. Workspace, session and task IDs define scope; admission keys prevent duplicate effects.
+- One Protobuf contract supplies HTTP JSON, SSE, WebSocket and RPC APIs. The embedded UI uses same-origin cookies and a dedicated observer connection. Authentication and reconnection lifetimes remain separate from execution. See [server API](docs/server.md) and [WebUI integration](docs/webui-api.md).
+- The frontend is embedded static content in `full`. Browsers own unsent input and edit drafts; the server owns files, models, conversations and execution.
+- Authentication expiry, page restoration and asset failures preserve accepted work without automatic resubmission.
 
-## 화면과 입력
+## Architecture
 
-TUI는 이벤트 루프가 입력·포커스·화면 상태를 소유한다. WebUI는 브라우저의 초안·예약·선택·표시 상태를 소유한다. 화면 상태를 모델 실행 상태나 영속 대화와 혼용하지 않는다.
-
-응답·Thinking·도구·고정 알림·완료 통계는 구분해서 표시한다. 완료 통계에 자유 형식 응답을 섞지 않으며, 저장 경계를 확인한 뒤 live 출력을 이력으로 넘긴다. 토큰·비용·TPS는 실제 제공된 값으로 표시한다.
-
-입력 수용·문맥 선택·화면 표시에는 각각의 예산을 둔다. 긴 본문은 페이지·가상화로 읽되 원문 접근을 제공한다. 키보드·IME·포커스·줄바꿈·축소 모션과 미저장 변경을 고려한다. [TUI](docs/usage.md)와 [WebUI](docs/webui-design.md)의 조작 계약은 구분한다.
-
-## Provider와 이미지
-
-Provider 어댑터는 탐색·연결·요청 변환·스트림 해석을 소유한다. 모델명만으로 기능을 추정하지 않으며 메타데이터·진단·실제 오류로 지원 범위를 판단한다. [모델 연결](docs/model-connections.md)을 따른다.
-
-이미지는 텍스트와 구분한 불변 스냅샷으로 다룬다. 비전 지원이 확인된 모델에만 전송하고, 표시용 썸네일과 모델 입력 원본의 수명을 분리한다. TUI의 OS 클립보드와 WebUI의 브라우저 입력은 다른 어댑터다. [지원 형식과 한도](docs/images.md)를 따른다.
-
-## 실행·저장·보안 경계
-
-프로젝트 폴더는 기본 작업 위치이며 OS 샌드박스가 아니다. 명령은 호스트 사용자 권한으로 실행한다. 승인 정책·보호 경로·원본 확인과 프로세스 취소는 이 한계를 대체하지 않는다. [호스트 실행과 승인](docs/execution-boundary.md)을 따른다.
-
-설정·대화·도구 결과는 각 저장 소유자가 관리한다. 관련 결과와 체크포인트는 일관되게 확정하고, 저장 불확실 상태를 성공으로 표시하지 않는다. 지원하지 않는 형식은 원본을 보존하고 거절한다.
-
-API Key는 `~/.meca/credentials.db`에 AES-256-GCM으로 암호화하고 버전별 암호화 키는 `credential-keys/keys.db`에 변경 불가능한 레코드로 보관한다. `meca install`은 실제 키 저장 어댑터로 원자적 생성·저장·조회를 검증한다. 디렉터리는 0700, 키 DB는 0600으로 제한한다. 상태 디렉터리 전체에 접근할 수 있는 사용자는 API Key를 복호화할 수 있다. 비밀값은 로그·모델 문맥·공개 이벤트에서 제외한다. 백업·복구·업데이트·삭제 조건은 [설정 가이드](docs/configuration.md)가 소유한다.
-
-### 네트워크 사용과 데이터 전송
-
-사용자가 요청한 공개 URL을 읽는 데 필요한 연결을 허용한다. 각 목적지에는 요청을 처리하는 데 필요한 정보만 보낸다. WebFetch는 원본의 본문을 MECA에서 추출하고 페이지로 만든다. 조회 대행 서비스나 텔레메트리로의 전송, 조회에 불필요한 쿠키·자격 증명·로컬 파일·대화 내용 전송은 작업 범위에서 제외한다. 선택한 모델에는 판단에 필요한 본문과 문맥만 전달한다. [WebFetch 접속과 렌더링](docs/tools.md#웹-문서-조회)
-
-## 서버와 WebUI
-
-서버는 접수한 작업의 수명을 소유한다. 관찰을 끊어도 작업은 계속되며 취소는 별도 명령이다. 작업공간·세션·작업 ID로 범위를 구분하고 접수 키로 중복 실행을 방지한다.
-
-외부 API는 공통 Protobuf 계약을 HTTP JSON·SSE·WebSocket·RPC로 제공한다. 내장 UI는 동일 출처 쿠키와 전용 관찰 연결을 사용한다. 인증·관찰·재접속 수명은 실행 수명과 분리한다. [API 계약](docs/server.md)과 [WebUI 연동](docs/webui-api.md)을 따른다.
-
-웹 프론트는 full 바이너리의 정적 자산이다. 브라우저는 미전송 입력·편집 초안을 관리하고 서버가 파일·모델·대화·실행을 소유한다. 인증 만료·페이지 복원·자산 로딩 실패를 처리하면서 접수한 작업을 임의로 재제출하지 않는다.
-
-## 구현과 검증
-
-`cmd/meca`가 조립과 종료를, 기능별 패키지가 도메인 정책과 자원을 소유한다. 중앙 진단 모듈이 오류·로그 계약을 관리한다. 캐시·스풀·구독·타이머·프로세스에는 상한과 정리 경로를 둔다.
-
-변경은 관련 동작·실패·취소·동시성으로 검증한다. 코드와 테스트, 생성 바인딩·고지·기본 스킬은 배포 입력이다. 빌드 결과·개인 상태·작업 기록은 저장소에서 제외한다. [개발 기준과 파일 정책](docs/development.md)을 따른다.
+- `cmd/meca` owns composition and shutdown; feature packages own domain policy and resources. Central diagnostics own error and logging contracts.
+- Caches, spools, subscriptions, timers and processes have limits and cleanup paths.
+- Source, generated bindings, notices and bundled skills define the distribution inputs. Build and verification procedures belong to the [development guide](docs/development.md).

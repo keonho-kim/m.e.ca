@@ -12,16 +12,23 @@ import (
 type Language string
 
 const (
-	LanguageAuto    Language = "auto"
-	LanguageKorean  Language = "ko"
-	LanguageEnglish Language = "en"
+	LanguageAuto       Language = "auto"
+	LanguageKorean     Language = "ko"
+	LanguageEnglish    Language = "en"
+	LanguageChinese    Language = "zh-CN"
+	LanguageJapanese   Language = "ja"
+	LanguageFrench     Language = "fr"
+	LanguageGerman     Language = "de"
+	LanguageSpanish    Language = "es"
+	LanguagePortuguese Language = "pt-BR"
 )
 
 func (l Language) Check() error {
 	switch l {
-	case LanguageAuto, LanguageKorean, LanguageEnglish:
+	case LanguageAuto, LanguageKorean, LanguageEnglish, LanguageChinese, LanguageJapanese,
+		LanguageFrench, LanguageGerman, LanguageSpanish, LanguagePortuguese:
 		return nil
 	default:
-		return faults.Errorf(diagcatalog.ConfigLanguageMustBeAutoKoOrEn, l)
+		return faults.Errorf(diagcatalog.ConfigUnsupportedInterfaceLanguage, l)
 	}
 }

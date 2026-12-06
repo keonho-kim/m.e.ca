@@ -1,4 +1,4 @@
-// Purpose: Apply native snapshots and ordered live events within the workspace.
+// Purpose: Commit native snapshots and event projections, returning the accepted frames.
 // Pattern: Zustand stream projection slice.
 // Usage: The workspace store composes this state with input and view slices.
 // Related: webui/src/pages/workspace/model/stream-projection.ts.
@@ -86,7 +86,11 @@ export const createStreamSlice: StateCreator<WorkspaceState, [], [], StreamSlice
       approvals: target.session ? (snapshot.approvals ?? []) : [],
     });
   },
-  receive: (batch) => set(applyEvents(get(), batch)),
+  receive: (batch) => {
+    const result = applyEvents(get(), batch);
+    set(result.state);
+    return result.accepted;
+  },
   acknowledgeHistory: (target, revision, page) => {
     const state = get();
     if (

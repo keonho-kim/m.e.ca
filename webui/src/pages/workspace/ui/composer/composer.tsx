@@ -46,7 +46,6 @@ import { admitSubmission } from '@/pages/workspace/model/submission-limits';
 import { activeTask } from '@/pages/workspace/model/task-state';
 import { useComposerImages } from '@/pages/workspace/model/use-composer-images';
 import { useComposerSession } from '@/pages/workspace/model/use-composer-session';
-import { useComposerTriggers } from '@/pages/workspace/model/use-composer-triggers';
 import { useInputEdit } from '@/pages/workspace/model/use-input-edit';
 import { chatWidth } from '@/pages/workspace/ui/chat/layout';
 import { AttachmentMenu } from '@/pages/workspace/ui/composer/attachment-menu';
@@ -57,6 +56,7 @@ import {
 import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { Queue } from '@/pages/workspace/ui/composer/queue';
 import { ComposerSendHint } from '@/pages/workspace/ui/composer/send-hint';
+import { useComposerTriggers } from '@/pages/workspace/ui/composer/use-composer-triggers';
 import { SkillPicker } from '@/pages/workspace/ui/skills/skill-picker';
 import { control } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
@@ -144,7 +144,7 @@ export function Composer({
   };
   const images = useComposerImages(target, capabilities.data);
   return (
-    <VStack width={chatWidth} padding={4} gap={3} className="mx-auto">
+    <VStack width={chatWidth} padding={4} gap={3} data-slot="composer-frame">
       <Text id={sendLabel} hidden>
         {t(showStop ? 'stop' : task ? 'steer' : 'send')}
       </Text>
@@ -161,7 +161,7 @@ export function Composer({
           void submit();
         }}
         isDisabled={!target.workspace || (busy && !target.session)}
-        className="composer"
+        data-testid="composer"
         onDragOver={images.onDragOver}
         onDrop={images.onDrop}
         onPasteCapture={images.onPasteCapture}
@@ -195,13 +195,13 @@ export function Composer({
           input.paths.length ? (
             <HStack gap={2} wrap="wrap">
               {input.paths.map((path) => (
-                <HStack key={path} gap={0} className="min-w-0 max-w-full">
+                <HStack key={path} gap={0} maxWidth="100%">
                   <ReferenceToken value={path} />
                   <IconButton
                     size="sm"
                     variant="ghost"
                     label={`${t('removeReference')} · ${path}`}
-                    icon={<Icon icon="meca:close" />}
+                    icon={<Icon icon="close" />}
                     onClick={() => {
                       void selectReference(target, path, false).catch(reportError);
                     }}
@@ -235,7 +235,6 @@ export function Composer({
           <Tooltip content={showStop ? t('stop') : <ComposerSendHint />}>
             <ChatSendButton
               aria-labelledby={sendLabel}
-              className="send-button"
               isStopShown={showStop}
               isDisabled={
                 busy || !target.workspace || (showStop ? task.status === 'canceling' : !hasInput)

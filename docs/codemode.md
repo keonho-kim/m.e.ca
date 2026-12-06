@@ -1,146 +1,142 @@
 # Code Mode
 
-[문서 목록](README.md) · [도구](tools.md) · [승인 경계](execution-boundary.md) · [런타임](runtime.md)
+- The model's single execution tool is `codemode({code})`. Its JS/TS body calls `tools.*` and can compute, branch, loop and shape results. QuickJS and esbuild are embedded.
 
-**모델의 실행 도구는 `codemode({code})` 하나다.** JS·TS 본문에서 `tools.*`를 호출하고 계산·조건·반복·결과 가공을 수행한다. QuickJS와 esbuild가 바이너리에 포함되어 외부 런타임 없이 실행한다.
+- All distributions use the same transformer, runtime and tools.
+- Execution follows the user's request/context; ordinary answers need no code call.
+- Function names, descriptions and arguments come from the host catalog.
+- [Tools](tools.md) · [Approval](execution-boundary.md) · [Runtime](runtime.md).
 
-- `tui`·`server`·`full`의 공통 실행 계약. 서버 배포본도 같은 변환기·실행기·도구를 제공한다.
-- 실행 필요성은 사용자 요청·대화 문맥에 따라 판단. 일반 응답은 코드 실행 없이 전달.
-- 함수 선언·설명·인자는 등록된 호스트 카탈로그에서 생성.
+## Code and tool contract
 
-## 코드와 도구 계약
-
-`code`는 **비동기 함수의 본문**이다. 함수 선언·Markdown 코드 블록으로 감싸지 않고 `await`·`return`을 사용한다.
+- `code` is an asynchronous function body. Use `await` and `return` without a function declaration or Markdown fence.
 
 ```typescript
 const result = await tools.execute_command({
-  reason: "작업 위치 확인",
+  reason: "Inspect the working directory",
   command: "pwd",
 });
 return { directory: result.Stdout.trim() };
 ```
 
-- `tools`는 실행기가 제공. 모든 호스트 함수는 객체 인자 사용.
-- 타입 선언은 본문 안에서 가능. `import`·`export`는 미지원.
-- TypeScript는 JS로 변환하며 전체 타입 검사는 하지 않음. 실제 도구 인자는 카탈로그로 검증.
-- 반환값은 JSON 직렬화 가능해야 함. 명시적 반환은 `result`로 전달.
-- 사용 가능 함수는 비전 지원·브라우저 설치·싱글/팀 모드에 따름. 요청 중 이미지 지원 해제 시 명세 갱신.
-- 호출별 독립 JS 컨텍스트. 변수·전역 상태 공유 없음.
-- 파일·네트워크·환경변수·프로세스·타이머·모듈 로더는 JS 전역에 제공하지 않음. 호스트 작업은 MECA 도구 사용.
+- The runner supplies `tools`; every host function accepts an object.
+- Local TypeScript declarations are allowed; `import`/`export` are unsupported. Transformation is not full type checking; catalog schemas validate actual arguments.
+- Explicit returns must be JSON-serializable and appear in `result`.
+- Availability follows vision support, browser installation and single/team mode. Image rejection refreshes the tool schema during a request.
+- Every call has an isolated JS context; variables/globals do not survive calls.
+- JS globals expose no files, networking, environment, processes, timers or module loader. Host effects use MECA tools.
 
-## 승인과 실행
+## Approval and execution
 
-스크립트 자체는 별도 승인 없이 실행하며 내부 호출마다 다음 순서를 적용한다.
+- Scripts have no separate approval. Each host call follows this sequence:
 
-1. 인자 확정·자격 증명 보호·형식 검사.
-2. 현재 대상·정책·작업 범위 확인. 셸은 완성된 명령 문자열의 AST 분석.
-3. 승인 모드에 따라 필요한 호출 승인.
-4. 승인 후보와 실제 대상 재확인 후 실행.
-5. 결과·변경 사항 저장 후 Promise에 전달.
+1. Freeze arguments; check credentials and shape.
+2. Inspect current target, policy and scope; parse complete shell command strings as ASTs.
+3. Obtain approval required by the selected mode.
+4. Recheck the approved candidate/current target and execute.
+5. Persist results/changes, then resolve the Promise.
 
-- 제출 뒤 JS 객체를 바꿔도 확정 인자는 유지.
-- 승인 거부·정책 차단·취소·저장 실패: 호스트가 중단하며 `try/catch`로 후속 효과 실행 불가.
-- 일반 도구 실패: Promise 거절, `Error.output`에서 결과 조회.
-- 독립 호출: `Promise.all` 또는 개별 대기. 완료된 도구는 저장 직후 반환.
-- `Promise.all` 배열은 입력 순서, 기록은 완료 순서, 화면 위치는 실행 ID의 표시 순서.
-- 현재 실행과 새 호출의 파일·별칭·상하위 경로 충돌 검사. 동시 실행 최대 16개.
-- 새 묶음은 준비·승인·대상 재확인 후 시작. 승인 대기 중 완료된 기존 결과도 확인.
-- 실패 확인 후 미시작 호출은 보류. 모든 호출을 기다리지 않고 반환하면 오류·시작 작업 취소/회수·실제 결과 기록.
-- 셸·하위 프로그램은 호스트 사용자 권한으로 실행. 코드 실행기와 승인 장치는 OS 격리 경계가 아님.
+- Later mutation of submitted JS objects does not alter frozen arguments.
+- Approval rejection, policy denial, cancellation and persistence failure stop host execution; `try/catch` cannot authorize further effects.
+- Ordinary tool failure rejects its Promise with details in `Error.output`.
+- Independent calls may use `Promise.all` or individual waits; completed results return immediately after commit.
+- Promise arrays preserve input order, records preserve completion order, and UI slots follow execution identity.
+- Check conflicts with active calls across files, aliases and ancestor paths; at most 16 operations run concurrently.
+- New batches prepare, approve and recheck targets before starting. Existing results can complete during approval waits.
+- Defer unstarted calls after failure. Returning without awaiting all calls is an error: cancel/join started work and retain actual outcomes.
+- Shells/children run as the host user; neither the runner nor approval is an OS sandbox.
 
-## 반환과 실행 기록
+## Returns and execution records
 
-모델에는 코드 호출 하나와 결과 하나가 대응한다. 내부 도구는 각각 실행 ID를 가지며 `parent_execution_id`로 연결한다(API: `parentExecutionId`).
+- Each native code call has one model-facing result. Inner tools have separate execution IDs linked by `parent_execution_id` (`parentExecutionId` in the API).
 
 ```json
 {"status":"completed","return_status":"value","result":{"directory":"/workspace"},"tool_calls":1}
 ```
 
-| 필드·값 | 의미 |
+| Field/value | Meaning |
 | --- | --- |
-| `status: completed` | 정상 종료 |
-| `status: needs_model` | 새 입력을 받은 모델의 판단 필요 |
-| `status: error` | 실행 실패 |
-| `status: not_executed` | 실행 전 중단 |
-| `return_status: value` | 명시적 반환. `null`·`false`·빈 객체도 유효 |
-| `return_status: undefined` | 정상 종료했으나 반환값 없음. `result:null`과 자동 전달 사용 |
-| `error`, `last_tool_failure` | 오류와 필요한 마지막 도구 실패 정보 |
+| `status: completed` | Normal termination |
+| `status: needs_model` | New input requires a model decision |
+| `status: error` | Execution failure |
+| `status: not_executed` | Stopped before execution |
+| `return_status: value` | Explicit return; null, false and empty objects are valid |
+| `return_status: undefined` | No return; `result:null` with fallback output |
+| `error`, `last_tool_failure` | Error and relevant last tool failure |
 
-- `return_status`는 정상 종료에만 포함.
-- 큰 실패 출력은 발췌·실행 ID로 전달하고 원본 보존.
-- 반환하지 않은 중간 결과도 비밀값 제거 후 기록. 반환 누락은 이미 실행된 작업을 취소하지 않음.
-- 실패·취소의 부분 효과 보존. 저장 불확실 시 추가 효과 중단.
-- 재시작·대화 복원은 JS 상태 복원이나 코드 재실행을 하지 않음.
-- 큰 도구 원문이 반환 JSON에 포함되면 SQLite에서 원문·조각 참조 공유. 복원 시 길이·해시·JSON 검사, 손상은 오류.
-- 모델에 전달할 완료 결과는 값·자료형·순서·숫자 표기를 유지한 채 JSON 공백·이스케이프를 정리할 수 있음. JavaScript가 받는 값과 저장·조회 원문은 유지. [적용 모델과 조건](model-connections.md#모델용-무손실-표현)
-- 통계: `code_executions`/`codeExecutions`는 코드 실행, `tool_executions`/`toolExecutions`는 시작한 내부 도구 실행.
+- `return_status` appears only on normal completion.
+- Large failure output uses excerpts/execution IDs with originals preserved.
+- Unreturned intermediate results remain redacted in records. Missing returns do not undo completed effects.
+- Preserve partial effects on failure/cancellation; uncertain persistence stops further effects.
+- Restart/resumption neither restores JS state nor reruns code.
+- SQLite can share original/fragment references inside large return JSON; restoration checks length, hash and JSON and rejects corruption.
+- Model-only [lossless representation](model-connections.md#lossless-model-representation) preserves values/types/order/number notation. JavaScript values and stored/read originals stay intact.
+- `code_executions`/`codeExecutions` count code calls; `tool_executions`/`toolExecutions` count started host calls.
 
-## 반환값 누락 시 자동 전달
+## Automatic output without a return
 
-**`undefined`로 정상 종료하면 저장이 확인된 성공 결과를 `fallback.outputs`에 완료 순서로 전달한다.**
+- Successful `undefined` completion forwards confirmed successful results in completion order through `fallback.outputs`.
 
 ```json
 {"status":"completed","return_status":"undefined","result":null,"tool_calls":1,"fallback":{"outputs":[{"tool":"execute_command","value":{"Stdout":"5\n","ExitCode":0}}]}}
 ```
 
-- 배열 한도: JSON 인코딩 후 512KiB. 공백 정리 후 메타데이터·구분자·이스케이프 포함.
-- 한도 안의 결과: 도구 이름·출력·필요한 출처를 전부 전달.
-- 초과 결과의 `value`: `{"excerpt":"원문 JSON의 일부","truncated":true}`.
-- 발췌: 비밀값 제거 후 남은 인코딩 공간에 맞는 가장 긴 UTF-8 접두부.
-- 결과가 잘리거나 빠지면 `fallback.truncated:true`. 전체 원문은 기록에 보존.
-- 추가 조회·원래 작업 재실행·미반환 지역 변수 재구성 없음.
-- 도구 없는 코드에는 전달할 내부 출력 없음. 저장 불확실 시 다음 모델 판단 중단.
-- 배열은 실행 결과 확정 시 구성하고 코드 호출 종료 시 해제.
-- 명시적 반환값이 있으면 자동 전달 생략. 필요한 정보만 보내려면 명시적 `return` 사용.
-- 오류 종료는 `error`·`last_tool_failure`로 전달.
+- Array budget: 512KiB of encoded JSON, including normalized whitespace, metadata, separators and escapes.
+- Results fitting the budget retain tool name, complete output and required provenance.
+- Oversized `value`: `{"excerpt":"source JSON excerpt","truncated":true}`. Use the longest redacted UTF-8 prefix fitting encoded capacity.
+- Truncated/omitted results set `fallback.truncated:true`; records retain originals.
+- Never query again, replay work or reconstruct unreturned local variables.
+- Code without tools has no host output to forward. Uncertain persistence blocks the next model decision.
+- Build the bounded array after result confirmation; release it at code-call end.
+- Explicit returns omit fallback additions; return selected information to control model input.
+- Errors use `error`/`last_tool_failure` instead.
 
-## 모델 판단이 필요한 입력
+## Inputs requiring a model decision
 
-스킬·참고 지침·이미지가 모델 입력으로 전달되면 `observations` 또는 이미지 첨부를 보존하고 `needs_model`에서 코드를 끝낸다. `return` 없이도 전달되며 자동 전달 배열과 별도다.
+- Skills, reference instructions and images are retained as observations/attachments and terminate the code call with `needs_model`, even without `return`. They are separate from fallback output.
 
 ```typescript
 return await tools.load_skill({id: "meca:development"});
 ```
 
-- 모델이 새 입력을 확인한 뒤 후속 코드 작성. 같은 코드의 의존 작업은 중단, 완료된 호출은 재실행하지 않음.
-- 오류 피드백은 검증 실패·실행 여부 전달. 재시도 여부는 원래 요청과 실제 결과로 판단.
-- 새 사용자 지시는 다음 도구 경계에서 확인. 이전 지시의 남은 효과를 중단하고 지시·기록된 결과를 다음 판단에 전달.
-- 팀 담당·승인·발언 출처·퇴장도 같은 실행 경로 사용.
-- 브라우저·웹 페이지만 읽은 결과는 관찰로 관리. 교정 중 미열람 자료 유지, 유효한 판단 처리 뒤 문맥의 상세 페이지 정리.
-- 장시간 명령은 `command_id`로 `tools.wait_command`·`tools.cancel_command` 사용. 코드 반환과 명령 종료는 별도이며 요청 종료 시 활성 명령 정리.
+- The model reads new input before writing dependent code. Stop dependent work in the current call without replaying completed calls.
+- Error feedback identifies validation failure and whether execution occurred; retry decisions use the original request and observed outcomes.
+- Check new user instructions at the next tool boundary, stop remaining obsolete effects, and pass instructions/recorded results to the model.
+- Team ownership, approval, speech provenance and departure share the execution path.
+- Browser/web-only reads are observations. Retain unread pages during correction; release detailed context pages after a valid decision.
+- Long commands use `command_id` with `tools.wait_command`/`tools.cancel_command`. Code return and command termination are distinct; request termination cleans up active commands.
 
-## 자원 한도
+## Resource limits
 
-| 대상 | 한도 |
+| Resource | Limit |
 | --- | --- |
-| 코드 원문 | 256 KiB UTF-8 |
-| 코드 호출별 JS 힙 | 64 MiB |
-| 프로세스 전체 JS 힙 예약 | 256 MiB |
-| 코드 호출별 JS 평가 시간 | 합계 10초 |
-| JS 호출 깊이 | 실행기 스택 슬롯 256개 |
-| 코드 호출별 도구 요청 | 256회 |
-| 제출 후 결과를 받지 못한 도구 요청 | 32개 |
-| 동시에 실행하는 도구 작업 | 16개 |
-| 도구 인자 JSON | 호출당 4 MiB |
-| JS에 전달하는 개별 도구 결과 | 8 MiB |
-| 코드의 반환값 JSON | 1 MiB |
-| 모델·스크립트에 전달하는 오류 설명 | 항목당 16 KiB와 축약 표시 |
-| 반환 누락 시 자동 전달 배열 | 코드 호출당 JSON 512 KiB |
+| Source code | 256KiB UTF-8 |
+| JS heap per code call | 64MiB |
+| Process-wide JS heap reservation | 256MiB |
+| JS evaluation per call | Ten seconds total |
+| JS call depth | 256 runner stack slots |
+| Tool requests per code call | 256 |
+| Submitted requests awaiting results | 32 |
+| Concurrent host operations | 16 |
+| Tool argument JSON | 4MiB per call |
+| Individual result delivered to JS | 8MiB |
+| Code return JSON | 1MiB |
+| Model/script error description | 16KiB per item with truncation marker |
+| Fallback array | 512KiB encoded JSON per code call |
 
-- 도구·요청의 더 작은 한도도 적용.
-- JS 평가 시간은 도구 실행·승인 대기 제외. 전체 요청 마감은 유지.
-- 스킬·이미지 입력 예산은 반환값 한도와 별도.
-- JS 힙 예약은 엔진 예산. Go 객체·결과 복사·프로세스 RSS는 별도 측정.
-- 반환 JSON의 UTF-8 크기는 JS 힙 안에서 검사 후 Go로 전달.
-- 개별 도구 결과의 임시 참조는 전달 후 해제. 자동 전달 배열은 코드 종료까지 한도 내 보관.
-- 초기화 중 취소도 생성된 실행기 자원만 정리.
+- Smaller tool/request budgets also apply.
+- JS evaluation excludes tool/approval waits; the overall request deadline remains active.
+- Skill/image budgets are separate from return limits. JS reservations exclude Go objects, copies and process RSS.
+- Check return UTF-8 size inside JS before transfer to Go.
+- Release result references after delivery; retain only bounded fallback output until code completion.
+- Cancellation during initialization cleans up only resources already created by that runner.
 
-## 구현 소유권
+## Implementation ownership
 
-| 패키지 | 기능 |
+| Owner | Responsibility |
 | --- | --- |
-| `internal/tools/codemode` | TS 변환·JS 실행·카탈로그 타입·JSON/Promise 연결·실행기 정리 |
-| `internal/agent/run` | 모델 호출·도구 검증/승인/배치·기록·지시 변경·모델 결과 제한 |
-| `internal/agent/context/representation` | 모델용 JSON 변환·동등성 비교·토큰 측정에 따른 선택·임시 메모리 예약 |
-| `internal/processmemory` | 프로세스 전체 JS 힙·공용 payload 예약 |
-| 도구·저장·전송·화면 계층 | 호스트 효과·원본 보존·부모/내부 호출 표시·복구 |
+| `internal/tools/codemode` | TS transformation, JS execution, catalog types, JSON/Promise bridge and cleanup |
+| `internal/agent/run` | Model calls, validation, approval, batching, records, steering and model-result limits |
+| `internal/agent/context/representation` | JSON transformation/equivalence, token-based selection and temporary reservations |
+| `internal/processmemory` | Process-wide JS/payload reservations |
+| Tool/storage/transport/presentation adapters | Host effects, originals, nested execution display and recovery |

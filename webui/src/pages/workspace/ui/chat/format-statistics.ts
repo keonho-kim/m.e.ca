@@ -1,20 +1,86 @@
-// Purpose: Format token counts, elapsed time and throughput in both chat summaries.
-// Pattern: Pure presentation module.
-// Usage: The composer status line and stored completion rows share these values.
+// Purpose: Format precise execution measurements using the active interface locale.
+// Pattern: Bounded locale-keyed presentation resources with page-lifetime Intl reuse.
+// Usage: Completion rows and composer status share a page cache capped by the supported locale count.
 // Related: webui/src/pages/workspace/ui/chat/completion-row.tsx, webui/src/pages/workspace/ui/composer/execution-status.tsx.
+import { useLocale as useAstryxLocale } from '@astryxdesign/core/i18n';
 import type { StatisticsJson } from '@/shared/api';
-import type { useLocale } from '@/shared/i18n';
+import { languages, type useLocale } from '@/shared/i18n';
 
 type Translate = ReturnType<typeof useLocale>;
-const counts = new Intl.NumberFormat('en-US');
-const rates = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
-function displayCount(value: unknown) {
-  const parsed = count(value);
-  return parsed === undefined ? '—' : counts.format(BigInt(parsed));
+const formatters = new Map<string, ReturnType<typeof createMeasurementFormatters>>();
+
+export function measurementFormatters(locale: string) {
+  const cached = formatters.get(locale);
+  if (cached) return cached;
+  const value = createMeasurementFormatters(locale);
+  // Arbitrary valid Intl locales remain accepted without unbounded page retention.
+  if (formatters.size >= languages.length) formatters.delete(formatters.keys().next().value!);
+  formatters.set(locale, value);
+  return value;
+}
+
+function createMeasurementFormatters(locale: string) {
+  const counts = new Intl.NumberFormat(locale);
+  const rates = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const decimals = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const dollars = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4,
+  });
+  const displayCount = (value: unknown) => {
+    const parsed = count(value);
+    return parsed === undefined ? '—' : counts.format(BigInt(parsed));
+  };
+  const tokenSummary = (usage: StatisticsJson['usage'], t: Translate, showCost = true) => {
+    const parts = [
+      `${t('inputTokens')} ${usage ? displayCount(usage.input) : '—'}`,
+      `${t('outputTokens')} ${usage ? displayCount(usage.output) : '—'}`,
+    ];
+    if (
+      showCost &&
+      typeof usage?.cost === 'number' &&
+      Number.isFinite(usage.cost) &&
+      usage.cost >= 0
+    )
+      parts.push(`${t('cost')} ${dollars.format(usage.cost)}`);
+    return parts;
+  };
+  const throughput = (stats: StatisticsJson | undefined | null) => {
+    if (!stats?.usage) return '';
+    const millis = Number(count(stats.generationMillis)),
+      output = Number(count(stats.usage.output));
+    return Number.isSafeInteger(millis) && millis > 0 && Number.isSafeInteger(output) && output >= 0
+      ? `${rates.format((1000 * output) / millis)} tok/s`
+      : '';
+  };
+  return {
+    tokenSummary,
+    throughput,
+    memory: (bytes: number) =>
+      bytes >= 1073741824
+        ? `${decimals.format(bytes / 1073741824)} GiB`
+        : `${rates.format(bytes / 1048576)} MiB`,
+    completionMeasurements: (stats: StatisticsJson, t: Translate) =>
+      [
+        `${t('workedFor')} ${duration(Number(stats.elapsedMillis ?? 0))}`,
+        ...tokenSummary(stats.usage, t),
+        throughput(stats),
+      ].filter(Boolean),
+  };
+}
+
+export function useMeasurements() {
+  return measurementFormatters(useAstryxLocale());
 }
 
 export function duration(millis: number) {
@@ -22,25 +88,6 @@ export function duration(millis: number) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((value) => String(value).padStart(2, '0'))
     .join(':');
-}
-
-export function tokenSummary(usage: StatisticsJson['usage'], t: Translate, showCost = true) {
-  const parts = [
-    `${t('inputTokens')} ${usage ? displayCount(usage.input) : '—'}`,
-    `${t('outputTokens')} ${usage ? displayCount(usage.output) : '—'}`,
-  ];
-  if (showCost && typeof usage?.cost === 'number' && Number.isFinite(usage.cost) && usage.cost >= 0)
-    parts.push(`${t('cost')} $${usage.cost.toFixed(4)}`);
-  return parts;
-}
-
-export function throughput(stats: StatisticsJson | undefined | null) {
-  if (!stats?.usage) return '';
-  const millis = Number(count(stats.generationMillis)),
-    output = Number(count(stats.usage.output));
-  return Number.isSafeInteger(millis) && millis > 0 && Number.isSafeInteger(output) && output >= 0
-    ? `${rates.format((1000 * output) / millis)} tok/s`
-    : '';
 }
 
 function count(value: unknown) {
@@ -52,12 +99,4 @@ function count(value: unknown) {
   )
     return undefined;
   return value;
-}
-
-export function completionMeasurements(stats: StatisticsJson, t: Translate) {
-  return [
-    `${t('workedFor')} ${duration(Number(stats.elapsedMillis ?? 0))}`,
-    ...tokenSummary(stats.usage, t),
-    throughput(stats),
-  ].filter(Boolean);
 }
