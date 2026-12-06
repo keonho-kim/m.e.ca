@@ -122,14 +122,14 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 	if started.Status != "recording" {
 		t.Fatalf("motion observation did not start: %+v", started)
 	}
-	run(`async page => {
-		await page.waitForFunction(() => window.__mecaUIDesignMotion?.frames >= 4);
-		const before = await page.evaluate(() => window.__mecaUIDesignMotion.frames);
-		await page.locator('#jump').click();
-		await page.waitForFunction(n => window.__mecaUIDesignMotion?.frames >= n + 8, before);
-		return {status: 'triggered'};
-	}`)
-	result := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`)
+	// Keep the stimulus and surrounding frames in one page task; CLI round trips can hide a jump.
+	result := run(`async page => page.evaluate(async () => {
+		const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+		for (let i = 0; i < 4; i++) await frame();
+		document.querySelector('#jump').click();
+		for (let i = 0; i < 8; i++) await frame();
+		return window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'};
+	})`)
 	if result.Frames < 8 || result.Status == "no-issues-detected" || !hasUIFinding(result, "jump", "div#motion") {
 		t.Fatalf("observable jump was not reported: %+v", result)
 	}
@@ -142,15 +142,14 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 	if started = runFile("motion-check.js"); started.Status != "recording" {
 		t.Fatalf("motion observation did not restart: %+v", started)
 	}
-	run(`async page => {
-		await page.waitForFunction(() => window.__mecaUIDesignMotion?.frames >= 4);
-		await page.locator('#smooth').click();
-		await page.locator('#motion').evaluate(async el => Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))));
-		const after = await page.evaluate(() => window.__mecaUIDesignMotion.frames);
-		await page.waitForFunction(n => window.__mecaUIDesignMotion?.frames >= n + 4, after);
-		return {status: 'settled'};
-	}`)
-	smooth := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`)
+	smooth := run(`async page => page.evaluate(async () => {
+		const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+		for (let i = 0; i < 4; i++) await frame();
+		document.querySelector('#smooth').click();
+		await Promise.all(document.querySelector('#motion').getAnimations().map(animation => animation.finished.catch(() => {})));
+		for (let i = 0; i < 4; i++) await frame();
+		return window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'};
+	})`)
 	if hasUIFinding(smooth, "jump", "div#motion") {
 		t.Fatalf("smooth transition was reported as an abrupt jump: %+v", smooth)
 	}
