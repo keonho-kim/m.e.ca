@@ -45,7 +45,7 @@ jobs:
             ./internal/host ./internal/provider/external ./internal/provider/httpclient \
             ./internal/provider/transport ./internal/provider/discovery \
             ./internal/tools/external ./internal/tools/routing ./internal/tools/team \
-            ./internal/tools/browser ./internal/commands/server ./internal/serverapi \
+            ./internal/tools/browser ./internal/tools/browser/chromium ./internal/commands/server ./internal/serverapi \
             ./internal/agent/run ./internal/tui/viewport ./internal/tui/clipboard
 
       - name: Check development tool contracts

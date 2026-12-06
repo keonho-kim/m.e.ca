@@ -1,6 +1,6 @@
 //go:build darwin || linux
 
-// Purpose: Own a disposable Chromium process with a private control pipe and a rejecting proxy.
+// Purpose: Own a disposable Chromium process, short socket directory, private pipe and rejecting proxy.
 // Pattern: Headless process boundary with joined cancellation.
 // Usage: One document render owns one profile; the interactive browser keeps its own profile.
 // Related: internal/tools/browser/chromium/pipe.go, internal/tools/browser/webfetch.go.
@@ -26,10 +26,15 @@ func start(ctx context.Context, executable, base string) (_ *pipe, _ func() erro
 	if err != nil {
 		return nil, nil, err
 	}
+	// Chromium's profile-lock sockets must fit the Unix address limit even under long artifact paths.
+	temporary, err := os.MkdirTemp("/tmp", "meca-chromium-")
+	if err != nil {
+		return nil, nil, errors.Join(err, os.RemoveAll(profile))
+	}
 	started := false
 	defer func() {
 		if !started {
-			err = errors.Join(err, os.RemoveAll(profile))
+			err = errors.Join(err, os.RemoveAll(profile), os.RemoveAll(temporary))
 		}
 	}()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
@@ -83,7 +88,7 @@ func start(ctx context.Context, executable, base string) (_ *pipe, _ func() erro
 	}
 	command.WaitDelay = 2 * time.Second
 	command.Dir = profile
-	command.Env = chromeEnvironment(profile)
+	command.Env = chromeEnvironment(profile, temporary)
 	if err := command.Start(); err != nil {
 		cancel()
 		return nil, nil, errors.Join(fault.Errorf(diag.WebFetchBrowserStart), err, input.Close(), output.Close())
@@ -99,7 +104,7 @@ func start(ctx context.Context, executable, base string) (_ *pipe, _ func() erro
 		if errors.Is(stopErr, os.ErrProcessDone) {
 			stopErr = nil
 		}
-		return errors.Join(stopErr, closeErr, closeProxy(), os.RemoveAll(profile))
+		return errors.Join(stopErr, closeErr, closeProxy(), os.RemoveAll(profile), os.RemoveAll(temporary))
 	}
 	return p, closeBrowser, nil
 }
@@ -115,8 +120,8 @@ func rejectTraffic(listener net.Listener, done chan<- struct{}) {
 	}
 }
 
-func chromeEnvironment(profile string) []string {
-	env := []string{"HOME=" + profile, "XDG_CONFIG_HOME=" + profile, "XDG_CACHE_HOME=" + profile, "TMPDIR=" + profile}
+func chromeEnvironment(profile, temporary string) []string {
+	env := []string{"HOME=" + profile, "XDG_CONFIG_HOME=" + profile, "XDG_CACHE_HOME=" + profile, "TMPDIR=" + temporary}
 	for _, entry := range os.Environ() {
 		key, _, _ := strings.Cut(entry, "=")
 		switch key {
