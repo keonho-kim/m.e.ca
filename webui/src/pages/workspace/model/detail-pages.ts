@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Target } from '@/pages/workspace/model/store';
 import { call, type DetailRequestJson } from '@/shared/api';
-import { ApiError, failure } from '@/shared/lib/errors';
+import { ApiError } from '@/shared/lib/errors';
 export function useDetailPage(target: Target, source: DetailRequestJson) {
   const [positions, setPositions] = useState(
       source.offset && source.offset !== '0' ? ['0', source.offset] : ['0']
@@ -30,7 +30,6 @@ export function useDetailPage(target: Target, source: DetailRequestJson) {
         },
         signal
       );
-      if (!reply.detail) throw failure('invalid_response');
       return reply.detail;
     },
   });

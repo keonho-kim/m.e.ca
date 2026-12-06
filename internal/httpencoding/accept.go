@@ -5,6 +5,7 @@
 package httpencoding
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -13,14 +14,15 @@ func Accept(header string) (gzip, identity bool) {
 	identity = true
 	var wildcard float64 = -1
 	explicit, identityExplicit := false, false
-	for _, part := range strings.Split(header, ",") {
-		words := strings.Split(part, ";")
-		name := strings.ToLower(strings.TrimSpace(words[0]))
+	for part := range strings.SplitSeq(header, ",") {
+		encoding, parameters, _ := strings.Cut(part, ";")
+		name := strings.ToLower(strings.TrimSpace(encoding))
 		q := 1.0
-		for _, word := range words[1:] {
-			if value, ok := strings.CutPrefix(strings.TrimSpace(word), "q="); ok {
+		for word := range strings.SplitSeq(parameters, ";") {
+			key, value, ok := strings.Cut(strings.TrimSpace(word), "=")
+			if ok && strings.EqualFold(key, "q") {
 				valueQ, err := strconv.ParseFloat(value, 64)
-				if err != nil || valueQ < 0 || valueQ > 1 {
+				if err != nil || math.IsNaN(valueQ) || valueQ < 0 || valueQ > 1 {
 					q = 0
 				} else {
 					q = valueQ

@@ -3,7 +3,9 @@
 // Usage: Run through the Playwright browser suite.
 // Related: cmd/meca/ui_burst_provider_test.go, webui/src/pages/workspace/model/live-timeline.ts.
 import { expect } from '@playwright/test';
-import { connectBrowser, create, rpc, send, test } from '#e2e/fixture';
+import { connectBrowser, create, required, rpc, send, test } from '#e2e/fixture';
+
+const archiveTest = test.extend({ archive: true });
 
 test('automatic streaming never flashes the jump button, while reading history exposes it', async ({
   server: fixture,
@@ -184,51 +186,51 @@ test('approval shows reasons first and fetches the original only on request', as
   await expect(modal).toBeHidden();
 });
 
-test('virtual history and rejected tools never release following during reasoning handoff', async ({
-  server: fixture,
-  page,
-}) => {
-  const session = fixture.archiveSession;
-  await connectBrowser(page, fixture);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const workspace = (await rpc(page, { listWorkspaces: {} })).workspaces!.defaultId!;
-  await page.goto(`${fixture.url}/ui/w/${workspace}/c/${session}`);
-  // Release deterministic gates; each new request still executes the real rejection and persistence paths.
-  await page.request.post(`${fixture.provider}/test/start-tool`);
-  await page.request.post(`${fixture.provider}/test/finish-tool`);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const prompt = `TOOL_CYCLE_FIXTURE scroll-${test.info().project.name}-${attempt}`;
-    const started = await rpc(
-      page,
-      {
-        start: {
-          sessionId: session,
-          key: `scroll-ownership-${test.info().project.name}-${attempt}`,
-          text: prompt,
+archiveTest(
+  'virtual history and rejected tools never release following during reasoning handoff',
+  async ({ server: fixture, page }) => {
+    const session = required(fixture.archiveSession);
+    await connectBrowser(page, fixture);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const workspace = required((await rpc(page, { listWorkspaces: {} })).workspaces?.defaultId);
+    await page.goto(`${fixture.url}/ui/w/${workspace}/c/${session}`);
+    // Release deterministic gates; each new request still executes the real rejection and persistence paths.
+    await page.request.post(`${fixture.provider}/test/start-tool`);
+    await page.request.post(`${fixture.provider}/test/finish-tool`);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const prompt = `TOOL_CYCLE_FIXTURE scroll-${test.info().project.name}-${attempt}`;
+      const started = await rpc(
+        page,
+        {
+          start: {
+            sessionId: session,
+            key: `scroll-ownership-${test.info().project.name}-${attempt}`,
+            text: prompt,
+          },
         },
-      },
-      workspace
-    );
-    const id = started.task!.id;
-    await expect
-      .poll(
-        async () =>
-          (await rpc(page, { listTasks: { sessionId: session } }, workspace)).tasks?.items?.find(
-            (task) => task.id === id
-          )?.status
-      )
-      .toBe('answered');
-    await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
-    await expect(page.locator('[data-testid="live-output"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid="history-rows"]')).toContainText(prompt);
-    await expect(page.locator('[data-testid="completion-summary"]').last()).toBeVisible();
-    await expect
-      .poll(() =>
-        page
-          .locator('[data-testid="workspace-body"]')
-          .evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)
-      )
-      .toBeLessThan(2);
-    await expect(page.locator('.astryx-chat-layout-scroll-button')).toHaveAttribute('inert', '');
+        workspace
+      );
+      const id = required(started.task?.id);
+      await expect
+        .poll(
+          async () =>
+            (await rpc(page, { listTasks: { sessionId: session } }, workspace)).tasks?.items?.find(
+              (task) => task.id === id
+            )?.status
+        )
+        .toBe('answered');
+      await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
+      await expect(page.locator('[data-testid="live-output"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="history-rows"]')).toContainText(prompt);
+      await expect(page.locator('[data-testid="completion-summary"]').last()).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .locator('[data-testid="workspace-body"]')
+            .evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)
+        )
+        .toBeLessThan(2);
+      await expect(page.locator('.astryx-chat-layout-scroll-button')).toHaveAttribute('inert', '');
+    }
   }
-});
+);

@@ -60,7 +60,7 @@ func (t *Transport) authorize(w http.ResponseWriter, r *http.Request) bool {
 		http.Error(w, diagcatalog.Text(diagcatalog.ServerapiHostIsNotAllowed), http.StatusForbidden)
 		return false
 	}
-	if r.URL.RawQuery != "" && r.URL.Path != "/v1/events" && r.URL.Path != "/v1/files/events" && !uiQuery(r) && !imageQueryRoute(r) {
+	if r.URL.RawQuery != "" && r.URL.Path != "/v1/host/events" && r.URL.Path != "/v1/events" && r.URL.Path != "/v1/files/events" && !uiQuery(r) && !imageQueryRoute(r) {
 		http.Error(w, diagcatalog.Text(diagcatalog.ServerapiQueryParametersAreNotSupported), http.StatusBadRequest)
 		return false
 	}

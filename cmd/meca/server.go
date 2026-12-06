@@ -17,6 +17,7 @@ import (
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/serverapi"
 	"github.com/keonho-kim/meca/internal/serverapi/detail"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
@@ -68,6 +69,11 @@ func runServer(ctx context.Context, mode startup.Mode, cfg config.Config, home, 
 		}
 		return next, err
 	}
+	var executionHost *host.Registry
+	if o.ExternalHost {
+		executionHost = host.New()
+		defer executionHost.Close()
+	}
 	attachments := server.NewAttachmentPool()
 	boundary, err := filesystem.New(mode.Project, home, state)
 	if err != nil {
@@ -88,7 +94,7 @@ func runServer(ctx context.Context, mode startup.Mode, cfg config.Config, home, 
 		return boundary.ReadTarget(path)
 	}
 	feed, capacity, effects := server.NewFeed(), server.NewCapacity(mode.ServerOptions.Concurrency), &workspacegate.Gate{}
-	projects := projectDependencies{webFetch: web, home: home, state: state, sessions: sessions, vault: vault, pages: pages, feed: feed, capacity: capacity, effects: effects, attachments: attachments, current: snapshot, update: update}
+	projects := projectDependencies{host: executionHost, webFetch: web, home: home, state: state, sessions: sessions, vault: vault, pages: pages, feed: feed, capacity: capacity, effects: effects, attachments: attachments, current: snapshot, update: update}
 	workspaces, err := server.NewWorkspaces(ctx, server.WorkspaceOptions{
 		Default: mode.Project, Paths: cfg.Workspaces, Check: check,
 		Save: func(ctx context.Context, path string) error {
@@ -119,11 +125,14 @@ func runServer(ctx context.Context, mode startup.Mode, cfg config.Config, home, 
 		return err
 	}
 	defer release()
+	if executionHost != nil {
+		options.Drain = func() error { release(); return workspaces.Close() }
+	}
 	token := serverapi.NewToken()
 	if err := vault.Remember(token); err != nil {
 		return err
 	}
-	api := &serverapi.API{PickFolder: pickFolder, ScopeID: application.State().Workspace, Service: application, Workspaces: workspaces, Remember: vault.Remember, Redact: vault.Redact, RedactRange: vault.RedactRange, NewMask: vault.NewChunkMask, RedactPreview: func(text string) string { return vault.NewStreamMask()(text, true) }, RedactionVersion: vault.RedactionVersion, Details: pages}
+	api := &serverapi.API{Host: executionHost, PickFolder: pickFolder, ScopeID: application.State().Workspace, Service: application, Workspaces: workspaces, Remember: vault.Remember, Redact: vault.Redact, RedactRange: vault.RedactRange, NewMask: vault.NewChunkMask, RedactPreview: func(text string) string { return vault.NewStreamMask()(text, true) }, RedactionVersion: vault.RedactionVersion, Details: pages}
 	serveCtx, cancelServer := context.WithCancel(ctx)
 	defer cancelServer()
 	var startupErr error

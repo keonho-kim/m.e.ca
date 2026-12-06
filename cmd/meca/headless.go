@@ -131,7 +131,7 @@ func runHeadless(ctx context.Context, mode startup.Mode, cfg config.Config, home
 		return err
 	}
 	if teamMode {
-		return headless.RunTeam(ctx, teamService(store, home, state, vault, web), options, os.Stdout, mode.Output == "json")
+		return headless.RunTeam(ctx, teamService(store, home, state, vault, web, nil), options, os.Stdout, mode.Output == "json")
 	}
 	return headless.Run(ctx, agentrequest.New(options), os.Stdout, mode.Output == "json")
 }

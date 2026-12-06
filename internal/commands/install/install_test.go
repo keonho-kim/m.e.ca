@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/config/statefs"
 )
 
@@ -50,31 +51,53 @@ func TestInstallPreparesExtensionAfterBase(t *testing.T) {
 
 func TestReinstallRefreshesEditedPromptsAndPreservesConfig(t *testing.T) {
 	o := options(t, "/bin/zsh")
-	ctx := context.Background()
-	if _, err := Install(ctx, o); err != nil {
+	if _, err := Install(t.Context(), o); err != nil {
 		t.Fatal(err)
-	}
-	for _, name := range []string{"system.md", "compaction.md"} {
-		if err := os.WriteFile(filepath.Join(o.Home, ".meca/prompts/single", name), []byte("Custom prompt"), 0600); err != nil {
-			t.Fatal(err)
-		}
 	}
 	configuration := filepath.Join(o.Home, ".meca/config.toml")
 	before, err := os.ReadFile(configuration)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Install(ctx, o); err != nil {
+	session := filepath.Join(o.Home, ".meca/sessions/retained.db")
+	if err := os.WriteFile(session, []byte("retained session"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"system.md", "compaction.md"} {
-		body, err := os.ReadFile(filepath.Join(o.Home, ".meca/prompts/single", name))
-		if err != nil || string(body) == "Custom prompt" {
-			t.Fatalf("reinstall did not refresh %s: %v", name, err)
-		}
-	}
-	after, err := os.ReadFile(configuration)
-	if err != nil || string(before) != string(after) {
-		t.Fatalf("reinstall changed configuration: %v", err)
+	for _, name := range []string{"same executable", "replacement executable"} {
+		t.Run(name, func(t *testing.T) {
+			if name == "replacement executable" {
+				if err := os.WriteFile(o.Executable, []byte(name), 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+				defaults := prompt.DefaultsFor(profile)
+				for filename := range defaults.Files() {
+					if err := os.WriteFile(filepath.Join(o.Home, ".meca/prompts", string(profile), filename), []byte("Custom prompt"), 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			if _, err := Install(t.Context(), o); err != nil {
+				t.Fatal(err)
+			}
+			for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+				defaults := prompt.DefaultsFor(profile)
+				for filename, expected := range defaults.Files() {
+					body, err := os.ReadFile(filepath.Join(o.Home, ".meca/prompts", string(profile), filename))
+					if err != nil || string(body) != *expected {
+						t.Fatalf("reinstall did not refresh %s/%s: %v", profile, filename, err)
+					}
+				}
+			}
+			after, err := os.ReadFile(configuration)
+			if err != nil || string(before) != string(after) {
+				t.Fatalf("reinstall changed configuration: %v", err)
+			}
+			body, err := os.ReadFile(session)
+			if err != nil || string(body) != "retained session" {
+				t.Fatalf("reinstall changed sessions: %v", err)
+			}
+		})
 	}
 }

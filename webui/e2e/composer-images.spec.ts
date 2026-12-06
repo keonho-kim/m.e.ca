@@ -62,7 +62,7 @@ test('images form one native carousel above the composer with hover and keyboard
   await expect(carousel).toBeVisible();
   await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(8);
   const thumbs = await carousel.locator('.astryx-thumbnail').all();
-  const first = (await thumbs[0]?.boundingBox().then(required))!;
+  const first = await required(thumbs[0]).boundingBox().then(required);
   for (const thumb of thumbs) {
     const rect = await thumb.boundingBox().then(required);
     expect(rect.width).toBeLessThanOrEqual(80);

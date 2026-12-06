@@ -65,7 +65,7 @@ components:
 
 # Design System: MECA Embedded WebUI
 
-- MECA is a workspace for reading and execution: select a project/conversation, compose, and read answers, Thinking and tool progress. Wide reading areas and compact navigation/settings establish hierarchy; color conveys state.
+MECA is a workspace for reading and execution: select a project/conversation, compose, and read answers, Thinking and tool progress. Wide reading areas and compact navigation/settings establish hierarchy; color conveys state.
 
 ## Overview
 

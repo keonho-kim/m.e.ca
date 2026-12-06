@@ -105,18 +105,18 @@ export function liveActivity(events: EventJson[], history: HistoryItemJson[]) {
 export function eventIdentities(event: EventJson) {
   const values: string[] = [];
   if (event.kind === 'user_message' && event.presentation)
-    values.push('user/' + event.presentation);
+    values.push(`user/${event.presentation}`);
   if (event.kind === 'compaction_finished' && event.presentation)
     values.push(`compaction/${event.presentation}`);
   if (event.historySequence && event.historySequence !== '0')
-    values.push('timeline/' + event.historySequence);
+    values.push(`timeline/${event.historySequence}`);
   const ref = event.originalReference ?? event.tool?.reference;
-  if (ref?.sessionId && ref.sequence) values.push('original/' + ref.sessionId + '/' + ref.sequence);
+  if (ref?.sessionId && ref.sequence) values.push(`original/${ref.sessionId}/${ref.sequence}`);
   return values;
 }
 
 export function historyIdentities(item: HistoryItemJson) {
   const values = item.event ? eventIdentities(item.event) : [];
-  if (item.message?.role === 'user' && item.presentation) values.push('user/' + item.presentation);
+  if (item.message?.role === 'user' && item.presentation) values.push(`user/${item.presentation}`);
   return values;
 }

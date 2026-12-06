@@ -25,15 +25,14 @@ export function ExecutionStatus({ target }: { target: Target }) {
     enabled: !!target.session,
     staleTime: Infinity,
     queryFn: async ({ signal }) =>
-      (await call(target.workspace, { sessionUsage: { sessionId: target.session } }, signal))
-        .usage!,
+      (await call(target.workspace, { sessionUsage: { sessionId: target.session } }, signal)).usage,
   });
   const resources = useQuery({
     queryKey: ['resources'],
     enabled: !!target.workspace,
     staleTime: 30000,
     refetchInterval: task ? 30000 : false,
-    queryFn: async ({ signal }) => (await call('', { resources: {} }, signal)).resources!,
+    queryFn: async ({ signal }) => (await call('', { resources: {} }, signal)).resources,
   });
   const execution = data?.execution;
   const started =

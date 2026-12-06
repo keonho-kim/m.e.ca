@@ -24,6 +24,7 @@ func TestNativeBrowserLifetime(t *testing.T) {
 	if agent == "" || chrome == "" {
 		t.Skip("explicit native binary paths required")
 	}
+	testCtx := nativeTestContext(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("<html><body>Lifetime fixture</body></html>"))
 	}))
@@ -40,7 +41,7 @@ func TestNativeBrowserLifetime(t *testing.T) {
 		}
 	})
 	for cycle := range 8 {
-		if _, err := s.Run(t.Context(), Request{Action: "open", URL: server.URL}, ""); err != nil {
+		if _, err := s.Run(testCtx, Request{Action: "open", URL: server.URL}, ""); err != nil {
 			t.Fatal(err)
 		}
 		work, sockets := s.work, s.sockets

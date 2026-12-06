@@ -95,7 +95,7 @@ func packBundle(input, output, cache string) (int, error) {
 		"// Pattern: Generated build input.\n" +
 		"// Usage: webui.New opens this archive without copying its payload.\n" +
 		"// Related: devtools/cmd/uiassets/bundle.go, internal/webui/bundle.go.\n" +
-		"package webui\n\nfunc init() { packedBundle = " + strconv.QuoteToASCII(archive.String()) + " }\n"
+		"package webui\n\nfunc init() {\n\tpackedBundle = " + strconv.QuoteToASCII(archive.String()) + "\n}\n"
 	if err := atomicWrite(output, []byte(generated)); err != nil {
 		return 0, err
 	}

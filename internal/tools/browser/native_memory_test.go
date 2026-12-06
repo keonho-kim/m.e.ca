@@ -27,6 +27,7 @@ func TestNativeBrowserMemory(t *testing.T) {
 	if os.Getenv("MECA_BROWSER_MEMORY_PROBE") != "1" || agent == "" || chrome == "" {
 		t.Skip("opt-in native process memory observation with explicit binary paths")
 	}
+	testCtx := nativeTestContext(t)
 	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
 		t.Skip("process sampling requires Unix ps")
 	}
@@ -64,7 +65,7 @@ ctx.putImageData(pixels, 0, 0); canvas.style.position = 'fixed'; canvas.style.in
 			return browserruntime.Paths{Agent: agent, Browser: chrome}, nil
 		}
 		sessions = append(sessions, s)
-		if _, err := s.Run(t.Context(), Request{Action: "open", URL: server.URL}, ""); err != nil {
+		if _, err := s.Run(testCtx, Request{Action: "open", URL: server.URL}, ""); err != nil {
 			t.Fatal(err)
 		}
 		ownedPaths = append(ownedPaths, s.work, s.sockets)
@@ -82,7 +83,7 @@ ctx.putImageData(pixels, 0, 0); canvas.style.position = 'fixed'; canvas.style.in
 	}
 	for _, s := range sessions {
 		for range 8 {
-			if _, err := s.Run(t.Context(), Request{View: "snapshot"}, s.Current()); err != nil {
+			if _, err := s.Run(testCtx, Request{View: "snapshot"}, s.Current()); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -90,13 +91,13 @@ ctx.putImageData(pixels, 0, 0); canvas.style.position = 'fixed'; canvas.style.in
 	processes, rss := nativeBrowserProcesses(t, roots)
 	t.Logf("after_24_snapshots; owned_processes=%d; summed_RSS=%d bytes", len(processes), rss)
 	s := sessions[0]
-	if _, err := s.Run(t.Context(), Request{Action: "viewport", Width: 2560, Height: 1600}, s.Current()); err != nil {
+	if _, err := s.Run(testCtx, Request{Action: "viewport", Width: 2560, Height: 1600}, s.Current()); err != nil {
 		t.Fatal(err)
 	}
 	runtime.GC()
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
-	page, err := s.Run(t.Context(), Request{View: "screenshot"}, s.Current())
+	page, err := s.Run(testCtx, Request{View: "screenshot"}, s.Current())
 	if err != nil {
 		t.Fatal(err)
 	}

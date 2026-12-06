@@ -6,7 +6,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { connectBrowser, test } from '#e2e/fixture';
+import { connectBrowser, required, test } from '#e2e/fixture';
 
 type Reply = { task?: { id: string; status: string }; error?: { code: string } };
 const invoke = (page: Page, command: object) =>
@@ -54,7 +54,7 @@ test('one batch rename reconciles 24 references before a queued send can start',
     });
   }
   await page.reload();
-  await expect(page.locator('[data-testid="composer"]')).toContainText(selected[23]!);
+  await expect(page.locator('[data-testid="composer"]')).toContainText(required(selected[23]));
   await page.getByRole('tab', { name: '파일', exact: true }).click();
   let entered!: () => void, release!: () => void;
   const applied = new Promise<void>((resolve) => {

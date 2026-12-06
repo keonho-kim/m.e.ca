@@ -39,7 +39,7 @@ async function recover(target: Target, key: string, signal: AbortSignal) {
       { lookupMutation: { sessionId: target.session, key } },
       signal
     );
-    if (reply.fileMutation?.state !== 'pending') return reply.fileMutation;
+    if (reply.fileMutation.state !== 'pending') return reply.fileMutation;
     await waitForReceipt(signal);
   }
 }
@@ -66,7 +66,6 @@ export function mutateFile(target: Target, change: FileMutationJson) {
         }
         signal.throwIfAborted();
         if (
-          !result ||
           result.key !== key ||
           !['applied', 'partial', 'rejected', 'pending', 'uncertain'].includes(result.state ?? '')
         )

@@ -1,4 +1,4 @@
-// Purpose: Verify weighted throughput ignores unmeasured samples and preserves real zero counts.
+// Purpose: Verify explicit output measurements preserve zero counts and transient timing stays out of storage.
 // Pattern: Pure measurement contract tests.
 // Usage: go test ./internal/agent/record -run TestThroughput.
 // Related: internal/agent/record/throughput.go, internal/agent/record/event_validation.go.
@@ -13,36 +13,30 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 )
 
-func TestThroughputWeightsCountsAndIntervals(t *testing.T) {
-	total := MeasuredThroughput(Event{Usage: &modelapi.TokenUsage{Output: 20}, MeasuredDuration: 2 * time.Second})
-	total = total.Add(MeasuredThroughput(Event{Usage: &modelapi.TokenUsage{Output: 30}, Generation: &Generation{MeasuredMillis: 1000}}))
-	if rate := total.Rate(); rate == nil || *rate != 50.0/3 {
-		t.Fatalf("expected 50 tokens / 3 seconds: %+v rate=%v", total, rate)
-	}
-	for _, event := range []Event{
-		{Usage: &modelapi.TokenUsage{Output: 200}},
-		{MeasuredDuration: time.Second},
-		{Usage: &modelapi.TokenUsage{Output: -1}, MeasuredDuration: time.Second},
-		{Usage: &modelapi.TokenUsage{Output: 20}, MeasuredDuration: -time.Second},
+func TestThroughputRate(t *testing.T) {
+	for _, sample := range []struct {
+		name  string
+		value Throughput
+		want  *float64
+	}{
+		{"observed", Throughput{Output: 50, Duration: 3 * time.Second}, new(50.0 / 3)},
+		{"zero output", Throughput{Duration: time.Second}, new(0.0)},
+		{"live precision", Throughput{Output: 1, Duration: 500 * time.Microsecond}, new(2000.0)},
+		{"missing interval", Throughput{Output: 20}, nil},
+		{"negative interval", Throughput{Output: 20, Duration: -time.Second}, nil},
+		{"negative output", Throughput{Output: -1, Duration: time.Second}, nil},
 	} {
-		if next := total.Add(MeasuredThroughput(event)); next != total {
-			t.Fatalf("unmeasured sample affected throughput: %+v", event)
-		}
-	}
-	zero := MeasuredThroughput(Event{Usage: &modelapi.TokenUsage{}, MeasuredDuration: time.Second})
-	if rate := zero.Rate(); rate == nil || *rate != 0 {
-		t.Fatal("actual reported zero was lost")
-	}
-	if rate := (Throughput{}).Rate(); rate != nil {
-		t.Fatal("missing measurement was fabricated")
+		t.Run(sample.name, func(t *testing.T) {
+			rate := sample.value.Rate()
+			if rate == nil && sample.want != nil || rate != nil && (sample.want == nil || *rate != *sample.want) {
+				t.Fatalf("measurement=%+v rate=%v want=%v", sample.value, rate, sample.want)
+			}
+		})
 	}
 }
 
 func TestThroughputLivePrecisionAndNoDuplicatePersistence(t *testing.T) {
 	event := Event{Kind: "usage", Usage: &modelapi.TokenUsage{Output: 1}, MeasuredDuration: 500 * time.Microsecond}
-	if rate := MeasuredThroughput(event).Rate(); rate == nil || *rate != 2000 {
-		t.Fatal("live measurement lost sub-millisecond precision")
-	}
 	if err := event.Check(); err == nil {
 		t.Fatal("transient clock was accepted by persistence")
 	}

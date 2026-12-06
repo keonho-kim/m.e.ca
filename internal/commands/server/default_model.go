@@ -51,7 +51,7 @@ func (s *Service) setDefaultModel(ctx context.Context, value ModelSettings) (Sna
 	}
 	if requested.Connection.ID == current.Connection.ID && value.Credential == "" {
 		requested.Connection.CredentialRef = current.Connection.CredentialRef
-		if sameModelSettings(current, requested) {
+		if requested.External == nil && sameModelSettings(current, requested) {
 			return Snapshot{Selection: current}, nil
 		}
 	}

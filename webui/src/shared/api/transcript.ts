@@ -56,13 +56,10 @@ function cursor(value: unknown) {
 }
 function presentation(value: unknown) {
   if (value === undefined || value === '') return;
-  if (
-    typeof value !== 'string' ||
-    !/^[A-Za-z0-9_-]{1,32}\.\d{20}$/.test(value) ||
-    BigInt(value.split('.')[1]!) === 0n ||
-    BigInt(value.split('.')[1]!) > 18446744073709551615n
-  )
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,32}\.\d{20}$/.test(value))
     throw failure('invalid_response');
+  const sequence = BigInt(value.slice(value.indexOf('.') + 1));
+  if (sequence === 0n || sequence > 18446744073709551615n) throw failure('invalid_response');
 }
 export function parseEvent(value: unknown): EventJson {
   object(value);

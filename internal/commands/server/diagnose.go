@@ -17,7 +17,7 @@ func (s *Service) Diagnose(ctx context.Context, value ModelSettings) (connection
 		return connection.Capabilities{}, fault.New(diag.FailedPrecondition, diag.UIDiagnosticUnavailable)
 	}
 	credential, err := parseModelCredential(value.Credential)
-	if value.Name == "" || err != nil {
+	if value.Name == "" && value.External == nil || err != nil {
 		return connection.Capabilities{}, fault.New(diag.InvalidArgument, diag.ServerInvalidCredential)
 	}
 	lookup, err := s.beginModelLookup(ctx, value.Session)

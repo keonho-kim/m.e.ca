@@ -17,7 +17,11 @@ permissions:
   contents: read
 
 jobs:
+  contracts:
+    uses: ./.github/workflows/contracts.yml
+
   release:
+    needs: contracts
     if: github.repository == 'keonho-kim/m.e.ca' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -60,7 +64,6 @@ jobs:
         run: |
           sh scripts/build-ui.sh
           bun run --cwd webui test
-          go -C devtools test -race ./cmd/uiassets
           sh scripts/release/distributions.sh tui
           sh scripts/release/distributions.sh server
 
@@ -78,7 +81,6 @@ jobs:
           GOFLAGS: -tags=godbus_no_tcp
         run: |
           go test ./cmd/meca ./internal/commands/upgrade
-          sh scripts/install/test-linux.sh
 
       - name: Verify required browser scenarios
         run: |

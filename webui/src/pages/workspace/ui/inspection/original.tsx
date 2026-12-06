@@ -44,7 +44,7 @@ export function Original({
           },
           signal
         )
-      ).detail!;
+      ).detail;
     },
   });
   const text = page.data?.text ?? '';
@@ -81,7 +81,7 @@ export function Original({
                     setRevision('');
                     void page.refetch();
                   }}
-                  label={String(t('readError')) + ' ' + '\u00B7' + ' ' + String(t('retry'))}
+                  label={`${String(t('readError'))} · ${String(t('retry'))}`}
                   variant="ghost"
                 >
                   {t('readError')} · {t('retry')}

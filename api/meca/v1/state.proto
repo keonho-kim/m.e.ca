@@ -4,6 +4,7 @@
 // Related: api/meca/v1/control.proto, api/meca/v1/events.proto.
 syntax = "proto3";
 package meca.v1;
+import "meca/v1/host.proto";
 option go_package = "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1;mecav1";
 import "meca/v1/events.proto";
 import "meca/v1/skills.proto";
@@ -62,6 +63,9 @@ message Session {
 }
 message Sessions { repeated Session items = 1; string next_cursor = 2; }
 message Model {
+  string external_status = 15;
+  string source = 16;
+  HostReference external = 14;
   string provider = 1;
   string endpoint = 2;
   string model = 3;

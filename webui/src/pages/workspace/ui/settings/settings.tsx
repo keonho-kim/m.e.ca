@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { changed, stateOptions } from '@/pages/workspace/api/queries';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
+import type { WorkspaceState } from '@/pages/workspace/model/types';
 import { ModelForm } from '@/pages/workspace/ui/settings/model-form';
 import { SettingsNavigation } from '@/pages/workspace/ui/settings/settings-navigation';
 import { call } from '@/shared/api';
@@ -24,9 +25,12 @@ import { useLocale } from '@/shared/i18n';
 import { captureError, describeError } from '@/shared/lib/errors';
 import { SaveConfirmation } from '@/shared/ui/save-confirmation';
 
-export default function Settings() {
-  const settings = useWorkspaceStore((s) => s.settings)!,
-    t = useLocale();
+export default function Settings({
+  settings,
+}: {
+  settings: NonNullable<WorkspaceState['settings']>;
+}) {
+  const t = useLocale();
   const compact = useMediaQuery('(max-width: 900px)');
   const [tab, setTab] = useState(settings.tab),
     [dirty, setDirty] = useState(false),

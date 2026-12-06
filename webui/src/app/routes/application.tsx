@@ -31,9 +31,8 @@ export function App() {
       })
       .then((reply) => {
         if (!reply) return;
-        if (!controller.signal.aborted && reply.capabilities)
-          queries.setQueryData(['capabilities'], reply.capabilities);
-        if (!controller.signal.aborted) establishSession(reply.capabilities?.language ?? 'auto');
+        if (!controller.signal.aborted) queries.setQueryData(['capabilities'], reply.capabilities);
+        if (!controller.signal.aborted) establishSession(reply.capabilities.language ?? 'auto');
       })
       .catch(() => {})
       .finally(() => {

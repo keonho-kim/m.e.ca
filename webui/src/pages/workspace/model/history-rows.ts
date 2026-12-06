@@ -50,7 +50,7 @@ export function historyRows(items: HistoryItemJson[]): HistoryRowValue[] {
         const row = result[position.row];
         if (row && 'item' in row && row.tools && position.member !== undefined) {
           row.tools[position.member] = item;
-          row.item = row.tools[0]!;
+          if (position.member === 0) row.item = item;
         } else result[position.row] = { item };
         continue;
       }

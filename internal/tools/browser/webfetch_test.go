@@ -23,6 +23,7 @@ func TestNativeWebFetch(t *testing.T) {
 	if os.Getenv("MECA_TEST_NATIVE_WEBFETCH") != "1" {
 		t.Skip("set MECA_TEST_NATIVE_WEBFETCH=1 to use installed Chromium")
 	}
+	testCtx := nativeTestContext(t)
 	state, artifacts := t.TempDir(), t.TempDir()
 	if !runtime.ChromeAvailable(state) {
 		t.Fatal("the native renderer test needs installed Chromium")
@@ -84,7 +85,7 @@ fetch("/data").then(r => r.json()).then(data => {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := toolapi.WithWebFetchDecision(t.Context(), 64<<10, server.URL+"/manual")
+	ctx := toolapi.WithWebFetchDecision(testCtx, 64<<10, server.URL+"/manual")
 	first, err := session.ReadDocument(ctx, prepared)
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +101,7 @@ fetch("/data").then(r => r.json()).then(data => {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := session.ReadDocument(t.Context(), next)
+	page, err := session.ReadDocument(testCtx, next)
 	if err != nil || !strings.Contains(page.Text, "HTML detail") {
 		t.Fatalf("continuation did not read the stored render: %v", err)
 	}

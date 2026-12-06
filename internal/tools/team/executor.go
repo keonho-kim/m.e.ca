@@ -80,6 +80,9 @@ func (e *Executor) Prepare(ctx context.Context, settings policy.Settings, call t
 		}
 		return &coordinationOperation{executor: e, call: call, input: input}, nil
 	}
+	if routed, ok := e.Local.(interface{ ExternalTool(string) bool }); ok && routed.ExternalTool(call.Name) {
+		return e.prepareExternal(ctx, settings, call)
+	}
 	held, paths, err := e.reserve(ctx, call)
 	if err != nil {
 		return nil, err

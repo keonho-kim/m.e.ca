@@ -50,7 +50,7 @@ test('workspace selection enables the same empty chat without a new-chat click',
 });
 
 for (const theme of ['light', 'dark']) {
-  test(`settings selections are opaque in ${theme}`, async ({ page, server: fixture }) => {
+  test(`settings selections are opaque in ${theme}`, async ({ page, server: fixture }, info) => {
     await connectBrowser(page, fixture);
     if (theme === 'dark')
       await page.getByRole('button', { name: '화면 테마', exact: true }).click();
@@ -79,7 +79,7 @@ for (const theme of ['light', 'dark']) {
     await dialog.getByRole('button', { name: '선택 해제', exact: true }).click();
     await dialog.getByRole('combobox', { name: /^모델 ID/ }).click();
     await opaque();
-    await page.screenshot({ path: `../.local/new-chat-check/settings-${theme}.png` });
+    await page.screenshot({ path: info.outputPath(`settings-${theme}.png`) });
   });
 }
 

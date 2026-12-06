@@ -16,7 +16,7 @@ import (
 )
 
 func (a *API) scoped(service *server.Service, id string) *API {
-	return &API{Workspaces: a.Workspaces, ScopeID: id, Remember: a.Remember, Service: service, Redact: a.Redact, NewMask: a.NewMask, RedactPreview: a.RedactPreview, RedactRange: a.RedactRange, RedactionVersion: a.RedactionVersion, Details: a.Details, reads: a.readLimit(), browse: a.browseLimit()}
+	return &API{Host: a.Host, Workspaces: a.Workspaces, ScopeID: id, Remember: a.Remember, Service: service, Redact: a.Redact, NewMask: a.NewMask, RedactPreview: a.RedactPreview, RedactRange: a.RedactRange, RedactionVersion: a.RedactionVersion, Details: a.Details, reads: a.readLimit(), browse: a.browseLimit()}
 }
 
 func (a *API) applicationCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, error) {
@@ -153,7 +153,7 @@ func (a *API) applicationCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, 
 		reply.Result = &v1.Reply_Skills{Skills: page}
 	case *v1.Command_DiagnoseModel:
 		r := op.DiagnoseModel
-		value, err := a.Service.Diagnose(ctx, server.ModelSettings{Session: r.GetSessionId(), Provider: r.GetProvider(), Endpoint: r.GetEndpoint(), Name: r.GetModel(), Credential: r.GetCredential()})
+		value, err := a.Service.Diagnose(ctx, server.ModelSettings{External: hostReference(r.GetExternal()), Session: r.GetSessionId(), Provider: r.GetProvider(), Endpoint: r.GetEndpoint(), Name: r.GetModel(), Credential: r.GetCredential()})
 		if err != nil {
 			return nil, err
 		}

@@ -21,6 +21,7 @@ test('team lifecycle remains control data while the answer and aggregate measure
     { sequence: '5', completion: { status: 'COMPLETED', statistics: { elapsedMillis: '1000' } } },
   ]);
   expect(rows).toHaveLength(2);
-  expect('item' in rows[0]! && rows[0].item.text).toBe('Actual answer');
-  expect('completion' in rows[1]!).toBe(true);
+  const [answer, completion] = rows;
+  expect(answer && 'item' in answer && answer.item.text).toBe('Actual answer');
+  expect(completion && 'completion' in completion).toBe(true);
 });

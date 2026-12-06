@@ -1,6 +1,6 @@
 # CLI
 
-- `meca` provides project conversations, non-interactive work, development search and installation management.
+`meca` provides project conversations, non-interactive work, development search and installation management.
 
 - [Documentation](README.md) · [TUI](usage.md) · [Configuration](configuration.md) · [Releases](releases.md).
 - Inspect commands with `meca --help`.
@@ -13,6 +13,7 @@
 | `--print`, `--mode json`, `--export`, `--diagnose` | Non-interactive | Unavailable | Non-interactive |
 | `meca [path] --server` | Unavailable | API | API |
 | `--server --ui` | Unavailable | Unavailable | Embedded WebUI |
+| `--server --external-host` | Unavailable | App-owned execution | App-owned execution |
 | `--help`, `develop`, `install`, `upgrade`, `uninstall` | Available | Available | Available |
 
 - The first help line identifies the distribution.
@@ -166,6 +167,7 @@ meca /path/to/project --server --protocol grpc
 ```
 
 - Configure `--listen`, `--token-file`, TLS certificate/key, Host/Origin allowlists and `--concurrency`.
+- `--external-host` enables the [private execution host API](host.md) for app-owned model calls and tools.
 - [Server options](server.md#startup) · [WebUI access](webui-design.md#getting-started).
 
 ## Exit status

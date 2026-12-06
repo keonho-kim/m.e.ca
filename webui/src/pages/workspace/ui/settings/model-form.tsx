@@ -14,9 +14,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { reportError } from '@/entities/server-session';
 import { invalidate } from '@/pages/workspace/api/cache-refresh';
-import { defaultModelOptions, stateOptions } from '@/pages/workspace/api/queries';
+import {
+  capabilitiesOptions,
+  defaultModelOptions,
+  stateOptions,
+} from '@/pages/workspace/api/queries';
 import { useModelCandidates } from '@/pages/workspace/model/model-candidates';
-import { type ModelValues, modelSchema } from '@/pages/workspace/model/model-values';
+import {
+  type ModelValues,
+  modelConnection,
+  modelSchema,
+  restoredModel,
+} from '@/pages/workspace/model/model-values';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { ModelFields } from '@/pages/workspace/ui/settings/model-fields';
 import { call, queries } from '@/shared/api';
@@ -37,11 +46,12 @@ export function ModelForm({
 }) {
   const t = useLocale(),
     state = useQuery({ ...defaultModelOptions, enabled: active });
+  const capabilities = useQuery({ ...capabilitiesOptions, enabled: active });
   const providers = useQuery({
     queryKey: ['providers'],
     enabled: active,
     queryFn: async ({ signal }) =>
-      (await call('', { providers: {} }, signal)).providers?.items ?? [],
+      (await call('', { providers: {} }, signal)).providers.items ?? [],
   });
   const candidates = useModelCandidates();
   const [busy, setBusy] = useState(false);
@@ -77,28 +87,53 @@ export function ModelForm({
   useEffect(() => {
     if (!state.data || isDirty) return;
     const model = state.data.model;
-    if (model)
-      form.reset({
-        provider: model.provider ?? 'ollama',
-        endpoint: model.endpoint ?? '',
-        model: model.model ?? '',
-        credential: '',
-        thinking: model.thinking === undefined ? 'default' : model.thinking ? 'on' : 'off',
-        effort: model.reasoningEffort ?? '',
-      });
+    if (model) form.reset(restoredModel(model));
   }, [state.data, isDirty, form.reset]);
 
-  const [provider, endpoint, credential, model] = useWatch({
-    control: form.control,
-    name: ['provider', 'endpoint', 'credential', 'model'],
-  });
-  useEffect(candidates.reset, [provider, endpoint, credential, candidates.reset]);
+  const [provider, endpoint, credential, model, externalApp, externalRef, externalVersion] =
+    useWatch({
+      control: form.control,
+      name: [
+        'provider',
+        'endpoint',
+        'credential',
+        'model',
+        'externalApp',
+        'externalRef',
+        'externalVersion',
+      ],
+    });
+  useEffect(candidates.reset, [
+    provider,
+    endpoint,
+    credential,
+    externalApp,
+    externalRef,
+    externalVersion,
+    candidates.reset,
+  ]);
   const loadModels = useCallback(
-    () => candidates.load({ provider, endpoint, credential }),
-    [candidates.load, provider, endpoint, credential]
+    () =>
+      candidates.load({
+        provider,
+        endpoint,
+        credential,
+        externalApp,
+        externalRef,
+        externalVersion,
+      }),
+    [candidates.load, provider, endpoint, credential, externalApp, externalRef, externalVersion]
   );
   const saved = state.data?.model;
-  const profile = saved?.provider === provider && saved.endpoint === endpoint ? saved : undefined;
+  const profile = (
+    provider === 'external'
+      ? saved?.external?.app === externalApp &&
+        saved?.external?.ref === externalRef &&
+        saved?.external?.version === externalVersion
+      : saved?.provider === provider && saved.endpoint === endpoint
+  )
+    ? saved
+    : undefined;
   const candidate = candidates.models.find((item) => item.id === model);
   const ready = state.isSuccess && providers.isSuccess;
   const diagnose = form.handleSubmit(async (value) => {
@@ -110,9 +145,7 @@ export function ModelForm({
         '',
         {
           diagnoseModel: {
-            provider: value.provider,
-            endpoint: value.endpoint,
-            credential: value.credential,
+            ...modelConnection(value),
             model: value.model,
           },
         },
@@ -139,17 +172,15 @@ export function ModelForm({
         {
           setModel: {
             defaultModel: true,
-            provider: value.provider,
-            endpoint: value.endpoint,
+            ...modelConnection(value),
             model: value.model,
-            credential: value.credential,
             ...(value.thinking === 'default' ? {} : { thinking: value.thinking === 'on' }),
             ...(value.effort ? { reasoningEffort: value.effort } : {}),
           },
         },
         request()
       );
-      if (reply.state) queries.setQueryData(defaultModelOptions.queryKey, reply.state);
+      queries.setQueryData(defaultModelOptions.queryKey, reply.state);
       form.reset({ ...value, credential: '' });
       const selected = useWorkspaceStore.getState().selection;
       if (selected.session) invalidate(stateOptions(selected).queryKey);
@@ -201,12 +232,20 @@ export function ModelForm({
       {(error || candidates.error) && (
         <Banner status="error" title={describeError(error || candidates.error, t)} />
       )}
+      {saved?.external && saved.externalStatus !== 'connected' && (
+        <Banner status="warning" title={t('externalUnavailable')} />
+      )}
       <Text type="supporting" color="secondary">
         {t('defaultModelHelp')}
       </Text>
       <ModelFields
         form={form}
-        providers={providers.data ?? []}
+        providers={[
+          ...(providers.data ?? []),
+          ...(capabilities.data?.host?.enabled || saved?.external
+            ? [{ id: 'external', name: t('externalConnection') }]
+            : []),
+        ]}
         profile={profile}
         candidate={candidate}
         discovering={candidates.pending}
@@ -219,6 +258,7 @@ export function ModelForm({
           form.setValue('thinking', 'default', { shouldDirty: true });
           form.setValue('effort', '', { shouldDirty: true });
           const provider = providers.data?.find((v) => v.id === id);
+          if (id === 'external') form.setValue('endpoint', '', { shouldDirty: true });
           if (provider?.endpoint)
             form.setValue('endpoint', provider.endpoint, { shouldDirty: true });
         }}

@@ -22,6 +22,7 @@ func TestNativeBrowser(t *testing.T) {
 	if agent == "" || chrome == "" {
 		t.Skip("set explicit task-owned browser binaries for native verification")
 	}
+	testCtx := nativeTestContext(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write([]byte(`<html><head><title>Fixture</title></head><body><h1>Browser fixture</h1><input id="entry" aria-label="Entry"><button onclick="document.querySelector('#status').textContent=document.querySelector('#entry').value">Apply</button><p id="status">Ready</p><main>` + strings.Repeat(`<p>Bounded output 😀 paragraph</p>`, 800) + `</main></body></html>`))
@@ -40,7 +41,7 @@ func TestNativeBrowser(t *testing.T) {
 	})
 	invoke := func(r Request) Page {
 		t.Helper()
-		out, err := session.Run(t.Context(), r, session.Current())
+		out, err := session.Run(testCtx, r, session.Current())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -82,11 +83,18 @@ func TestNativeBrowser(t *testing.T) {
 		t.Fatal("not a real PNG")
 	}
 	other := New(t.TempDir(), t.TempDir(), func(s string) string { return s }, nil, nil)
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if err := other.Close(ctx); err != nil {
+			t.Error(err)
+		}
+	})
 	other.prepare = session.prepare
-	if _, err := other.Run(t.Context(), Request{Action: "open", URL: server.URL}, ""); err != nil {
+	if _, err := other.Run(testCtx, Request{Action: "open", URL: server.URL}, ""); err != nil {
 		t.Fatal(err)
 	}
-	independent, err := other.Run(t.Context(), Request{View: "text", Selector: "#status"}, other.Current())
+	independent, err := other.Run(testCtx, Request{View: "text", Selector: "#status"}, other.Current())
 	if err != nil || independent.Text != "Ready" {
 		t.Fatal("browser sessions shared state", independent, err)
 	}
@@ -100,11 +108,11 @@ func TestNativeBrowser(t *testing.T) {
 			t.Fatal("retained browser resources", path, err)
 		}
 	}
-	if _, err := session.Run(t.Context(), Request{ResultID: large.ResultID, Revision: large.Revision}, ""); err == nil {
+	if _, err := session.Run(testCtx, Request{ResultID: large.ResultID, Revision: large.Revision}, ""); err == nil {
 		t.Fatal("closed result remained readable")
 	}
 	invoke(Request{Action: "open", URL: server.URL})
-	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	ctx, cancel := context.WithTimeout(testCtx, 150*time.Millisecond)
 	defer cancel()
 	_, err = session.Run(ctx, Request{Action: "wait", Target: "#never-exists"}, session.Current())
 	if !errors.Is(err, context.DeadlineExceeded) || session.work != "" {

@@ -1,11 +1,15 @@
 // Purpose: Declare native tool parameter types and fixed tool definitions.
 // Pattern: Tool schema.
-// Usage: Provider adapters use the same parameters as the local tool catalog.
-// Related: internal/agent/tool/arguments.go, internal/tools/local/catalog/catalog.go.
+// Usage: Catalogs and executor adapters copy definitions before lending them to model consumers.
+// Related: internal/agent/tool/arguments.go, internal/tools/local/catalog/catalog.go, internal/host/catalog.go.
 
 package tool
 
-import "github.com/keonho-kim/meca/internal/policy"
+import (
+	"slices"
+
+	"github.com/keonho-kim/meca/internal/policy"
+)
 
 // ParameterKind is the accepted type of one field in a complete argument object.
 type ParameterKind string
@@ -33,4 +37,19 @@ type Definition struct {
 	Name, Description string
 	Effect            policy.Effect
 	Parameters        []Parameter
+}
+
+// Clone owns nested parameter fields and enum values independently of the source.
+func (d Definition) Clone() Definition {
+	d.Parameters = cloneParameters(d.Parameters)
+	return d
+}
+
+func cloneParameters(parameters []Parameter) []Parameter {
+	copy := slices.Clone(parameters)
+	for i := range copy {
+		copy[i].Fields = cloneParameters(copy[i].Fields)
+		copy[i].Values = slices.Clone(copy[i].Values)
+	}
+	return copy
 }

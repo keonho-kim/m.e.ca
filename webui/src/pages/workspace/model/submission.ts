@@ -205,7 +205,7 @@ export async function startRequest(target: Target, input: Input): Promise<boolea
       }
       throw error;
     }
-    if (!task?.id) throw failure('invalid_response');
+    if (!task.id) throw failure('invalid_response');
     await forget(value, task, startedEpoch);
     return startedEpoch === epoch;
   } catch (error) {

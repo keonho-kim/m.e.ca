@@ -7,6 +7,7 @@ package agentrequest
 import (
 	"context"
 	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/host"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -39,6 +40,7 @@ type Runtime struct {
 }
 
 type Options struct {
+	Host       *host.Context
 	SkillReads []instruction.Document
 	Generator  modelapi.Generator
 	Runtime
@@ -76,9 +78,18 @@ func New(options Options) agentsession.Request {
 	if options.Skills != nil {
 		runner.Skills = options.Skills
 	}
+	instructions := options.Tools.ProjectInstructions
+	if options.Host != nil {
+		original := instructions
+		note := host.Instructions(*options.Host)
+		instructions = func(ctx context.Context) (string, error) {
+			value, err := original(ctx)
+			return value + note, err
+		}
+	}
 	return agentsession.Request{
 		Runner: runner, Store: options.Store, Text: options.Text, ContextWindow: window,
 		Compaction: options.Config.Compaction.Settings, LoadPrompts: options.LoadPrompts,
-		CompactOnly: options.CompactOnly, ProjectInstructions: options.Tools.ProjectInstructions,
+		CompactOnly: options.CompactOnly, ProjectInstructions: instructions,
 	}
 }

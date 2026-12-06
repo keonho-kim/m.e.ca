@@ -1,6 +1,6 @@
 # Events and operational logs
 
-- Events represent execution history; operational logs diagnose failures. Correlate them by task identity without copying conversation/tool bodies into logs.
+Events represent execution history; operational logs diagnose failures. Correlate them by task identity without copying conversation/tool bodies into logs.
 
 - [CLI](cli.md) · [Server API](server.md) · [Runtime](runtime.md).
 

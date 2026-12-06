@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#host": "./client.ts",
+    "#host/wire": "./wire.ts"
+  },
+  "scripts": {
+    "mock": "bun mock.ts",
+    "test": "bun test"
+  }
+}

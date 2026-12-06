@@ -8,10 +8,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 
 	"github.com/keonho-kim/meca/internal/provider/transport"
 )
@@ -75,20 +78,27 @@ func TestMetadataSharesFailedPreparationOutcome(t *testing.T) {
 	}
 }
 
+// metadataResponse keeps parser failures independent of real socket scheduling.
+type metadataResponse string
+
+func (body metadataResponse) RoundTrip(request *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(body))), Request: request}, nil
+}
+
 func TestMetadataTypeFailureDoesNotPoisonAnotherProjection(t *testing.T) {
-	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprint(w, `{"value":"text"}`)
-	}))
-	defer endpoint.Close()
-	httpClient := transport.New("", "")
-	defer httpClient.Close()
-	client := Client{HTTP: httpClient}
-	var wrong struct{ Value int }
-	if err := readMetadata(t.Context(), &client, endpoint.URL, &wrong); err == nil {
-		t.Fatal("invalid shape accepted")
-	}
-	var right struct{ Value string }
-	if err := readMetadata(t.Context(), &client, endpoint.URL, &right); err != nil || right.Value != "text" {
-		t.Fatal("one projection's type failure poisoned another", right, err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		httpClient := transport.New("", "")
+		defer httpClient.Close()
+		httpClient.HTTP.Transport = metadataResponse(`{"value":"text"}`)
+		client := Client{HTTP: httpClient}
+		const endpoint = "http://localhost/metadata"
+		var wrong struct{ Value int }
+		if err := readMetadata(t.Context(), &client, endpoint, &wrong); err == nil {
+			t.Fatal("invalid shape accepted")
+		}
+		var right struct{ Value string }
+		if err := readMetadata(t.Context(), &client, endpoint, &right); err != nil || right.Value != "text" {
+			t.Fatal("one projection's type failure poisoned another", right, err)
+		}
+	})
 }

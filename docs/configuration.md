@@ -1,6 +1,6 @@
 # Configuration and conversation storage
 
-- Settings, conversations, skills and model credentials live in `~/.meca` and are shared by all distributions. Server-specific files are created when needed.
+Settings, conversations, skills and model credentials live in `~/.meca` and are shared by all distributions. Server-specific files are created when needed.
 
 | Path relative to `~/.meca` | Contents |
 | --- | --- |
@@ -44,7 +44,8 @@ auto_collapse_thinking = false
 ## Reusing model connections
 
 - Session selection takes precedence over the global model.
-- Global `[model]`: `provider`, `endpoint`, `name` (serving ID), `credential_ref`, optional `thinking` and `reasoning_effort`.
+- Direct-provider `[model]`: `provider`, `endpoint`, `name` (serving ID), `credential_ref`, optional `thinking` and `reasoning_effort`.
+- App-owned selections store `name` and an `external` table containing `app`, `ref` and `version`, plus optional reasoning controls. Provider, endpoint and credential fields must be empty. Live connection IDs and preparation tickets are not persisted; see [external app models](model-connections.md#external-app-models).
 - API key bodies are stored only in encrypted `credentials.db`.
 - TUI `!model` saves for the current conversation or globally. WebUI model settings save the global default; conversations without overrides adopt it on their next request.
 - Restoring connections rechecks identity, capabilities and effort metadata. Omitted Thinking uses server defaults.

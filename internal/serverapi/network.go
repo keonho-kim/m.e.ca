@@ -22,6 +22,8 @@ import (
 )
 
 type Options struct {
+	// Drain joins engine cleanup while private host result delivery stays available.
+	Drain                              func() error
 	UI                                 http.Handler
 	Protocol, Listen, Certificate, Key string
 	Hosts, Origins                     []string
@@ -56,6 +58,12 @@ func ListenAndServe(ctx context.Context, api *API, token string, options Options
 	if err := validateNetwork(options); err != nil {
 		return err
 	}
+	servingCtx := ctx
+	stopServing := func() {}
+	if api != nil && api.Host != nil {
+		servingCtx, stopServing = context.WithCancel(context.WithoutCancel(ctx))
+	}
+	defer stopServing()
 	var certificate tls.Certificate
 	if options.Certificate != "" {
 		var err error
@@ -79,7 +87,7 @@ func ListenAndServe(ctx context.Context, api *API, token string, options Options
 	if ip.IsLoopback() {
 		hosts = append(hosts, net.JoinHostPort("localhost", port), net.JoinHostPort("127.0.0.1", port), net.JoinHostPort("::1", port))
 	}
-	transport, err := newTransport(ctx, api, options.Protocol, token, hosts, options.Origins)
+	transport, err := newTransport(servingCtx, api, options.Protocol, token, hosts, options.Origins)
 	if err != nil {
 		return err
 	}
@@ -93,7 +101,7 @@ func ListenAndServe(ctx context.Context, api *API, token string, options Options
 	protocols.SetHTTP1(true)
 	protocols.SetHTTP2(true)
 	protocols.SetUnencryptedHTTP2(options.Protocol == "grpc" && options.Certificate == "")
-	srv := &http.Server{Handler: transport, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10, Protocols: protocols, ErrorLog: diagnostics.HTTPLogger(ctx), BaseContext: func(net.Listener) context.Context { return ctx }, ConnState: listener.trackState}
+	srv := &http.Server{Handler: transport, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10, Protocols: protocols, ErrorLog: diagnostics.HTTPLogger(ctx), BaseContext: func(net.Listener) context.Context { return servingCtx }, ConnState: listener.trackState}
 	// Leave protocol slots for reserved controls and one immediate rejection;
 	// ordinary work admission must not queue cancellation behind HTTP/2 limits.
 	srv.HTTP2 = &http.HTTP2Config{MaxConcurrentStreams: maxHTTP2Streams}
@@ -115,10 +123,15 @@ func ListenAndServe(ctx context.Context, api *API, token string, options Options
 	if ready != nil {
 		ready(scheme + "://" + listener.Addr().String())
 	}
-	var serveErr error
+	var serveErr, drainErr error
 	select {
 	case serveErr = <-done:
 	case <-ctx.Done():
+		if options.Drain != nil {
+			transport.beginDrain()
+			drainErr = options.Drain()
+		}
+		stopServing()
 		// A peer that never sent its first headers has no response to drain.
 		listener.closeUnstarted()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -132,7 +145,7 @@ func ListenAndServe(ctx context.Context, api *API, token string, options Options
 	if errors.Is(serveErr, http.ErrServerClosed) {
 		serveErr = nil
 	}
-	return errors.Join(serveErr, err)
+	return errors.Join(serveErr, err, drainErr)
 }
 
 type deadlineWriter struct {

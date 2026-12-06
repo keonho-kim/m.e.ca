@@ -1,10 +1,11 @@
 // Purpose: Verify the pinned helper and current Stable Chrome can be installed and executed on the host.
 // Pattern: Opt-in real download and executable smoke test.
-// Usage: MECA_BROWSER_RUNTIME_STATE=/task/private/runtime go test ./internal/tools/browser/runtime -run TestNativeRuntime -v.
+// Usage: python3 scripts/test/integration.py native owns the downloads and descriptor.
 // Related: internal/tools/browser/runtime/install.go, internal/tools/browser/native_test.go.
 package runtime
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"runtime"
@@ -39,6 +40,15 @@ func TestNativeRuntime(t *testing.T) {
 		t.Fatal(string(output), err)
 	} else {
 		t.Log(string(output))
+	}
+	if descriptor := os.Getenv("MECA_BROWSER_RUNTIME_DESCRIPTOR"); descriptor != "" {
+		data, err := json.Marshal(struct{ Agent, Browser string }{agent, browser})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(descriptor, data, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Log("Browser:", browser)
 }

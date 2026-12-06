@@ -6,6 +6,7 @@ package teamrequest
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/host"
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -27,6 +28,7 @@ type Child struct {
 	Close   func() error
 }
 type LocalOptions struct {
+	Host   *host.Context
 	Skills *skills.Reader
 	Images chan struct{}
 }

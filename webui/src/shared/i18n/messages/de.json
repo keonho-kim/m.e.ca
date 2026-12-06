@@ -298,5 +298,10 @@
   "commandFiles": "Dateien durchsuchen",
   "commandTeam": "Teammodus umschalten",
   "commandSkills": "Skills · Beschreibungen · Anweisungen",
-  "commandCompact": "Unterhaltungskontext komprimieren"
+  "commandCompact": "Unterhaltungskontext komprimieren",
+  "externalConnection": "Externe App",
+  "externalApp": "App-ID",
+  "externalRef": "Modellreferenz",
+  "externalVersion": "Katalogversion",
+  "externalUnavailable": "Die externe App ist nicht verfügbar. Verbinden Sie sie vor dem nächsten Auftrag erneut."
 }

@@ -9,6 +9,7 @@ const config: KnipConfig = {
     'src/app/styles/theme.ts',
     'src/app/styles/base.css',
     'src/**/*.test.ts',
+    'tests/**/*.typecheck.ts',
     'e2e/**/*.spec.ts',
     'steiger.config.ts',
   ],

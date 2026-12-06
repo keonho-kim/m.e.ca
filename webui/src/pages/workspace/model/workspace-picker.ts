@@ -11,8 +11,8 @@ import { ApiError, failure } from '@/shared/lib/errors';
 
 export async function registerWorkspace(path: string) {
   const reply = await call('', { addWorkspace: { path } });
-  const id = reply.workspaces?.selectedId;
-  if (!id || !reply.workspaces?.items?.some((workspace) => workspace.id === id))
+  const id = reply.workspaces.selectedId;
+  if (!id || !reply.workspaces.items?.some((workspace) => workspace.id === id))
     throw failure('invalid_response');
   queries.setQueryData(['workspaces'], reply.workspaces);
   return { workspace: id, session: '' };

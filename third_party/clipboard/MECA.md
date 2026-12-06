@@ -1,6 +1,6 @@
 # Clipboard dependency
 
-- Vendored from golang.design/x/clipboard v0.11.0, commit
+Vendored from golang.design/x/clipboard v0.11.0, commit
   `d95c7941706e35d9bf1d7a7560b0d8976c034712`, under the accompanying MIT license.
   This is an external dependency module, not a second MECA product module.
 

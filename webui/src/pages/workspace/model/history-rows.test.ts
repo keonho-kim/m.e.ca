@@ -123,10 +123,8 @@ test('parallel lifecycle updates replace their own entry beneath one agent headi
     [first, second, finished].map((event, i) => ({ sequence: String(i + 1), event }))
   );
   expect(rows).toHaveLength(1);
-  expect('item' in rows[0]! && rows[0].tools?.map((item) => item.event)).toEqual([
-    finished,
-    second,
-  ]);
+  const row = rows[0];
+  expect(row && 'item' in row && row.tools?.map((item) => item.event)).toEqual([finished, second]);
 });
 test('agents, runs, serial calls and later waves remain independent', () => {
   const entries = [

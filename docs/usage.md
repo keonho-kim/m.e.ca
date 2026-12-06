@@ -1,6 +1,6 @@
 # TUI usage
 
-- The TUI provides project conversations, model configuration, file references and team work in `tui`/`full`. Use `meca --help` for startup options; `server` uses the [API](server.md#startup).
+The TUI provides project conversations, model configuration, file references and team work in `tui`/`full`. Use `meca --help` for startup options; `server` uses the [API](server.md#startup).
 
 - [CLI](cli.md) · [Configuration](configuration.md) · [Connections](model-connections.md) · [WebUI](webui-design.md).
 - Key names are capitalized; Shift appears only when required. In Y / Shift+N confirmations, y/Y accepts, uppercase N cancels and lowercase n is ignored.

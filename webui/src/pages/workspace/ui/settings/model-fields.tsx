@@ -8,8 +8,9 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Typeahead } from '@astryxdesign/core/Typeahead';
 import { useMemo } from 'react';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import type { ModelValues } from '@/pages/workspace/model/model-values';
+import { ExternalModelFields } from '@/pages/workspace/ui/settings/external-model-fields';
 import type { ModelCandidateJson, ProviderJson, SnapshotJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { describeValidation } from '@/shared/lib/errors';
@@ -33,6 +34,7 @@ export function ModelFields({
   loadModels: () => Promise<ModelCandidateJson[]>;
 }) {
   const t = useLocale();
+  const external = useWatch({ control: form.control, name: 'provider' }) === 'external';
   const effortLevels = candidate?.reasoningLevels ?? profile?.reasoningLevels ?? [];
   const source = useMemo(() => {
     let catalog: ModelCandidateJson[] | undefined;
@@ -75,54 +77,61 @@ export function ModelFields({
           />
         )}
       />
-      <Controller
-        control={form.control}
-        name="endpoint"
-        render={({ field }) => (
-          <TextInput
-            ref={field.ref}
-            htmlName={field.name}
-            type="url"
-            inputMode="url"
-            isRequired
-            hasAutoCorrect={false}
-            hasSpellCheck={false}
-            autoCapitalize="none"
-            label={t('endpoint')}
-            value={field.value}
-            isDisabled={busy}
-            autoComplete="off"
-            onChange={(value) => {
-              if (value !== field.value) {
-                form.setValue('credential', '', { shouldDirty: true });
-                form.setValue('model', '', { shouldDirty: true });
-              }
-              field.onChange(value);
-            }}
-            onBlur={field.onBlur}
-            status={error('endpoint')}
+      {external ? (
+        <ExternalModelFields form={form} busy={busy} />
+      ) : (
+        <>
+          {' '}
+          <Controller
+            control={form.control}
+            name="endpoint"
+            render={({ field }) => (
+              <TextInput
+                ref={field.ref}
+                htmlName={field.name}
+                type="url"
+                inputMode="url"
+                isRequired
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
+                autoCapitalize="none"
+                label={t('endpoint')}
+                value={field.value}
+                isDisabled={busy}
+                autoComplete="off"
+                onChange={(value) => {
+                  if (value !== field.value) {
+                    form.setValue('credential', '', { shouldDirty: true });
+                    form.setValue('model', '', { shouldDirty: true });
+                  }
+                  field.onChange(value);
+                }}
+                onBlur={field.onBlur}
+                status={error('endpoint')}
+              />
+            )}
           />
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="credential"
-        render={({ field }) => (
-          <TextInput
-            ref={field.ref}
-            htmlName={field.name}
-            label={t('apiKey')}
-            value={field.value}
-            type="password"
-            isDisabled={busy}
-            autoComplete="new-password"
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            status={error('credential')}
-            description={t(profile?.credentialSaved ? 'keySaved' : 'keyEmpty')}
+          <Controller
+            control={form.control}
+            name="credential"
+            render={({ field }) => (
+              <TextInput
+                ref={field.ref}
+                htmlName={field.name}
+                label={t('apiKey')}
+                value={field.value}
+                type="password"
+                isDisabled={busy}
+                autoComplete="new-password"
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                status={error('credential')}
+                description={t(profile?.credentialSaved ? 'keySaved' : 'keyEmpty')}
+              />
+            )}
           />
-        )}
-      />
+        </>
+      )}{' '}
       <Controller
         control={form.control}
         name="model"
@@ -138,7 +147,15 @@ export function ModelFields({
                 : null
             }
             searchSource={source}
-            onChange={(item) => field.onChange(item?.id ?? '')}
+            onChange={async (item) => {
+              field.onChange(item?.id ?? '');
+              if (external && item) {
+                const models = await loadModels();
+                const candidate = models.find((model) => model.id === item.id);
+                if (candidate?.external?.ref)
+                  form.setValue('externalRef', candidate.external.ref, { shouldDirty: true });
+              }
+            }}
             onChangeQuery={field.onChange}
             isDisabled={busy}
             status={error('model')}

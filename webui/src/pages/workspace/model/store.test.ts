@@ -16,10 +16,16 @@ beforeEach(() => {
 afterEach(() => queries.clear());
 const target = { workspace: 'alpha', session: 'one' };
 
+function currentInput() {
+  const input = useWorkspaceStore.getState().inputs['alpha/one'];
+  if (!input) throw new Error('Expected the captured input fixture');
+  return input;
+}
+
 test('native edit accounting rejects stale revisions and preserves exact Unicode bytes', () => {
   const state = useWorkspaceStore.getState();
   state.patchInput(target, { text: 'x'.repeat(80000) });
-  const previous = useWorkspaceStore.getState().inputs['alpha/one']!;
+  const previous = currentInput();
   state.patchInput(
     target,
     { text: previous.text },
@@ -31,14 +37,14 @@ test('native edit accounting rejects stale revisions and preserves exact Unicode
     { text: `${previous.text.slice(0, 40000)}한${previous.text.slice(40001)}` },
     { start: 40000, end: 40001, inserted: '한', revision: previous.revision }
   );
-  const changed = useWorkspaceStore.getState().inputs['alpha/one']!;
+  const changed = currentInput();
   expect(inputBytes(changed)).toBe(80002);
   state.patchInput(
     target,
     { text: '😀' },
     { start: 0, end: 80000, inserted: '😀', revision: previous.revision }
   );
-  expect(inputBytes(useWorkspaceStore.getState().inputs['alpha/one']!)).toBe(4);
+  expect(inputBytes(currentInput())).toBe(4);
 });
 
 test('repeated view values notify subscribers only when a value changes', () => {
@@ -137,7 +143,7 @@ test('accounting does not retain input and queue records after an explicit reset
       text: 'discarded draft',
       files: [new File(['pixels'], 'draft.png')],
     });
-    state.enqueue(target, useWorkspaceStore.getState().inputs['alpha/one']!);
+    state.enqueue(target, currentInput());
     state.patchInput(target, { text: 'another draft' });
     return {
       inputs: new WeakRef(useWorkspaceStore.getState().inputs),
@@ -156,8 +162,9 @@ test('an image-bearing queued request remains valid when its text is cleared', (
   const state = useWorkspaceStore.getState();
   const image = new File(['pixels'], 'draft.png', { type: 'image/png' });
   state.patchInput(target, { text: 'Optional caption', files: [image] });
-  state.enqueue(target, useWorkspaceStore.getState().inputs['alpha/one']!);
-  const item = useWorkspaceStore.getState().queues['alpha/one']![0]!;
+  state.enqueue(target, currentInput());
+  const item = useWorkspaceStore.getState().queues['alpha/one']?.[0];
+  if (!item) throw new Error('Expected the queued image fixture');
   expect(state.updateQueue(target, item.id, '')).toBe(true);
-  expect(useWorkspaceStore.getState().queues['alpha/one']![0]!.files[0]).toBe(image);
+  expect(useWorkspaceStore.getState().queues['alpha/one']?.[0]?.files[0]).toBe(image);
 });

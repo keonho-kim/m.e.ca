@@ -10,6 +10,24 @@ import {
   parseSnapshot,
 } from '@/shared/api/transcript';
 
+test('presentation identifiers retain their positive uint64 range and fixed decimal width', () => {
+  for (const sequence of [1n, 18446744073709551615n]) {
+    const event = {
+      kind: 'request_started',
+      presentation: `run.${sequence.toString().padStart(20, '0')}`,
+    };
+    expect(parseEvent(event)).toBe(event);
+  }
+  for (const presentation of [
+    `run.${'0'.repeat(20)}`,
+    'run.18446744073709551616',
+    'run.1',
+    'run.extra.00000000000000000001',
+    null,
+  ])
+    expect(() => parseEvent({ kind: 'request_started', presentation })).toThrow();
+});
+
 test('fixed notices reject free text and messages cannot masquerade as lifecycle events', () => {
   for (const code of ['RETRYING', 'COMPACTION_STARTED', 'COMPACTION_FINISHED'] as const) {
     const kind = (

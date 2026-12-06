@@ -164,7 +164,7 @@ export default function WorkspaceShell() {
     setCreating(true);
     try {
       const reply = await call(workspace, { selectSession: { create: true } });
-      const id = reply.state?.session?.id;
+      const id = reply.state.session?.id;
       if (id) {
         changed({ workspace, session: id });
         navigate({ workspace, session: id });
@@ -291,7 +291,7 @@ export default function WorkspaceShell() {
       <Suspense fallback={null}>
         {settings && (
           <FeatureBoundary>
-            <Settings />
+            <Settings settings={settings} />
           </FeatureBoundary>
         )}
         {picker && (

@@ -26,6 +26,7 @@ type ModelInfo struct {
 }
 
 type Selection struct {
+	External          *ExternalRef     `json:"external,omitempty"`
 	Details           *ModelInfo       `json:"details,omitempty"`
 	Identity          *identity.Report `json:"identity,omitempty"`
 	ReasoningEffort   *string          `json:"reasoning_effort,omitempty"`

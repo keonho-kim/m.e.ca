@@ -237,10 +237,11 @@ test('thinking and tool cells hold the same width through persistence and comple
     expect(await noOverflow(page, '[data-testid="chat-content"]')).toEqual([]);
     const order = await page.locator('[data-testid="chat-content"]').evaluate((root) => {
       const summary = root.querySelector('[data-testid="completion-summary"]');
+      if (!summary) return false;
       return [
         ...root.querySelectorAll('[data-testid="thinking"], [data-testid="tool-calls"]'),
       ].every(
-        (node) => !!(node.compareDocumentPosition(summary!) & Node.DOCUMENT_POSITION_FOLLOWING)
+        (node) => !!(node.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING)
       );
     });
     expect(order).toBe(true);

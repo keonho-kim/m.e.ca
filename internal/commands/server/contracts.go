@@ -22,6 +22,7 @@ import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/fileview"
+	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
@@ -54,6 +55,7 @@ type Conversation struct {
 }
 
 type ModelSettings struct {
+	External                             *connection.ExternalRef
 	Session                              string
 	Provider, Endpoint, Name, Credential string
 	Thinking                             *bool
@@ -76,6 +78,7 @@ type Ledger interface {
 }
 
 type Options struct {
+	BindTools        func(context.Context, host.Context, agentrequest.Tools) (agentrequest.Tools, error)
 	Attachments      *AttachmentPool
 	WorkspaceID      string
 	Feed             *Feed

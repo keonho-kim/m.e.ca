@@ -1,0 +1,67 @@
+// Purpose: Define the private external-execution channel and stable app references.
+// Pattern: Versioned host transport contract.
+// Usage: HTTP/SSE and HostService share these generated messages.
+// Related: api/meca/v1/control.proto, internal/host/contracts.go.
+syntax = "proto3";
+package meca.v1;
+option go_package = "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1;mecav1";
+
+message HostReference { string app = 1; string ref = 2; string version = 3; }
+message HostContext {
+  string app = 1;
+  string revision = 2;
+  string instructions = 3;
+  bytes selection_json = 4;
+  string tool_version = 5;
+  bool external_only = 6;
+}
+message HostRegistration {
+  // UTF-8 JSON described by meca.host.v1; no provider credentials are accepted.
+  bytes registration_json = 1;
+}
+message HostConnection {
+  string id = 1;
+  string protocol = 2;
+  string app = 3;
+  string version = 4;
+  int32 max_calls = 5;
+  int64 max_payload_bytes = 6;
+  int64 max_event_bytes = 7;
+}
+message HostWatch { string connection_id = 1; uint64 after = 2; }
+message HostEvent {
+  uint64 cursor = 1;
+  string connection_id = 2;
+  string call_id = 3;
+  string kind = 4;
+  string workspace_id = 5;
+  string session_id = 6;
+  string task_id = 7;
+  string agent = 8;
+  string deadline = 9;
+  bytes payload = 10;
+  uint32 part = 11;
+  uint32 parts = 12;
+}
+message HostResponse {
+  string connection_id = 1;
+  string call_id = 2;
+  uint64 sequence = 3;
+  string kind = 4;
+  bytes payload = 5;
+}
+message HostAcknowledgement { uint64 sequence = 1; }
+message HostSupport {
+  repeated string kinds = 6;
+  int64 max_retained_bytes = 7;
+  bool enabled = 1;
+  string protocol = 2;
+  int32 max_calls = 3;
+  int64 max_payload_bytes = 4;
+  int64 max_event_bytes = 5;
+}
+service HostService {
+  rpc RegisterHost(HostRegistration) returns (HostConnection);
+  rpc WatchHost(HostWatch) returns (stream HostEvent);
+  rpc RespondHost(HostResponse) returns (HostAcknowledgement);
+}

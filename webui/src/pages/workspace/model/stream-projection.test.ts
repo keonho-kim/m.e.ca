@@ -77,8 +77,8 @@ test('display limits never retain one half of a Unicode surrogate pair', () => {
       kind: 'assistant_delta',
       message: {
         role: 'assistant',
-        text: 'x😀' + 'a'.repeat(128 * 1024 - 1),
-        thinking: 'x😀' + 'b'.repeat(128 * 1024 - 1),
+        text: `x😀${'a'.repeat(128 * 1024 - 1)}`,
+        thinking: `x😀${'b'.repeat(128 * 1024 - 1)}`,
       },
     },
   ]).state;

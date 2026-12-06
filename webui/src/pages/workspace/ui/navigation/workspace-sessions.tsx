@@ -34,7 +34,7 @@ export function WorkspaceSessions({
     maxPages: 4,
     gcTime: 15000,
     queryFn: async ({ pageParam, signal }) =>
-      (await call(workspace, { listSessions: { cursor: pageParam, limit: 50 } }, signal)).sessions!,
+      (await call(workspace, { listSessions: { cursor: pageParam, limit: 50 } }, signal)).sessions,
     getNextPageParam: (page) => page.nextCursor || undefined,
   });
   const items = useMemo(

@@ -1,6 +1,6 @@
 # Documentation
 
-- Choose a guide for using, configuring, integrating or developing MECA.
+Choose a guide for using, configuring, integrating or developing MECA.
 
 - [Project overview and quick start](../README.md).
 
@@ -39,10 +39,11 @@
 | Guide | Scope |
 | --- | --- |
 | [Server API](server.md) | Startup, authentication, commands, streams and limits |
+| [External execution hosts](host.md) | App-owned model calls, tools, request context and private execution traffic |
 | [WebUI integration](webui-api.md) | Browser authentication, recovery and original-body pages |
 | [Diagnostics](diagnostics.md) | Events, errors and operational logs |
 | [Releases](releases.md) | Downloads, source installation and publication procedure |
-| [Release notes](release-notes.md) · [Latest release](https://github.com/keonho-kim/m.e.ca/releases/latest) | Current release features and downloads |
+| [Release features](release-notes.md) · [Latest release](https://github.com/keonho-kim/m.e.ca/releases/latest) | Current release features and downloads |
 
 ## Development and policy
 
@@ -53,3 +54,16 @@
 | [UI design](../webui/DESIGN.md) · [Runtime patches](../webui/patches/README.md) | Frontend implementation and dependency contracts |
 | [Contributions](../CONTRIBUTING.md) · [Security](../SECURITY.md) | Reporting channels and policy |
 | [License](../LICENSE) · [Notice](../NOTICE) · [Third-party notices](../THIRD_PARTY_NOTICES.md) | Use and redistribution terms |
+
+## Document responsibilities
+
+| Document | Owns |
+| --- | --- |
+| [Project overview](../README.md) | Installation, interface selection and feature entry points |
+| [Product specification](../SYSTEM.md) | Current capabilities, shared execution rules and architecture boundaries |
+| Feature guides in this directory | User actions, API contracts, limits and operating procedures |
+| [Development guide](development.md) | Package responsibilities, builds and verification commands |
+| [WebUI design contract](../webui/DESIGN.md) | Implemented presentation, state and component ownership |
+| [Bundled reference library](builtin-skills.md) | Engineering guidance and examples supplied through skills |
+
+The bundled reference library guides work on projects edited by MECA. Its application and architecture examples illustrate the shipped guidance.

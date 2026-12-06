@@ -178,10 +178,22 @@ func parseModelCredential(value string) (string, error) {
 }
 
 func (value ModelSettings) selection() (connection.Selection, error) {
-	return (config.SavedModel{Provider: connection.ProviderKind(value.Provider), Endpoint: value.Endpoint, Name: value.Name, Thinking: value.Thinking, ReasoningEffort: value.Effort}).Selection()
+	if value.External != nil {
+		if err := value.External.Check(); err != nil {
+			return connection.Selection{}, err
+		}
+		if value.Provider != "" || value.Endpoint != "" || value.Credential != "" {
+			return connection.Selection{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.HostInvalid, "mixed model settings")
+		}
+		return connection.Selection{External: value.External, Connection: value.External.Connection(), Model: value.Name, Thinking: value.Thinking, ReasoningEffort: value.Effort}, nil
+	}
+	return (config.SavedModel{External: value.External, Provider: connection.ProviderKind(value.Provider), Endpoint: value.Endpoint, Name: value.Name, Thinking: value.Thinking, ReasoningEffort: value.Effort}).Selection()
 }
 
 func (s *Service) prepareModelChange(ctx context.Context, cfg config.Config, value ModelSettings, previous connection.Selection) (PreparedModel, error) {
+	if value.External != nil && value.Credential != "" {
+		return PreparedModel{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.HostInvalid, "external credential")
+	}
 	selected, err := value.selection()
 	if err != nil {
 		return PreparedModel{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.WrappedCause, err)

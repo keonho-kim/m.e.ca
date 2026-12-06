@@ -31,7 +31,7 @@ export function useComposerSession(target: Target, onCreated: (next: Target) => 
     const create = async () => {
       if (useWorkspaceStore.getState().fileDirty) throw failure('draft_changed');
       const reply = await call(target.workspace, { selectSession: { create: true } });
-      const session = reply.state?.session?.id;
+      const session = reply.state.session?.id;
       if (!session) throw failure('invalid_response');
       const next = { workspace: target.workspace, session };
       changed(next);

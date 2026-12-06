@@ -3,7 +3,9 @@
 // Usage: Run through the Playwright browser suite.
 // Related: webui/e2e/fixture.ts, cmd/meca/ui_browser_test.go.
 import { expect } from '@playwright/test';
-import { connectBrowser, create, input, rpc, send, test } from '#e2e/fixture';
+import { connectBrowser, create, input, required, rpc, send, test } from '#e2e/fixture';
+
+const archiveTest = test.extend({ archive: true });
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
@@ -64,28 +66,30 @@ test('multiple projects continue independently and one completed predecessor run
   await expect(page.getByRole('region', { name: '예약 요청' })).toBeHidden();
 });
 
-test('long history keeps a bounded page window and can return to the latest saved response', async ({
-  server: fixture,
-  page,
-}) => {
-  const workspaces = (await rpc(page, { listWorkspaces: {} })).workspaces!;
-  await page.goto(`${fixture.url}/ui/w/${workspaces.defaultId}/c/${fixture.archiveSession}`);
-  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
-  for (let index = 0; index < 4; index++) {
-    const response = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/v1/command') && !!response.request().postDataJSON()?.history
+archiveTest(
+  'long history keeps a bounded page window and can return to the latest saved response',
+  async ({ server: fixture, page }) => {
+    const workspaces = required((await rpc(page, { listWorkspaces: {} })).workspaces);
+    await page.goto(
+      `${fixture.url}/ui/w/${workspaces.defaultId}/c/${required(fixture.archiveSession)}`
     );
-    await page
-      .getByRole('tabpanel', { name: '대화', exact: true })
-      .getByRole('button', { name: '이전 이력 더 보기', exact: true })
-      .click();
-    await response;
+    await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
+    for (let index = 0; index < 4; index++) {
+      const response = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/v1/command') && !!response.request().postDataJSON()?.history
+      );
+      await page
+        .getByRole('tabpanel', { name: '대화', exact: true })
+        .getByRole('button', { name: '이전 이력 더 보기', exact: true })
+        .click();
+      await response;
+    }
+    await page.getByRole('button', { name: '최근 대화로 돌아가기', exact: true }).click();
+    await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
+    expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(50);
   }
-  await page.getByRole('button', { name: '최근 대화로 돌아가기', exact: true }).click();
-  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
-  expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(50);
-});
+);
 
 test('deleting an idle conversation removes its saved content and browser navigation cannot restore it', async ({
   page,

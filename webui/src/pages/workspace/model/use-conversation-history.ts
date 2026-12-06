@@ -43,7 +43,7 @@ export function useConversationHistory(target: Target) {
         { history: { sessionId: target.session, before: pageParam, limit: 32 } },
         signal
       );
-      return { ...reply.history!, clientRevision };
+      return { ...reply.history, clientRevision };
     },
     getNextPageParam: (last) => (last.before && BigInt(last.before) > 1n ? last.before : undefined),
   });

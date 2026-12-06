@@ -298,5 +298,10 @@
   "commandFiles": "Explorar arquivos",
   "commandTeam": "Alternar modo equipe",
   "commandSkills": "Habilidades · descrições · instruções",
-  "commandCompact": "Compactar contexto"
+  "commandCompact": "Compactar contexto",
+  "externalConnection": "Aplicativo externo",
+  "externalApp": "ID do aplicativo",
+  "externalRef": "Referência do modelo",
+  "externalVersion": "Versão do catálogo",
+  "externalUnavailable": "O aplicativo externo está indisponível. Reconecte-o antes de executar uma tarefa."
 }

@@ -1,9 +1,11 @@
 # Server API
 
-- The API runs without a TTY in `server`/`full`; embedded WebUI requires `full`. Workspaces, sessions, tasks, approvals and events share one execution contract.
+The API runs without a TTY in `server`/`full`; embedded WebUI requires `full`. Workspaces, sessions, tasks, approvals and events share one execution contract.
 
 - The first line of `meca --help` identifies the distribution.
 - [Product](../SYSTEM.md) · [WebUI integration](webui-api.md).
+
+External apps can supply model calls and tool implementations through the optional [execution host API](host.md). Enable it with `--external-host`; ordinary task and approval APIs stay shared.
 
 ## Startup
 
@@ -23,6 +25,7 @@ meca --server --session session_XXXXXXXXXXXXXXXXXXXXXXXXXX
 | --- | --- |
 | --server | Serve startup project and registered workspaces |
 | --ui | Embedded UI/browser authentication in full server mode |
+| --external-host | Enable private app-owned model and tool execution; disabled by default |
 | --protocol sse/socket/grpc | Default sse; choose native transport |
 | --listen IP:port | 127.0.0.1:8787 |
 | --session ID | Select a conversation in the current project |
@@ -108,7 +111,7 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 | parseInput | text → shared action/argument; reject !new/!quit/:q |
 | suggestSkills | prefix → at most 32 name-prefix matches across metadata, no bodies |
 | lookupRequest | sessionId/key → admission without new execution |
-| diagnoseModel | Optional session plus provider/endpoint/credential/model → diagnostics without saving |
+| diagnoseModel | Optional session plus a direct or external model selection → diagnostics without saving |
 | editorRead | path → full text/revision/editable/reason, up to 2MiB |
 | editorSave | path/text/revision → checked atomic replacement; new revision without body |
 | listSkills | cursor/limit → items/nextCursor/diagnostics/diagnosticsTruncated; default/max 32 |
@@ -121,12 +124,12 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 | history | before/limit/sessionId → chronological project-session page; unopened sessions read-only; omission uses native selection |
 | searchHistory | sessionId/query/cursor → redacted message/Thinking positions, UTF-8 1–256-byte query; excludes tool originals |
 | detail | One source plus offset/limit/revision/sessionId/view → UTF-8 JSON/text fragments; later pages require revision |
-| setModel | Session or defaultModel:true plus provider/endpoint/model and optional credential/thinking/reasoningEffort; remember also saves global default for session selection |
+| setModel | Session or defaultModel:true plus a direct provider/endpoint/model or external app/ref/version; optional thinking/reasoningEffort; remember also saves the global default for a session |
 | setSettings | One permission/team/language; team requires sessionId, language is global |
 | start | sessionId/key/text and optional attachmentIds/paths → immediate task ID/state; image-only valid |
-| capabilities | API version/features/image-state-detail limits/concurrency/language/admission capacity |
+| capabilities | API version/features/image-state-detail limits/concurrency/language/admission capacity and host enablement/limits |
 | providers | IDs/names/default endpoints |
-| discoverModels | provider plus optional session/endpoint/credential/model → catalog or model capabilities/context/notices; no settings/key save |
+| discoverModels | Direct provider plus optional session/endpoint/credential/model, or external app/version/ref → catalog or model capabilities/context/notices; no settings/key save |
 | directory | path/offset/limit → entries/next offset; default 100 |
 | previewFile | path/offset/limit/revision → redacted UTF-8; default/max 64KiB; later pages need revision |
 | fileSelections | sessionId → persisted paths |
@@ -141,7 +144,8 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 | steer | taskId/text/paths → next safe decision boundary |
 | cancel | taskId → cancellation request; request_finished confirms termination |
 
-- Session models override global defaults; unselected sessions adopt the current default at admission. Omitted credentials on the same connection reuse saved references.
+- Session models override global defaults; unselected sessions adopt the current default at admission. Omitted credentials on the same direct connection reuse saved references.
+- External selections use `external:{app,ref,version}` and cannot include provider, endpoint or credential fields. App-owned tools are selected separately through `start.hostContext`; see [execution hosts](host.md).
 - Global save uses defaultModel:true; session remember also saves globally. Global failure after session success retains the session model and reports partial completion.
 - Prepare saved connections before first admission; connection failure still allows history/model reset. Reject active-session model changes; team changes apply next request.
 - Reject global permission changes while any task is active; values are default/all_mighty. Team is per session; language/permission global.
@@ -178,7 +182,7 @@ meca --server --protocol grpc --listen 0.0.0.0:8787 \
 - start.key binds one logical request to one execution.
 
 - Keys: 8–128 bytes, scoped to session. Same key/input returns the task; different input conflicts.
-- Digest includes native text, ordered attachment IDs and paths. Expired/released attachments still permit duplicate lookup.
+- Digest includes native text, ordered attachment IDs and paths, plus supplied `hostContext`. The same key with changed app context conflicts. Expired/released attachments still permit duplicate lookup.
 - Admission DB: `~/.meca/server-requests/<project-scope>/requests.db`; scope is canonical-path SHA-256. Store hash, identity and state rather than body; commit admission before effects and terminal state after execution.
 - Current-process admissions are accepted/running/canceling; incomplete records from a prior process become interrupted/uncertain.
 - Lost responses use lookupRequest; inspect effects before resubmitting a new key.

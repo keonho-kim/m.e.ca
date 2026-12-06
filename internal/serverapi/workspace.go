@@ -19,7 +19,7 @@ import (
 )
 
 func modelSettings(r *v1.ModelRequest) server.ModelSettings {
-	return server.ModelSettings{Session: r.GetSessionId(), Provider: r.GetProvider(), Endpoint: r.GetEndpoint(), Name: r.GetModel(), Credential: r.GetCredential(), Thinking: r.Thinking, Effort: r.ReasoningEffort, Remember: r.GetRemember(), DefaultModel: r.GetDefaultModel()}
+	return server.ModelSettings{External: hostReference(r.GetExternal()), Session: r.GetSessionId(), Provider: r.GetProvider(), Endpoint: r.GetEndpoint(), Name: r.GetModel(), Credential: r.GetCredential(), Thinking: r.Thinking, Effort: r.ReasoningEffort, Remember: r.GetRemember(), DefaultModel: r.GetDefaultModel()}
 }
 func wireImage(index int, image media.Metadata) *v1.ImageMetadata {
 	return &v1.ImageMetadata{Index: int32(index), Path: image.Path, Mime: image.MIME, Width: int32(image.Width), Height: int32(image.Height), Digest: image.Digest, Bytes: image.Bytes}
@@ -34,7 +34,7 @@ func (a *API) workspaceCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, er
 			return nil, err
 		}
 		concurrency, language := a.Service.ServerSettings()
-		reply.Result = &v1.Reply_Capabilities{Capabilities: &v1.Capabilities{ApiVersion: "meca.v1", Features: []string{"sessions", "tasks", "approvals", "steering", "team-streams", "cursor-replay", "state-pages", "draft-pages", "model-discovery", "workspace-files", "history-images", "skills", "language", "command-activity", "resident-memory", "workspaces", "delete-session", "editor", "file-watch", "browser-commands", "model-diagnostics", "request-lookup", "skill-completion", "tool-execution-identity", "completion-measurements", "editor-probe", "file-mutation-receipts", "workspace-reference-events", "history-search", "detail-fields"}, ImageTypes: []string{"image/png", "image/jpeg", "image/webp", "image/gif", "image/tiff", "image/bmp"}, ImagePixels: media.MaxPixels, PreviewDecodePixels: 8 << 20, ThumbnailEdge: thumbnail.Edge, ImageBytes: media.MaxBytes, InputImageBytes: media.MaxInputBytes, InputImages: media.MaxImages, Concurrency: int64(concurrency), StatePageSize: 100, DetailPageBytes: 64 << 10, Language: language, RequestRecords: used, RequestCapacity: maximum, EditorBytes: fileview.EditorBytes, PromptBytes: server.MaxPromptBytes, CommandBytes: maxRequestBytes}}
+		reply.Result = &v1.Reply_Capabilities{Capabilities: &v1.Capabilities{Host: a.hostSupport(), ApiVersion: "meca.v1", Features: []string{"sessions", "tasks", "approvals", "steering", "team-streams", "cursor-replay", "state-pages", "draft-pages", "model-discovery", "workspace-files", "history-images", "skills", "language", "command-activity", "resident-memory", "workspaces", "delete-session", "editor", "file-watch", "browser-commands", "model-diagnostics", "request-lookup", "skill-completion", "tool-execution-identity", "completion-measurements", "editor-probe", "file-mutation-receipts", "workspace-reference-events", "history-search", "detail-fields"}, ImageTypes: []string{"image/png", "image/jpeg", "image/webp", "image/gif", "image/tiff", "image/bmp"}, ImagePixels: media.MaxPixels, PreviewDecodePixels: 8 << 20, ThumbnailEdge: thumbnail.Edge, ImageBytes: media.MaxBytes, InputImageBytes: media.MaxInputBytes, InputImages: media.MaxImages, Concurrency: int64(concurrency), StatePageSize: 100, DetailPageBytes: 64 << 10, Language: language, RequestRecords: used, RequestCapacity: maximum, EditorBytes: fileview.EditorBytes, PromptBytes: server.MaxPromptBytes, CommandBytes: maxRequestBytes}}
 	case *v1.Command_Resources:
 		value := &v1.Resources{}
 		rss, err := processmemory.ResidentBytes()
@@ -66,14 +66,24 @@ func (a *API) workspaceCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, er
 		}
 		reply.Result = &v1.Reply_Providers{Providers: providers}
 	case *v1.Command_DiscoverModels:
-		values, err := a.Service.Discover(ctx, server.ModelSettings{Session: op.DiscoverModels.GetSessionId(), Provider: op.DiscoverModels.GetProvider(), Endpoint: op.DiscoverModels.GetEndpoint(), Name: op.DiscoverModels.GetModel(), Credential: op.DiscoverModels.GetCredential()})
+		values, err := a.Service.Discover(ctx, server.ModelSettings{External: hostReference(op.DiscoverModels.GetExternal()), Session: op.DiscoverModels.GetSessionId(), Provider: op.DiscoverModels.GetProvider(), Endpoint: op.DiscoverModels.GetEndpoint(), Name: op.DiscoverModels.GetModel(), Credential: op.DiscoverModels.GetCredential()})
 		if err != nil {
 			return nil, err
 		}
 		models := &v1.Models{}
 		for _, m := range values {
 			options := connection.ReasoningOptions(connection.ProviderKind(op.DiscoverModels.GetProvider()), &m)
-			models.Items = append(models.Items, &v1.ModelCandidate{Id: m.ID, ContextWindow: int32(m.ContextWindow), ImageInputState: m.ImageInput.State, ImageInputSupported: m.ImageInput.Supported(), ReasoningOn: options.On, ReasoningOff: options.Off, ReasoningLevels: options.Levels, Notice: m.Notice})
+			var ref *v1.HostReference
+			if requested := op.DiscoverModels.GetExternal(); requested != nil && a.Host != nil {
+				_, catalog := a.Host.Catalog()
+				for _, descriptor := range catalog.Models {
+					if descriptor.Info.ID == m.ID && (requested.Ref == "" || requested.Ref == descriptor.Ref) {
+						ref = &v1.HostReference{App: catalog.App, Ref: descriptor.Ref, Version: catalog.Version}
+						break
+					}
+				}
+			}
+			models.Items = append(models.Items, &v1.ModelCandidate{External: ref, Id: m.ID, ContextWindow: int32(m.ContextWindow), ImageInputState: m.ImageInput.State, ImageInputSupported: m.ImageInput.Supported(), ReasoningOn: options.On, ReasoningOff: options.Off, ReasoningLevels: options.Levels, Notice: m.Notice})
 		}
 		reply.Result = &v1.Reply_Models{Models: models}
 	case *v1.Command_Directory:

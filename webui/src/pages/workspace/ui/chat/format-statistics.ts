@@ -15,7 +15,10 @@ export function measurementFormatters(locale: string) {
   if (cached) return cached;
   const value = createMeasurementFormatters(locale);
   // Arbitrary valid Intl locales remain accepted without unbounded page retention.
-  if (formatters.size >= languages.length) formatters.delete(formatters.keys().next().value!);
+  if (formatters.size >= languages.length) {
+    const oldest = formatters.keys().next();
+    if (!oldest.done) formatters.delete(oldest.value);
+  }
   formatters.set(locale, value);
   return value;
 }

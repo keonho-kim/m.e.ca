@@ -7,10 +7,12 @@ package httpclient
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
@@ -57,22 +59,32 @@ func TestIdentityNativeProvenanceAndLimitedAccess(t *testing.T) {
 }
 
 func TestIdentityNativeRejectsUnsafeAndOversizedMetadata(t *testing.T) {
-	for _, body := range []string{`{"data":[{"id":"alias","root":"Qwen/Qwen3.8-27B\u001b[31m"}]}`, `{"data":[{"id":"alias","root":"https://user:password@host/model?token=secret"}]}`, `not JSON`, strings.Repeat(" ", 4*1024*1024+1)} {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
-		conn, err := connection.New(connection.VLLM, server.URL)
-		if err != nil {
-			t.Fatal(err)
-		}
-		client, err := NewClient(conn, "secret")
-		if err != nil {
-			t.Fatal(err)
-		}
-		report, err := catalogFor(client).Identify(context.Background(), "alias")
-		client.Close()
-		server.Close()
-		if err != nil || len(report.Originals()) != 0 || !report.Incomplete && !report.Unavailable {
-			t.Fatalf("unsafe report=%+v err=%v", report, err)
-		}
+	for _, sample := range []struct{ name, body string }{
+		{"terminal escape", `{"data":[{"id":"alias","root":"Qwen/Qwen3.8-27B\u001b[31m"}]}`},
+		{"credential URL", `{"data":[{"id":"alias","root":"https://user:password@host/model?token=secret"}]}`},
+		{"malformed JSON", `not JSON`},
+		{"oversized", strings.Repeat(" ", 4*1024*1024+1)},
+	} {
+		t.Run(sample.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				conn, err := connection.New(connection.VLLM, "http://localhost:1234")
+				if err != nil {
+					t.Fatal(err)
+				}
+				client, err := NewClient(conn, "secret")
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer client.Close()
+				client.transport.HTTP.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(sample.body)), Request: r}, nil
+				})
+				report, err := catalogFor(client).Identify(t.Context(), "alias")
+				if err != nil || len(report.Originals()) != 0 || !report.Incomplete && !report.Unavailable {
+					t.Fatalf("unsafe report=%+v err=%v", report, err)
+				}
+			})
+		})
 	}
 }
 

@@ -11,13 +11,16 @@ import (
 	"testing"
 )
 
-func assertPlanRows(t *testing.T, text string, width int) {
+func assertPlanRows(t *testing.T, text string, width int, required bool) {
 	t.Helper()
 	source := []byte(text)
 	plan := newPlan(text, source, documentParser.Parse(source), width, 1<<20)
 	if plan == nil {
-		return
-	} // Unsupported/over-budget nodes keep the existing visitor fallback.
+		if required {
+			t.Fatalf("supported document lost its plan: width=%d text=%q", width, text)
+		}
+		return // Fuzz inputs may exceed the plan budget.
+	}
 	want := Render(text, width)
 	var got []Line
 	plan.Walk(0, func(value Line) bool { got = append(got, value); return true })
@@ -38,8 +41,20 @@ func TestPlanPreservesStyledRowsAndResume(t *testing.T) {
 	unit := "# heading\n\nparagraph **bold** *italic*\n\n```go\n한글\ttext\n\n```\n\n- one\n  - nested\n- [x] task\n\n> quote\n\n| A | B |\n|---|---|\n| a | b |\n\n"
 	for _, text := range []string{"", "\n\n", unit, strings.Repeat(unit, 20), "```\n```", "```text\n\n\n```\n\n", "    one\n    two\n\n", "[ref]: https://example.com\n\n[link][ref]\n", "- ```\n  code\n  ```\n"} {
 		for _, width := range []int{1, 8, 80} {
-			assertPlanRows(t, text, width)
+			assertPlanRows(t, text, width, true)
 		}
+	}
+}
+
+func TestPlanFallsBackWhenBudgetCannotHoldBlocks(t *testing.T) {
+	text := "# heading\n\nparagraph **bold**"
+	source := []byte(text)
+	if plan := newPlan(text, source, documentParser.Parse(source), 80, 1); plan != nil {
+		t.Fatal("plan exceeded its admitted budget")
+	}
+	packed, plan := RenderResumable(text, 80, 1)
+	if packed != nil || plan != nil || len(Render(text, 80)) == 0 {
+		t.Fatal("uncached visitor fallback was not available")
 	}
 }
 
@@ -71,6 +86,6 @@ func FuzzPlan(f *testing.F) {
 		if len(text) > 8192 {
 			t.Skip()
 		}
-		assertPlanRows(t, text, int(width%100)+1)
+		assertPlanRows(t, text, int(width%100)+1, false)
 	})
 }

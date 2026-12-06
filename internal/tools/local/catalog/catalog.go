@@ -86,20 +86,9 @@ func definitions(browser, webFetch bool, names []string) []toolapi.Definition {
 		if len(names) > 0 && !slices.Contains(names, spec.Name) {
 			continue
 		}
-		out = append(out, toolapi.Definition{Name: spec.Name, Description: spec.description, Parameters: cloneParameters(spec.fields), Effect: spec.Effect})
+		out = append(out, (toolapi.Definition{Name: spec.Name, Description: spec.description, Parameters: spec.fields, Effect: spec.Effect}).Clone())
 	}
 	return out
-}
-
-// cloneParameters keeps private validation schemas independent of generator
-// and protocol changes to their request-owned copies.
-func cloneParameters(parameters []toolapi.Parameter) []toolapi.Parameter {
-	copy := slices.Clone(parameters)
-	for i := range copy {
-		copy[i].Fields = cloneParameters(copy[i].Fields)
-		copy[i].Values = slices.Clone(copy[i].Values)
-	}
-	return copy
 }
 
 // CommandDescription keeps the common shell contract separate from mode scheduling.

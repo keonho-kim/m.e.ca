@@ -154,7 +154,7 @@ async function reconcileQueues(tasks: TaskView[], signal: AbortSignal) {
     if (stopped()) return;
     try {
       const reply = await call(previous.workspace, { taskStatus: { taskId: previous.id } }, signal);
-      if (stopped() || !reply.task) continue;
+      if (stopped()) continue;
       recordTask(previous, reply.task);
       if (terminal(reply.task.status ?? ''))
         completed(previous, previous.id, reply.task.outcome ?? '', reply.task.code ?? '');

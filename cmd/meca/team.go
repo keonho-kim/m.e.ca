@@ -7,6 +7,10 @@ package main
 import (
 	"context"
 	"errors"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/tools/routing"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -14,12 +18,12 @@ import (
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
+	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 	"github.com/keonho-kim/meca/internal/tools/local"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 )
 
-func teamService(root *sqlite.Store, home, state string, vault *credentials.Vault, web *webfetch.Client) *teamrequest.Service {
+func teamService(root *sqlite.Store, home, state string, vault *credentials.Vault, web *webfetch.Client, executionHost *host.Registry) *teamrequest.Service {
 	return &teamrequest.Service{
 		Repository: root,
 		Open: func(ctx context.Context, id string) (teamrequest.Child, error) {
@@ -35,7 +39,21 @@ func teamService(root *sqlite.Store, home, state string, vault *credentials.Vaul
 		},
 		NewTools: func(options teamrequest.LocalOptions) (teamtools.Local, error) {
 			executor, err := local.NewExecutor(root.Session().ProjectRoot, home, state, vault.Redact, local.Options{WebFetch: web, Skills: options.Skills, Images: options.Images, RedactRange: vault.RedactRange, RedactionVersion: vault.RedactionVersion, NewChunkMask: vault.NewChunkMask})
-			return executor, err
+			if err != nil {
+				return nil, err
+			}
+			if options.Host != nil && options.Host.ToolVersion != "" {
+				if executionHost == nil {
+					_ = executor.Close()
+					return nil, fault.New(diag.Unavailable, diag.HostUnavailable)
+				}
+				r, err := routing.New(executor, executionHost, *options.Host)
+				if err != nil {
+					_ = executor.Close()
+				}
+				return r, err
+			}
+			return executor, nil
 		},
 		LoadPrompts: func() (prompt.Templates, error) { return prompts.LoadProfile(state, prompt.Team) },
 		Record: func(ctx context.Context, event runrecord.Event) error {

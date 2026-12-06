@@ -7,6 +7,7 @@ package server
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/host"
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
@@ -21,7 +22,7 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
-func (s *Service) launch(c *Conversation, task Task, text string, images []media.Image, compactOnly bool, release func()) (Task, error) {
+func (s *Service) launch(c *Conversation, task Task, text string, images []media.Image, compactOnly bool, release func(), hostContext *host.Context) (Task, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.ctx.Err() != nil {
@@ -43,7 +44,7 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		s.bySession = make(map[string]*request)
 	}
 	s.bySession[task.Session] = r
-	options := agentrequest.Options{Runtime: c.Runtime, Generator: model.Generator(), Text: text, Images: images, CompactOnly: compactOnly}
+	options := agentrequest.Options{Host: hostContext, Runtime: c.Runtime, Generator: model.Generator(), Text: text, Images: images, CompactOnly: compactOnly}
 	options.Config = s.currentConfig()
 	options.PollSteering = func() []string { return s.pollSteering(r) }
 	options.SteeringReady = r.steeringReady
@@ -74,10 +75,21 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 	started := time.Now()
 	ctx = diagnostics.WithRedactor(ctx, options.Vault.Redact)
 	ctx = diagnostics.WithFields(ctx, "component", "server", "task_id", r.task.ID, "session_id", r.task.Session)
+	ctx = host.WithScope(ctx, host.Scope{Workspace: s.options.WorkspaceID, Session: r.task.Session, Task: r.task.ID})
 	diagnostics.Log(ctx, diagcatalog.RequestStarted)
 	emit := func(e record.Event) error { s.emit(r, e); return nil }
 	var result run.Result
 	err := faults.Guard(func() error {
+		if options.Host != nil && options.Host.ToolVersion != "" {
+			if s.options.BindTools == nil {
+				return faults.New(diagcatalog.Unavailable, diagcatalog.HostUnavailable)
+			}
+			var err error
+			options.Tools, err = s.options.BindTools(ctx, *options.Host, options.Tools)
+			if err != nil {
+				return err
+			}
+		}
 		if !r.teamEnabled {
 			var err error
 			input := agentrequest.New(options)

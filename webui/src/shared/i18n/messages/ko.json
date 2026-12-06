@@ -298,5 +298,10 @@
   "commandFiles": "파일 탐색",
   "commandTeam": "팀 모드 전환",
   "commandSkills": "스킬 목록 · 설명 · 본문",
-  "commandCompact": "대화 문맥 압축"
+  "commandCompact": "대화 문맥 압축",
+  "externalConnection": "외부 앱",
+  "externalApp": "앱 ID",
+  "externalRef": "모델 참조",
+  "externalVersion": "카탈로그 버전",
+  "externalUnavailable": "외부 앱에 연결되지 않았습니다. 작업 실행 전에 앱을 다시 연결해 주세요."
 }

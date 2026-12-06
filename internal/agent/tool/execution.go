@@ -64,12 +64,14 @@ type Result struct {
 	Versions map[string]string
 	Target   string
 	Started  bool
-	Failure  *faults.Failure
-	Process  *ProcessOutcome
-	Content  json.RawMessage
-	Summary  string
-	Failed   bool
-	Changes  []FileChange
+	// StartedKnown distinguishes an observed non-start from an uncertain external effect.
+	StartedKnown bool `json:"-"`
+	Failure      *faults.Failure
+	Process      *ProcessOutcome
+	Content      json.RawMessage
+	Summary      string
+	Failed       bool
+	Changes      []FileChange
 }
 
 type Execution interface {

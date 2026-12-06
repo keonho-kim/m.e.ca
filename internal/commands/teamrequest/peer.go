@@ -7,6 +7,7 @@ package teamrequest
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/host"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -29,13 +30,14 @@ const (
 
 func (r *request) execute(ctx context.Context, member identity.Member, input string, peer *team.Peer) (result run.Result, resultErr error) {
 	ctx = diagnostics.WithFields(ctx, "agent", member.ID)
+	ctx = host.PeerScope(ctx, member.Session, member.ID)
 	child, err := r.service.Open(ctx, member.Session)
 	if err != nil {
 		return result, err
 	}
 	defer func() { resultErr = errors.Join(resultErr, child.Close()) }()
 
-	local, err := r.service.NewTools(LocalOptions{Skills: r.options.Skills, Images: r.images})
+	local, err := r.service.NewTools(LocalOptions{Host: r.options.Host, Skills: r.options.Skills, Images: r.images})
 	if err != nil {
 		return result, err
 	}
@@ -77,7 +79,11 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	action := agentrequest.New(own)
 	action.ProjectInstructions = func(ctx context.Context) (string, error) {
 		r.instructions.Do(func() { r.projectInstructions, r.instructionsErr = tools.ProjectInstructions(ctx) })
-		return r.projectInstructions, r.instructionsErr
+		value := r.projectInstructions
+		if own.Host != nil {
+			value += host.Instructions(*own.Host)
+		}
+		return value, r.instructionsErr
 	}
 	action.Runner.PollContext, action.Runner.OnAnswer = peer.Inbox, peer.AfterAnswer
 	action.Runner.BeforeDecision, action.Runner.ContextObservations = peer.BeginDecision, peer.ContextObservations

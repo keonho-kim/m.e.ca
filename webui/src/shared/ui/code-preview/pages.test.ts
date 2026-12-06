@@ -8,9 +8,9 @@ import { codePages } from '@/shared/ui/code-preview/pages';
 test('append and replacement expose every code unit without splitting surrogate pairs', () => {
   const index = codePages();
   for (const value of [
-    'x'.repeat(8191) + '\ud83d',
-    'x'.repeat(8191) + '😀',
-    'x'.repeat(8191) + '😀' + '\n'.repeat(700),
+    `${'x'.repeat(8191)}\ud83d`,
+    `${'x'.repeat(8191)}😀`,
+    `${'x'.repeat(8191)}😀${'\n'.repeat(700)}`,
     'replacement',
     '',
   ]) {

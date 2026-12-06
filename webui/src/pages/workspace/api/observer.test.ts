@@ -3,49 +3,33 @@
 // Usage: bun test src/pages/workspace/api/observer.test.ts.
 // Related: webui/src/pages/workspace/api/observer.ts, webui/tests/event-stream.ts.
 import { afterEach, expect, test } from 'bun:test';
-import { settleStream, streamFetch, TestSocket } from '#test/event-stream';
+import { settleStream, streamClock, streamFetch, TestSocket } from '#test/event-stream';
 import { subscribeEventStream } from '@/pages/workspace/api/observer';
 
 const original = {
   socket: globalThis.WebSocket,
   fetch: globalThis.fetch,
-  timer: globalThis.setTimeout,
-  clear: globalThis.clearTimeout,
 };
 let stops: (() => void)[] = [];
+let clock: ReturnType<typeof streamClock> | undefined;
 afterEach(() => {
   for (const stop of stops) stop();
   stops = [];
   globalThis.WebSocket = original.socket;
   globalThis.fetch = original.fetch;
-  globalThis.setTimeout = original.timer;
-  globalThis.clearTimeout = original.clear;
+  clock?.restore();
+  clock = undefined;
 });
 function fixture() {
   TestSocket.all = [];
   TestSocket.ready = () => {};
   globalThis.WebSocket = TestSocket as unknown as typeof WebSocket;
   globalThis.fetch = streamFetch(async () => Response.json({}));
-  const pending = new Map<number, () => void>();
-  let id = 0;
-  globalThis.setTimeout = ((callback: () => void) => {
-    pending.set(++id, callback);
-    return id;
-  }) as unknown as typeof setTimeout;
-  globalThis.clearTimeout = ((id: number) => pending.delete(id)) as unknown as typeof clearTimeout;
-  return {
-    pending,
-    next: async () => {
-      const entry = pending.entries().next().value;
-      if (!entry) throw new Error('missing retry');
-      pending.delete(entry[0]);
-      entry[1]();
-      await settleStream();
-    },
-  };
+  clock = streamClock();
+  return clock;
 }
 test('task and file observers share one connection and release it after the last owner', async () => {
-  fixture();
+  const clock = fixture();
   const subscribe = () =>
     subscribeEventStream({
       connect: async () => ({ url: '/events', events: {} }),
@@ -60,6 +44,7 @@ test('task and file observers share one connection and release it after the last
   expect(TestSocket.all[0]?.closed).toBe(false);
   stops[1]?.();
   expect(TestSocket.all[0]?.closed).toBe(true);
+  expect(clock.pending.size).toBe(0);
 });
 test('failed reconnect preparation schedules a fresh attempt', async () => {
   const clock = fixture();
@@ -94,7 +79,8 @@ test('malformed frames reconnect and a closed source cannot deliver another even
     })
   );
   await settleStream();
-  const old = TestSocket.all[0]!;
+  const old = TestSocket.all[0];
+  if (!old) throw new Error('stream socket did not open');
   old.onmessage?.(new MessageEvent('message', { data: '{' }));
   await clock.next();
   old.dispatchEvent(new MessageEvent('event', { data: '{}' }));

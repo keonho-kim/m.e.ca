@@ -4,6 +4,7 @@
 // Related: api/meca/v1/state.proto, api/meca/v1/service.proto.
 syntax = "proto3";
 package meca.v1;
+import "meca/v1/host.proto";
 option go_package = "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1;mecav1";
 import "meca/v1/skills.proto";
 import "meca/v1/workspace.proto";
@@ -89,6 +90,7 @@ message DetailRequest {
   bool list_fields = 10;
 }
 message ModelRequest {
+  HostReference external = 10;
   string provider = 1;
   string endpoint = 2;
   string model = 3;
@@ -103,6 +105,7 @@ message ModelRequest {
 }
 message SettingsRequest { optional string permission = 1; optional bool team = 2; string session_id = 3; optional string language = 4; }
 message StartRequest {
+  HostContext host_context = 6;
   string session_id = 1;
   // Caller-generated stable key, 8..128 bytes. Reusing it never repeats work.
   string key = 2;

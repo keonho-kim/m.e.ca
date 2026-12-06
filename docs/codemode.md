@@ -1,6 +1,6 @@
 # Code Mode
 
-- The model's single execution tool is `codemode({code})`. Its JS/TS body calls `tools.*` and can compute, branch, loop and shape results. QuickJS and esbuild are embedded.
+The model's single execution tool is `codemode({code})`. Its JS/TS body calls `tools.*` and can compute, branch, loop and shape results. QuickJS and esbuild are embedded.
 
 - All distributions use the same transformer, runtime and tools.
 - Execution follows the user's request/context; ordinary answers need no code call.
@@ -22,7 +22,8 @@ return { directory: result.Stdout.trim() };
 - The runner supplies `tools`; every host function accepts an object.
 - Local TypeScript declarations are allowed; `import`/`export` are unsupported. Transformation is not full type checking; catalog schemas validate actual arguments.
 - Explicit returns must be JSON-serializable and appear in `result`.
-- Availability follows vision support, browser installation and single/team mode. Image rejection refreshes the tool schema during a request.
+- Availability follows vision support, browser installation, single/team mode and explicit app routing in host-enabled server requests. Image rejection refreshes the tool schema during a request.
+- Selected app-owned functions use the same `tools.*` argument, approval, persistence and return contracts. [External tool ownership](tools.md#app-owned-tools).
 - Every call has an isolated JS context; variables/globals do not survive calls.
 - JS globals expose no files, networking, environment, processes, timers or module loader. Host effects use MECA tools.
 

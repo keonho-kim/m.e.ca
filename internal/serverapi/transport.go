@@ -24,9 +24,10 @@ import (
 )
 
 const (
-	maxRequests        = 32
-	maxControlRequests = 4
-	maxHTTP2Streams    = maxRequests + maxControlRequests + 1
+	maxRequests            = 32
+	maxControlRequests     = 4
+	maxHostControlRequests = 8
+	maxHTTP2Streams        = maxRequests + maxControlRequests + maxHostControlRequests + 1
 )
 
 type Transport struct {
@@ -45,9 +46,12 @@ type Transport struct {
 	cancel         context.CancelFunc
 	mu             sync.Mutex
 	closing        bool
+	draining       bool
 	workers        sync.WaitGroup
 	requests       chan struct{}
 	controls       chan struct{}
+	hostControls   chan struct{}
+	hostInputs     *admission.Budget
 	streams        chan struct{}
 }
 
@@ -72,6 +76,9 @@ func newTransport(ctx context.Context, api *API, protocol, token string, hosts, 
 		t.origins[origin] = true
 	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/host", t.hostHTTP)
+	mux.HandleFunc("GET /v1/host/events", t.hostHTTP)
+	mux.HandleFunc("POST /v1/host/calls/{call}/events", t.hostHTTP)
 	mux.HandleFunc("POST /v1/command", t.command)
 	mux.HandleFunc("GET /v1/events", t.sse)
 	mux.HandleFunc("GET /v1/files/events", t.filesWatch)
@@ -92,6 +99,8 @@ func newTransport(ctx context.Context, api *API, protocol, token string, hosts, 
 	}
 	t.handler = mux
 	t.controls = make(chan struct{}, maxControlRequests)
+	t.hostControls = make(chan struct{}, maxHostControlRequests)
+	t.hostInputs = admission.New(32 << 20)
 	return t, nil
 }
 
@@ -101,7 +110,7 @@ func (t *Transport) socketHandshake(r *http.Request) bool {
 
 func (t *Transport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	t.mu.Lock()
-	if t.closing {
+	if t.closing || t.draining && !hostDrainRequest(r) {
 		t.mu.Unlock()
 		http.Error(w, diagcatalog.Text(diagcatalog.ServerServerIsShuttingDown), http.StatusServiceUnavailable)
 		return
@@ -133,9 +142,17 @@ func (t *Transport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		t.handler.ServeHTTP(w, r)
 		return
 	}
+	hostRequest := strings.HasPrefix(r.URL.Path, "/v1/host") || strings.HasPrefix(r.URL.Path, "/meca.v1.HostService/")
+	if hostRequest && !t.bearerAuthenticated(r) {
+		writeAuthError(w, r)
+		return
+	}
 	admissionSlots := t.requests
 	if r.Method == "POST" && (strings.HasPrefix(r.URL.Path, "/v1/tasks/") || strings.HasPrefix(r.URL.Path, "/v1/workspaces/") && strings.Contains(r.URL.Path, "/tasks/")) {
 		admissionSlots = t.controls
+	}
+	if hostRequest && r.Method == "POST" {
+		admissionSlots = t.hostControls
 	}
 	select {
 	case admissionSlots <- struct{}{}:
@@ -155,6 +172,9 @@ func (t *Transport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !t.socketHandshake(r) && r.Body != nil && r.Body != http.NoBody {
 		budget := t.inputs
+		if hostRequest {
+			budget = t.hostInputs
+		}
 		limit := int64(maxRequestBytes)
 		if r.Method == "POST" && (r.URL.Path == "/v1/attachments" || uiUpload(r)) {
 			budget = t.mediaInputs

@@ -1,6 +1,6 @@
 # Model connections and reasoning controls
 
-- All distributions share provider adapters. Requests use the selected serving model ID; capabilities and limits follow endpoint metadata and protocol contracts.
+All distributions share provider adapters. Requests use the selected serving model ID; capabilities and limits follow endpoint metadata and protocol contracts.
 
 - [TUI](usage.md) · [Configuration](configuration.md) · [Server API](server.md).
 
@@ -28,6 +28,16 @@
 - Temperature/output/context follow [role settings](configuration.md#inference-settings-by-role).
 - Preparation reads metadata, configures the client and checks [image support](images.md#capability-detection). Metadata failure retains its cause and permits ordinary preparation; cancellation propagates immediately.
 - Actual answer/Thinking checks use TUI diagnostics, WebUI model settings, API `diagnoseModel` or [CLI diagnostics](cli.md#model-diagnostics).
+
+## External app models
+
+`server` and `full` can execute model calls through a trusted app registered on the [execution host API](host.md). Start the server with `--external-host` before registering the app.
+
+- Discover, diagnose and save the model through the existing API commands using `external: {app, ref, version}`. An optional `model` value must match the registered serving ID.
+- WebUI settings expose **External app**, with App ID, Model reference and Catalog version fields. The form saves the global default under the same model-selection rules.
+- Provider URLs and credentials stay with the app. External selections reject nonempty direct-provider, endpoint or credential values.
+- Stored references remain readable when the app is disconnected; execution requires the matching live app catalog. Unavailable external calls never fall back to a direct provider.
+- Declared image, reasoning, streaming and token-comparison capabilities follow the app catalog. MECA retains request budgets, Code Mode, approvals, context and durable history.
 
 ## OpenAI, Claude, Gemini
 
@@ -163,11 +173,12 @@
 
 ## Lossless model representation
 
-- Completed Code Mode results can lose redundant JSON whitespace and optional escapes while preserving objects, arrays, types, values, field order, number notation and whitespace inside strings.
+- Completed Code Mode results can remove redundant JSON whitespace and optional escapes while preserving objects, arrays, types, values, field order, number notation and whitespace inside strings.
 
 | Condition | Behavior |
 | --- | --- |
-| Supported serving ID | LM Studio `ternary-bonsai-2.5-27b` |
+| Qualified serving ID | `ternary-bonsai-2.5-27b` |
+| Token comparison | LM Studio tokenizer RPC or an external host advertising `model.tokens` |
 | Eligible body | Completed `codemode` result paired with its native call |
 | Selection | JSON equivalence and at least 32 fewer body tokens on the same model |
 | Original passthrough | Unsupported model/format, images, unread observations, insufficient budget, failed measurement or insufficient reduction |

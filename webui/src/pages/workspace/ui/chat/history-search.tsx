@@ -42,7 +42,7 @@ export function HistorySearch({
           { searchHistory: { sessionId: target.session, query, cursor: pageParam } },
           signal
         )
-      ).historyMatches!,
+      ).historyMatches,
     getNextPageParam: (page) => page.cursor || undefined,
   });
   const items = results.data?.pages.flatMap((page) => page.items ?? []) ?? [];

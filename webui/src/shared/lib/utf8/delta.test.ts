@@ -20,12 +20,12 @@ test('edits match full encoding across every UTF-16 boundary', () => {
       }
 });
 test('native block comparisons preserve edits beyond a large common prefix and suffix', () => {
-  const before = '한'.repeat(20000) + '😀' + 'x'.repeat(20000);
+  const before = `${'한'.repeat(20000)}😀${'x'.repeat(20000)}`;
   for (const next of [
-    before + 'x',
+    `${before}x`,
     before.slice(0, -1),
-    before.slice(0, 20001) + '𐐀new' + before.slice(20002),
-    'new' + before,
+    `${before.slice(0, 20001)}𐐀new${before.slice(20002)}`,
+    `new${before}`,
   ])
     expect(editedBytes(before, next, utf8Bytes(before))).toBe(utf8Bytes(next));
 });

@@ -298,5 +298,10 @@
   "commandFiles": "Browse files",
   "commandTeam": "Toggle team mode",
   "commandSkills": "Skills · descriptions · instructions",
-  "commandCompact": "Compact conversation context"
+  "commandCompact": "Compact conversation context",
+  "externalConnection": "External app",
+  "externalApp": "App ID",
+  "externalRef": "Model reference",
+  "externalVersion": "Catalog version",
+  "externalUnavailable": "The external app is unavailable. Reconnect the app before running a task."
 }

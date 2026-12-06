@@ -12,9 +12,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -34,12 +36,14 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 	if os.Getenv("MECA_UI_BROWSER_TEST") != "1" {
 		t.Skip("set MECA_UI_BROWSER_TEST=1 to exercise the installed scripts with Playwright CLI")
 	}
+	runCtx, stop := signal.NotifyContext(t.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
 	cli, err := exec.LookPath("playwright-cli")
 	if err != nil {
 		t.Fatal("Playwright CLI is required for this browser test:", err)
 	}
 	home, workdir := t.TempDir(), t.TempDir()
-	if _, err := Initialize(t.Context(), home); err != nil {
+	if _, err := Initialize(runCtx, home); err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +74,11 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 	session := "meca-ui-" + strings.TrimPrefix(server.Listener.Addr().String(), "127.0.0.1:")
 	invoke := func(args ...string) []byte {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		parent := runCtx
+		if len(args) == 1 && args[0] == "close" {
+			parent = context.WithoutCancel(runCtx)
+		}
+		ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 		defer cancel()
 		command := exec.CommandContext(ctx, cli, append([]string{"-s=" + session}, args...)...)
 		command.Dir = workdir
@@ -86,7 +94,11 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 	if browser == "" {
 		browser = "chrome"
 	}
-	invoke("open", server.URL, "--browser="+browser)
+	if config := os.Getenv("MECA_UI_BROWSER_CONFIG"); config != "" {
+		invoke("open", server.URL, "--config="+config)
+	} else {
+		invoke("open", server.URL, "--browser="+browser)
+	}
 
 	run := func(code string) uiDiagnosticReport {
 		t.Helper()

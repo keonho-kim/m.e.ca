@@ -28,6 +28,7 @@
     "noUnusedParameters": true,
     "noUncheckedIndexedAccess": true
   },
+  "exclude": ["tests/**/*.typecheck.ts"],
   "include": [
     "src",
     "scripts",

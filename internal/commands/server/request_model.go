@@ -23,7 +23,7 @@ func (c *Conversation) modelSelection(defaultModel *config.SavedModel) (connecti
 }
 
 func sameModelSettings(a, b connection.Selection) bool {
-	return a.Model == b.Model && a.Connection.ID == b.Connection.ID &&
+	return equalExternal(a.External, b.External) && a.Model == b.Model && a.Connection.ID == b.Connection.ID &&
 		a.Connection.CredentialRef == b.Connection.CredentialRef && a.Effort() == b.Effort() &&
 		(a.Thinking == b.Thinking || a.Thinking != nil && b.Thinking != nil && *a.Thinking == *b.Thinking)
 }
@@ -39,7 +39,7 @@ func (s *Service) observedModel(c *Conversation) connection.Selection {
 
 func (s *Service) prepareRequestModel(change sessionChange) error {
 	c := change.conversation
-	if c.Model != nil && !c.InheritsModel {
+	if c.Model != nil && !c.InheritsModel && currentModel(c) {
 		return nil
 	}
 	selected, err := c.modelSelection(change.config.Model)
@@ -50,9 +50,9 @@ func (s *Service) prepareRequestModel(change sessionChange) error {
 		return fault.New(diag.FailedPrecondition, diag.ServerSelectAModelBeforeStartingARequest)
 	}
 	if !c.InheritsModel {
-		return s.selectModel(change, ModelSettings{Provider: string(selected.Connection.Kind), Endpoint: selected.Connection.Endpoint, Name: selected.Model, Thinking: selected.Thinking, Effort: selected.ReasoningEffort})
+		return s.selectModel(change, ModelSettings{External: selected.External, Provider: string(selected.Connection.Kind), Endpoint: selected.Connection.Endpoint, Name: selected.Model, Thinking: selected.Thinking, Effort: selected.ReasoningEffort})
 	}
-	if c.Model != nil && sameModelSettings(c.Runtime.Selection, selected) {
+	if c.Model != nil && sameModelSettings(c.Runtime.Selection, selected) && currentModel(c) {
 		return nil
 	}
 	prepared, err := s.options.PrepareModel(change.ctx, selected, "", modelDefaults(change.config))
@@ -70,4 +70,21 @@ func (s *Service) prepareRequestModel(change sessionChange) error {
 	s.mu.Unlock()
 	previous.Close()
 	return nil
+}
+
+func equalExternal(a, b *connection.ExternalRef) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+func currentModel(c *Conversation) bool {
+	if c.Model == nil {
+		return false
+	}
+	if g, ok := c.Model.Generator().(interface{ Current() bool }); ok {
+		return g.Current()
+	}
+	return true
 }

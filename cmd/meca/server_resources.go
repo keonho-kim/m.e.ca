@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/host"
 	"path/filepath"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
@@ -28,15 +29,16 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/serverrequests"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
+	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 	"github.com/keonho-kim/meca/internal/tools/local"
 	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 
 	"github.com/keonho-kim/meca/internal/provider/diagnostic"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
 type projectDependencies struct {
+	host        *host.Registry
 	webFetch    *webfetch.Client
 	home, state string
 	sessions    *sqlite.Sessions
@@ -99,10 +101,13 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 	}
 	cleanup = append(cleanup, files.Close)
 	application, err := server.New(ctx, server.Options{
-		Attachments: attachments, WorkspaceID: workspaceID, Feed: feed, Capacity: capacity, Effects: effects, CurrentConfig: current,
+		BindTools: bindServerTools(d.host), Attachments: attachments, WorkspaceID: workspaceID, Feed: feed, Capacity: capacity, Effects: effects, CurrentConfig: current,
 		ModelCredentials: vault,
 		Delete:           func(ctx context.Context, id string) error { return sessions.DeleteConversation(ctx, mode.Project, id) },
 		Diagnose: func(ctx context.Context, selected connection.Selection, key string) (connection.Capabilities, error) {
+			if selected.External != nil {
+				return diagnoseExternalServerModel(ctx, d.host, selected, key, current())
+			}
 			if err := vault.Remember(key); err != nil {
 				return connection.Capabilities{}, err
 			}
@@ -143,6 +148,9 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 			return &server.Conversation{Runtime: agentrequest.Runtime{Session: store.Session(), Selection: selected}, History: store, TeamEnabled: team, InheritsModel: inheritsModel, Close: store.Close}, nil
 		},
 		Discover: func(ctx context.Context, selected connection.Selection, key string, defaults setup.Defaults) ([]connection.ModelInfo, *connection.Selection, error) {
+			if selected.External != nil {
+				return discoverExternalServerModels(d.host, selected, key)
+			}
 			if err := vault.Remember(key); err != nil {
 				return nil, nil, err
 			}
@@ -155,7 +163,7 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 		Concurrency: mode.ServerOptions.Concurrency,
 		Config:      cfg, Ledger: ledger, Skills: skillReader, Mutations: mutationLedger, References: sqlite.ProjectReferences{Sessions: sessions, Project: mode.Project},
 		Open: func(ctx context.Context, id string, create bool, defaults config.Config) (*server.Conversation, error) {
-			c, err := openServerSession(ctx, mode, defaults, home, state, sessions, vault, skillReader, id, create, d.webFetch)
+			c, err := openServerSession(ctx, mode, defaults, home, state, sessions, vault, skillReader, id, create, d.webFetch, d.host)
 			if err != nil {
 				return nil, err
 			}
@@ -170,7 +178,7 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 			return sessions.ConversationSummaries(ctx, mode.Project, ids)
 		},
 		PrepareModel: func(ctx context.Context, selected connection.Selection, credential string, defaults setup.Defaults) (server.PreparedModel, error) {
-			return prepareServerModel(ctx, selected, credential, defaults, vault)
+			return prepareServerModel(ctx, selected, credential, defaults, vault, d.host)
 		},
 		UpdateConfig: update,
 	})

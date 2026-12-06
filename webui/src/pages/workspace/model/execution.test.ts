@@ -3,9 +3,9 @@
 // Usage: bun test src/execution.test.ts.
 // Related: webui/src/pages/workspace/model/submission.ts, webui/src/pages/workspace/model/followups.ts, webui/src/pages/workspace/model/store.ts.
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test';
-import type { ReplyJson } from '@/shared/api';
+import type { CommandJson, ReplyJson } from '@/shared/api';
 import * as api from '@/shared/api';
-import { queries as cache } from '@/shared/api';
+import { queries as cache, commandResult, parseReply } from '@/shared/api';
 
 const invoke = spyOn(api, 'call');
 afterAll(() => invoke.mockRestore());
@@ -20,11 +20,12 @@ const { ApiError } = await import('@/shared/lib/errors');
 const target = { workspace: 'project', session: 'conversation' };
 const input = (text: string) => ({ ...emptyInput(), text });
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
+  return Promise.withResolvers<T>();
+}
+function respond(handle: (command: CommandJson) => Promise<ReplyJson>) {
+  invoke.mockImplementation(async (_workspace, command) =>
+    parseReply(await handle(command), commandResult(command))
+  );
 }
 beforeEach(() => {
   cache.clear();
@@ -49,7 +50,7 @@ test('a terminal event arriving before its start acknowledgement advances a capt
     started = deferred<void>(),
     queuedStart = deferred<void>();
   const texts: string[] = [];
-  invoke.mockImplementation(async (_workspace, command) => {
+  respond(async (command) => {
     if (command.start) {
       texts.push(command.start.text ?? '');
       if (texts.length === 1) {
@@ -101,7 +102,7 @@ test('answered persistence does not imply successful work or run a queued side e
 
 test('queue editing holds completion until the edited content is committed', async () => {
   const started = deferred<void>();
-  invoke.mockImplementation(async (_workspace, command) => {
+  respond(async (command) => {
     if (command.start) {
       started.resolve();
       return { task: { id: 'edited', status: 'running' } };
@@ -124,7 +125,7 @@ test('queue editing holds completion until the edited content is committed', asy
 
 test('an uncertain submission is looked up and never started twice', async () => {
   let starts = 0;
-  invoke.mockImplementation(async (_workspace, command) => {
+  respond(async (command) => {
     if (command.start) {
       starts++;
       throw new ApiError('network', 'disconnected');

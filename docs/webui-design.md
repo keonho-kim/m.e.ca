@@ -1,6 +1,6 @@
 # WebUI guide
 
-- The embedded WebUI ships in `full` and requires no Bun, Node or separate frontend server at runtime. `server` exposes bearer-authenticated APIs without UI assets, cookies or UI-only routes.
+The embedded WebUI ships in `full` and requires no Bun, Node or separate frontend server at runtime. `server` exposes bearer-authenticated APIs without UI assets, cookies or UI-only routes.
 
 - [Server startup](server.md) · [Integration API](webui-api.md).
 
@@ -36,7 +36,8 @@ meca /path/to/project --server --ui
 | !skills | Skills tab / plus menu |
 | !compact | Idle-conversation compaction |
 
-- Model settings save the global default; model-ID discovery follows the current endpoint.
+- Model settings save the global default; direct-provider discovery follows the current endpoint.
+- With `--external-host` enabled, **External app** settings select a registered App ID, Model reference and Catalog version. The app owns provider credentials; a disconnected app keeps its saved reference visible and must reconnect before execution. [Host integration](host.md).
 - Team selection belongs to the current conversation. Confirm saves; retain input on failure. Use UI actions for conversation creation/deletion.
 - The language menu offers system selection, English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese. Save the choice globally; drafts, editors and active work retain their state.
 - Command names and syntax stay the same in every language; command descriptions follow the selected language.

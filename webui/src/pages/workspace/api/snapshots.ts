@@ -4,7 +4,6 @@
 // Related: webui/src/pages/workspace/api/queries.ts, webui/src/pages/workspace/api/events.ts.
 import { type Target, targetKey } from '@/pages/workspace/model/store';
 import { call, type SnapshotJson } from '@/shared/api';
-import { failure } from '@/shared/lib/errors';
 
 type Read = {
   controller: AbortController;
@@ -28,10 +27,7 @@ export function readSnapshot(target: Target, signal: AbortSignal): Promise<Snaps
       controller,
       readers: 0,
       promise: call(target.workspace, { state: { sessionId: target.session } }, controller.signal)
-        .then((reply) => {
-          if (!reply.state) throw failure('invalid_response');
-          return reply.state;
-        })
+        .then((reply) => reply.state)
         .finally(() => {
           if (pending.get(key) === read) pending.delete(key);
         }),

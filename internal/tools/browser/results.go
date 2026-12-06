@@ -22,6 +22,11 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/observation"
 )
 
+const (
+	maxResults       = 16
+	maxRetainedBytes = 32 << 20
+)
+
 type Page struct {
 	Unchanged  bool   `json:"unchanged,omitempty"`
 	URL        string `json:"url,omitempty"`
@@ -134,7 +139,7 @@ func (s *Session) storeText(text, address string, mask int, rawDigest [32]byte, 
 	for _, item := range s.results {
 		retained += item.body.Retained()
 	}
-	for len(s.results) > 0 && (len(s.results) >= 16 || retained > 32<<20) {
+	for len(s.results) > 0 && (len(s.results) >= maxResults || retained > maxRetainedBytes) {
 		old := &s.results[0]
 		retained -= old.body.Retained()
 		if err := old.body.Discard(); err != nil {

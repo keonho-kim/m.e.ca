@@ -1,6 +1,6 @@
 # Host execution and approval boundaries
 
-- MECA runs host shells and development tools with the execution user's permissions. A project is a working directory, not an OS sandbox. Every interface, provider and distribution shares this policy.
+MECA runs host shells and development tools with the execution user's permissions. A project is a working directory, not an OS sandbox. Every interface, provider and distribution shares this policy.
 
 - Every actual host call inside `codemode` is inspected/approved; scripts have no separate approval.
 - Shell AST inspection reads complete `tools.execute_command` strings.
@@ -98,6 +98,17 @@
 - Reject candidates if the page address changes before execution.
 - Observe current page state after a timeout before retrying.
 - [Browser tools](tools.md#browser-integration).
+
+## External app effects
+
+App-owned model and tool execution is enabled only by `--external-host` in server mode. The trusted app receives private calls authenticated with the server Bearer token.
+
+- MECA freezes tool arguments and request context, applies approval policy and binds execution to that proposal.
+- The app enforces its own permissions and atomically rechecks the approved target/revision before starting an effect.
+- A disconnected or unavailable external handler never redirects a call to local shell or filesystem tools.
+- The app owns provider credentials and service handles. Browser UI cookies do not authorize access to the host channel.
+- Cancellation records observed non-start, completion or uncertainty. Unknown external effects require inspection before another attempt.
+- [Execution host contract](host.md).
 
 ## Partial effects
 

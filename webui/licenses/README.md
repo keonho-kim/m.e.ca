@@ -1,6 +1,6 @@
 # Browser license inputs
 
-- These files supply the version-specific fallbacks selected by
+These files supply the version-specific fallbacks selected by
   [`scripts/notices.ts`](../scripts/notices.ts) when a locked npm package omits its
   root license. Only full embeds the browser bundle and distributes its notices.
 

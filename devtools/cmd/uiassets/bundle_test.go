@@ -1,4 +1,4 @@
-// Purpose: Verify reproducible, cache-aware browser bundles survive concurrent source reads.
+// Purpose: Verify formatted, reproducible browser bundles survive concurrent source reads.
 // Pattern: Build-artifact and failure-boundary integration tests.
 // Usage: go -C devtools test -race ./cmd/uiassets.
 // Related: devtools/cmd/uiassets/bundle.go, devtools/cmd/uiassets/compression.go.
@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"io"
@@ -91,6 +92,10 @@ func TestBundleCacheAndPublication(t *testing.T) {
 	first, err := os.ReadFile(output)
 	if err != nil {
 		t.Fatal(err)
+	}
+	formatted, err := format.Source(first)
+	if err != nil || !bytes.Equal(formatted, first) {
+		t.Fatal("generated Go bundle is not formatted", err)
 	}
 	if text, err := readPublished(first); err != nil || text != "<html>first</html>" {
 		t.Fatal(text, err)

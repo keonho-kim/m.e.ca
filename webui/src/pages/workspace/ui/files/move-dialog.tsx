@@ -43,7 +43,7 @@ export function MoveDialog({
           { directory: { path, offset, limit: 200, revision: offset ? revision : undefined } },
           signal
         )
-      ).directory!,
+      ).directory,
   });
   const navigate = (next: string) => {
     setPath(next);

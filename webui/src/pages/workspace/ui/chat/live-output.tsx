@@ -116,11 +116,13 @@ export function LiveOutput({
             truncated: event.truncated,
           })
         );
+        const first = values[0];
+        if (!first) return null;
         return (
           <HistoryRow
             key={entry.key}
             target={target}
-            item={values[0]!}
+            item={first}
             tools={event.tool ? values : undefined}
             saved={false}
             inspect={inspect}

@@ -1,6 +1,6 @@
 # Image input and viewing
 
-- Images are immutable snapshots sent only to confirmed vision-capable models. Attachments, `view_image` and skill images share decoders and size limits.
+Images are immutable snapshots sent only to confirmed vision-capable models. Attachments, `view_image` and skill images share decoders and size limits.
 
 - All distributions share capability checks and original storage. TUI attachment requires `tui`/`full`; WebUI requires `full`; attachment APIs require `server`/`full`.
 - [Connections](model-connections.md) · [Tools](tools.md#tool-catalog) · [Server API](server.md).
@@ -28,6 +28,8 @@
 - Normal completion or an output limit after actual generation confirms acceptance. Explicit image rejection means unsupported; auth/network/timeouts and other failures remain unknown, including stream errors after HTTP 200.
 - Probe once during preparation; repeat after model/address/credential changes or reconnection. User cancellation cancels preparation. Recognition accuracy is outside this check; dynamic-route success describes that request only.
 - Actual image rejection disables image support for that client/request and reports omitted images while retaining text connectivity.
+
+External app models declare image capabilities in their registered `ModelInfo`. The app supplies accurate support/limit metadata and handles its provider's image protocol; MECA retains the same image admission, storage and model-decision boundaries. [Execution hosts](host.md#registration-and-protocol).
 
 ## User attachments
 

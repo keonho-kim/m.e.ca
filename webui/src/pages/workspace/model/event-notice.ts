@@ -8,7 +8,7 @@ import type { useLocale } from '@/shared/i18n';
 export function eventNotice(notice: NoticeJson | undefined, t: ReturnType<typeof useLocale>) {
   if (!notice) return undefined;
   if (notice.code === 'SKILL_READ')
-    return notice.skill?.name ? t('skillLoaded') + ' · ' + notice.skill.name : undefined;
+    return notice.skill?.name ? `${t('skillLoaded')} · ${notice.skill.name}` : undefined;
   const labels = {
     RETRYING: 'retrying',
     COMPACTION_STARTED: 'compacting',

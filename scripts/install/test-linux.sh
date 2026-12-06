@@ -7,7 +7,23 @@ set -eu
 
 meca_install_test_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 meca_install_test_dir=$(mktemp -d "${TMPDIR:-/tmp}/meca-install-tests.XXXXXXXX")
-trap 'rm -rf -- "$meca_install_test_dir"' EXIT
+cleanup() {
+    meca_install_test_status=$?
+    trap - EXIT INT TERM HUP
+    if [ -s "$meca_install_test_dir/container.cid" ]; then
+        meca_install_container=$(cat "$meca_install_test_dir/container.cid")
+        if meca_install_container_live=$(docker container ls -aq --filter "id=$meca_install_container"); then
+            if [ -n "$meca_install_container_live" ]; then
+                docker rm -f "$meca_install_container" || meca_install_test_status=1
+            fi
+        else
+            meca_install_test_status=1
+        fi
+    fi
+    rm -rf -- "$meca_install_test_dir" || meca_install_test_status=1
+    exit "$meca_install_test_status"
+}
+trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 meca_install_test_arch=$(docker version --format '{{.Server.Arch}}')
@@ -20,7 +36,8 @@ chmod 0755 "$meca_install_test_dir/install.test"
 run_uninstall_cases() {
     meca_uninstall_cases=$1
     shift
-    if ! docker run --rm --network none --read-only --cap-drop ALL \
+    rm -f -- "$meca_install_test_dir/container.cid"
+    if ! docker run --rm --cidfile "$meca_install_test_dir/container.cid" --network none --read-only --cap-drop ALL \
         --security-opt no-new-privileges --tmpfs /tmp:rw,mode=1777 \
         --mount "type=bind,src=$meca_install_test_dir/install.test,dst=/install.test,readonly" \
         "$@" "$meca_install_test_image" /install.test -test.run "$meca_uninstall_cases" -test.v \

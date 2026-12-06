@@ -16,17 +16,25 @@ export type BrowserFixture = {
   projectB: string;
   home: string;
   provider: string;
-  archiveSession: string;
+  archiveSession?: string;
 };
 
-export async function withBrowserServer(use: (server: BrowserFixture) => Promise<void>) {
+export async function withBrowserServer(
+  use: (server: BrowserFixture) => Promise<void>,
+  archive = false
+) {
   const binary = process.env.MECA_UI_TEST_BINARY;
   if (!binary) throw new Error('Playwright did not prepare the MECA test executable');
   const directory = await mkdtemp(join(tmpdir(), 'meca-browser-case-'));
   const descriptor = join(directory, 'connection.json');
   const child = spawn(binary, ['-test.run=^TestUIBrowserFixture$', '-test.timeout=3m'], {
     cwd: directory,
-    env: { ...process.env, TMPDIR: directory, MECA_UI_DESCRIPTOR: descriptor },
+    env: {
+      ...process.env,
+      TMPDIR: directory,
+      MECA_UI_DESCRIPTOR: descriptor,
+      MECA_UI_ARCHIVE: archive ? '1' : '0',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

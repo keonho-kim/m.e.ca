@@ -4,7 +4,9 @@
 // Related: cmd/meca/ui_browser_test.go, webui/src/pages/workspace/ui/navigation/session-list.tsx.
 
 import { expect, type Page, type Response } from '@playwright/test';
-import { connectBrowser, rpc, test, workspaceButton } from '#e2e/fixture';
+import { connectBrowser, required, rpc, test, workspaceButton } from '#e2e/fixture';
+
+const archiveTest = test.extend({ archive: true });
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
@@ -152,62 +154,63 @@ test('the composer status line reads resources once and displays completed usage
   expect(resources).toBe(1);
 });
 
-test('long Thinking follows the newest output and respects an upward scroll', async ({
-  page,
-  server: fixture,
-}) => {
-  await create(page);
-  const active = new URL(page.url());
-  const archive = active.pathname.replace(/session_[^/]+$/, fixture.archiveSession);
-  await page.goto(new URL(archive, active).href);
-  await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
-  const body = page.locator('[data-testid="workspace-body"]');
-  await body.hover();
-  await page.mouse.wheel(0, -600);
-  await expect
-    .poll(() => body.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight))
-    .toBeGreaterThan(100);
-  await page.getByLabel('작업 입력', { exact: true }).fill('LONG_THINKING_FIXTURE');
-  await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
-  const reasoning = page.locator('[data-testid="live-output"] [data-testid="thinking"]');
-  const gap = () => body.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
-  await expect(reasoning).toContainText('First reasoning tail');
-  await expect.poll(gap).toBeLessThan(12);
-  await reasoning.evaluate((node) => {
-    const state = {
-      rewound: false,
-      observer: new MutationObserver(() => {
-        if (!node.textContent.includes('First reasoning tail')) state.rewound = true;
-      }),
-    };
-    state.observer.observe(node, { childList: true, characterData: true, subtree: true });
-    Object.assign(window, { reasoningReveal: state });
-  });
-  await page.request.post(`${fixture.provider}/test/expand-thinking`);
-  await expect(reasoning).toContainText('Second reasoning tail');
-  expect(
-    await page.evaluate(() => {
-      const state = Reflect.get(window, 'reasoningReveal') as {
-        rewound: boolean;
-        observer: MutationObserver;
+archiveTest(
+  'long Thinking follows the newest output and respects an upward scroll',
+  async ({ page, server: fixture }) => {
+    await create(page);
+    const active = new URL(page.url());
+    const archive = active.pathname.replace(/session_[^/]+$/, required(fixture.archiveSession));
+    await page.goto(new URL(archive, active).href);
+    await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
+    const body = page.locator('[data-testid="workspace-body"]');
+    await body.hover();
+    await page.mouse.wheel(0, -600);
+    await expect
+      .poll(() => body.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight))
+      .toBeGreaterThan(100);
+    await page.getByLabel('작업 입력', { exact: true }).fill('LONG_THINKING_FIXTURE');
+    await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
+    const reasoning = page.locator('[data-testid="live-output"] [data-testid="thinking"]');
+    const gap = () =>
+      body.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
+    await expect(reasoning).toContainText('First reasoning tail');
+    await expect.poll(gap).toBeLessThan(12);
+    await reasoning.evaluate((node) => {
+      const state = {
+        rewound: false,
+        observer: new MutationObserver(() => {
+          if (!node.textContent.includes('First reasoning tail')) state.rewound = true;
+        }),
       };
-      state.observer.disconnect();
-      return state.rewound;
-    })
-  ).toBe(false);
-  await expect.poll(gap).toBeLessThan(12);
-  await expect(
-    reasoning.getByRole('button', { name: '전체 텍스트 보기', exact: true })
-  ).toHaveCount(0);
-  await body.hover();
-  await page.mouse.wheel(0, -600);
-  await expect.poll(gap).toBeGreaterThan(100);
-  const previous = await body.evaluate((node) => node.scrollTop);
-  await page.request.post(`${fixture.provider}/test/finish-thinking`);
-  await expect(reasoning).toContainText('Third reasoning tail');
-  await expect.poll(() => body.evaluate((node) => node.scrollTop)).toBeCloseTo(previous, 0);
-  await page.getByRole('button', { name: '작업 중지', exact: true }).click();
-});
+      state.observer.observe(node, { childList: true, characterData: true, subtree: true });
+      Object.assign(window, { reasoningReveal: state });
+    });
+    await page.request.post(`${fixture.provider}/test/expand-thinking`);
+    await expect(reasoning).toContainText('Second reasoning tail');
+    expect(
+      await page.evaluate(() => {
+        const state = Reflect.get(window, 'reasoningReveal') as {
+          rewound: boolean;
+          observer: MutationObserver;
+        };
+        state.observer.disconnect();
+        return state.rewound;
+      })
+    ).toBe(false);
+    await expect.poll(gap).toBeLessThan(12);
+    await expect(
+      reasoning.getByRole('button', { name: '전체 텍스트 보기', exact: true })
+    ).toHaveCount(0);
+    await body.hover();
+    await page.mouse.wheel(0, -600);
+    await expect.poll(gap).toBeGreaterThan(100);
+    const previous = await body.evaluate((node) => node.scrollTop);
+    await page.request.post(`${fixture.provider}/test/finish-thinking`);
+    await expect(reasoning).toContainText('Third reasoning tail');
+    await expect.poll(() => body.evaluate((node) => node.scrollTop)).toBeCloseTo(previous, 0);
+    await page.getByRole('button', { name: '작업 중지', exact: true }).click();
+  }
+);
 
 test('collapsed reasoning removes its Markdown while the request continues', async ({ page }) => {
   await create(page);

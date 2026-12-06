@@ -63,7 +63,10 @@ export function useHistoryViewport(
     }
     return () => {
       positions.set(targetKey(target), element.scrollTop);
-      if (positions.size > 12) positions.delete(positions.keys().next().value!);
+      if (positions.size > 12) {
+        const oldest = positions.keys().next();
+        if (!oldest.done) positions.delete(oldest.value);
+      }
     };
   }, [target, scroller, scroll]);
   return { virtual, scroll, setFocused };

@@ -6,6 +6,7 @@ package serverapi
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/host"
 	"sync"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 )
 
 type API struct {
+	Host             *host.Registry
 	PickFolder       func(context.Context) (string, error)
 	ScopeID          string
 	Workspaces       *server.Workspaces
@@ -182,7 +184,14 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		reply.Result = &v1.Reply_State{State: snapshot(value)}
 	case *v1.Command_Start:
 		r := op.Start
-		value, cause := a.Service.StartAttachments(ctx, r.GetSessionId(), r.GetKey(), r.GetText(), r.GetAttachmentIds(), r.GetPaths())
+		if r.GetHostContext() != nil && a.Host == nil {
+			return a.errorReply(cmd.GetId(), faults.New(diagcatalog.Unavailable, diagcatalog.HostUnavailable)), nil
+		}
+		hostCtx, hostErr := bindHostContext(ctx, r.GetHostContext())
+		if hostErr != nil {
+			return a.errorReply(cmd.GetId(), hostErr), nil
+		}
+		value, cause := a.Service.StartAttachments(hostCtx, r.GetSessionId(), r.GetKey(), r.GetText(), r.GetAttachmentIds(), r.GetPaths())
 		err = cause
 		reply.Result = &v1.Reply_Task{Task: task(value)}
 	case *v1.Command_TaskStatus:
@@ -203,6 +212,7 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 	if err != nil {
 		return a.errorReply(cmd.GetId(), err), nil
 	}
+	a.projectHostState(reply.GetState())
 	a.sanitize(reply)
 	return reply, nil
 }
@@ -214,6 +224,7 @@ func (a *API) errorReply(id string, err error) *v1.Reply {
 	code := diagcatalog.NativeCode(faults.Code(err))
 	message := faults.PublicMessage(err, a.Redact)
 	reply := &v1.Reply{Id: id, Result: &v1.Reply_Error{Error: &v1.Error{Code: code, Message: textPreview(message)}}}
+	a.projectHostState(reply.GetState())
 	a.sanitize(reply)
 	return reply
 }

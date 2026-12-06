@@ -1,6 +1,6 @@
 # Skills
 
-- Skills are `SKILL.md` instructions read and applied by the agent. All distributions share discovery, reading and approval policy.
+Skills are `SKILL.md` instructions read and applied by the agent. All distributions share discovery, reading and approval policy.
 
 - API clients use `listSkills`, `suggestSkills`, `getSkill` and `readSkillFile`; include `#skill-name` in `start.text` for explicit invocation.
 - [Bundled skills](builtin-skills.md) · [Common commands](server.md#common-commands).

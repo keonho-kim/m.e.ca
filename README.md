@@ -2,11 +2,11 @@
 
 <img src="webui/public/favicon.svg" alt="MECA" width="96" height="96">
 
-- [Install](#installation) · [Models](#supported-providers) · [Usage](#usage) · [Languages](#interface-languages) · [Tools](#tool-execution) · [Teams](#team-mode) · [Skills](#skills) · [WebUI](#server) · [Docs](#documentation)
+[Install](#installation) · [Models](#supported-providers) · [Usage](#usage) · [Languages](#interface-languages) · [Tools](#tool-execution) · [Teams](#team-mode) · [Skills](#skills) · [Server and apps](#server) · [Docs](#documentation)
 
 </div>
 
-- **M.E.CA — Minimal Essentials Coding Agent** provides project conversations and coding tools through a TUI, CLI, API server and embedded WebUI.
+**M.E.CA — Minimal Essentials Coding Agent** provides project conversations and coding tools through a TUI, CLI, API server and embedded WebUI.
 
 - Use your chosen model with file and image references.
 - Steer active work, queue follow-up requests and collaborate through teams.
@@ -44,7 +44,7 @@ meca upgrade --server  # Switch to the API-only distribution
 
 - Preserve settings, model connections, credentials, conversations and user-added resources.
 - Replace bundled prompts and skills. Put personal instructions in a project `AGENTS.md` or a separate skill.
-- [Upgrade](docs/cli.md#upgrade) · [Removal and backup](docs/cli.md#uninstall) · [Release notes](docs/release-notes.md).
+- [Upgrade](docs/cli.md#upgrade) · [Removal and backup](docs/cli.md#uninstall) · [Release features](docs/release-notes.md).
 
 ## Supported providers
 
@@ -53,6 +53,7 @@ meca upgrade --server  # Switch to the API-only distribution
 - Connect through TUI `!model`, WebUI settings or the server API's `setModel` command.
 - Non-interactive execution uses the saved session model or global default.
 - Tool work requires native tool calling from the model and serving endpoint.
+- In `server`/`full`, a trusted app can provide model execution through the optional [external execution host API](docs/host.md).
 - [Model connections](docs/model-connections.md) · [Image capabilities](docs/images.md#capability-detection).
 
 ## Usage
@@ -123,7 +124,8 @@ meca /path/to/project --server --ui
 
 - WebUI: `http://127.0.0.1:8787/ui/`; connect with the token displayed by the server.
 - API transports: `sse`, `socket` and `grpc`. Set concurrency with `--concurrency N`.
-- [WebUI guide](docs/webui-design.md) · [Server API](docs/server.md).
+- `--external-host` enables app-owned model calls and tools in `server`/`full`. The app handles its provider credentials and services; MECA retains Code Mode, approvals and durable history.
+- [WebUI guide](docs/webui-design.md) · [Server API](docs/server.md) · [External apps](docs/host.md).
 
 ## Documentation
 

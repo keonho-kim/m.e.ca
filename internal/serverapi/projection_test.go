@@ -61,9 +61,12 @@ func TestProjectionApprovalReasonsDoNotAliasReplay(t *testing.T) {
 
 func TestProjectionConcurrentSubscribers(t *testing.T) {
 	vault := &credentials.Vault{}
+	if err := vault.Remember("private-key"); err != nil {
+		t.Fatal(err)
+	}
 	a := &API{Redact: vault.Redact}
-	shared := server.Event{Record: record.Event{Kind: "team_work", Team: &record.TeamNote{Mentions: []string{"Hana"}, Work: &record.TeamWork{Paths: []string{"file.go"}}}}}
-	effort := "high"
+	shared := server.Event{Record: record.Event{Kind: "team_work", Team: &record.TeamNote{Mentions: []string{"private-key"}, Work: &record.TeamWork{Paths: []string{"private-key/file.go"}}}}}
+	effort := "private-key"
 	settings := server.Snapshot{Selection: connection.Selection{Model: "fixture", ReasoningEffort: &effort}}
 	start := make(chan struct{})
 	var workers sync.WaitGroup
@@ -71,13 +74,24 @@ func TestProjectionConcurrentSubscribers(t *testing.T) {
 		workers.Go(func() {
 			<-start
 			for range 100 {
-				a.sanitize(event(shared))
-				a.sanitize(snapshot(settings))
+				projected, selected := event(shared), snapshot(settings)
+				a.sanitize(projected)
+				a.sanitize(selected)
+				if projected.GetWork().Details.Mentions[0] != "[redacted]" || projected.GetWork().Details.Paths[0] != "[redacted]/file.go" || selected.Model.GetReasoningEffort() != "[redacted]" {
+					t.Error("subscriber did not receive redacted content")
+					return
+				}
+				// One subscriber may mutate its projection after delivery.
+				projected.GetWork().Details.Mentions[0] = "subscriber edit"
+				selected.Model.ReasoningEffort = nil
 			}
 		})
 	}
 	close(start)
 	workers.Wait()
+	if shared.Record.Team.Mentions[0] != "private-key" || shared.Record.Team.Work.Paths[0] != "private-key/file.go" || effort != "private-key" {
+		t.Fatal("subscriber mutated shared replay or selection state")
+	}
 }
 
 func TestProjectionDoesNotModifySelectedModel(t *testing.T) {

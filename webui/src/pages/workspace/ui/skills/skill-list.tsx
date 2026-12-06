@@ -44,7 +44,7 @@ export function SkillList({
     maxPages: 4,
     queryFn: async ({ pageParam, signal }) =>
       (await call(target.workspace, { listSkills: { cursor: pageParam, limit: 32 } }, signal))
-        .skills!,
+        .skills,
     getNextPageParam: (value) => value.nextCursor || undefined,
   });
   const items = useMemo(() => list.data?.pages.flatMap((v) => v.items ?? []) ?? [], [list.data]);

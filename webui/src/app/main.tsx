@@ -65,7 +65,9 @@ function Root() {
     </InternationalizationProvider>
   );
 }
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing application root');
+createRoot(root).render(
   <StrictMode>
     <Root />
   </StrictMode>

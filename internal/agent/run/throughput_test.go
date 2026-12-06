@@ -7,6 +7,7 @@ package run
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -47,18 +48,19 @@ func TestThroughputMeasuredPerAttempt(t *testing.T) {
 			j := &journal{}
 			r := fixture(&generator{}, &executor{}, j)
 			r.Generator = throughputGenerator{retry: retry}
-			var progress, final []float64
+			var progress, final []runrecord.Throughput
 			starts := 0
 			_, err := r.Run(context.Background(), "hello", approve, func(e runrecord.Event) error {
 				if e.Kind == "generation_started" {
 					starts++
 				}
-				if rate := runrecord.MeasuredThroughput(e).Rate(); rate != nil {
+				if e.Usage != nil {
+					sample := runrecord.Throughput{Output: e.Usage.Output, Duration: e.MeasuredDuration}
 					if e.Kind == "usage_progress" {
-						progress = append(progress, *rate)
+						progress = append(progress, sample)
 					}
 					if e.Kind == "usage" {
-						final = append(final, *rate)
+						final = append(final, sample)
 					}
 				}
 				return nil
@@ -66,13 +68,14 @@ func TestThroughputMeasuredPerAttempt(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := 15.0
-			count := 1
+			first := runrecord.Throughput{Output: 20, Duration: 2 * time.Second}
+			last := runrecord.Throughput{Output: 60, Duration: 4 * time.Second}
+			wantFinal := []runrecord.Throughput{last}
 			if retry {
-				want = 5
-				count = 2
+				last = runrecord.Throughput{Output: 10, Duration: 2 * time.Second}
+				wantFinal = []runrecord.Throughput{first, last}
 			}
-			if len(progress) != 2 || progress[0] != 10 || progress[1] != want || starts != 1 || len(final) != count || final[len(final)-1] != want {
+			if !slices.Equal(progress, []runrecord.Throughput{first, last}) || starts != 1 || !slices.Equal(final, wantFinal) {
 				t.Fatalf("starts=%d progress=%v final=%v", starts, progress, final)
 			}
 			for _, event := range j.events {

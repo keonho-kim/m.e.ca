@@ -4,13 +4,23 @@
 // Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/ui/settings/model-fields.tsx.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
-import type { ModelValues } from '@/pages/workspace/model/model-values';
+import { type ModelValues, modelConnection } from '@/pages/workspace/model/model-values';
 import { call, type ModelCandidateJson } from '@/shared/api';
 import { captureError, failure } from '@/shared/lib/errors';
 
-type CatalogConnection = Pick<ModelValues, 'provider' | 'endpoint' | 'credential'>;
+type CatalogConnection = Pick<
+  ModelValues,
+  'provider' | 'endpoint' | 'credential' | 'externalApp' | 'externalRef' | 'externalVersion'
+>;
 function sameConnection(a: CatalogConnection, b: CatalogConnection) {
-  return a.provider === b.provider && a.endpoint === b.endpoint && a.credential === b.credential;
+  return (
+    a.provider === b.provider &&
+    a.endpoint === b.endpoint &&
+    a.credential === b.credential &&
+    a.externalApp === b.externalApp &&
+    a.externalRef === b.externalRef &&
+    a.externalVersion === b.externalVersion
+  );
 }
 
 export function useModelCandidates() {
@@ -48,21 +58,22 @@ export function useModelCandidates() {
       try {
         controller.signal.throwIfAborted();
         const url = URL.parse(value.endpoint);
-        if (!value.provider || !url || !['http:', 'https:'].includes(url.protocol))
+        if (
+          value.provider !== 'external' &&
+          (!value.provider || !url || !['http:', 'https:'].includes(url.protocol))
+        )
           throw failure('invalid_model_connection');
         const reply = await call(
           '',
           {
             discoverModels: {
-              provider: value.provider,
-              endpoint: value.endpoint,
-              credential: value.credential,
+              ...modelConnection(value),
             },
           },
           controller.signal
         );
         controller.signal.throwIfAborted();
-        const result = reply.models?.items ?? [];
+        const result = reply.models.items ?? [];
         cached.current = { connection: { ...value }, models: result };
         setModels(result);
         return result;

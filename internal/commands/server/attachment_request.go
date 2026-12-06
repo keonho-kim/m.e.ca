@@ -8,6 +8,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
+	"github.com/keonho-kim/meca/internal/host"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -47,6 +49,11 @@ func (s *Service) StartAttachments(ctx context.Context, session, key, text strin
 	}
 
 	write("native-attachments-v1")
+	if data := host.Request(ctx); data != nil {
+		body, _ := json.Marshal(data)
+		write("host-context-v1")
+		write(string(body))
+	}
 	write(text)
 	write(strconv.Itoa(len(ids)))
 	for _, id := range ids {

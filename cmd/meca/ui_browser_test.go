@@ -9,7 +9,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"image"
 	"image/png"
 	"log/slog"
@@ -21,8 +20,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/bootstrap"
@@ -93,20 +90,9 @@ func TestUIBrowserFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	archived, err := sessions.Create(t.Context(), projectA, projectA)
-	if err != nil {
-		t.Fatal(err)
-	}
-	archiveID := archived.Session().ID
-	records := make([]record.Entry, 300)
-	for index := range records {
-		records[index] = record.Entry{Message: &model.Message{Role: "assistant", Content: fmt.Sprintf("Archive message %03d", index)}}
-	}
-	if err := archived.Commit(t.Context(), archiveID, records); err != nil {
-		t.Fatal(err)
-	}
-	if err := archived.Close(); err != nil {
-		t.Fatal(err)
+	archiveID := ""
+	if os.Getenv("MECA_UI_ARCHIVE") == "1" {
+		archiveID = uiArchive(t, sessions, projectA)
 	}
 	ctx, stop := signal.NotifyContext(t.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -118,6 +104,7 @@ func TestUIBrowserFixture(t *testing.T) {
 	defer sink.Close()
 	ctx = diagnostics.WithSink(ctx, sink)
 	mode := startup.Mode{Project: projectA, Display: projectA, Server: true, ServerOptions: startup.ServerOptions{UI: true, Listen: "127.0.0.1:0", Protocol: "sse", Concurrency: 4}}
+	mode.ServerOptions.ExternalHost = os.Getenv("MECA_UI_HOST") == "1"
 	mode.ServerOptions.Certificate = os.Getenv("MECA_UI_CERTIFICATE")
 	mode.ServerOptions.Key = os.Getenv("MECA_UI_KEY")
 	done := make(chan struct{})

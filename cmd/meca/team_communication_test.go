@@ -110,7 +110,7 @@ func TestTeamCommunicatesBeforeLocalWork(t *testing.T) {
 	}
 	defer store.Close()
 	vault := &credentials.Vault{State: state}
-	service := teamService(store, home, state, vault, nil)
+	service := teamService(store, home, state, vault, nil, nil)
 	var names []string
 	for range 2 {
 		member, err := store.CreateTeamAgent(context.Background())

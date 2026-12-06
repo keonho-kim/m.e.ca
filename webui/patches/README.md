@@ -1,6 +1,6 @@
 # Runtime patches
 
-- Bun applies the exact versions in `package.json` → `patchedDependencies` during frozen installs, including installs with lifecycle scripts disabled. The application adapters and tests own the consumer contracts; the patches cover the required package behavior.
+Bun applies the exact versions in `package.json` → `patchedDependencies` during frozen installs, including installs with lifecycle scripts disabled. The application adapters and tests own the consumer contracts; the patches cover the required package behavior.
 
 ## Code editor
 

@@ -23,7 +23,6 @@ export async function restoreReferences(target: Target, signal: AbortSignal, ver
     signal
   );
   signal.throwIfAborted();
-  if (!reply.fileSelections) throw failure('invalid_response');
   if (version === referenceEpoch())
     useWorkspaceStore.getState().patchInput(target, { paths: reply.fileSelections.paths ?? [] });
 }

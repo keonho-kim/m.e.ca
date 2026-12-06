@@ -54,7 +54,6 @@ export function useDocument(target: Target, path: string, externalRevision: numb
       if (!Number.isSafeInteger(limit) || limit <= 0) throw failure('invalid_response');
       const reply = await call(target.workspace, { editorRead: { path } }, controller.signal);
       if (!mounted.current || controller.signal.aborted) return;
-      if (!reply.editor) throw failure('invalid_response');
       setMaxBytes(limit);
       baseline.current = {
         revision: reply.editor.revision,
@@ -115,7 +114,6 @@ export function useDocument(target: Target, path: string, externalRevision: numb
       .then((reply) => {
         if (controller.signal.aborted || !mounted.current) return;
         const version = reply.editorVersion;
-        if (!version) throw failure('invalid_response');
         const changed =
           !!version.missing ||
           (!version.unchanged && (!version.revision || version.revision !== original.revision));
@@ -143,7 +141,7 @@ export function useDocument(target: Target, path: string, externalRevision: numb
         controller.signal
       );
       if (!mounted.current || controller.signal.aborted) return;
-      if (!reply.editor?.revision) throw failure('invalid_response');
+      if (!reply.editor.revision) throw failure('invalid_response');
       baseline.current = {
         revision: reply.editor.revision,
         watchRevision: reply.editor.watchRevision,
@@ -152,8 +150,8 @@ export function useDocument(target: Target, path: string, externalRevision: numb
         value
           ? {
               ...value,
-              revision: reply.editor?.revision,
-              watchRevision: reply.editor?.watchRevision,
+              revision: reply.editor.revision,
+              watchRevision: reply.editor.watchRevision,
             }
           : value
       );

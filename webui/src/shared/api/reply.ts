@@ -54,12 +54,25 @@ const results = {
   editorProbe: 'editorVersion',
   lookupMutation: 'fileMutation',
 } as const satisfies Record<Exclude<keyof CommandJson, 'id' | 'workspaceId'>, keyof ReplyJson>;
-export function commandResult(command: CommandJson) {
+
+type Operation = keyof typeof results;
+type KnownResult<C extends CommandJson> = {
+  [K in Operation]: C extends Record<K, NonNullable<CommandJson[K]>> ? (typeof results)[K] : never;
+}[Operation];
+export type CommandResult<C extends CommandJson> = [KnownResult<C>] extends [never]
+  ? (typeof results)[Operation]
+  : KnownResult<C>;
+// Alternative commands guarantee one result, never every field in their union.
+export type ParsedReply<K extends keyof ReplyJson> = K extends keyof ReplyJson
+  ? ReplyJson & { [P in K]-?: NonNullable<ReplyJson[P]> }
+  : never;
+
+export function commandResult<C extends CommandJson>(command: C): CommandResult<C> {
   const operations = Object.keys(command).filter((key) => key !== 'id' && key !== 'workspaceId');
   const [operation] = operations;
   if (operations.length !== 1 || !operation || !Object.hasOwn(results, operation))
     throw failure('invalid_response');
-  return results[operation as keyof typeof results];
+  return results[operation as Operation] as CommandResult<C>;
 }
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -72,12 +85,12 @@ function nativeError(payload: Record<string, unknown>) {
 export function replyFailure(body: unknown) {
   return object(body) && object(body.error) ? nativeError(body.error) : failure('network');
 }
-export function parseReply(
+export function parseReply<K extends keyof ReplyJson>(
   body: unknown,
-  expected: keyof ReplyJson,
+  expected: K,
   workspace?: string,
   id?: string
-): ReplyJson {
+): ParsedReply<K> {
   if (!object(body)) throw failure('invalid_response');
   if (
     (id !== undefined && body.id !== undefined && body.id !== id) ||
@@ -112,5 +125,6 @@ export function parseReply(
       }
     }
   }
-  return body;
+  // The expected result is present and non-null; preserve that fact for callers.
+  return body as ParsedReply<K>;
 }

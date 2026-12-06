@@ -1,6 +1,6 @@
 # MECA product specification
 
-- MECA uses one coding engine across the TUI, non-interactive CLI, API server and embedded WebUI.
+MECA uses one coding engine across the TUI, non-interactive CLI, API server and embedded WebUI.
 
 - [Documentation](docs/README.md) · [Development](docs/development.md) · [Server API](docs/server.md).
 
@@ -11,7 +11,7 @@
 - `tui` includes TUI and conversation CLI; `server` includes the API; `full` includes all interfaces. Providers, tools, teams, skills and storage formats are shared.
 - The `server` build excludes TUI, clipboard input, desktop folder selection, WebUI assets, cookie authentication and UI-only routes. Shared API authentication, image handling and browser tools remain available. All distributions provide installation, removal, upgrades, help and development search.
 - Target platforms are macOS and Linux; WSL uses Linux archives. See [source builds](docs/development.md#source-builds).
-- Conversations and settings stay local. Model requests go to the selected provider; host programs have their own network execution boundary.
+- Conversations and settings stay local. Model requests use a direct provider adapter or an explicitly selected external execution host; host programs have their own network execution boundary.
 
 ## Conversation and tool execution
 
@@ -30,7 +30,7 @@
 ## Request state and context
 
 - Request execution owns context, compaction, encoding and tool lifetimes. Compaction preserves source history, current instructions and native call/result relationships. Answer delivery and implementation correctness remain distinct.
-- Completed Code Mode JSON may receive lossless whitespace/escape normalization after redaction. Independent token comparison verifies values, types, order and numeric notation; supported models adopt it only when body tokens decrease. Storage, JavaScript and approval use originals. Unsupported input, insufficient budgets and measurement failures pass originals through. See [selection](docs/model-connections.md#lossless-model-representation) and [ownership](docs/optimization-strategies.md#lossless-model-representation).
+- Completed Code Mode JSON may receive lossless whitespace/escape normalization after redaction. An independent JSON comparison verifies values, types, order and numeric notation; a qualified model adopts the candidate only when its measured body-token reduction meets the selection threshold. Storage, JavaScript and approval use originals. Unsupported input, insufficient budgets and measurement failures pass originals through. See [selection](docs/model-connections.md#lossless-model-representation) and [ownership](docs/optimization-strategies.md#lossless-model-representation).
 - Steering applies at safe boundaries. Queued follow-ups become separate requests. Inspect already-started effects before deciding the next operation; resume interrupted conversations from persisted state.
 - Team participants share projects, public discussion and assigned scopes while retaining private context and Thinking. Preserve user instructions, approvals and shared-work ordering. See [teams](docs/team.md).
 - Final-answer publication and request termination are separate boundaries. The last participant may publish while a departing peer is still cleaning up. Termination joins all participants; cleanup failures retain the published answer and report failure.
@@ -46,7 +46,7 @@
 
 ## Providers and images
 
-- Provider adapters own discovery, connection, request conversion and stream decoding. Capabilities come from metadata, diagnostics and actual errors rather than model names. See [connections](docs/model-connections.md).
+- Direct-provider adapters own discovery, connection, request conversion and stream decoding. Capabilities come from metadata, diagnostics and actual errors rather than model names. See [connections](docs/model-connections.md).
 - Images are immutable snapshots distinct from text. Send them only to confirmed vision-capable models; keep thumbnail and model-source lifetimes separate. TUI clipboard and browser attachment input are separate adapters. See [formats and limits](docs/images.md).
 
 ## Execution, storage and security
@@ -65,6 +65,8 @@
 
 ## Server and WebUI
 
+- In `server`/`full`, `--external-host` enables a private app execution channel. The app owns provider credentials, model protocol conversion, external tools, browser permissions and service handles. MECA owns agent decisions, Code Mode, approvals, compaction and durable history.
+- External model and tool routing are independent. Stable app/model/version references persist; calls and preparation tickets use bounded process memory. Private host traffic is independent of task observers. [Host contract](docs/host.md).
 - The server owns accepted request lifetimes. Disconnecting an observer does not cancel work; cancellation is explicit. Workspace, session and task IDs define scope; admission keys prevent duplicate effects.
 - One Protobuf contract supplies HTTP JSON, SSE, WebSocket and RPC APIs. The embedded UI uses same-origin cookies and a dedicated observer connection. Authentication and reconnection lifetimes remain separate from execution. See [server API](docs/server.md) and [WebUI integration](docs/webui-api.md).
 - The frontend is embedded static content in `full`. Browsers own unsent input and edit drafts; the server owns files, models, conversations and execution.

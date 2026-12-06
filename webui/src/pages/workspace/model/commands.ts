@@ -40,7 +40,7 @@ export async function command(
   const reply = await call(target.workspace, { parseInput: { text } });
   const parsed = reply.parsedInput;
   let destination = target;
-  switch (parsed?.action) {
+  switch (parsed.action) {
     case 'model':
       settings('model', target);
       break;
@@ -67,7 +67,7 @@ export async function command(
     case 'team': {
       destination = await prepareSession(async (next) => {
         const state = await call(next.workspace, { state: { sessionId: next.session } });
-        await team(next, !state.state?.team);
+        await team(next, !state.state.team);
       });
       break;
     }

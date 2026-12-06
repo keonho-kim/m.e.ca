@@ -5,7 +5,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { call } from '@/shared/api';
-import { failure } from '@/shared/lib/errors';
 
 export function useFilePreview(workspace: string, path: string, enabled: boolean, version: number) {
   const [offsets, setOffsets] = useState([0]),
@@ -23,7 +22,6 @@ export function useFilePreview(workspace: string, path: string, enabled: boolean
         { previewFile: { path, offset, limit: 65536, ...(offset ? { revision } : {}) } },
         signal
       );
-      if (!reply.filePreview) throw failure('invalid_response');
       return reply.filePreview;
     },
     enabled,

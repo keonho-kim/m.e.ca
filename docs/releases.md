@@ -1,6 +1,6 @@
 # Releases
 
-- MECA ships `tui`, `server` and `full` archives for macOS/Linux on amd64/arm64.
+MECA ships `tui`, `server` and `full` archives for macOS/Linux on amd64/arm64.
 
 - [Latest release](https://github.com/keonho-kim/m.e.ca/releases/latest) · [Development](development.md).
 
@@ -13,14 +13,15 @@
 
 - The upstream `main` push or manual [Release workflow](../.github/workflows/release.yml) publishes serially.
 
-1. Before building UI, verify tui/server execution, dependencies and compiler inputs.
-2. Build full UI; recheck excluded boundaries, frontend/Go behavior, CLI install/upgrade, Linux volume removal and required Chromium scenarios.
-3. Build 12 archives and verify SHA-256, contents, distribution tags, OS/CPU and `CGO_ENABLED=0` metadata.
-4. Check remote `main`/tag and publish. New releases upload as drafts before publication; same-day replacement confirms new assets before cleanup.
+1. Run the shared contract workflow: product race checks, development-tool tests, parser/codec fuzzing and reference-host client checks.
+2. Run native browser and embedded UI integration on Linux/macOS, plus isolated Linux clipboard and installation-recovery checks.
+3. Verify tui/server boundaries before UI generation, build the embedded UI and check source, CLI installation/upgrade and required Chromium scenarios.
+4. Build 12 archives and verify checksums, contents, distribution tags, OS/CPU and `CGO_ENABLED=0` metadata.
+5. Check remote `main`/tag and publish. New releases upload as drafts before publication; same-day replacement confirms new assets before cleanup.
 
 - Preflight failure stops before remote-tag mutation. Publication failure requires inspecting partial tag/asset effects in Actions before retry.
 - Use `GITHUB_TOKEN` with `contents: write`; same-day refresh needs mutable releases.
-- [Archive checks](../scripts/release/artifacts.sh) · [Publication](../scripts/release/publish.sh).
+- [Contract workflow](../.github/workflows/contracts.yml) · [Integration workflow](../.github/workflows/integration.yml) · [Archive checks](../scripts/release/artifacts.sh) · [Publication](../scripts/release/publish.sh).
 
 ## Release archives
 
@@ -106,5 +107,5 @@ go tool -modfile=devtools/go.mod goreleaser release --snapshot --clean
 gh workflow run release.yml --ref main
 ```
 
-- Body: [release notes](release-notes.md). Title/tag come from the workflow.
+- Body: [current release features](release-notes.md). Title/tag come from the workflow.
 - Confirm tag commit, four archives per variant and shared `checksums.txt`.

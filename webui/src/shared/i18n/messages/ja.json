@@ -298,5 +298,10 @@
   "commandFiles": "ファイルを参照",
   "commandTeam": "チームモードを切替",
   "commandSkills": "スキル · 説明 · 指示",
-  "commandCompact": "会話コンテキストを圧縮"
+  "commandCompact": "会話コンテキストを圧縮",
+  "externalConnection": "外部アプリ",
+  "externalApp": "アプリ ID",
+  "externalRef": "モデル参照",
+  "externalVersion": "カタログバージョン",
+  "externalUnavailable": "外部アプリに接続されていません。実行前に再接続してください。"
 }

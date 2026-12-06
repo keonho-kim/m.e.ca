@@ -1,6 +1,6 @@
 # Bundled skills
 
-- All distributions install the same skills in `~/.meca/skills/`; TUI, WebUI and API readers share the [skill contract](skills.md).
+All distributions install the same skills in `~/.meca/skills/`; TUI, WebUI and API readers share the [skill contract](skills.md).
 
 | Invocation | Purpose | Source |
 | --- | --- | --- |
@@ -34,7 +34,7 @@
 | Domain boundaries, shared specifications and integration | [Team workflow](../internal/config/bootstrap/defaults/development/references/team-workflow.md) |
 | Environment, operation, lifetime and delivery verification | [Serviceability](../internal/config/bootstrap/defaults/development/references/serviceability.md) |
 
-- Application references cover messaging, boards, offline records, AI work and booking flows.
+- Application references cover administration, AI workspaces, booking/calendars, collaborative documents, commerce, content/media, support, file sharing, forms, forums, learning, messaging, offline work, projects, reporting and social feeds.
 - UI references include components, layouts, visual systems and local examples.
 - Backend references connect command transactions, read models, workflow and failure/concurrency checks.
 - Algorithm references cover lookup, snapshots, expiry, aggregation, large sorting, dependencies, allocation, budgets, variable-height lists and incremental parsing.

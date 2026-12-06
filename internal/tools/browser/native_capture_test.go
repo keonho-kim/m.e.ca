@@ -25,6 +25,7 @@ func TestNativeBrowserCaptureLimit(t *testing.T) {
 	if agent == "" || chrome == "" {
 		t.Skip("opt-in capture integration with explicit native binary paths")
 	}
+	testCtx := nativeTestContext(t)
 	body := `<html><body><pre>` + strings.Repeat("bounded line\n", maxCapture/13+2048) + `</pre></body></html>`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -42,10 +43,10 @@ func TestNativeBrowserCaptureLimit(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if _, err := s.Run(t.Context(), Request{Action: "open", URL: server.URL}, ""); err != nil {
+	if _, err := s.Run(testCtx, Request{Action: "open", URL: server.URL}, ""); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.Run(t.Context(), Request{View: "text", Selector: "pre"}, s.Current())
+	_, err := s.Run(testCtx, Request{View: "text", Selector: "pre"}, s.Current())
 	if fault.Code(err) != string(diag.ResourceExhausted) {
 		t.Fatal("oversized output bypassed capture admission", err)
 	}

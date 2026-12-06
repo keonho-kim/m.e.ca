@@ -1,6 +1,6 @@
 # Team mode
 
-- Teams let agents share a project, public discussion and assigned scopes while retaining private conversations and context. All distributions support teams.
+Teams let agents share a project, public discussion and assigned scopes while retaining private conversations and context. All distributions support teams.
 
 - [TUI](usage.md) · [Execution boundaries](execution-boundary.md).
 
@@ -33,7 +33,8 @@ return await tools.list_team_members({});
 - Fallback output uses persisted results without repeating assignments, messages or invitations.
 - `tools.leave_team` ends execution; do not place follow-up work after it.
 - Public speech retains author/provenance; `reply_to` links answers and `mentions` identifies peers to notify. Speech is separate from assignments, execution and user approval.
-- Private Thinking/model context never enters the public stream. Read peers' changes/progress/results to avoid duplicate work.
+- Private Thinking/model context never enters the public discussion stream. Read peers' changes/progress/results to avoid duplicate work.
+- Host-enabled server requests freeze app context for the request and its peers. Private execution calls carry the participant identity independently of public discussion. [External hosts](host.md#model-selection-and-request-context).
 - [Host functions](tools.md#tool-catalog) · [Return and termination](codemode.md).
 
 ## Shared project and approval

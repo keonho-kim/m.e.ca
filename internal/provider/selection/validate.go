@@ -13,11 +13,23 @@ import (
 )
 
 func Validate(selected connection.Selection) error {
-	parsed, err := connection.New(selected.Connection.Kind, selected.Connection.Endpoint)
-	if err != nil {
-		return err
+	if selected.External != nil {
+		if err := selected.External.Check(); err != nil {
+			return err
+		}
+		if selected.Connection != selected.External.Connection() {
+			return faults.New(diagcatalog.InvalidArgument, diagcatalog.HostInvalid, "mixed external selection")
+		}
+	} else {
+		parsed, err := connection.New(selected.Connection.Kind, selected.Connection.Endpoint)
+		if err != nil {
+			return err
+		}
+		if parsed.ID != selected.Connection.ID {
+			return faults.Errorf(diagcatalog.SelectionInvalidModelSelection)
+		}
 	}
-	if parsed.ID != selected.Connection.ID || strings.TrimSpace(selected.Model) == "" || len(selected.Model) > 512 || strings.ContainsAny(selected.Model, "\r\n\x00") {
+	if strings.TrimSpace(selected.Model) == "" || len(selected.Model) > 512 || strings.ContainsAny(selected.Model, "\r\n\x00") {
 		return faults.Errorf(diagcatalog.SelectionInvalidModelSelection)
 	}
 	if selected.Identity != nil {

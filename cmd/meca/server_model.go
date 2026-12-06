@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/host"
 
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/config/credentials"
@@ -15,7 +16,10 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/setup"
 )
 
-func prepareServerModel(ctx context.Context, next connection.Selection, credential string, defaults setup.Defaults, vault *credentials.Vault) (server.PreparedModel, error) {
+func prepareServerModel(ctx context.Context, next connection.Selection, credential string, defaults setup.Defaults, vault *credentials.Vault, executionHost *host.Registry) (server.PreparedModel, error) {
+	if next.External != nil {
+		return prepareExternalServerModel(executionHost, next, credential)
+	}
 	if err := vault.Remember(credential); err != nil {
 		return server.PreparedModel{}, err
 	}

@@ -32,7 +32,7 @@ export function useComposerTriggers(workspace: string): ChatComposerTrigger[] {
   const catalog = useQuery({
     queryKey: ['command-catalog'],
     queryFn: async ({ signal }) =>
-      (await call('', { commandCatalog: {} }, signal)).commandCatalog?.items ?? [],
+      (await call('', { commandCatalog: {} }, signal)).commandCatalog.items ?? [],
   });
   const commands = useMemo(
     () =>
@@ -52,7 +52,7 @@ export function useComposerTriggers(workspace: string): ChatComposerTrigger[] {
       controller = owned;
       try {
         const reply = await call(workspace, { suggestSkills: { prefix } }, owned.signal);
-        return (reply.skills?.items ?? []).slice(0, 8).map((skill) => ({
+        return (reply.skills.items ?? []).slice(0, 8).map((skill) => ({
           id: skill.id || skill.name || '',
           label: skill.name ?? '',
           auxiliaryData: skill.description,

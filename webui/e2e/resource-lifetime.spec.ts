@@ -136,11 +136,18 @@ test('live output, settings, editor and image previews release their view-owned 
         samples.push(await sample(page, protocol, `cycles-${index + 1}`));
     }
     const settled = required(samples.at(-1));
+    const steady = required(samples.find((value) => value.label === 'cycles-10'));
     await snapshot(protocol, info.outputPath('cycled.heapsnapshot'));
     expect(settled.visibilityListeners).toBe(warm.visibilityListeners);
     expect(settled.highlightTypes).toBe(warm.highlightTypes);
     expect(settled.highlightRanges).toBe(0);
     expect(settled.elements).toBeLessThanOrEqual(warm.elements + 16);
+    expect(settled.documents).toBe(steady.documents);
+    expect(settled.domNodes).toBeLessThanOrEqual(steady.domNodes + 64);
+    expect(settled.eventListeners).toBeLessThanOrEqual(steady.eventListeners + 16);
+    // Initial cycles populate lazy code and browser caches. Compare the later
+    // twenty cycles separately, allowing 2MiB of measured runtime variation.
+    expect(settled.retainedHeapBytes - steady.retainedHeapBytes).toBeLessThan(2 * 1024 * 1024);
     await expect(page.locator('.astryx-banner[data-status=error]')).toHaveCount(0);
 
     await page.getByRole('button', { name: '첨부 및 스킬', exact: true }).click();
@@ -160,8 +167,10 @@ test('live output, settings, editor and image previews release their view-owned 
       .poll(() => page.evaluate(() => (Reflect.get(window, 'mecaPreviewURLs') as Set<string>).size))
       .toBe(0);
     samples.push(await sample(page, protocol, 'image-removed'));
+    const report = info.outputPath('browser-resource-lifetime.json');
+    await writeFile(report, JSON.stringify(samples, null, 2));
     await info.attach('browser-resource-lifetime', {
-      body: JSON.stringify(samples),
+      path: report,
       contentType: 'application/json',
     });
   } finally {

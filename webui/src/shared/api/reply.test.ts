@@ -16,6 +16,8 @@ test('native replies keep one result and the expected workspace and request iden
     { ...payload, workspaceId: 'other' },
     { ...payload, state: {} },
     { ...payload, editor: 'text' },
+    { ...payload, editor: null },
+    { ...payload, editor: undefined },
   ])
     expect(() => parseReply(body, 'editor', 'project', 'one')).toThrow();
   expect(() => parseReply({ state: {} }, 'editor')).toThrow();

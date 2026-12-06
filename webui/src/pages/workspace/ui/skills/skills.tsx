@@ -46,7 +46,7 @@ export default function Skills({
     queryKey: ['skill', target.workspace, id],
     enabled: !!id,
     queryFn: async ({ signal }) =>
-      (await call(target.workspace, { getSkill: { id } }, signal)).skill!,
+      (await call(target.workspace, { getSkill: { id } }, signal)).skill,
   });
   const reference = useQuery({
     queryKey: ['skill-file', target.workspace, id, file, offset, revision],
@@ -67,7 +67,7 @@ export default function Skills({
           },
           signal
         )
-      ).skillFile!,
+      ).skillFile,
   });
   const openReference = (href: string) => {
     try {

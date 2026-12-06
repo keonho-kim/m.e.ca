@@ -45,7 +45,7 @@ func (s *execution) recordExecution(ctx context.Context, v validatedCall, ready 
 		}
 		outcome.Capture = capture
 	}
-	if v.definition.Effect == policy.Change {
+	if v.definition.Effect == policy.Change && !outcome.StartedKnown {
 		outcome.Started = true
 	}
 	outcome.Target = proposal.Target

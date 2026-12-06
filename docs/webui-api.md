@@ -1,6 +1,6 @@
 # WebUI integration
 
-- The embedded WebUI uses same-origin HTTP JSON and cookie-authenticated WebSocket in `full --server --ui`. The server owns accepted work; the browser owns unsent drafts, queues, selection and presentation.
+The embedded WebUI uses same-origin HTTP JSON and cookie-authenticated WebSocket in `full --server --ui`. The server owns accepted work; the browser owns unsent drafts, queues, selection and presentation.
 
 - API-only `server` omits assets, cookie authentication and `/v1/ui/*`. Shared transports follow the [server API](server.md).
 - [WebUI usage](webui-design.md).
@@ -12,7 +12,7 @@
 | Workspaces/folders | listWorkspaces, browseFolders, createFolder, addWorkspace |
 | Commands | commandCatalog exposes fixed names and English description defaults; clients localize descriptions. parseInput rejects !new/!quit in the browser. |
 | Startup/limits | capabilities |
-| Global model | state/defaultModel, providers, discoverModels, diagnoseModel, setModel/defaultModel |
+| Global model | state/defaultModel, providers, discoverModels, diagnoseModel, setModel/defaultModel; external selections use external:{app,ref,version} |
 | Conversations | listSessions, selectSession/create |
 | Saved search | searchHistory: sessionId/query/cursor; message/Thinking positions |
 | Reading | state, history, detail with sessionId |
@@ -50,6 +50,7 @@
 - Workspace: listWorkspaces.id / top-level workspaceId; omission selects the startup project, invalid IDs fail.
 - Conversation: creation response session.id; specify sessionId for reads, models, teams, closing and execution. state taskId/sessionId must agree.
 - defaultModel:true targets global model; approval/language are global.
+- `capabilities.host` identifies enabled app execution and its limits. External model settings reuse model commands; registering or responding to execution hosts requires Bearer authentication on the [private host channel](host.md#ownership-and-authentication).
 - Reopening or deleting a retiring conversation waits for writer cleanup and honors request cancellation. Deletion rejects active work and foreign ownership.
 - Tab switching needs no global selectSession; unselected conversations remain addressable by ID.
 - --concurrency is a process-wide cap across workspaces.

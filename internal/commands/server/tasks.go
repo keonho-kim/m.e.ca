@@ -9,6 +9,7 @@ import (
 	"errors"
 	"github.com/keonho-kim/meca/internal/agent/media"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/host"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"strings"
 	"sync"
@@ -135,7 +136,7 @@ func (s *Service) start(ctx context.Context, session, key, text string, identity
 	if err != nil || duplicate {
 		return task, err
 	}
-	value, err := s.launch(c, task, text, images, compactOnly, release)
+	value, err := s.launch(c, task, text, images, compactOnly, release, host.Request(ctx))
 	transferred = err == nil
 	return value, err
 }

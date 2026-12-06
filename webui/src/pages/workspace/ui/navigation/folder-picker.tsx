@@ -47,7 +47,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const reply = await call('', { browseFolders: { path, offset } }, signal);
-      if (!reply.directory?.path) throw failure('invalid_response');
+      if (!reply.directory.path) throw failure('invalid_response');
       return reply.directory;
     },
   });
@@ -71,7 +71,7 @@ export default function FolderPicker({ navigate }: { navigate: (target: Target) 
     setError('');
     try {
       const reply = await call('', { createFolder: { path: folder.data.path, name } });
-      if (!reply.directory?.path) throw failure('invalid_response');
+      if (!reply.directory.path) throw failure('invalid_response');
       setSelected(reply.directory.path);
       setCreating(false);
       setName('');

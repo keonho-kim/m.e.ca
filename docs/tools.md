@@ -1,12 +1,12 @@
 # Tools and engine integration
 
-- The model invokes `tools.*` inside `codemode`. Every distribution, interface and provider shares argument, approval, execution and persistence contracts.
+The model invokes `tools.*` inside `codemode`. Every distribution, interface and provider shares argument, approval, execution and persistence contracts.
 
 - [Runtime](runtime.md) · [Execution boundaries](execution-boundary.md).
 
 ## Tool catalog
 
-- Availability follows model capabilities, installation and team mode.
+- Availability follows model capabilities, installation, team mode and explicitly selected external tool routing.
 
 | Host function | Purpose |
 | --- | --- |
@@ -43,6 +43,16 @@
 
 - Scripts have no separate approval. Shell ASTs inspect actual strings; parallel calls check active-work conflicts.
 - [Code Mode](codemode.md) · [Tool contracts](../internal/agent/tool/) · [Preparation](../internal/tools/local/prepare.go) · [Execution](../internal/agent/run/execute.go).
+
+## App-owned tools
+
+In `server`/`full`, an app registered through `--external-host` can supply tool definitions and prepared executions. `start.hostContext` selects the app and catalog version for that request.
+
+- External names are bound to the selected catalog and do not fall back to local effects when unavailable.
+- Definitions become `tools.*` functions inside the same `codemode` execution contract. Arguments, approval bindings, result persistence and cancellation remain with the engine.
+- The app rechecks its target/revision before an effect and owns app permissions and long-lived services.
+- `externalOnly` retains local skill readers and the selected external tools; ordinary local effect tools are excluded.
+- [Registration, wire values and limits](host.md) · [Approval boundary](execution-boundary.md#external-app-effects).
 
 ## Adding and verifying tools
 

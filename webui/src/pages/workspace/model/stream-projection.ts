@@ -90,10 +90,11 @@ export function applyEvents(
         historyThrough: e.historyThrough,
       };
     }
-    if (e.presentation && tasks[e.taskId] && !tasks[e.taskId]?.presentationGroup) {
+    const task = tasks[e.taskId];
+    if (e.presentation && task && !task.presentationGroup) {
       if (tasks === state.tasks) tasks = { ...tasks };
       tasks[e.taskId] = {
-        ...tasks[e.taskId]!,
+        ...task,
         presentationGroup: presentationGroup(e.presentation),
       };
     }
@@ -166,7 +167,8 @@ export function applyEvents(
       };
     } else if (e.kind === 'request_finished') {
       historyRevision++;
-      tasks[e.taskId] = { ...tasks[e.taskId]!, doneRevision: historyRevision };
+      const finished = tasks[e.taskId];
+      if (finished) tasks[e.taskId] = { ...finished, doneRevision: historyRevision };
       if (drafts === state.drafts) drafts = { ...drafts };
       for (const [key, draft] of Object.entries(drafts))
         if (draft.task === e.taskId)

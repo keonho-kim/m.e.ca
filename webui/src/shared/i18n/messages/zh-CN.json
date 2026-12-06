@@ -298,5 +298,10 @@
   "commandFiles": "浏览文件",
   "commandTeam": "切换团队模式",
   "commandSkills": "技能 · 描述 · 指令",
-  "commandCompact": "压缩会话上下文"
+  "commandCompact": "压缩会话上下文",
+  "externalConnection": "外部应用",
+  "externalApp": "应用 ID",
+  "externalRef": "模型引用",
+  "externalVersion": "目录版本",
+  "externalUnavailable": "外部应用未连接。请在运行任务前重新连接。"
 }

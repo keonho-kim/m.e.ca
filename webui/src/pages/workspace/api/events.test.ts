@@ -1,9 +1,14 @@
-// Purpose: Verify that application silence does not close a healthy native SSE connection.
+// Purpose: Verify idle observer and snapshot lifetimes preserve the multiplexed connection.
 // Pattern: Deterministic transport lifecycle regression test.
 // Usage: bun test src/pages/workspace/api/events.test.ts with a fake WebSocket and clock.
 // Related: webui/src/pages/workspace/api/events.ts, internal/serverapi/eventstream/writer.go.
 import { expect, test } from 'bun:test';
-import { TestSocket as Connection, streamFetch } from '#test/event-stream';
+import {
+  TestSocket as Connection,
+  settleStream,
+  streamClock,
+  streamFetch,
+} from '#test/event-stream';
 import { observe } from '@/pages/workspace/api/events';
 import { clearFollowups } from '@/pages/workspace/model/followups';
 import { waitSelections } from '@/pages/workspace/model/reference-queue';
@@ -15,46 +20,38 @@ test('an idle observer remains open without application updates', async () => {
   const original = {
     fetch: globalThis.fetch,
     WebSocket: globalThis.WebSocket,
-    setInterval: globalThis.setInterval,
-    clearInterval: globalThis.clearInterval,
-    now: Date.now,
     state: useWorkspaceStore.getState(),
   };
-  const ticks: Array<() => void> = [];
-  let now = 1000;
-  const ready = new Promise<Connection>((resolve) => {
-    Connection.ready = resolve;
-  });
+  const clock = streamClock();
+  const ready = Promise.withResolvers<Connection>();
+  Connection.all = [];
+  Connection.ready = ready.resolve;
 
   let cleanup: (() => void) | undefined;
   try {
+    queries.clear();
     useWorkspaceStore.setState({ queues: {}, tasks: {} });
     globalThis.WebSocket = Connection as unknown as typeof WebSocket;
     globalThis.fetch = streamFetch(async () =>
       Response.json({ state: { cursor: 'epoch:0', workspaceId: 'w', tasks: [] } })
     );
-    globalThis.setInterval = ((callback: () => void) => {
-      ticks.push(callback);
-      return 1;
-    }) as unknown as typeof setInterval;
-    globalThis.clearInterval = () => {};
-    Date.now = () => now;
     cleanup = observe({ workspace: 'w', session: 's' });
-    const source = await ready;
-    now += 120000;
-    for (const tick of ticks) tick();
+    const source = await ready.promise;
+    await settleStream();
+    await clock.advance(120000);
     expect(source.closed).toBe(false);
+    expect(Connection.all).toHaveLength(1);
     expect(useWorkspaceStore.getState().streamStatus).toBe('connected');
     cleanup();
     cleanup = undefined;
     expect(source.closed).toBe(true);
+    expect(clock.pending.size).toBe(0);
   } finally {
     cleanup?.();
-    Date.now = original.now;
+    queries.clear();
+    clock.restore();
     globalThis.fetch = original.fetch;
     globalThis.WebSocket = original.WebSocket;
-    globalThis.setInterval = original.setInterval;
-    globalThis.clearInterval = original.clearInterval;
     useWorkspaceStore.setState(original.state);
   }
 });

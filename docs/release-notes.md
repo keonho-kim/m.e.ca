@@ -1,37 +1,58 @@
-# Release notes
+# Release features
 
-- MECA supports eight interface languages and uses Astryx 0.7.19 for the WebUI. Long conversations use paged history and virtualized rendering.
+MECA provides project conversations and coding tools through TUI, CLI, authenticated APIs and an embedded WebUI. In `server` and `full`, trusted external apps can supply model calls and tools through the same engine. Release archives cover macOS/Linux on amd64 and arm64; WSL uses Linux archives.
 
-## Interface languages
+## Interfaces and distribution
 
-- TUI and WebUI support English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese.
-- `!language` selects a saved global preference or automatic selection from the terminal or browser locale.
-- Labels, command descriptions, status messages, plural forms and numeric measurements follow the selected language. WebUI approval timestamps use the same locale.
-- Command names and syntax, including `!language` and `!model`, are identical in every language. User and model text, code, paths and stored originals remain literal.
-- WebUI language changes preserve drafts, open editors and running tasks. Failed catalog loads retain the active language and allow retry.
-- [Language preferences](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md#interface-language).
+| Distribution | Included interfaces |
+| --- | --- |
+| `tui` | Interactive terminal and non-interactive conversation CLI |
+| `server` | HTTP JSON, SSE, WebSocket and RPC APIs |
+| `full` | TUI, CLI, APIs and embedded WebUI |
 
-## WebUI
+All distributions share providers, tools, teams, skills and storage formats. Release binaries run without Go, Bun or Node installed. Upgrades preserve settings, credentials and conversations while refreshing bundled prompts and skills.
 
-- Astryx Core, Neutral and CLI use version 0.7.19. Public components and theme extensions own layout, controls and icons.
-- Conversation output separates answers, Thinking, tools and completion statistics. Incremental Markdown finalization preserves completed syntax and source positions.
-- Automatic scrolling follows live output. Reading earlier content or focusing transcript controls pauses following; returning to the bottom resumes it.
-- Virtual history retains focused rows and reading position. Large conversations, Markdown and tool results use bounded windows or pages.
-- File editing preserves drafts and undo state across Raw and Markdown Preview. Syntax highlighting uses bounded CSS Highlight ranges.
-- [WebUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/webui-design.md).
+[Installation and upgrades](https://github.com/keonho-kim/m.e.ca/blob/main/docs/releases.md) · [CLI](https://github.com/keonho-kim/m.e.ca/blob/main/docs/cli.md).
 
-## Sessions and resource lifetime
+## External app execution
 
-- Reopening or deleting a retiring session waits for its writer cleanup. Waiting operations honor cancellation; conversations with active work reject deletion.
-- Stream replay validation precedes cache updates and queued follow-up effects. Live output remains visible until saved history confirms it.
-- Covered chat content pauses presentation while task state, approvals and completion continue. Consumers share visibility and modal observation.
-- Additional WebUI language catalogs and optional readers load on demand. TUI catalogs initialize on first use, and browser measurements share a bounded locale formatter cache.
-- Closing views releases owned reads, subscriptions, timers, image URLs and highlight ranges. Inactive query caches have count and byte limits.
-- [Resource ownership](https://github.com/keonho-kim/m.e.ca/blob/main/docs/optimization-strategies.md).
+- `--external-host` enables a private Bearer-authenticated channel in `server`/`full`. Direct-provider and app-owned model/tool choices can be combined explicitly.
+- Stable app/model/catalog references support discovery, diagnostics, saved selections and WebUI configuration. Request context carries app instructions, selection revision and tool routing.
+- Code Mode, approvals, compaction and durable history retain the engine's shared contracts. The app owns provider credentials, permissions, target-revision checks and service lifetimes.
+- Ordered responses, reconnect cursors, duplicate detection and bounded queues support private execution traffic. Unavailable handlers never fall back to local effects; uncertain effects are not replayed.
 
-## Documentation and distribution
+[External execution hosts](https://github.com/keonho-kim/m.e.ca/blob/main/docs/host.md) · [Server API](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md).
 
-- Repository guides are in English and describe current features, limits and operating procedures.
-- macOS, Linux and WSL archives are available for amd64 and arm64. `tui`, `server` and `full` binaries run without Go, Bun or Node installed; the embedded WebUI is included in `full`.
-- Conversations, execution history and settings stay local. Upgrades preserve them and refresh bundled prompts and skills.
-- [Installation and upgrades](https://github.com/keonho-kim/m.e.ca/blob/main/docs/releases.md) · [Documentation](https://github.com/keonho-kim/m.e.ca/blob/main/docs/README.md).
+## Models and context
+
+- Direct connections support Ollama, vLLM, SGLang, LM Studio, LiteLLM, OpenRouter, OpenAI, Claude and Gemini.
+- Catalog and named-model discovery expose capabilities, context limits, Thinking controls, reasoning effort and vision support.
+- Model context, stored originals and displayed output use separate budgets. Qualified Code Mode JSON representation preserves values and is adopted only after equivalence and token-reduction checks.
+
+[Model connections](https://github.com/keonho-kim/m.e.ca/blob/main/docs/model-connections.md) · [Context and persistence](https://github.com/keonho-kim/m.e.ca/blob/main/docs/runtime.md).
+
+## Conversations and tools
+
+- Project conversations retain messages, Thinking, tool results, usage and restoration state locally.
+- Code Mode executes JavaScript/TypeScript through embedded runtimes and checks each host call's arguments, approval and current target.
+- Tools cover commands, files, images, skills, browser interaction and locally extracted web documents. Large originals remain available through bounded pages.
+- Teams coordinate public work and assigned scopes while preserving private context. Steering and queued follow-ups use the same engine across interfaces.
+
+[Runtime](https://github.com/keonho-kim/m.e.ca/blob/main/docs/runtime.md) · [Tools](https://github.com/keonho-kim/m.e.ca/blob/main/docs/tools.md) · [Teams](https://github.com/keonho-kim/m.e.ca/blob/main/docs/team.md).
+
+## Presentation and language
+
+- TUI and WebUI support English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese, with a shared saved language preference.
+- The WebUI provides project/conversation navigation, saved-message search, revision-bound editing, references, image attachments, model settings and approvals.
+- Live and saved conversations separate answers, Thinking, tools and completion statistics. Paged history, virtualized output and explicit scroll following support long sessions.
+- Drafts and unsaved edits survive supported connection recovery. Reconnect does not resubmit accepted work.
+
+[WebUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/webui-design.md) · [TUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md).
+
+## State and execution boundaries
+
+- API keys use local encrypted storage. Approvals, protected-path checks and credential redaction apply at their owning execution boundaries.
+- Accepted server work continues independently of task observers. Completion confirms durable history separately from delivery acknowledgements.
+- Commands use host-user permissions. App services and browser permissions retain their separate owners.
+
+[Configuration and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md) · [Execution boundaries](https://github.com/keonho-kim/m.e.ca/blob/main/docs/execution-boundary.md) · [Documentation](https://github.com/keonho-kim/m.e.ca/blob/main/docs/README.md).

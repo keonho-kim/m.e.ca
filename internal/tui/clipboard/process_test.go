@@ -44,7 +44,7 @@ func TestFrameRejectsExcessTruncationAndTrailingBytes(t *testing.T) {
 func TestClipboardProcessHelper(t *testing.T) {
 	mode := os.Getenv("MECA_TEST_CLIPBOARD_PROCESS")
 	if mode == "" {
-		return
+		t.Skip("subprocess helper; real process tests select a helper mode")
 	}
 	switch mode {
 	case "frame":

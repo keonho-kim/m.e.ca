@@ -1,6 +1,6 @@
 # Agent runtime
 
-- TUI, CLI, server and WebUI share model, tool, approval and persistence contracts across all distributions.
+TUI, CLI, server and WebUI share model, tool, approval and persistence contracts across all distributions.
 
 - [Product](../SYSTEM.md) · [Tools](tools.md) · [Execution boundaries](execution-boundary.md) · [Startup commands](cli.md#supported-commands).
 
@@ -83,5 +83,6 @@
 
 ## Server execution
 
+- `--external-host` adds a private app channel for model generation and selected tools. The engine retains preparation budgets, approvals, compaction, committed results and task lifetimes. [External execution](host.md).
 - Admission keys, task IDs and durable state prevent duplicate execution.
 - Observer disconnection does not cancel tasks; reconnecting never resubmits them. [Server API](server.md).

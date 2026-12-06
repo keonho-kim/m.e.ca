@@ -1,0 +1,61 @@
+# Purpose: Gate native browser, isolated Linux and embedded UI acceptance.
+# Pattern: Reusable integration workflow.
+# Usage: Contracts calls these jobs; manual dispatch reruns the same checks.
+# Related: .github/workflows/contracts.yml, scripts/test/integration.py, docs/development.md.
+name: Integration
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Prepare browser system libraries
+        if: runner.os == 'Linux'
+        run: |
+          bun install --cwd webui --frozen-lockfile --ignore-scripts
+          bun run --cwd webui playwright install-deps chromium
+      - name: Verify cleanup and required-case gates
+        run: python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
+      - name: Verify native browser lifetime and managed runtime
+        run: python3 scripts/test/integration.py native
+      - name: Verify installed UI diagnostics and embedded host flow
+        run: python3 scripts/test/integration.py ui
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Verify isolated clipboard and installation recovery
+        run: python3 scripts/test/integration.py linux
+

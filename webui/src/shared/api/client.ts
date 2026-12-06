@@ -3,15 +3,21 @@
 // Usage: Query functions, mutations and explicit image uploads call this module.
 // Related: api/meca/v1/control.proto, webui/src/shared/lib/errors/index.ts.
 
-import type { CommandJson, ReplyJson } from '@/shared/api';
+import type { CommandJson } from '@/shared/api';
 import { nativeJSON, nativeRequest, readNativeJSON } from '@/shared/api/http';
-import { commandResult, parseReply, replyFailure } from '@/shared/api/reply';
+import {
+  type CommandResult,
+  commandResult,
+  type ParsedReply,
+  parseReply,
+  replyFailure,
+} from '@/shared/api/reply';
 import { failure } from '@/shared/lib/errors';
-export async function call(
+export async function call<C extends CommandJson>(
   workspace: string,
-  operation: CommandJson,
+  operation: C,
   signal?: AbortSignal
-): Promise<ReplyJson> {
+): Promise<ParsedReply<CommandResult<C>>> {
   const expected = commandResult(operation),
     id = crypto.randomUUID();
   const { response, body } = await nativeJSON('/v1/command', {
@@ -65,8 +71,10 @@ export async function control(
   allow?: boolean,
   approvalId?: string
 ) {
+  const action =
+    operation === 'approve' ? `approvals/${encodeURIComponent(approvalId ?? '')}` : operation;
   const { response, body } = await nativeJSON(
-    `/v1/workspaces/${encodeURIComponent(workspace)}/tasks/${encodeURIComponent(task)}/${operation === 'approve' ? 'approvals/' + encodeURIComponent(approvalId ?? '') : operation}`,
+    `/v1/workspaces/${encodeURIComponent(workspace)}/tasks/${encodeURIComponent(task)}/${action}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -94,7 +102,7 @@ export async function upload(
   return { id: body.id };
 }
 export async function releaseUpload(workspace: string, id: string) {
-  const response = await nativeRequest('/v1/attachments/' + encodeURIComponent(id), {
+  const response = await nativeRequest(`/v1/attachments/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { 'X-Meca-Workspace': workspace },
     signal: AbortSignal.timeout(5000),
@@ -109,7 +117,7 @@ export async function loadThumbnail(
   signal: AbortSignal
 ) {
   const response = await nativeRequest(
-    imageURL(workspace, session, sequence, index) + '?thumbnail=1',
+    `${imageURL(workspace, session, sequence, index)}?thumbnail=1`,
     {
       signal,
     }

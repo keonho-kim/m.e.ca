@@ -30,7 +30,13 @@ func (s *Service) Discover(ctx context.Context, value ModelSettings) ([]connecti
 	defer lookup.finish()
 	var selected connection.Selection
 	// An empty model requests the provider catalog, so parse only its connection.
-	if value.Name == "" {
+	if value.External != nil {
+		if value.External.Ref == "" && value.Provider == "" && value.Endpoint == "" && value.Credential == "" && connection.ValidExternalID(value.External.App) && connection.ValidExternalID(value.External.Version) {
+			selected.External = value.External
+		} else {
+			selected, err = value.selection()
+		}
+	} else if value.Name == "" {
 		selected.Connection, err = connection.New(connection.ProviderKind(value.Provider), value.Endpoint)
 	} else {
 		selected, err = value.selection()

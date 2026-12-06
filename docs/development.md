@@ -1,6 +1,6 @@
 # Development guide
 
-- One Go module and the cmd/meca composition root build tui, server and full. Build constraints select presentation/server adapters; full embeds a static WebUI SPA.
+One Go module and the cmd/meca composition root build tui, server and full. Build constraints select presentation/server adapters; full embeds a static WebUI SPA.
 
 - [Product](../SYSTEM.md) · [Contribution policy](../CONTRIBUTING.md).
 
@@ -14,6 +14,7 @@
 | internal/commands | User commands, configuration, conversations and server use cases |
 | internal/provider | Discovery, connection and provider wire adapters |
 | internal/tools | Catalogs, preparation, execution and results |
+| internal/host | Process-scoped external catalogs, call delivery, response replay and request context |
 | internal/tools/codemode | Embedded TS/JS, Promises and JSON boundaries |
 | internal/tools/browser and runtime | Setup, sessions, observation pages and managed Chrome |
 | internal/policy | Paths, commands and approval |
@@ -28,6 +29,7 @@
 
 - Compose at entry points; mutate/cancel/release with resource owners. Call owners directly; interfaces serve real I/O/substitution boundaries.
 - Keep SQL, wire and terminal types inside adapters.
+- `agent/tool.Definition.Clone` owns nested schema copying. Local, external and routed catalogs lend independent definitions to model consumers while retaining private validation contracts.
 
 ## Change criteria
 
@@ -38,7 +40,7 @@
 - Use registered diagnostic codes/messages. Behavior changes need reproductions; documentation/mechanical changes need diff/reference checks.
 - Authored code/scripts fit 350 physical lines with Purpose/Pattern/Usage/Related headers; generated/vendor exceptions are explicit.
 - Keep secrets/private source out of fixtures, reports, logs, captures and commits. Reject unsupported formats without altering originals.
-- Write documentation in English, lead with the current contract/action and use concise bullets. Keep work logs, run results and before/after measurements in ignored artifacts, outside documentation.
+- Write documentation in English and keep each current feature contract in its owning guide. Summaries link to that contract; build and verification procedures belong in this guide.
 
 ## Dependencies and distribution
 
@@ -121,6 +123,8 @@ go test ./...
 go vet ./...
 go tool -modfile=devtools/go.mod staticcheck ./...
 go -C devtools run ./cmd/diagnosticscheck -C=.. ./...
+go -C devtools test -race ./...
+bun run --cwd examples/host test
 go build ./...
 go mod verify
 ```
@@ -139,7 +143,12 @@ go mod verify
 - Full go test covers functions/APIs, real CLI file effects, export, install and upgrade. -short omits executable/some installation paths for iteration.
 - Use fixtures, t.TempDir and httptest, excluding live credentials, user projects and paid calls.
 - Retain tests with distinct observable behavior, failure, cancellation, ordering, security or ownership contracts. Remove obsolete behavior checks, implementation mirrors, arbitrary catalog counts and duplicated assertions without additional coverage.
+- Run benchmark fixtures once after changing shared catalogs or measurement contracts; ordinary `go test` does not execute benchmarks. Use controlled repeated samples for performance comparisons.
 - Retries use controlled clocks; stream/connection tests use local HTTP. Prompt tests compare context-dependent intent/scope/effects.
+- [Contracts CI](../.github/workflows/contracts.yml) gates releases and pull requests with a bounded product race suite, all development-tool tests and the reference-host client contract.
+- Ordinary Go tests execute fuzz seeds. Run `sh scripts/test/fuzz.sh 5s` for randomized exploration of all parser/codec targets; use `60s` locally or through the Contracts manual workflow for broader exploration. Keep reduced failing inputs in the owner's `testdata/fuzz/` corpus. A seed-only pass does not establish a fuzz run.
+- WebUI `check` and `verify` include `test:types`, which compiles `tests/*.typecheck.ts` separately from runtime unit tests. `verify` also runs the reference-host client; `test` alone checks runtime units.
+- Browser cases use a minimal isolated server by default. Opt into the `archive` fixture option only for saved-history cases; keep each case's process, state and teardown independent. Save explicit screenshots with Playwright's `info.outputPath` so projects and cases retain their own evidence.
 
 | Test input | Location |
 | --- | --- |
@@ -148,6 +157,32 @@ go mod verify
 | Shared setup / benchmarks | *_fixture_test.go / *_bench_test.go |
 | Frontend unit tests | Beside state/API/history owners |
 | Browser flows | webui/e2e |
+
+## Optional-environment integration verification
+
+Run `scripts/test/integration.py` to execute the acceptance checks omitted by ordinary environment-independent tests. Python 3.9+, the repository Go toolchain and network access for official runtime downloads are required.
+
+```sh
+python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
+python3 scripts/test/integration.py all
+# Profiles can also run independently:
+python3 scripts/test/integration.py native
+python3 scripts/test/integration.py linux
+python3 scripts/test/integration.py ui
+```
+
+| Profile | Requirements and acceptance |
+| --- | --- |
+| `native` | macOS/Linux; download and execute the pinned helper and official Stable Chrome, then verify actions, capture limits, crash recovery, process release and WebFetch network restrictions |
+| `linux` | Local amd64/arm64 Linux Docker engine; run real X11 clipboard input, simulated WSL PowerShell input, and mount/read-only/non-root installation recovery |
+| `ui` | Bun; build current embedded assets, run installed diagnostic scripts through Playwright CLI and verify external-host settings in the embedded UI. Linux needs Playwright Chromium system libraries (`bun run --cwd webui playwright install-deps chromium`) |
+| `all` | Run `native`, `linux` and `ui` |
+
+- Required Go cases must report PASS; missing cases, skips and failures reject the profile. Helper entry points remain conditional in ordinary suites and run through their owning clipboard/browser scenarios.
+- Each invocation owns a private system temporary directory and isolated fixture homes. Playwright IPC uses a separate short-lived directory under `/tmp` to fit Unix socket path limits. Success, failure, SIGINT, SIGTERM and SIGHUP stop and join active work, remove temporary downloads/output and release owned containers/images. Native fixtures observe cancellation before executing their existing process cleanup. Forced process termination or host loss cannot run handlers.
+- Linux display containers use a read-only filesystem, no network and an unprivileged user. Only their private `/tmp` is executable so the mock PowerShell fixture can run. Host clipboard/display sockets are not mounted.
+- Existing Playwright browser caches are reused without modification. Missing browser downloads and all test output stay in the invocation's temporary directory. UI build inputs/outputs remain in their normal ignored build locations; the runner creates no repository `.local/` reports.
+- [Integration CI](../.github/workflows/integration.yml) runs native/UI profiles on Linux and macOS and the isolated Linux profile on Linux. Contracts and release gating include these jobs.
 
 ## Terminal localization
 
@@ -182,6 +217,17 @@ go mod verify
 - Separate input/execution/storage/presentation budgets. Specify cache ownership, invalidation, capacity and release.
 - Compare identical input/environment across cold, warm and cleanup paths; include reuse/readback tradeoffs.
 - Measure allocation, retained heap, RSS, I/O and latency separately; never convert a local function result into model TPS.
+- Exercise benchmark fixtures and host retention separately from latency comparisons:
+
+```sh
+go test -tags=godbus_no_tcp ./... -run '^$' -bench . -benchtime=1x
+go test ./internal/host -run '^$' -bench 'BenchmarkHost(Catalog|Responses|Codec)' -benchmem -count=6
+go test ./internal/host -run '^$' -bench BenchmarkReplayRetention -benchmem -benchtime=1x
+go test ./internal/tools/browser -run '^$' -bench '^BenchmarkBrowserObservationHeap$' -benchtime=128x -benchmem
+```
+
+- `BenchmarkBrowserObservationHeap` reports allocation, sampled peak and retained heap for one/eight workers. These observations have no machine-independent acceptance threshold; deterministic admission, artifact-budget and native process-release tests remain regression gates.
+- Host replay measurements fill 128 completed calls with 16,384 responses each, collect garbage, sample heap/RSS, close the registry and sample heap again. Payload reservations and replay fingerprints are separate resources. A closed registry releases blocked admission and delivery readers.
 - [Body limits](configuration.md#body-limits) · [Server limits](server.md#events-reconnection-and-lifetimes).
 
 ### PGO build ownership
@@ -192,28 +238,19 @@ go mod verify
 
 ### Model representation verification
 
-- scripts/contexteval compares original/represented synthetic tasks on local LM Studio. Code Mode performs computation and in-memory JSON reads without project/network/credential access.
+Deterministic tests verify JSON equivalence, admission, token-comparison decisions and release of temporary reservations.
 
 ```sh
-lms load ternary-bonsai-2.5-27b --context-length 262144 --parallel 1 --yes
-go run ./scripts/contexteval -count-only
-go run ./scripts/contexteval -repeats 3 -output .local/context-eval.json
-go run ./scripts/contexteval -case jsx_log -cold-prefix -repeats 3 -output .local/context-cold.json
+go test ./internal/agent/context/representation
 go test ./internal/agent/context/representation -run '^$' -fuzz '^FuzzRepresentation$' -fuzztime 30s
 go test ./internal/agent/context/representation -run '^$' -fuzz '^FuzzJSONStrings$' -fuzztime 30s
 go test ./internal/agent/context/representation -run '^$' -bench 'BenchmarkRepresentation|BenchmarkSelectorUnavailable' -benchmem
 ```
 
-- Require loaded context 262144; run output cap 16384, temperature zero and Thinking OFF without automatically changing loaded settings. These are evaluation conditions, not product defaults.
-- Use the production selector, alternate original/candidate order and skip paired inference for unchanged representations.
-- Tasks cover lookup, failures, totals, empty/null, Unicode, logs and HTML/JSX. Independent decoder fuzzing and expected order/numeric notation verify preservation.
-- Persist per-call provider usage; count retries separately. Missing usage invalidates token measurement. Body counts never substitute for whole-request usage.
-- elapsed_ms includes construction, representation, token RPC and follow-up calls; preparation_ms/tokenizer_ms remain separate. Exclude model-configuration reads, case selection and report writes.
-- request_bytes sums encoded model bodies; tokenizer_text_bytes describes comparison text, not auth/WebSocket/total traffic.
-- cold-prefix gives each pair a matching new tag. Compare task SHA-256/tag/call identity and separate first/reuse conditions.
-- Assess JSON values, answer correctness, total tokens, calls, preparation and elapsed time together. Failures, output limits and cancellation are not successful samples; means must not hide case regressions.
-- Benchmarks include dense small-value arrays, wide objects, long strings, passthrough and post-failure behavior; distinguish logical reservations, allocation, heap and RSS.
-- Keep reports/responses in ignored .local/. Synthetic reductions do not establish general project quality, latency or traffic guarantees.
+- Preserve exact string values, numeric notation, key/array order and call/result relationships. Duplicate keys, unsupported bodies and already compact inputs retain their originals.
+- Controlled comparators cover the 32-token adoption threshold, failure disabling, cancellation and reservation release without network inference.
+- Body-token comparisons remain separate from whole-request provider usage, cost and throughput.
+- [Selection contract](model-connections.md#lossless-model-representation) · [Representation owner](../internal/agent/context/representation/).
 
 ## Embedded WebUI
 
@@ -278,8 +315,8 @@ bun run --cwd webui test:e2e --project=chromium
 - TLS/HTTP2: MECA_UI_TLS=1 plus absolute MECA_UI_CERTIFICATE/MECA_UI_KEY test paths.
 - test:performance collects INP/CLS/LCP and cold login/cold restoration/warm transfer. Focus uses browser event timing; readiness uses test observation. Missing vitals fail.
 - Resource-lifetime profiling measures post-GC heap, DOM/listeners, Highlights and object URLs after streaming, repeated settings/editor transitions and image removal. Reduced motion excludes transient animation DOM; verify highlight creation/release. MECA_UI_HEAP_SNAPSHOTS=1 adds warm/cycled snapshots.
+- The lifetime profile checks stable documents, DOM nodes and listener counts, and limits post-GC heap growth across cycles 10–30 to 2MiB. Its JSON samples remain in ignored test output; initial lazy-code growth is measured separately.
 - Distinguish V8 code/browser cache growth from retained app objects; browser heap is not process RSS.
-- Live provider checks require MECA_LMSTUDIO_URL/MECA_LMSTUDIO_MODEL and test:live-provider; documentation changes do not require model runs.
 - Playwright CLI covers screens/input/network, narrow viewports, keyboard, forced colors and reduced motion. Scope actual Safari IME, screen readers, HTTP versions and bfcache separately.
 - Connection files, cookies, traces, captures and logs remain local outputs.
 
@@ -301,3 +338,20 @@ bun run --cwd webui test:e2e --project=chromium
 
 - Preserve intentional fixtures/assets/bindings. gitignore does not untrack existing files/history; removal needs exact target review. Revoke disclosed credentials at the issuer.
 - [Git ignore](https://git-scm.com/docs/gitignore).
+
+## External host verification
+
+Verify the external path with deterministic hosts and synthetic app resources.
+
+```sh
+go test -race ./internal/host ./internal/provider/external ./internal/tools/external ./internal/commands/server ./internal/serverapi
+go test -race -tags=server,godbus_no_tcp ./cmd/meca -run '^TestExternalHost' -count=1
+bun run --cwd examples/host test
+MECA_UI_HOST=1 bun run --cwd webui test:e2e --project=chromium external-host.spec.ts
+```
+
+- Host contract cases cover feature opt-in, authentication, protocol/version handling, stable selections, preparation lifetime, ordered completion, native bytes, image failures and usage provenance.
+- Effect cases traverse Code Mode, policy/approval and SQLite. Assert committed effect counts, duplicate/gap rejection, stale targets and conservative handling of uncertain outcomes.
+- Scope cases cover private peer contexts, request instructions, digest conflicts, stored selections and reconnect without effect replay.
+- Lifetime cases cover reserved host-response admission, bounded call/response retention, rejected preparation cleanup and shutdown release.
+- Shared API changes require Go/TypeScript binding checks and tui/server/full distribution boundaries. Cross-compilation and native execution remain separate checks.

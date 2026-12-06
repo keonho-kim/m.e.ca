@@ -77,7 +77,7 @@ export function DirectoryColumn({
     gcTime: 15000,
     queryFn: async ({ pageParam, signal }) =>
       (await call(target.workspace, { directory: { path, ...pageParam, limit: 200 } }, signal))
-        .directory!,
+        .directory,
     getNextPageParam: (value) =>
       value.more ? { offset: value.nextOffset ?? 0, revision: value.revision ?? '' } : undefined,
     getPreviousPageParam: (first, _pages, param) =>

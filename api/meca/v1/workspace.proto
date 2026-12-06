@@ -4,6 +4,7 @@
 // Related: api/meca/v1/control.proto, api/meca/v1/state.proto.
 syntax = "proto3";
 package meca.v1;
+import "meca/v1/host.proto";
 option go_package = "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1;mecav1";
 
 message SessionTarget { string session_id = 1; }
@@ -30,9 +31,10 @@ message Task { string id = 1; string session_id = 2; string status = 3; string e
 message TaskPage { repeated Task items = 1; string next_cursor = 2; }
 message Provider { string id = 1; string name = 2; string endpoint = 3; }
 message Providers { repeated Provider items = 1; }
-message ModelCandidate { string id = 1; int32 context_window = 2; string image_input_state = 3; bool image_input_supported = 4; bool reasoning_on = 5; bool reasoning_off = 6; repeated string reasoning_levels = 7; string notice = 8; }
+message ModelCandidate { HostReference external = 9; string id = 1; int32 context_window = 2; string image_input_state = 3; bool image_input_supported = 4; bool reasoning_on = 5; bool reasoning_off = 6; repeated string reasoning_levels = 7; string notice = 8; }
 message Models { repeated ModelCandidate items = 1; string notice = 2; }
 message Capabilities {
+  HostSupport host = 27;
   string api_version = 1;
   repeated string features = 2;
   repeated string image_types = 3;
@@ -53,7 +55,8 @@ message Capabilities {
   int32 thumbnail_edge = 18;
 }
 
-message ModelQuery { string session_id = 1; string provider = 2; string endpoint = 3; string credential = 4; string model = 5; }
+message ModelQuery {
+  HostReference external = 6; string session_id = 1; string provider = 2; string endpoint = 3; string credential = 4; string model = 5; }
 message CommandListRequest { string task_id = 1; }
 message CommandState { string task_id = 1; string agent = 2; string id = 3; string call_id = 4; string command = 5; string status = 6; optional int32 exit_code = 7; int64 elapsed_millis = 8; optional int64 last_output_millis = 9; bool truncated = 10; }
 message CommandStates { repeated CommandState items = 1; }

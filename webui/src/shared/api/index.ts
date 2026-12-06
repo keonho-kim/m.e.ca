@@ -28,6 +28,7 @@ export type {
 } from '@/shared/api/gen/meca/v1/workspace_pb';
 export { nativeJSON, nativeRequest, readNativeJSON } from '@/shared/api/http';
 export { queries } from '@/shared/api/query-client';
+export { commandResult, parseReply } from '@/shared/api/reply';
 export { parseEvent, parseNotification } from '@/shared/api/transcript';
 
 export type {

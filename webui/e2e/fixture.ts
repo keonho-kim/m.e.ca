@@ -73,17 +73,18 @@ export async function rpc(
 }
 
 export function required<T>(value: T | null | undefined): T {
-  if (value === null || value === undefined) throw new Error('expected visible browser geometry');
+  if (value === null || value === undefined) throw new Error('expected browser fixture value');
   return value;
 }
 
-export const test = base.extend<{ server: BrowserFixture }>({
-  server: async ({ context }, use) =>
+export const test = base.extend<{ server: BrowserFixture; archive: boolean }>({
+  archive: [false, { option: true }],
+  server: async ({ context, archive }, use) =>
     withBrowserServer(async (server) => {
       try {
         await use(server);
       } finally {
         await context.close();
       }
-    }),
+    }, archive),
 });

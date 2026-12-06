@@ -22,6 +22,7 @@ import (
 func mountRPC(mux *http.ServeMux, api *API) {
 	srv := connect.NewServer()
 	mecav1connect.RegisterMecaServiceHandler(srv, api)
+	mecav1connect.RegisterHostServiceHandler(srv, api)
 	connecthttp.Mount(mux, srv, connecthttp.WithReadMaxBytes(maxRequestBytes), connecthttp.WithSendMaxBytes(8<<20))
 }
 

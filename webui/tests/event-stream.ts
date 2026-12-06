@@ -1,5 +1,5 @@
-// Purpose: Drive the browser observer wire contract without real sockets or credentials.
-// Pattern: Deterministic WebSocket and authentication fixture.
+// Purpose: Drive browser observer delivery and deadlines without real sockets or credentials.
+// Pattern: Deterministic WebSocket, authentication and owned-clock fixtures.
 // Usage: Native stream and workspace observer tests install and restore these adapters.
 // Related: webui/src/pages/workspace/api/observer.ts.
 import { setRequestAccess } from '@/shared/api/access-lifetime';
@@ -59,3 +59,42 @@ export function streamFetch(
 export const settleStream = async () => {
   for (let i = 0; i < 24; i++) await Promise.resolve();
 };
+
+export function streamClock() {
+  const original = { set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+  const pending = new Map<number, { at: number; run: () => void }>();
+  let now = 0;
+  let sequence = 0;
+  globalThis.setTimeout = ((run: () => void, delay = 0) => {
+    pending.set(++sequence, { at: now + delay, run });
+    return sequence;
+  }) as unknown as typeof setTimeout;
+  globalThis.clearTimeout = ((id: number) => pending.delete(id)) as unknown as typeof clearTimeout;
+  const nextTimer = () => [...pending.entries()].sort((left, right) => left[1].at - right[1].at)[0];
+  const advance = async (elapsed: number) => {
+    const through = now + elapsed;
+    for (;;) {
+      const entry = nextTimer();
+      if (!entry || entry[1].at > through) break;
+      pending.delete(entry[0]);
+      now = entry[1].at;
+      entry[1].run();
+      await settleStream();
+    }
+    now = through;
+  };
+  return {
+    pending,
+    advance,
+    next: async () => {
+      const entry = nextTimer();
+      if (!entry) throw new Error('missing stream timer');
+      await advance(entry[1].at - now);
+    },
+    restore: () => {
+      pending.clear();
+      globalThis.setTimeout = original.set;
+      globalThis.clearTimeout = original.clear;
+    },
+  };
+}

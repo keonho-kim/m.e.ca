@@ -1,6 +1,6 @@
 # Resource ownership and optimization
 
-- Context, storage and presentation have separate budgets. Executions, views and bounded caches own derived values; stored originals remain available independently.
+Context, storage and presentation have separate budgets. Executions, views and bounded caches own derived values; stored originals remain available independently.
 
 - [Measurement procedures](development.md#performance-and-long-lived-resources).
 
@@ -17,7 +17,7 @@
 
 ### Lossless model representation
 
-- Completed Code Mode results can normalize JSON whitespace/optional escapes while retaining objects, arrays, types, values, order, numeric notation and whitespace inside strings. Independent token comparison verifies the rendered output.
+- Completed Code Mode results can normalize JSON whitespace/optional escapes while retaining objects, arrays, types, values, order, numeric notation and whitespace inside strings. An independent JSON comparison verifies equivalence; the selected model's token comparator measures whether the candidate qualifies for adoption.
 
 | Concern | Contract |
 | --- | --- |
@@ -25,13 +25,20 @@
 | Selection | Supported model, at least 32 fewer body tokens; [conditions](model-connections.md#lossless-model-representation) |
 | Input bounds | 1KiB–1MiB, depth 32, 32768 values |
 | Temporary reservation | Body bytes × 32 + 64KiB from shared context budget; release at call end |
-| Token RPC | Configured origin/credentials, two-second cap, correlate both requests by ID |
+| Token comparison | LM Studio RPC on the configured origin/credentials, or the selected external host; two-second selection cap |
 | Failure | Use original; first measurement failure disables later work in the execution |
 | Preservation | Storage, calculations and approval retain originals; capture/fallback excerpts are separate |
 
 - Stream standard jsontext tokens without a full tree; the input decoder rejects duplicate names. Already-compact bodies without optional escapes skip allocation/reservation/RPC.
 - The execution owns the selector without a separate original/candidate cache. Adopted output is reused in context projection and invalidated by source/model/redaction changes; resumption/compaction use stored originals.
 - [Transformation](../internal/agent/context/representation/) · [Selector](../internal/agent/context/representation/selector.go) · [Composition](../internal/agent/run/context_representation.go) · [Token RPC](../internal/provider/httpclient/text_tokens.go) · [Diagnostics](diagnostics.md#operational-logs) · [Verification](development.md#model-representation-verification).
+
+## External execution hosts
+
+- The process-owned registry retains versioned app catalogs, active calls, response queues and replay identities. Model lookups copy the selected descriptor; exported tool definitions own their nested schemas. [Catalog](../internal/host/catalog.go) · [Registry](../internal/host/registry.go).
+- Call release clears input/response references and returns retained-payload reservations. Completed replay keeps sequence fingerprints without full response bodies or live call objects. [Calls](../internal/host/calls.go) · [Responses](../internal/host/responses.go).
+- Private host delivery has separate admission from ordinary task observers. Detach, cancellation and shutdown release blocked readers and effect waiters; reconnect never reruns an app effect to discover its outcome. [Delivery](../internal/host/delivery.go).
+- Logical payload limits exclude replay fingerprints, transport buffers and process RSS. Existing image, model-context and Code Mode limits remain separate. [Protocol limits and lifecycle](host.md#ordering-reconnect-and-limits).
 
 ## Conversation storage and SQLite
 

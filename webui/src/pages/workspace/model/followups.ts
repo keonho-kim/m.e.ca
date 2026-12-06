@@ -58,7 +58,10 @@ async function drain(target: Target) {
       list.shift();
       queued.delete(event.id);
       handled.add(event.id);
-      if (handled.size > 2048) handled.delete(handled.values().next().value!);
+      if (handled.size > 2048) {
+        const oldest = handled.values().next();
+        if (!oldest.done) handled.delete(oldest.value);
+      }
       const state = useWorkspaceStore.getState();
       if (!event.success && state.queues[key]?.length) {
         state.set({ pausedQueues: { ...state.pausedQueues, [key]: true } });

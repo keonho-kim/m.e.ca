@@ -1,4 +1,4 @@
-// Purpose: Describe the remembered connection and model-bound controls for new sessions.
+// Purpose: Describe remembered direct/external models and their model-bound controls.
 // Pattern: Configuration value boundary.
 // Usage: Setup remembers non-secret connection fields; startup rebuilds an unverified selection.
 // Related: internal/config/settings.go, internal/tui/session/session.go, internal/commands/modelchange/commit.go.
@@ -13,6 +13,7 @@ import (
 )
 
 type SavedModel struct {
+	External        *connection.ExternalRef `toml:"external,omitempty"`
 	Thinking        *bool                   `toml:"thinking,omitempty"`
 	ReasoningEffort *string                 `toml:"reasoning_effort,omitempty"`
 	Provider        connection.ProviderKind `toml:"provider"`
@@ -22,10 +23,25 @@ type SavedModel struct {
 }
 
 func RememberModel(selected connection.Selection) *SavedModel {
-	return &SavedModel{Provider: selected.Connection.Kind, Endpoint: selected.Connection.Endpoint, Name: selected.Model, CredentialRef: selected.Connection.CredentialRef, Thinking: selected.Thinking, ReasoningEffort: selected.ReasoningEffort}
+	return &SavedModel{External: selected.External, Provider: selected.Connection.Kind, Endpoint: selected.Connection.Endpoint, Name: selected.Model, CredentialRef: selected.Connection.CredentialRef, Thinking: selected.Thinking, ReasoningEffort: selected.ReasoningEffort}
 }
 
 func (m SavedModel) Selection() (connection.Selection, error) {
+	if m.External != nil {
+		if !connection.ValidExternalID(m.Name) {
+			return connection.Selection{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.HostInvalid, "saved model identity")
+		}
+		if m.Provider != "" || m.Endpoint != "" || m.CredentialRef != "" {
+			return connection.Selection{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.HostInvalid, "mixed model settings")
+		}
+		if err := m.checkReasoning(); err != nil {
+			return connection.Selection{}, err
+		}
+		if err := m.External.Check(); err != nil {
+			return connection.Selection{}, err
+		}
+		return connection.Selection{External: m.External, Connection: m.External.Connection(), Model: m.Name, Thinking: m.Thinking, ReasoningEffort: m.ReasoningEffort}, nil
+	}
 	conn, err := connection.New(m.Provider, m.Endpoint)
 	if err != nil {
 		return connection.Selection{}, err
@@ -34,13 +50,22 @@ func (m SavedModel) Selection() (connection.Selection, error) {
 		return connection.Selection{}, faults.Errorf(diagcatalog.ConfigInvalidSavedModelNameOrCredentialReference)
 	}
 	conn.CredentialRef = m.CredentialRef
-	if m.ReasoningEffort != nil {
-		if err := connection.CheckEffortName(*m.ReasoningEffort); err != nil {
-			return connection.Selection{}, err
-		}
-		if *m.ReasoningEffort != "" && m.Thinking == nil {
-			return connection.Selection{}, faults.Errorf(diagcatalog.ConfigSavedEffortRequiresAThinkingSetting)
-		}
+	if err := m.checkReasoning(); err != nil {
+		return connection.Selection{}, err
 	}
+
 	return connection.Selection{Connection: conn, Model: m.Name, Thinking: m.Thinking, ReasoningEffort: m.ReasoningEffort}, nil
+}
+
+func (m SavedModel) checkReasoning() error {
+	if m.ReasoningEffort == nil {
+		return nil
+	}
+	if err := connection.CheckEffortName(*m.ReasoningEffort); err != nil {
+		return err
+	}
+	if *m.ReasoningEffort != "" && m.Thinking == nil {
+		return faults.Errorf(diagcatalog.ConfigSavedEffortRequiresAThinkingSetting)
+	}
+	return nil
 }
