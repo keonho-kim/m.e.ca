@@ -3,7 +3,7 @@
 // Purpose: Run an authenticated host over real HTTP/SSE against the production server composition.
 // Pattern: Integration fixture with joined network and storage lifetimes.
 // Usage: Host contract tests use the production transport and durable engine path.
-// Related: cmd/meca/server_host_test.go, cmd/meca/server_host_live_test.go.
+// Related: cmd/meca/server_host_test.go, cmd/meca/server_host_compaction_test.go.
 package main
 
 import (
@@ -39,6 +39,7 @@ type hostFixture struct {
 	app          *server.Service
 	registry     *host.Registry
 	url, project string
+	home         string
 	ctx          context.Context
 	client       *http.Client
 	connection   v1.HostConnection
@@ -78,7 +79,7 @@ func newHostFixture(t *testing.T, registration host.Registration, handler hostHa
 	go func() {
 		network <- serverapi.ListenAndServe(ctx, api, hostTestToken, serverapi.Options{Protocol: "sse", Listen: "127.0.0.1:0"}, func(address string) { ready <- address })
 	}()
-	f := &hostFixture{registry: r, app: runtime.Service, project: project, ctx: ctx, client: &http.Client{}}
+	f := &hostFixture{registry: r, app: runtime.Service, project: project, home: home, ctx: ctx, client: &http.Client{}}
 	select {
 	case f.url = <-ready:
 	case err := <-network:

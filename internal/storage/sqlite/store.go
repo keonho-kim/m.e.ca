@@ -110,5 +110,5 @@ func checkSchema(ctx context.Context, db *sql.DB) error {
 	if version != schemaVersion {
 		return faults.Errorf(diagcatalog.SqliteUnsupportedSessionDatabaseSchemaRequiredExistingContents, version, schemaVersion)
 	}
-	return nil
+	return checkSchemaRevisions(ctx, db, "")
 }

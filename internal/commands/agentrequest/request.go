@@ -6,9 +6,9 @@ package agentrequest
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/media"
-	"github.com/keonho-kim/meca/internal/host"
 
+	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/run"
@@ -16,6 +16,7 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
+	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/skills"
@@ -72,8 +73,11 @@ func New(options Options) agentsession.Request {
 		Model: selected.Model, Provider: selected.Connection.ID,
 		Thinking: thinking, ThinkingSupported: selected.ThinkingSupported, ReasoningEffort: selected.Effort(),
 		Settings: policy.Settings{Scope: policy.System, Permission: options.Config.Permission}, Limits: options.Config.Loop, Inference: &parameters,
-		Redact: options.Vault.Redact, RedactionVersion: options.Vault.RedactionVersion,
+		Redact: options.Vault.Redact, RedactRange: options.Vault.RedactRange, RedactionVersion: options.Vault.RedactionVersion,
 		NewStreamMask: options.Vault.NewStreamMask, PollSteering: options.PollSteering,
+	}
+	if reader, ok := options.Store.(memory.Reader); ok {
+		runner.MemoryReader = reader
 	}
 	if options.Skills != nil {
 		runner.Skills = options.Skills

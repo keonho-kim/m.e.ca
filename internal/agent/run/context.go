@@ -34,6 +34,7 @@ func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
 		return modelapi.Request{}, err
 	}
 	request := parameters.Apply(modelapi.Request{ModelID: s.runner.Model, Thinking: s.runner.Thinking, ReasoningEffort: s.runner.ReasoningEffort, Tools: []toolapi.Definition{s.codeDefinition}})
+	request = parameters.ApplyThinking(request, s.runner.ThinkingSupported)
 	observations := ""
 	if s.runner.ContextObservations != nil {
 		observations = s.runner.ContextObservations(s.messages)

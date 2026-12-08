@@ -41,3 +41,35 @@ func TestInferenceMainParametersStayStable(t *testing.T) {
 		t.Fatalf("unexpected model calls: %d", len(g.requests))
 	}
 }
+
+func TestInferenceMainThinkingPolicyUsesConfirmedSupport(t *testing.T) {
+	for _, test := range []struct {
+		name, policy string
+		supported    bool
+		wantThinking bool
+		wantEffort   string
+	}{
+		{name: "inherit", policy: "inherit", supported: true, wantThinking: true, wantEffort: "high"},
+		{name: "supported off", policy: "off_if_supported", supported: true},
+		{name: "unsupported off", policy: "off_if_supported", wantThinking: true, wantEffort: "high"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			g := &generator{replies: []string{"done"}}
+			r := fixture(g, &executor{}, &journal{})
+			settings := inference.Defaults()
+			settings.Agent.Thinking = test.policy
+			on := true
+			r.Inference, r.Thinking, r.ThinkingSupported, r.ReasoningEffort = &settings, &on, test.supported, "high"
+			if _, err := r.Run(t.Context(), "answer", approve, emit); err != nil {
+				t.Fatal(err)
+			}
+			request := g.requests[0]
+			if request.Thinking == nil || *request.Thinking != test.wantThinking || request.ReasoningEffort != test.wantEffort {
+				t.Fatalf("configured policy did not reach generation: thinking=%v effort=%q", request.Thinking, request.ReasoningEffort)
+			}
+			if !on || r.ReasoningEffort != "high" {
+				t.Fatal("request policy mutated the saved model selection")
+			}
+		})
+	}
+}

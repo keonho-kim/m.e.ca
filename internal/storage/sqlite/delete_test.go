@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
 )
 
 func TestDeleteConversationOwnsOnlyItsFiles(t *testing.T) {
@@ -27,6 +29,12 @@ func TestDeleteConversationOwnsOnlyItsFiles(t *testing.T) {
 	}
 	id := first.Session().ID
 	directory := filepath.Dir(first.path)
+	if err := first.AppendMessage(t.Context(), id, model.Message{Role: "user", Content: "Memory source for deletion"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.SearchMemory(t.Context(), id, "Memory source", 0, 1, nil); err != nil {
+		t.Fatal(err)
+	}
 	lease, err := first.LeaseSession()
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +58,7 @@ func TestDeleteConversationOwnsOnlyItsFiles(t *testing.T) {
 	if err := sessions.DeleteConversation(t.Context(), project, id); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{filepath.Join(directory, id+".db"), team} {
+	for _, path := range []string{filepath.Join(directory, id+".db"), filepath.Join(directory, id+".db.memory-index"), team} {
 		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 			t.Fatal("retained deleted files", path, err)
 		}

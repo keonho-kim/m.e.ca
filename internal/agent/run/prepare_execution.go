@@ -5,18 +5,17 @@
 package run
 
 import (
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
 	"context"
 	"errors"
 	"time"
 
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
@@ -36,7 +35,17 @@ func (s *execution) freezeExecution(ctx context.Context, call toolapi.Call) (rea
 		return nil, outcome, &modelapi.ImageInputError{}
 	}
 	var op toolapi.Execution
-	err = faults.Guard(func() error { var cause error; op, cause = r.Tools.Prepare(ctx, r.Settings, call); return cause })
+	err = faults.Guard(func() error {
+		var cause error
+		if call.Name == memory.StatusTool || call.Name == memory.ReleaseTool {
+			op, cause = s.prepareContextTool(call)
+		} else if memory.IsTool(call.Name) {
+			op, cause = memory.Prepare(r.MemoryReader, r.Session, r.RedactRange, call)
+		} else {
+			op, cause = r.Tools.Prepare(ctx, r.Settings, call)
+		}
+		return cause
+	})
 	if err != nil {
 		outcome.Failure = faults.FailureOf(err)
 

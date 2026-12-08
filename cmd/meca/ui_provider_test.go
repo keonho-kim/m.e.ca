@@ -3,7 +3,7 @@
 // Purpose: Provide deterministic free model responses and controllable streaming for browser tests.
 // Pattern: Local HTTP model fixture.
 // Usage: UI browser integration starts this server instead of contacting a real provider.
-// Related: cmd/meca/ui_browser_test.go, cmd/meca/ui_tool_provider_test.go.
+// Related: cmd/meca/ui_browser_test.go, cmd/meca/ui_tool_provider_test.go, cmd/meca/ui_markdown_provider_test.go.
 package main
 
 import (
@@ -75,7 +75,7 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 		}
 		if r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/models") {
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"data":[{"id":"fixture-model","max_model_len":32768}]}`)
+			fmt.Fprint(w, `{"data":[{"id":"fixture-model","max_model_len":32768},{"id":"selected-fixture-model","max_model_len":32768}]}`)
 			return
 		}
 		if r.URL.Path == "/tokenize" {
@@ -130,6 +130,10 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
+		if strings.Contains(text, "MARKDOWN_SELECTION_FIXTURE") {
+			uiMarkdownReply(w)
+			return
+		}
 		if strings.Contains(text, "PARALLEL_FIXTURE") {
 			completed := false
 			for _, message := range request.Messages {

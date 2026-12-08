@@ -27,6 +27,17 @@ type Peer struct {
 }
 
 func (p *Peer) Deadline() time.Time { return p.room.deadline }
+
+// ModelCallBudget is a point-in-time observation; AdmitModel owns the decision.
+func (p *Peer) ModelCallBudget() (remaining, available int) {
+	r := p.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	remaining = max(0, r.options.MaxModelCalls-r.modelCalls)
+	available = max(0, remaining-r.reservedModelCalls)
+	return remaining, available
+}
+
 func (p *Peer) AdmitModel(ctx context.Context) (bool, error) {
 	r := p.room
 	for {

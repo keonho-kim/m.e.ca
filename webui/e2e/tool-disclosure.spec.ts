@@ -4,7 +4,7 @@
 // Related: webui/src/pages/workspace/ui/chat/tool-call.tsx, webui/src/pages/workspace/ui/chat/chat.tsx.
 
 import { expect, type Locator, type Page } from '@playwright/test';
-import { type BrowserFixture, connectBrowser, historyPage, required, test } from '#e2e/fixture';
+import { type BrowserFixture, connectBrowser, historyPage, test } from '#e2e/fixture';
 
 async function openConversation(page: Page, fixture: BrowserFixture) {
   await connectBrowser(page, fixture);
@@ -38,15 +38,22 @@ const detailPage = (text: string) => ({
 });
 
 async function alignedContent(tool: Locator) {
-  const row = await tool.boundingBox().then(required);
-  const result = await tool
-    .locator('[data-testid="tool-content"] > [data-testid="detail-content"]')
-    .boundingBox()
-    .then(required);
-  const request = await tool.locator('[data-testid="tool-request"]').boundingBox().then(required);
-  for (const box of [result, request]) {
-    expect(Math.abs(row.x - box.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(row.width - box.width)).toBeLessThanOrEqual(1);
+  // Read related boxes in one frame; a resize can commit between protocol calls.
+  const boxes = await tool.evaluate((node) => {
+    const result = node.querySelector(
+      '[data-testid="tool-content"] > [data-testid="detail-content"]'
+    );
+    const request = node.querySelector('[data-testid="tool-request"]');
+    if (!result || !request) throw new Error('Expected inline result and request elements');
+    const rect = (element: Element) => {
+      const { x, width } = element.getBoundingClientRect();
+      return { x, width };
+    };
+    return { row: rect(node), children: [rect(result), rect(request)] };
+  });
+  for (const box of boxes.children) {
+    expect(Math.abs(boxes.row.x - box.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boxes.row.width - box.width)).toBeLessThanOrEqual(1);
   }
 }
 

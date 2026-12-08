@@ -42,3 +42,8 @@ func textSource(body, refsBody []byte, skipIncomplete bool) (json.RawMessage, st
 	}
 	return message.Content, reference, nil
 }
+
+// TextSource returns the stored content field and its optional authenticated reference.
+func TextSource(body, refsBody []byte) (json.RawMessage, string, error) {
+	return textSource(body, refsBody, false)
+}

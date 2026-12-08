@@ -8,10 +8,12 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/keonho-kim/meca/internal/commands/install"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 )
 
@@ -31,6 +33,12 @@ func maintenance(ctx context.Context, mode startup.Mode, home string) error {
 		return err
 	}
 	options := install.Options{Home: home, Executable: executable, Shell: os.Getenv("SHELL"), Path: os.Getenv("PATH")}
+	if mode.MigrateSessions {
+		options.MigrateState = func(ctx context.Context, state string) error {
+			_, err := sqlite.MigrateSessions(ctx, filepath.Join(state, "sessions"))
+			return err
+		}
+	}
 	var extensionMessage string
 	if mode.BrowserExtension {
 		if err := startup.CheckAgentUser(os.Geteuid()); err != nil {

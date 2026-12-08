@@ -22,6 +22,8 @@ type Options struct {
 	Home, Executable, Shell, Path string
 	// PrepareExtension runs after the base installation succeeds while its state is still leased.
 	PrepareExtension func(context.Context, string) error
+	// MigrateState runs after binary publication while exclusive state leases remain held.
+	MigrateState func(context.Context, string) error
 }
 
 type Installed struct {
@@ -120,6 +122,11 @@ func Install(ctx context.Context, options Options) (result Installed, err error)
 			return result, err
 		}
 		if err := writeProfile(root, profile, false); err != nil {
+			return result, err
+		}
+	}
+	if options.MigrateState != nil {
+		if err := options.MigrateState(ctx, state.Name()); err != nil {
 			return result, err
 		}
 	}

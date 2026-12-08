@@ -6,11 +6,12 @@ package run
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/media"
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/compact"
 	"github.com/keonho-kim/meca/internal/agent/inference"
+	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -35,6 +36,7 @@ type Runner struct {
 	ContextObservations      func([]modelapi.Message) string
 	OnAnswer                 func(context.Context, string) (bool, error)
 	AdmitModel               func(context.Context) (bool, error)
+	TeamModelCalls           func() (remaining, available int)
 	Deadline                 time.Time
 	Inference                *inference.Settings
 	PreviousRun              *runrecord.Checkpoint
@@ -47,12 +49,14 @@ type Runner struct {
 	ProjectRoot              string
 	Prompts                  *prompt.Templates
 	Memory                   *compact.Controller
+	MemoryReader             memory.Reader
 
 	Thinking          *bool
 	ThinkingSupported bool
 	Settings          policy.Settings
 	Limits            Limits
 	Redact            func(string) string
+	RedactRange       func(string, int, int) (string, error)
 	RedactionVersion  func() int
 	NewStreamMask     func() func(string, bool) string
 }

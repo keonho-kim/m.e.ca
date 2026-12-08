@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/presentation"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -66,6 +67,9 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 	}
 	release := r.scopeGenerator()
 	definitions := imageDefinitions(r.Tools.Definitions(), r.ImageInput)
+	if r.MemoryReader != nil {
+		definitions = append(definitions, memory.Definitions()...)
+	}
 	setSkillImageInput(r.Tools, r.ImageInput)
 	s := r.newExecution(ctx, limits, emit, started)
 	s.system, s.definitions = system, definitions

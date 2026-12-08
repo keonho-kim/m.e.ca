@@ -5,7 +5,7 @@
 
 package sqlite
 
-const schemaVersion = 28
+const schemaVersion = 29
 
 const schema = `
 CREATE TABLE team_members (
@@ -82,6 +82,9 @@ CREATE TABLE timeline (
  source_sequence INTEGER NOT NULL,
  UNIQUE(kind,source_sequence)
 );
+` + contextReleaseTableV29 + `
+` + schemaRevisionTableV29 + `
+` + visibleTimelineTableV29 + `
 CREATE TABLE conversation_tokens (
  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
  singleton INTEGER NOT NULL UNIQUE DEFAULT 1 CHECK(singleton=1),

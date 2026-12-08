@@ -120,7 +120,7 @@ max_output_tokens = 12800
 - OpenAI/Claude use provider sampling defaults without a temperature field.
 - `max_output_tokens`: 0–1073741824. Positive values are manual caps; zero uses rounded-down 7% for compaction and 75% for agent/diagnostics.
 - Provider limits and remaining context further constrain output; excess capacity is an error.
-- Agent inherits user Thinking/effort. Compaction turns Thinking off only when the connection advertises a supported off control; otherwise it retains the selection.
+- Agent and compaction accept `thinking="inherit"` or `"off_if_supported"`. Inherit preserves the selected model's Thinking/effort. The off policy disables Thinking and omits effort only when the connection confirms OFF support; it never mutates the saved selection. Diagnostics choose ON/OFF/effort explicitly for their probes and apply their configured temperature/output limits.
 - Diagnostics compare actual ON/OFF/effort behavior through `!model` or `meca --diagnose`.
 - Pre-generation context rejection allows one recovery for HTTP 400/422 token-budget rejection or a context-limit code:
   1. Stop the current decision and compact prior history.
@@ -177,6 +177,7 @@ max_argument_bytes = 268435456
 - Ordinary startup publishes missing files; each request rereads edited prompts. `install`/`upgrade` refresh bundled prompts/skills regardless of local edits. Keep personal instructions separately.
 - [Lossless JSON representation](model-connections.md#lossless-model-representation) is automatic under its support conditions and has no configuration key. It is distinct from history compaction.
 - Automatic compaction starts when the next request reaches 75% of the effective context window: 196608 tokens for a 262144-token window.
+- [Working-context release](memory.md#release-completed-result-bodies) can reduce active input before that threshold. Automatic and manual compaction remain available.
 - Use actual vLLM text tokenization when available; otherwise extend the latest usage/estimate with newly added context estimates.
 - Persist the summary, then reconstruct context from it and post-boundary source history.
 - `keep_recent_tokens` controls retained source; `max_input_bytes`/`max_summary_bytes` control compaction bytes. Generation retains its assigned output budget.
@@ -192,7 +193,9 @@ max_argument_bytes = 268435456
 - Back up the complete related session directory, including teams, after stopping MECA. Credential backups require both databases.
 - Deleting a conversation removes its owned team records while preserving project files.
 - Resume from stored state and observed partial effects; never replay effects automatically.
-- Reject unsupported formats with originals preserved.
+- Current session compatibility schema is 29. `schema_revisions` records required additions within that version; ordinary opening rejects missing or changed revisions. `meca upgrade` runs registered migrations in the new executable and applies pending revisions even when its release is already installed. Schema 28 advances to 29, including private team databases. Each database change is atomic; rerun `meca upgrade` after resolving a stopped batch.
+- Derived search files have a separate [index lifecycle](memory.md#index-lifecycle-and-team-scope); canonical session migrations preserve the original `.db` as authority.
+- Reject unsupported formats with originals preserved; ordinary startup never silently migrates a session.
 
 ## Body limits
 

@@ -70,10 +70,11 @@ TUI, CLI, server and WebUI share model, tool, approval and persistence contracts
 ## Context, compaction and resumption
 
 - Compaction summarizes history while preserving the source DB, current request, actual results and call/result relationships.
+- [Memory tools](memory.md) retrieve saved evidence, report separate resource observations and release eligible results after durable success. Resumption restores release records before hydrating excluded bodies; index and source failures do not publish provisional results.
 - Unread observations and continuation cursors survive compaction.
 - Resume restores project, model and records; it does not reconnect old processes or replay uncertain effects.
 - Follow-ups are separate, view-owned requests; stopping or failure restores drafts.
-- [Compaction](configuration.md#prompts-and-compaction) · [Observation lifetime](tools.md#observations-and-continuation) · [Follow-ups](usage.md#stopping-and-follow-ups).
+- [Memory sequence and ownership](memory.md#request-sequence) · [Compaction](configuration.md#prompts-and-compaction) · [Observation lifetime](tools.md#observations-and-continuation) · [Follow-ups](usage.md#stopping-and-follow-ups).
 
 ## Non-interactive execution
 

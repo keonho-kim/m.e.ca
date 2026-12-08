@@ -69,7 +69,7 @@ def ui(commands, resources):
         "bun", "run", "--cwd", "webui", "test:e2e", "--project=chromium", "--forbid-only",
         "--grep", "external model references save through the existing settings screen",
         "--output", commands.directory / "ui-results",
-    ], env={**environment, "MECA_UI_HOST": "1"}, timeout=300)
+    ], env=environment, timeout=300)
     if "1 passed" not in output or "skipped" in output:
         raise RuntimeError("The required embedded-UI host scenario did not run")
 

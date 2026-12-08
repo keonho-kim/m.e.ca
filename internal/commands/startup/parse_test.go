@@ -9,7 +9,7 @@ import (
 )
 
 func TestMaintenanceDoesNotRequireProjectDirectory(t *testing.T) {
-	for _, command := range []Action{Install, Uninstall, "upgrade"} {
+	for _, command := range []Action{Install, Uninstall, Upgrade} {
 		mode, err := Parse([]string{string(command)}, "/missing/project")
 		if err != nil || mode.Action != command || mode.Resume || mode.Project != "" {
 			t.Fatalf("%s: %+v %v", command, mode, err)
@@ -47,6 +47,19 @@ func TestInstallNoShell(t *testing.T) {
 		if _, err := Parse(args, t.TempDir()); err == nil {
 			t.Fatalf("unsupported install arguments accepted: %v", args)
 		}
+	}
+}
+
+func TestInstallCanRunSessionMigrations(t *testing.T) {
+	mode, err := Parse([]string{"install", "--no-shell", "--migrate-sessions"}, "/missing/project")
+	if err != nil || mode.Action != Install || !mode.NoShell || !mode.MigrateSessions {
+		t.Fatalf("migration install: %+v %v", mode, err)
+	}
+}
+
+func TestMigrateIsNotAMaintenanceCommand(t *testing.T) {
+	if mode, err := Parse([]string{"migrate"}, t.TempDir()); err == nil || mode.Action != "" {
+		t.Fatalf("obsolete maintenance command was accepted: %+v %v", mode, err)
 	}
 }
 

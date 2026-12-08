@@ -18,6 +18,7 @@ done <<'TARGETS'
 ./internal/provider/protocol FuzzCloudResponse
 ./internal/redaction FuzzIndexedStreamMask
 ./internal/storage/content FuzzPrefixString
+./internal/storage/content FuzzRawJSONSyntax
 ./internal/storage/content FuzzStoredJSON
 ./internal/storage/content FuzzTextPrefix
 ./internal/tools/local/diff FuzzAnalysisCounts

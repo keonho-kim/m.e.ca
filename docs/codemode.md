@@ -22,8 +22,9 @@ return { directory: result.Stdout.trim() };
 - The runner supplies `tools`; every host function accepts an object.
 - Local TypeScript declarations are allowed; `import`/`export` are unsupported. Transformation is not full type checking; catalog schemas validate actual arguments.
 - Explicit returns must be JSON-serializable and appear in `result`.
-- Availability follows vision support, browser installation, single/team mode and explicit app routing in host-enabled server requests. Image rejection refreshes the tool schema during a request.
+- Availability follows vision support, browser installation, single/Team mode, a saved-session memory reader and explicit app routing in host-enabled server requests. Image rejection refreshes the tool schema during a request.
 - Selected app-owned functions use the same `tools.*` argument, approval, persistence and return contracts. [External tool ownership](tools.md#app-owned-tools).
+- Saved-memory/context functions use the same Code Mode call boundary. [Source paging and durable context release](memory.md).
 - Every call has an isolated JS context; variables/globals do not survive calls.
 - JS globals expose no files, networking, environment, processes, timers or module loader. Host effects use MECA tools.
 

@@ -43,6 +43,7 @@ meca upgrade --server  # Switch to the API-only distribution
 ```
 
 - Preserve settings, model connections, credentials, conversations and user-added resources.
+- Upgrade saved session databases through the new executable's versioned migrations while application state is exclusively leased. Rerun `meca upgrade` to resume a stopped migration; unsupported versions remain untouched.
 - Replace bundled prompts and skills. Put personal instructions in a project `AGENTS.md` or a separate skill.
 - [Upgrade](docs/cli.md#upgrade) · [Removal and backup](docs/cli.md#uninstall) · [Release features](docs/release-notes.md).
 
@@ -87,6 +88,12 @@ meca --mode json "Create the requested file"
 - Every host call checks arguments, targets and approval policy.
 - Explicit return values reach the model. Successful execution without a return automatically forwards confirmed tool results within the output budget.
 - [Code Mode](docs/codemode.md) · [Host functions](docs/tools.md#tool-catalog) · [Execution and approval](docs/execution-boundary.md).
+
+## Memory and working context
+
+- Search saved decisions and tool observations, read bounded original passages and inspect current resource usage through Code Mode.
+- Release completed Code Mode result bodies from later model input while retaining original history and native call/result relationships. The engine keeps token, byte and process-memory admission budgets separate.
+- [Memory contract and limits](docs/memory.md) · [Compaction and resumption](docs/configuration.md#prompts-and-compaction).
 
 ## Team mode
 

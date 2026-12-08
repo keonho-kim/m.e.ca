@@ -77,14 +77,22 @@ export function required<T>(value: T | null | undefined): T {
   return value;
 }
 
-export const test = base.extend<{ server: BrowserFixture; archive: boolean }>({
+export const test = base.extend<{
+  server: BrowserFixture;
+  archive: boolean;
+  externalHost: boolean;
+}>({
   archive: [false, { option: true }],
-  server: async ({ context, archive }, use) =>
-    withBrowserServer(async (server) => {
-      try {
-        await use(server);
-      } finally {
-        await context.close();
-      }
-    }, archive),
+  externalHost: [false, { option: true }],
+  server: async ({ context, archive, externalHost }, use) =>
+    withBrowserServer(
+      async (server) => {
+        try {
+          await use(server);
+        } finally {
+          await context.close();
+        }
+      },
+      { archive, externalHost }
+    ),
 });

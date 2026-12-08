@@ -156,7 +156,7 @@ The embedded WebUI uses same-origin HTTP JSON and cookie-authenticated WebSocket
 - ?thumbnail=1 returns a no-store PNG capped at 256px under the same policy; omission returns originals.
 - Metadata excludes pixels; unknown bytes is zero. promptBytes/commandBytes are body/wire limits, separate from total draft retention.
 
-## Semantic originals and search
+## Original-body pages and history search
 
 - Detail uses UTF-8 byte pages. Carry the offset-zero revision forward and discard prior pages on server/source/redaction changes.
 
@@ -176,6 +176,7 @@ The embedded WebUI uses same-origin HTTP JSON and cookie-authenticated WebSocket
 - searchHistory performs case-insensitive substring search over saved messages/Thinking, excluding tool originals. Query: UTF-8 1–256 bytes; scan 16 history entries/512KiB per request.
 - Continue empty-result pages with cursors bound to workspace/conversation/query/source revision. Search after redaction without a second index DB/source copy.
 - Use sequence/thinking/offset/revision with detail to navigate unmounted history.
+- Agent [saved-memory tools](memory.md) execute inside Code Mode with a separate index and scope. `searchHistory` is the UI/API message-and-Thinking projection; it does not expose the agent's tool-result search index.
 
 ## Approval and operational state
 

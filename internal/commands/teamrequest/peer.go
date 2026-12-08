@@ -90,6 +90,7 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	action.Runner.Resume = true
 	action.Runner.HideThinking = true
 	action.Runner.AdmitModel, action.Runner.Deadline = peer.AdmitModel, peer.Deadline()
+	action.Runner.TeamModelCalls = peer.ModelCallBudget
 	emit := func(event runrecord.Event) error {
 		if op := event.Operation; op != nil && op.Process != nil {
 			copy := *op

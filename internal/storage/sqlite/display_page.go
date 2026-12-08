@@ -12,10 +12,9 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
-const visibleHistoryJoin = `FROM timeline t LEFT JOIN messages m ON t.kind='message' AND t.source_sequence=m.sequence
+const visibleHistoryJoin = `FROM visible_timeline v JOIN timeline t ON t.sequence=v.sequence
+LEFT JOIN messages m ON t.kind='message' AND t.source_sequence=m.sequence
 LEFT JOIN tool_events e ON t.kind='event' AND t.source_sequence=e.sequence`
-const visibleHistoryPredicate = `(m.role IN ('user','assistant') AND (m.content_bytes>0 OR json_array_length(m.body,'$.images')>0 OR json_type(m.body,'$.images')='null')) OR
- e.kind IN ('thinking','progress','skill_loaded','compaction_finished','tool_succeeded','tool_failed','tool_interrupted','denied','command_finished','run_checkpoint','team_message','team_progress','team_work','team_discussion','team_notice','team_reference')`
 
 type displayRecord struct {
 	eventKind string
@@ -31,7 +30,7 @@ func (s *Store) displayPage(ctx context.Context, session string, before int64, l
 		maxBytes = content.MaxBytes
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT t.sequence,t.kind,CASE WHEN length(COALESCE(m.body,e.body))<=? THEN COALESCE(m.body,e.body) END,COALESCE(m.refs,e.refs),COALESCE(m.raw_bytes,e.raw_bytes),COALESCE(e.display_args,'{}'),t.source_sequence,COALESCE(e.kind,'')
-`+visibleHistoryJoin+` WHERE t.sequence<? AND (`+visibleHistoryPredicate+`) ORDER BY t.sequence DESC LIMIT ?`,
+`+visibleHistoryJoin+` WHERE v.sequence<? ORDER BY v.sequence DESC LIMIT ?`,
 
 		maxBytes, before, limit)
 	if err != nil {

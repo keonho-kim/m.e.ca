@@ -76,6 +76,11 @@ func (s *Sessions) DeleteConversation(ctx context.Context, project, id string) (
 			return err
 		}
 	}
+	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+		if err := root.Remove(id + ".db.memory-index" + suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
 	s.usage.forget(filepath.Join(directory, id+".db"))
 	if err := root.RemoveAll(filepath.Join(".team", id)); err != nil {
 		return err

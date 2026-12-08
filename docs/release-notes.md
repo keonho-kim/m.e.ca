@@ -28,8 +28,9 @@ All distributions share providers, tools, teams, skills and storage formats. Rel
 - Direct connections support Ollama, vLLM, SGLang, LM Studio, LiteLLM, OpenRouter, OpenAI, Claude and Gemini.
 - Catalog and named-model discovery expose capabilities, context limits, Thinking controls, reasoning effort and vision support.
 - Model context, stored originals and displayed output use separate budgets. Qualified Code Mode JSON representation preserves values and is adopted only after equivalence and token-reduction checks.
+- Saved-memory tools retrieve earlier decisions and observations, expose current resource usage and durably release eligible completed results from later model input. Source originals and native call/result relationships remain available.
 
-[Model connections](https://github.com/keonho-kim/m.e.ca/blob/main/docs/model-connections.md) · [Context and persistence](https://github.com/keonho-kim/m.e.ca/blob/main/docs/runtime.md).
+[Model connections](https://github.com/keonho-kim/m.e.ca/blob/main/docs/model-connections.md) · [Memory and working context](https://github.com/keonho-kim/m.e.ca/blob/main/docs/memory.md) · [Context and persistence](https://github.com/keonho-kim/m.e.ca/blob/main/docs/runtime.md).
 
 ## Conversations and tools
 
@@ -54,5 +55,6 @@ All distributions share providers, tools, teams, skills and storage formats. Rel
 - API keys use local encrypted storage. Approvals, protected-path checks and credential redaction apply at their owning execution boundaries.
 - Accepted server work continues independently of task observers. Completion confirms durable history separately from delivery acknowledgements.
 - Commands use host-user permissions. App services and browser permissions retain their separate owners.
+- `meca upgrade` applies supported session migrations and pending schema revisions through the newly installed executable, including private Team databases and retries of a stopped batch.
 
 [Configuration and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md) · [Execution boundaries](https://github.com/keonho-kim/m.e.ca/blob/main/docs/execution-boundary.md) · [Documentation](https://github.com/keonho-kim/m.e.ca/blob/main/docs/README.md).

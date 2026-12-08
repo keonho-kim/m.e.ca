@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/keonho-kim/meca/internal/agent/team/channel"
 	"github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 
@@ -22,21 +21,9 @@ func Compaction(page []Record) ([]compact.Record, error) {
 		role, text := "", ""
 		if record.Kind == "message" {
 			m := record.Message
-			if channel.IsPeer(m) {
-				role, text = "peer", m.Content
-			} else {
-				switch m.Role {
-				case "user", "assistant":
-					role, text = m.Role, m.Content
-					if m.Incomplete {
-						role = "unfinished_assistant_draft"
-					}
-				case "tool":
-					if m.TransientObservation {
-						continue
-					}
-					role, text = "observation", toolExcerpt(m.Content)
-				}
+			role, text = memoryMessage(m)
+			if role == "observation" {
+				text = toolExcerpt(text)
 			}
 		} else {
 			event := record.Event

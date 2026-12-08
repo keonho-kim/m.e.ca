@@ -61,7 +61,27 @@ func (s *execution) loadContext(ctx context.Context, through int64) error {
 	if err := s.reserveContext(0); err != nil {
 		return err
 	}
-	messages, err := s.runner.Journal.ContextMessages(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, func(bytes int) error { return s.reserveContext(int64(bytes)) })
+	var released []string
+	if source, ok := s.runner.Journal.(interface {
+		ContextReleaseIDs(context.Context, string, int64) ([]string, error)
+	}); ok {
+		var err error
+		released, err = source.ContextReleaseIDs(ctx, s.runner.Session, through)
+		if err != nil {
+			return err
+		}
+	}
+	reserve := func(bytes int) error { return s.reserveContext(int64(bytes)) }
+	var messages []modelapi.Message
+	var err error
+	if source, ok := s.runner.Journal.(interface {
+		ContextMessagesSelected(context.Context, string, int64, int, bool, func(int) error, []string) ([]modelapi.Message, error)
+	}); ok {
+		messages, err = source.ContextMessagesSelected(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, reserve, released)
+	} else {
+		messages, err = s.runner.Journal.ContextMessages(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, reserve)
+		applyReleased(messages, released)
+	}
 	if err != nil {
 		return errors.Join(err, s.reserveContext(0))
 	}

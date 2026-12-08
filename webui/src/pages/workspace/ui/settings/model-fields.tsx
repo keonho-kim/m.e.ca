@@ -1,16 +1,16 @@
 // Purpose: Bind validated model values to official Astryx form fields and autocomplete.
 // Pattern: Controlled React Hook Form field composition.
 // Usage: ModelForm supplies provider metadata, current capabilities and native mutation state.
-// Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/model/model-values.ts.
+// Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/ui/settings/model-id-input.tsx.
 
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { Typeahead } from '@astryxdesign/core/Typeahead';
 import { useMemo } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import type { ModelValues } from '@/pages/workspace/model/model-values';
 import { ExternalModelFields } from '@/pages/workspace/ui/settings/external-model-fields';
+import { ModelIdInput } from '@/pages/workspace/ui/settings/model-id-input';
 import type { ModelCandidateJson, ProviderJson, SnapshotJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { describeValidation } from '@/shared/lib/errors';
@@ -34,7 +34,19 @@ export function ModelFields({
   loadModels: () => Promise<ModelCandidateJson[]>;
 }) {
   const t = useLocale();
-  const external = useWatch({ control: form.control, name: 'provider' }) === 'external';
+  const [provider, endpoint, externalApp, externalRef, externalVersion] = useWatch({
+    control: form.control,
+    name: ['provider', 'endpoint', 'externalApp', 'externalRef', 'externalVersion'],
+  });
+  const external = provider === 'external';
+  const modelInputKey = JSON.stringify([
+    provider,
+    endpoint,
+    externalApp,
+    externalRef,
+    externalVersion,
+    form.formState.defaultValues?.model,
+  ]);
   const effortLevels = candidate?.reasoningLevels ?? profile?.reasoningLevels ?? [];
   const source = useMemo(() => {
     let catalog: ModelCandidateJson[] | undefined;
@@ -136,30 +148,24 @@ export function ModelFields({
         control={form.control}
         name="model"
         render={({ field }) => (
-          <Typeahead
+          <ModelIdInput
+            key={modelInputKey}
             ref={field.ref}
-            isRequired
             onBlur={field.onBlur}
             label={t('modelId')}
-            value={
-              field.value
-                ? { id: field.value, label: field.value, search: field.value.toLowerCase() }
-                : null
-            }
+            value={field.value}
             searchSource={source}
-            onChange={async (item) => {
-              field.onChange(item?.id ?? '');
-              if (external && item) {
+            onChange={field.onChange}
+            onSelect={async (id) => {
+              if (external) {
                 const models = await loadModels();
-                const candidate = models.find((model) => model.id === item.id);
+                const candidate = models.find((model) => model.id === id);
                 if (candidate?.external?.ref)
                   form.setValue('externalRef', candidate.external.ref, { shouldDirty: true });
               }
             }}
-            onChangeQuery={field.onChange}
             isDisabled={busy}
             status={error('model')}
-            hasEntriesOnFocus
             description={discovering ? t('loading') : undefined}
           />
         )}

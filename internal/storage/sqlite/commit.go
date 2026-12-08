@@ -41,6 +41,7 @@ func (s *Store) CommitContext(ctx context.Context, session string, records []run
 type journalReceipt struct {
 	event, timeline int64
 	public          *channel.Message
+	visible         []int64
 }
 
 func (s *Store) commit(ctx context.Context, session string, records []runrecord.Entry, cursor int64, receipt *journalReceipt) (resultErr error) {
@@ -112,6 +113,9 @@ func (s *Store) commit(ctx context.Context, session string, records []runrecord.
 				firstUser = &summary
 			}
 		}
+	}
+	if err := writeVisibleRows(ctx, tx, receipt.visible); err != nil {
+		return errors.Join(err, tx.Rollback())
 	}
 	if receipt.public != nil {
 		if err := s.writePublicSnapshot(ctx, tx, receipt.public, receipt.timeline); err != nil {

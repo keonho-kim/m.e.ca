@@ -148,6 +148,9 @@ func (s *Sessions) Create(ctx context.Context, project, display string) (store *
 	if _, err := tx.ExecContext(ctx, schema); err != nil {
 		return nil, errors.Join(err, tx.Rollback(), db.Close())
 	}
+	if err := recordSchemaRevisions(ctx, tx); err != nil {
+		return nil, errors.Join(err, tx.Rollback(), db.Close())
+	}
 	if _, err := tx.ExecContext(ctx, "INSERT INTO sessions(id,project_root,display_root,created_at,updated_at) VALUES(?,?,?,?,?)", id, project, display, now, now); err != nil {
 		return nil, errors.Join(err, tx.Rollback(), db.Close())
 	}

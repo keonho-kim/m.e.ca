@@ -17,6 +17,7 @@ The TypeScript reference client accepts an injected `fetch` implementation for a
 - Model and tool choices are independent. Direct-provider/local-tool, external-model/local-tool, direct-provider/external-tool and external-model/external-tool requests share the existing engine.
 - External tool names are routed explicitly. Unknown, disconnected or unavailable external handlers never fall back to local shell or filesystem effects.
 - File APIs still address the MECA workspace. App documents, canvases and memory use external tools; they are not implicitly mounted as files.
+- MECA's saved-session memory tools remain available to the agent even with `externalOnly`. They address only MECA's own committed conversation and execution records; app-owned memory still requires an external tool.
 
 ## Registration and protocol
 
@@ -54,7 +55,7 @@ The protocol identifier is `meca.host.v1`. HTTP bodies and RPC messages use the 
 
 `info` uses the existing `connection.ModelInfo` contract, including declared image and reasoning capabilities. A descriptor identifies the actual model separately from the app's `ref`. The app must report real capabilities and limits; an identifier alone does not establish Vision or reasoning support.
 
-Tool definitions use existing MECA `Parameter` values. Effects are Read=0, Change=1, Command=2 and ProcessControl=3. Full arbitrary JSON Schema is not accepted. `codemode` is reserved; external functions appear inside its `tools.*` catalog.
+Tool definitions use existing MECA `Parameter` values. Effects are Read=0, Change=1, Command=2 and ProcessControl=3. Full arbitrary JSON Schema is not accepted. `codemode`, Team tools and [saved-memory tools](tools.md#tool-catalog) are reserved; external functions appear inside the `tools.*` catalog. Collisions with reserved names or enabled local tools fail during routing setup.
 
 An optional registration `key` makes an identical registration retry idempotent after a lost acknowledgement; changed content with that key conflicts. Registration returns a temporary connection ID and protocol limits. A second registration requires `replace` equal to the current connection ID and no in-flight calls. An app/version catalog is immutable; changing it requires a new version. Replacement invalidates old connection responses. Re-register after an app restart instead of treating uncertain old deliveries as new execution requests.
 

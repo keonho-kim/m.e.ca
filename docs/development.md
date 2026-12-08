@@ -31,6 +31,21 @@ One Go module and the cmd/meca composition root build tui, server and full. Buil
 - Keep SQL, wire and terminal types inside adapters.
 - `agent/tool.Definition.Clone` owns nested schema copying. Local, external and routed catalogs lend independent definitions to model consumers while retaining private validation contracts.
 
+### Context and storage boundaries
+
+| Owner | Current responsibility |
+| --- | --- |
+| `internal/agent/memory` | Memory tool definitions and the consumer-owned search/read contract |
+| `internal/agent/run` | Request orchestration, context status, release preparation and projection changes after commit |
+| `internal/agent/context` | Required-message selection, immutable projections and optional lossless representations |
+| `internal/agent/compact` | Summary generation, source boundaries and compaction budgets |
+| `internal/storage/history` | Separate original-experience, compaction and presentation projections |
+| `internal/storage/content` | Payload identities, compression, JSON integrity and bounded text codecs without SQL |
+| `internal/storage/sqlite` | Database identity, transactions, selective hydration, derived indexes and schema migrations |
+| `internal/processmemory` | Shared context/reply/payload/decode admission and resident-memory observations |
+
+- Keep SQL and transaction ownership with SQLite. Request-owned tools call the storage reader directly; codecs do not import SQL or runtime orchestration. [Observable memory contract](memory.md).
+
 ## Change criteria
 
 - Inspect callers, contracts, tests, state, resources and failure paths before editing.
@@ -85,7 +100,7 @@ go build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
 - Full-only uiState owns cookies/observers; shared transports own bearer/first-socket-frame authentication, TLS, Host and Origin.
 
 ```sh
-GOFLAGS='-tags=tui,godbus_no_tcp' go test -short ./cmd/meca ./internal/commands/startup
+GOFLAGS='-tags=tui,godbus_no_tcp' go test ./cmd/meca ./internal/commands/startup
 GOFLAGS='-tags=tui,godbus_no_tcp' go test ./cmd/meca -run '^TestTUIExecutable$'
 go list -tags=tui,godbus_no_tcp -deps ./cmd/meca
 GOFLAGS='-tags=server,godbus_no_tcp' go test ./cmd/meca ./internal/commands/startup ./internal/serverapi ./internal/commands/upgrade
@@ -118,6 +133,8 @@ sh scripts/release/distributions.sh server
 
 ```sh
 export GOFLAGS='-tags=godbus_no_tcp'
+python3 -B scripts/test/documentation.py
+python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
 gofmt -l cmd internal scripts
 go test ./...
 go vet ./...
@@ -138,17 +155,41 @@ go mod verify
 | Prompts | Inspect actual system/project/Code Mode/skill/error inputs; controlled output and isolated actual-model conversation |
 | Code Mode | Initialization cancellation, UTF-8 budgets, completion-driven follow-ups, conflicts, denial, effect blocking after persistence failure |
 | Fallback output | Null versus missing returns, truncation, redaction, completion order and uncertain commits |
-| Documentation | Diff, local paths, anchors and examples |
+| Documentation | Offline link/anchor/path checks, executable examples and source-contract review |
+
+### Memory and storage verification
+
+- Saved-memory changes: verify a cold and warm search, source paging, index catch-up after a new commit, deletion of the derived index, secret redaction, release only after durable success, restoration without hydrating released bodies, and native call/result pairing. Include large local messages, tool results, composed leaves, event projections, UTF-8 boundaries, corrupt-source rollback and Team references. Compare search and hydration with `go test ./internal/storage/sqlite -run '^$' -bench 'Benchmark(SavedMemorySearch|SavedMemoryLargeSource|SavedMemoryLargeEvent|ReleasedContextHydration)' -benchtime=3x -benchmem`; report latency and allocation alongside retained heap and RSS from controlled workloads.
+- Memory boundary acceptance: keep retrieval semantics on both sides of the 1MiB streaming threshold; cover trailing whitespace, excerpts crossing the 16KiB search window, multi-page ordering, frozen timeline heads, corrupt offsets/watermarks, index-format rejection and reservation release after admission or masking failure. Use `go test ./internal/storage/sqlite -run 'TestMemory(Contract|Boundary|IndexFormat)' -count=1`. Benchmark repeated-source searches on both sides of the threshold, with and without redaction.
+- Raw JSON streaming: compare syntax against `encoding/json.Valid`, including fragmented escapes, duplicate names, large scalars and the nesting-depth boundary. Run `go test ./internal/storage/content -run '^$' -fuzz '^FuzzRawJSONSyntax$' -fuzztime=30s` and `go test ./internal/storage/content -run '^$' -bench '^BenchmarkStreamRawJSON$' -benchmem`. Verification scratch must remain bounded as scalar size grows; callbacks stay provisional until complete syntax, length and digest checks succeed.
+- Session migrations: run `go test ./internal/storage/sqlite -run 'Test(SessionMigration|VisibleTimelineMigration)' -count=1` and `go test ./internal/commands/upgrade -run '^TestUpgradeDistributionAcceptance$' -count=1`. Verify public and private team databases, same-version revision backfill, checksum rejection, unknown-version preflight, malformed-source rollback, same-release upgrade retry and exclusive-state admission. Compare release lookup with `go test ./internal/storage/sqlite -run '^$' -bench '^BenchmarkContextReleaseLookup$' -benchtime=3x -benchmem`.
+- Visible-history changes: compare head/page reads with `go test ./internal/storage/sqlite -run '^$' -bench '^BenchmarkVisibleHistoryHidden$' -benchtime=3x -benchmem`. Compare commit latency, transaction-held time, allocations and database bytes with `BenchmarkContextCommit`, `BenchmarkJournalTransaction` and `BenchmarkSessionFootprint`. Verify image-only messages, hidden peer context, ordering and migration backfill.
+- Working-context tool changes: compare status selection and release validation on the same long message set with `go test ./internal/agent/run -run '^$' -bench '^BenchmarkContextToolPreparation$' -benchtime=5x -benchmem`. Verify the largest 16 candidates and rejection of stale or duplicate IDs.
+- Release ordering must survive storage failure and cancellation before or after commit. Blank sources, tool JSON and source-role selection must have the same eligibility on both sides of the streaming threshold. Generation-setting tests must verify configured Thinking policy reaches the captured request without changing saved model choices.
+
+### Test inventory and acceptance
+
+| Layer | Entry point | Required environment |
+| --- | --- | --- |
+| Shared documentation | `python3 -B scripts/test/documentation.py` | Python and Git; local paths/anchors checked offline |
+| Verification scripts | `python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v` | Python; temporary fixtures and stub commands |
+| Product Go | `go test -tags=godbus_no_tcp ./...` | Repository Go toolchain; deterministic providers and isolated files |
+| Development commands | `go -C devtools test -race ./...` | Development Go toolchain |
+| Browser units/types/host replay | `bun run --cwd webui verify` | Pinned Bun/dependencies |
+| Embedded browser behavior | `bun run --cwd webui test:e2e --project=chromium` | Current embedded assets and Playwright browser |
+| Browser measurements | `bun run --cwd webui test:performance` | Chromium; controlled timing/resource workload |
+| Native and Linux acceptance | Integration profiles below | Explicit browser/runtime or Docker environments |
 
 - Full go test covers functions/APIs, real CLI file effects, export, install and upgrade. -short omits executable/some installation paths for iteration.
 - Use fixtures, t.TempDir and httptest, excluding live credentials, user projects and paid calls.
 - Retain tests with distinct observable behavior, failure, cancellation, ordering, security or ownership contracts. Remove obsolete behavior checks, implementation mirrors, arbitrary catalog counts and duplicated assertions without additional coverage.
 - Run benchmark fixtures once after changing shared catalogs or measurement contracts; ordinary `go test` does not execute benchmarks. Use controlled repeated samples for performance comparisons.
 - Retries use controlled clocks; stream/connection tests use local HTTP. Prompt tests compare context-dependent intent/scope/effects.
-- [Contracts CI](../.github/workflows/contracts.yml) gates releases and pull requests with a bounded product race suite, all development-tool tests and the reference-host client contract.
-- Ordinary Go tests execute fuzz seeds. Run `sh scripts/test/fuzz.sh 5s` for randomized exploration of all parser/codec targets; use `60s` locally or through the Contracts manual workflow for broader exploration. Keep reduced failing inputs in the owner's `testdata/fuzz/` corpus. A seed-only pass does not establish a fuzz run.
+- [Contracts CI](../.github/workflows/contracts.yml) gates releases and pull requests with documentation/script checks, a bounded product race suite, randomized parser/codec exploration, development-tool tests and reference-host replay.
+- Ordinary Go tests execute fuzz seeds. Run `sh scripts/test/fuzz.sh 5s` for randomized exploration of all parser/codec targets; use `60s` locally or through the Contracts manual workflow for broader exploration. The verification-script suite rejects missing, stale or duplicate fuzz-runner registrations. Keep reduced failing inputs in the owner's `testdata/fuzz/` corpus. A seed-only pass does not establish a fuzz run.
 - WebUI `check` and `verify` include `test:types`, which compiles `tests/*.typecheck.ts` separately from runtime unit tests. `verify` also runs the reference-host client; `test` alone checks runtime units.
-- Browser cases use a minimal isolated server by default. Opt into the `archive` fixture option only for saved-history cases; keep each case's process, state and teardown independent. Save explicit screenshots with Playwright's `info.outputPath` so projects and cases retain their own evidence.
+- Browser cases use a minimal isolated server by default. Select `archive` only for saved-history cases and `externalHost` only for app-host cases. Both are per-test options, independent of inherited environment. Each case owns its process, state and teardown; screenshots use Playwright's `info.outputPath`.
+- Documentation checks cover all shared Markdown, relative links, references, local images, heading fragments and exact path casing; examples inside code/frontmatter are excluded. Remote URL availability and semantic correctness still require source review.
 
 | Test input | Location |
 | --- | --- |
@@ -274,7 +315,7 @@ bun run --cwd webui bundle:budget
 
 | Check | Contract |
 | --- | --- |
-| verify | TypeScript, Biome, Oxlint, Knip, Steiger and units |
+| verify | TypeScript/app and type contracts, Biome, Oxlint, Knip, Steiger, units and reference-host replay |
 | bundle:budget | Initial load/preload gzip 640KiB, total gzip 1536KiB |
 | analyze | Initial/lazy dependency composition |
 | Doctor props | @typescript/typescript6 compiler API alongside TypeScript 7 |
@@ -347,7 +388,7 @@ Verify the external path with deterministic hosts and synthetic app resources.
 go test -race ./internal/host ./internal/provider/external ./internal/tools/external ./internal/commands/server ./internal/serverapi
 go test -race -tags=server,godbus_no_tcp ./cmd/meca -run '^TestExternalHost' -count=1
 bun run --cwd examples/host test
-MECA_UI_HOST=1 bun run --cwd webui test:e2e --project=chromium external-host.spec.ts
+bun run --cwd webui test:e2e --project=chromium external-host.spec.ts
 ```
 
 - Host contract cases cover feature opt-in, authentication, protocol/version handling, stable selections, preparation lifetime, ordered completion, native bytes, image failures and usage provenance.

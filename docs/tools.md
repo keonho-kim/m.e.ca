@@ -24,6 +24,10 @@ The model invokes `tools.*` inside `codemode`. Every distribution, interface and
 | `tools.browser_action` | Dedicated-session navigation/input through Chrome/Chromium and agent-browser |
 | `tools.browser_inspect` | Snapshots, text, errors, screenshots and observation continuation |
 | `tools.web_fetch` | Read one HTTP(S) HTML/Markdown/text document through installed Chromium and MECA transport |
+| `tools.search_memory` | Search saved conversation experience in the current session; return short passages and source sequences |
+| `tools.read_memory` | Read a bounded passage from a saved memory source, with a continuation offset |
+| `tools.context_status` | Inspect context, time, model-call and process-memory observations and releasable Code Mode results |
+| `tools.release_context` | Remove selected completed Code Mode result bodies from future model input while retaining saved originals |
 | `tools.add_team_member` | Invite one peer with a public domain/message; optionally refer to a proposal with work_ref or restore a departed member by name |
 | `tools.list_team_members` | Membership, invitations, assigned domains, public proposals, paths and contributions |
 | `tools.read_team_messages` | Page discussion after a sequence |
@@ -33,9 +37,11 @@ The model invokes `tools.*` inside `codemode`. Every distribution, interface and
 
 - [Local catalog](../internal/tools/local/catalog/) · [Team catalog](../internal/tools/team/catalog/catalog.go) · [User commands](usage.md#commands-and-keyboard) · [API commands](server.md#common-commands).
 
+- Memory tools are request-owned and available with a saved session in direct and external-host execution. [Memory scope, arguments, source coordinates and limits](memory.md) belong to their runtime contract.
+
 ## Core registration and execution
 
-1. Select names, descriptions, object schemas and effects from local/team catalogs.
+1. Select names, descriptions, object schemas and effects from local, Team, request-owned memory and explicitly selected external catalogs.
 2. `internal/tools/codemode` generates TypeScript specifications and registers only `codemode` with the provider.
 3. Provider adapters deliver complete code calls to the embedded transformer/runner.
 4. `internal/agent/run` validates, prepares, approves, rechecks and executes.
@@ -51,17 +57,18 @@ In `server`/`full`, an app registered through `--external-host` can supply tool 
 - External names are bound to the selected catalog and do not fall back to local effects when unavailable.
 - Definitions become `tools.*` functions inside the same `codemode` execution contract. Arguments, approval bindings, result persistence and cancellation remain with the engine.
 - The app rechecks its target/revision before an effect and owns app permissions and long-lived services.
-- `externalOnly` retains local skill readers and the selected external tools; ordinary local effect tools are excluded.
+- `externalOnly` retains local skill readers, saved-session memory tools and the selected external tools; ordinary local effect tools are excluded.
 - [Registration, wire values and limits](host.md) · [Approval boundary](execution-boundary.md#external-app-effects).
 
 ## Adding and verifying tools
 
 | Concern | Owner |
 | --- | --- |
-| Name, description, schema, effects | Local/team catalog |
+| Name, description, schema, effects | Owning local, Team, memory or external catalog |
 | Code Mode types and argument validation | Same catalog schema; [parser](../internal/tools/local/catalog/arguments.go) |
 | Local effects/candidates | `internal/tools/local`, concrete adapters and Prepare |
 | Collaboration | [Team executor](../internal/tools/team/executor.go) |
+| Saved-memory/context operations | [Memory catalog](../internal/agent/memory/tools.go) and [runtime preparation](../internal/agent/run/prepare_execution.go) |
 | Wire format | Provider adapter |
 
 - Verify per-request availability, malformed input, changed approved targets, call/result identity, failure, cancellation and cleanup. [Commands](development.md#change-verification).

@@ -183,6 +183,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 
 - Use FormLayout, TextInput, Selector, Switch and CheckboxInput. Keep labels, descriptions, errors and save status in one form context.
 - Save opens confirmation; successful confirmation closes settings. Failure retains edits/error. Focus, inset feedback, disabled behavior and mobile typography follow Astryx.
+- Model-ID Typeahead keeps committed selection separate from its search-query reset. Preserve direct identifiers, explicit clearing and pointer/keyboard selection; validate the required value on submit.
 - The editor is the documented react-simple-code-editor exception using public Core tokenizer/syntax tokens. Other UI uses Astryx.
 
 ### Navigation

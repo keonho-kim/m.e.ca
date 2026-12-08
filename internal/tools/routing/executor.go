@@ -8,6 +8,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -32,8 +33,8 @@ func New(base *local.Executor, registry *host.Registry, context host.Context) (*
 	}
 	definitions := remote.Definitions()
 	for _, d := range definitions {
-		if teamcatalog.IsTool(d.Name) {
-			return nil, fault.New(diag.Conflict, diag.HostInvalid, "reserved team tool name")
+		if teamcatalog.IsTool(d.Name) || memory.IsTool(d.Name) {
+			return nil, fault.New(diag.Conflict, diag.HostInvalid, "reserved agent tool name")
 		}
 	}
 	e := &Executor{Executor: base, External: remote, Only: context.ExternalOnly}

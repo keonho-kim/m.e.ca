@@ -22,28 +22,52 @@ func StreamTextPrefix(ctx context.Context, codec, size int, id string, reader io
 	if size < 1 || size > MaxBytes || limit < 1 {
 		return "", false, faults.Errorf(diagcatalog.ContentInvalidStoredTextLengthOrPreviewLimit)
 	}
+	decoded, closeDecoded, err := openTextStream(codec, size, reader, reserve, 0)
+	if err != nil {
+		return "", false, err
+	}
+	defer func() { err = errors.Join(err, closeDecoded()) }()
+	return readProjection(ctx, decoded, size, id, limit, raw)
+}
+
+// OpenDecodedPayload lends a bounded decoder to callers that verify the complete source themselves.
+func OpenDecodedPayload(codec, size int, source io.Reader, reserve func(int) error) (io.Reader, func() error, error) {
+	return openTextStream(codec, size, source, reserve, 0)
+}
+
+func openTextStream(codec, size int, reader io.Reader, reserve func(int) error, extraScratch int) (io.Reader, func() error, error) {
+	closeNothing := func() error { return nil }
 	switch codec {
 	case 0:
-		return readProjection(ctx, reader, size, id, limit, raw)
+		if reserve != nil && extraScratch > 0 {
+			if err := reserve(extraScratch); err != nil {
+				return nil, nil, err
+			}
+		}
+		return reader, closeNothing, nil
 	case 1:
 		decoded, err := gzip.NewReader(reader)
 		if err != nil {
-			return "", false, err
+			return nil, nil, err
 		}
-		defer func() { err = errors.Join(err, decoded.Close()) }()
-		return readProjection(ctx, decoded, size, id, limit, raw)
+		if reserve != nil && extraScratch > 0 {
+			if err := reserve(PreviewScratchBytes + extraScratch); err != nil {
+				return nil, nil, errors.Join(err, decoded.Close())
+			}
+		}
+		return decoded, decoded.Close, nil
 	case 2:
 		buffered := bufio.NewReaderSize(reader, 32<<10)
 		prefix, peekErr := buffered.Peek(zstd.HeaderMaxSize)
 		if peekErr != nil && !errors.Is(peekErr, io.EOF) {
-			return "", false, peekErr
+			return nil, nil, peekErr
 		}
 		var header zstd.Header
 		if err := header.Decode(prefix); err != nil {
-			return "", false, err
+			return nil, nil, err
 		}
 		if !header.HasFCS || header.FrameContentSize != uint64(size) {
-			return "", false, faults.Errorf(diagcatalog.ContentInvalidStoredPayloadFrameLength)
+			return nil, nil, faults.Errorf(diagcatalog.ContentInvalidStoredPayloadFrameLength)
 		}
 		window := header.WindowSize
 		if header.SingleSegment {
@@ -51,20 +75,19 @@ func StreamTextPrefix(ctx context.Context, codec, size int, id string, reader io
 		}
 		window = max(uint64(payloadWindowBytes), window)
 		if window > MaxBytes {
-			return "", false, faults.Errorf(diagcatalog.ContentInvalidStoredPayloadFrameLength)
+			return nil, nil, faults.Errorf(diagcatalog.ContentInvalidStoredPayloadFrameLength)
 		}
 		if reserve != nil {
-			if err := reserve(int(3*window) + PreviewScratchBytes); err != nil {
-				return "", false, err
+			if err := reserve(int(3*window) + PreviewScratchBytes + extraScratch); err != nil {
+				return nil, nil, err
 			}
 		}
 		decoded, err := zstd.NewReader(buffered, zstd.WithDecoderConcurrency(1), zstd.WithDecoderLowmem(true), zstd.WithDecoderMaxMemory(window), zstd.WithDecoderMaxWindow(window))
 		if err != nil {
-			return "", false, err
+			return nil, nil, err
 		}
-		defer decoded.Close()
-		return readProjection(ctx, decoded, size, id, limit, raw)
+		return decoded, func() error { decoded.Close(); return nil }, nil
 	default:
-		return "", false, faults.Errorf(diagcatalog.ContentUnsupportedPayloadCodec, codec)
+		return nil, nil, faults.Errorf(diagcatalog.ContentUnsupportedPayloadCodec, codec)
 	}
 }

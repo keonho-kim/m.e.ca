@@ -1,10 +1,12 @@
 // Purpose: Verify external model settings use app references and keep credentials out of requests.
 // Pattern: Embedded browser acceptance against authenticated host registration and native commands.
-// Usage: MECA_UI_HOST=1 bun run test:e2e --project=chromium external-host.spec.ts.
+// Usage: bun run test:e2e --project=chromium external-host.spec.ts.
 // Related: cmd/meca/ui_browser_test.go, webui/src/pages/workspace/ui/settings/model-form.tsx.
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { connectBrowser, test } from '#e2e/fixture';
+
+test.use({ externalHost: true });
 
 test('external model references save through the existing settings screen', async ({
   page,

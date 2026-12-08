@@ -8,16 +8,16 @@ import (
 	"context"
 	"errors"
 
+	"github.com/keonho-kim/meca/internal/agent/memory"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	"github.com/keonho-kim/meca/internal/policy"
-
-	// An executor opts in only when it can resolve aliases and reason about actual accesses.
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 const maxParallelTools = 16
 
+// An executor opts in only when it can resolve aliases and actual accesses.
 type parallelExecutor interface {
 	ParallelBatch(context.Context, policy.Settings, []toolapi.Call, []toolapi.Call, int) (toolapi.BatchPlan, error)
 }
@@ -26,6 +26,20 @@ func (s *execution) planWave(ctx context.Context, active, calls []validatedCall)
 	idle := toolapi.BatchPlan{PreparationConcurrency: 1}
 	if len(calls) == 0 || len(active) >= maxParallelTools {
 		return idle, nil
+	}
+	// Memory queries use the journal and may not be passed to a local or
+	// external executor's target planner.
+	if memory.IsTool(calls[0].call.Name) {
+		if len(active) != 0 {
+			return idle, nil
+		}
+		return toolapi.BatchPlan{Count: 1, PreparationConcurrency: 1}, nil
+	}
+	for i := 1; i < len(calls); i++ {
+		if memory.IsTool(calls[i].call.Name) {
+			calls = calls[:i]
+			break
+		}
 	}
 	planner, ok := s.runner.Tools.(parallelExecutor)
 	if !ok {

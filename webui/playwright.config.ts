@@ -5,11 +5,11 @@
 import { defineConfig } from '@playwright/test';
 
 const portable =
-  /(browser-(contracts|quality|features|policy)|new-chat|chat-(stream-order|focus-follow)|thinking-presentation|team-(filter|presentation)|resource-budgets|internationalization|external-host)\.spec\.ts/;
+  /(browser-(contracts|quality|features|policy)|new-chat|chat-(stream-order|focus-follow)|thinking-presentation|team-(filter|presentation)|resource-budgets|internationalization|external-host|model-selection)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'e2e',
-  testIgnore: ['**/web-vitals.spec.ts', '**/resource-lifetime.spec.ts', '**/live-provider.spec.ts'],
+  testIgnore: ['**/web-vitals.spec.ts', '**/resource-lifetime.spec.ts'],
   globalSetup: './e2e/prepare.ts',
   outputDir: `../.local/playwright/${process.pid}`,
   workers: 1,

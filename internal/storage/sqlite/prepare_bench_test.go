@@ -46,6 +46,7 @@ func BenchmarkJournalTransaction(b *testing.B) {
 				}
 				start := time.Now()
 				encoder := journalEncoder{store: s, ctx: b.Context(), lookup: tx}
+				receipt := &journalReceipt{}
 				for index, entry := range entries {
 					var value preparedRecord
 					if outside {
@@ -54,12 +55,16 @@ func BenchmarkJournalTransaction(b *testing.B) {
 						value, err = encoder.prepare(entry)
 					}
 					if err == nil {
-						err = value.write(b.Context(), s, tx, s.Session().ID, "now", &journalReceipt{})
+						err = value.write(b.Context(), s, tx, s.Session().ID, "now", receipt)
 					}
 					if err != nil {
 						_ = tx.Rollback()
 						b.Fatal(err)
 					}
+				}
+				if err := writeVisibleRows(b.Context(), tx, receipt.visible); err != nil {
+					_ = tx.Rollback()
+					b.Fatal(err)
 				}
 				if err := tx.Commit(); err != nil {
 					b.Fatal(err)

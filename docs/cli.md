@@ -138,7 +138,9 @@ meca upgrade --full
 - Omit the distribution option to retain the current kind; specify one to switch.
 - Download the latest stable platform archive and verify SHA-256 before installation. Same-day publication uses the refreshed assets.
 - GitHub authentication precedence: `GH_TOKEN`, `GITHUB_TOKEN`, authenticated `gh`.
-- Manual upgrade: extract the [archive](releases.md#release-archives), then run `./meca install --no-shell`.
+- The new executable migrates saved public and private team session databases under the installation's exclusive state lease. Each database commits atomically. Resolve a reported file problem, then rerun `meca upgrade` to complete a stopped batch, including pending revisions when the binary is already current.
+- Manual upgrade: extract the [archive](releases.md#release-archives), then run `./meca install --no-shell --migrate-sessions`.
+- Migration starts at schema 28 and also applies recorded additions to an existing schema-29 database. Unknown older or newer versions, changed revision checksums and invalid session paths fail before any database changes; their originals remain in place.
 
 ### Uninstall
 

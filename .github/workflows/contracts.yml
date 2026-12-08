@@ -39,6 +39,11 @@ jobs:
             go.sum
             devtools/go.sum
 
+      - name: Check shared documentation and verification scripts
+        run: |
+          python3 -B scripts/test/documentation.py
+          python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
+
       - name: Check concurrent ownership and resource release
         run: |
           go test -race -short -tags=godbus_no_tcp,server -timeout=5m \

@@ -49,5 +49,8 @@ func (store *Store) writeMessage(ctx context.Context, transaction *sql.Tx, sessi
 	if err != nil {
 		return err
 	}
+	if visibleMessage(message) {
+		receipt.visible = append(receipt.visible, receipt.timeline)
+	}
 	return nil
 }

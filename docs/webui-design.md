@@ -37,6 +37,8 @@ meca /path/to/project --server --ui
 | !compact | Idle-conversation compaction |
 
 - Model settings save the global default; direct-provider discovery follows the current endpoint.
+- Model IDs support direct typing and filtered catalog selection. Selecting a match retains its ID when the search query clears; explicit clearing leaves a required empty field. Save requires confirmation and preserves edits on rejection.
+- Closing edited model settings asks whether to discard the draft; canceling a save does not discard those edits.
 - With `--external-host` enabled, **External app** settings select a registered App ID, Model reference and Catalog version. The app owns provider credentials; a disconnected app keeps its saved reference visible and must reconnect before execution. [Host integration](host.md).
 - Team selection belongs to the current conversation. Confirm saves; retain input on failure. Use UI actions for conversation creation/deletion.
 - The language menu offers system selection, English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese. Save the choice globally; drafts, editors and active work retain their state.

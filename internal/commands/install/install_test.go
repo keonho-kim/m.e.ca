@@ -28,8 +28,21 @@ func options(t *testing.T, shell string) Options {
 
 func TestInstallPreparesExtensionAfterBase(t *testing.T) {
 	o := options(t, "/bin/sh")
-	prepared := false
+	prepared, migrated := false, false
+	o.MigrateState = func(ctx context.Context, state string) error {
+		if _, err := os.Stat(BinaryPath(o.Home)); err != nil {
+			t.Fatal("migration ran before binary publication", err)
+		}
+		if err := Uninstall(ctx, o.Home); !errors.Is(err, syscall.EWOULDBLOCK) {
+			t.Fatalf("uninstall during migration: %v", err)
+		}
+		migrated = true
+		return nil
+	}
 	o.PrepareExtension = func(ctx context.Context, state string) error {
+		if !migrated {
+			t.Fatal("extension ran before session migration")
+		}
 		if state != filepath.Join(o.Home, statefs.DirectoryName) {
 			t.Fatalf("unexpected extension state: %s", state)
 		}
@@ -44,8 +57,24 @@ func TestInstallPreparesExtensionAfterBase(t *testing.T) {
 		prepared = true
 		return nil
 	}
-	if _, err := Install(t.Context(), o); err != nil || !prepared {
-		t.Fatalf("extension preparation completed=%t: %v", prepared, err)
+	if _, err := Install(t.Context(), o); err != nil || !prepared || !migrated {
+		t.Fatalf("maintenance preparation completed: migrated=%t extension=%t: %v", migrated, prepared, err)
+	}
+}
+
+func TestInstallMigrationFailureLeavesPublishedBinaryForRecovery(t *testing.T) {
+	o := options(t, "/bin/sh")
+	blocked := errors.New("session migration blocked")
+	o.MigrateState = func(context.Context, string) error { return blocked }
+	if _, err := Install(t.Context(), o); !errors.Is(err, blocked) {
+		t.Fatalf("migration failure was lost: %v", err)
+	}
+	if _, err := os.Stat(BinaryPath(o.Home)); err != nil {
+		t.Fatalf("new executable was not available for recovery: %v", err)
+	}
+	o.MigrateState = nil
+	if _, err := Install(t.Context(), o); err != nil {
+		t.Fatalf("failed migration prevented a later install: %v", err)
 	}
 }
 

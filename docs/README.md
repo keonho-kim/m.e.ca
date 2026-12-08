@@ -29,8 +29,9 @@ Choose a guide for using, configuring, integrating or developing MECA.
 | Guide | Scope |
 | --- | --- |
 | [Runtime](runtime.md) | Requests, streams, context, compaction, recovery and persistence |
+| [Memory and working context](memory.md) | Saved evidence, context status/release, source paging, RAM admission and Team scope |
 | [Code Mode](codemode.md) | JS/TS execution, returns, fallback output, originals and budgets |
-| [Tools](tools.md) | Host functions, shell, files, browser and WebFetch |
+| [Tools](tools.md) | Tool catalog, registration, shell/files, browser and WebFetch |
 | [Execution boundaries](execution-boundary.md) | Host permissions, protected paths and outbound transfer |
 | [Product specification](../SYSTEM.md) | Product scope and architecture |
 
@@ -62,6 +63,7 @@ Choose a guide for using, configuring, integrating or developing MECA.
 | [Project overview](../README.md) | Installation, interface selection and feature entry points |
 | [Product specification](../SYSTEM.md) | Current capabilities, shared execution rules and architecture boundaries |
 | Feature guides in this directory | User actions, API contracts, limits and operating procedures |
+| [Memory contract](memory.md) | Working-context tools, source coordinates, retrieval/resource limits and index lifecycle |
 | [Development guide](development.md) | Package responsibilities, builds and verification commands |
 | [WebUI design contract](../webui/DESIGN.md) | Implemented presentation, state and component ownership |
 | [Bundled reference library](builtin-skills.md) | Engineering guidance and examples supplied through skills |

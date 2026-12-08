@@ -21,7 +21,7 @@ func TestUpgradeInstallerHandoff(t *testing.T) {
 # Usage: Run by TestUpgradeInstallerHandoff with a temporary HOME.
 # Related: internal/commands/upgrade/reinstall_test.go.
 set -eu
-[ "$#" -eq 2 ] && [ "$1" = install ] && [ "$2" = --no-shell ]
+[ "$#" -eq 3 ] && [ "$1" = install ] && [ "$2" = --no-shell ] && [ "$3" = --migrate-sessions ]
 printf 'install\n' >> "$HOME/.meca/handoffs"
 cp "$0" "$HOME/.local/bin/meca"
 `

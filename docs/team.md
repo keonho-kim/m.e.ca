@@ -63,6 +63,7 @@ return await tools.list_team_members({});
 
 - Team system prompts own shared work/collaboration rules. The common development skill and team references own domain boundaries, contracts and integration checks.
 - Persist user conversation, shared records and private participant databases as one session group. Shared originals use references.
+- [Saved-memory scope](memory.md#index-lifecycle-and-team-scope) follows each participant's private context and received public evidence. Shared-room reads, public writes and process admission remain contention boundaries.
 - Backups include the user DB and team subdirectory. [Prompts](configuration.md#prompts-and-compaction) · [Backups](configuration.md#session-storage-and-restoration).
 
 ## Resource management
@@ -81,4 +82,5 @@ return await tools.list_team_members({});
 - Defer on budget/memory pressure; return reservations when joining is cancelled or execution ends before the first call.
 - When every remaining call is reserved, existing members wait for release, consumption or cancellation. Idle members refresh public records on resumption.
 - Independent private-session preparation may run concurrently; recheck instructions and assignments before joining. If a peer takes the work meanwhile, release unused resources/reservations.
+- [Resource status](memory.md#inspect-current-resources) reports each participant's context and current shared-call availability; admission remains authoritative as peers reserve or consume calls.
 - [Execution budgets](configuration.md#automatic-approval-and-execution-budgets) · [Implementation](optimization-strategies.md#team-execution-and-shared-records).

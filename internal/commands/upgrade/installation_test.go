@@ -6,6 +6,7 @@ package upgrade
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,6 +18,8 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/commands/install"
 	"github.com/keonho-kim/meca/internal/distribution"
+	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
+	"github.com/keonho-kim/meca/internal/storage/sqlite"
 )
 
 func TestUpgradeDistributionAcceptance(t *testing.T) {
@@ -58,6 +61,35 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 	if err := os.WriteFile(session, []byte("retained session"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	project := t.TempDir()
+	sessions, err := sqlite.OpenSessions(filepath.Join(home, ".meca/sessions"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := sessions.Create(ctx, project, project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyID := legacy.Session().ID
+	project = legacy.Session().ProjectRoot
+	if err := legacy.Close(); err != nil {
+		t.Fatal(err)
+	}
+	group, err := sessionstate.ProjectKey(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyPath := filepath.Join(home, ".meca/sessions", group, legacyID+".db")
+	legacyDB, err := sql.Open("sqlite", legacyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := legacyDB.ExecContext(ctx, "DROP TABLE visible_timeline; DROP TABLE schema_revisions; DROP TABLE context_releases; PRAGMA user_version=28"); err != nil {
+		t.Fatal(err)
+	}
+	if err := legacyDB.Close(); err != nil {
+		t.Fatal(err)
+	}
 	// Return to TUI after full to cover both directions of binary replacement.
 	for transition, kind := range []distribution.Kind{distribution.TUI, distribution.Server, distribution.Full, distribution.TUI} {
 		t.Run(fmt.Sprintf("transition-%d-%s", transition, kind), func(t *testing.T) {
@@ -67,6 +99,32 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 				passes = 2 // Keep one real reinstall of identical executable bytes.
 			}
 			for pass := range passes {
+				if kind == distribution.Full && pass == 1 {
+					// A failed attempt leaves an existing schema-29 file pending. The
+					// same release must complete it on the next upgrade invocation.
+					retryDB, err := sql.Open("sqlite", legacyPath)
+					if err != nil {
+						t.Fatal(err)
+					}
+					t.Cleanup(func() { _ = retryDB.Close() })
+					if _, err := retryDB.ExecContext(ctx, "DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=30"); err != nil {
+						t.Fatal(err)
+					}
+					if _, err := Run(ctx, home, client, kind); err == nil {
+						t.Fatal("upgrade accepted an unsupported session schema")
+					}
+					var version int
+					if err := retryDB.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil || version != 30 {
+						t.Fatalf("failed upgrade changed session schema: %d: %v", version, err)
+					}
+					if _, err := retryDB.ExecContext(ctx, "PRAGMA user_version=29"); err != nil {
+						t.Fatal(err)
+					}
+					if err := retryDB.Close(); err != nil {
+						t.Fatal(err)
+					}
+					assertNoStaging(t, home)
+				}
 				if err := os.WriteFile(skillPath, []byte("previous installed skill"), 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -80,6 +138,13 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 				result, err := Run(ctx, home, client, kind)
 				if err != nil || result.Version != "v0.0.20261026" || result.AlreadyCurrent != (pass == 1) {
 					t.Fatalf("upgrade %d: %+v, %v", pass, result, err)
+				}
+				migrated, err := sessions.Open(ctx, project, legacyID)
+				if err != nil {
+					t.Fatalf("upgraded session unavailable: %v", err)
+				}
+				if err := migrated.Close(); err != nil {
+					t.Fatal(err)
 				}
 				skill, err := os.ReadFile(skillPath)
 				if err != nil || string(skill) != string(defaultSkill) {

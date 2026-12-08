@@ -24,7 +24,7 @@ func (s *Store) TimelineHead(ctx context.Context, session string) (int64, error)
 		return 0, err
 	}
 	var sequence int64
-	err := s.db.QueryRowContext(ctx, "SELECT COALESCE((SELECT t.sequence "+visibleHistoryJoin+" WHERE "+visibleHistoryPredicate+" ORDER BY t.sequence DESC LIMIT 1),0)").Scan(&sequence)
+	err := s.db.QueryRowContext(ctx, "SELECT COALESCE(MAX(sequence),0) FROM visible_timeline").Scan(&sequence)
 	return sequence, err
 }
 

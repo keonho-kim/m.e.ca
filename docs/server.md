@@ -289,7 +289,7 @@ curl --no-buffer -H "Authorization: Bearer $(cat ~/.meca/server.token)" \
 - Calls retain execution/parent IDs, provider ID, name and arguments; references retain session/sequence. Arguments/output preserve original JSON and numeric notation; 64-bit metadata integers are strings.
 - Operations expose actual execution/status/command/result/failure/process/file observations, excluding checkpoints, provider continuation, captures and private execution candidates.
 - Detail views: DOCUMENT (default JSON), TOOL_REQUEST/TOOL_RESULT (separate JSON), TEXT/THINKING (history body); approvals allow DOCUMENT only.
-- Assemble UTF-8 text fragments through nextOffset under one revision. Server/source/redaction/view changes conflict. [Paging/search](webui-api.md#semantic-originals-and-search).
+- Assemble UTF-8 text fragments through nextOffset under one revision. Server/source/redaction/view changes conflict. [Paging/search](webui-api.md#original-body-pages-and-history-search).
 
 ### Input and connection limits
 
