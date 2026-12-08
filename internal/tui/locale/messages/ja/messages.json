@@ -1,4 +1,5 @@
 {
+  "Loading…": {"other": "読み込み中…"},
   "Command output unavailable": {"other": "コマンド出力を保存できませんでした"},
   "Recovered requests paused; edit the queue or press Enter with an empty draft to resume": {"other": "復元した予約は保留中です。予約を編集するか、空の入力で Enter を押すと再開します"},
   "Resume recovered requests": {"other": "復元した予約を再開"},
@@ -68,7 +69,7 @@
   "Tool results expanded · PgUp/PgDn to scroll": {"other": "ツール結果を展開 · PgUp/PgDn でスクロール"},
   "No tool results to fold or expand": {"other": "折りたたみ・展開するツール結果がありません"},
   "Thinking · collapsed": {"other": "推論 · 折りたたみ"},
-  "Could not save auto-fold preference: ": {"other": "自動折りたたみ設定を保存できません： "},
+  "Could not save Thinking folding preference: ": {"other": "推論の折りたたみ設定を保存できません： "},
   "Clipboard copy requested": {"other": "クリップボードへのコピーを要求しました"},
   "Paste cancelled: input is limited to 16 MiB": {"other": "貼り付けを取消：入力は最大 16 MiB です"},
   "[Preview limited to the first 16 MiB]": {"other": "[プレビューは先頭 16 MiB のみ]"}

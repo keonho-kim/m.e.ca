@@ -17,17 +17,18 @@ func (v *View) showDetails(block *Block) {
 		if v.AutoCollapseThinking {
 			text = block.Summary
 		}
-		block.showReasoning(text)
+		block.showFolded(text)
 		return
 	}
 	if block.DetailRef != nil && v.Collapsed {
 		block.releaseDetails()
 	}
 	if block.Details != "" {
-		block.Text = block.Details
+		text := block.Details
 		if v.Collapsed {
-			block.Text = block.Summary
+			text = block.Summary
 		}
+		block.showFolded(text)
 	}
 }
 
@@ -35,6 +36,8 @@ func (b *Block) releaseDetails() {
 	b.Details, b.Text = "", b.Summary
 	b.Changes = nil
 	b.layout = blockLayout{}
+	b.foldLayout = nil
+	b.deferred = false
 	b.stream = markdown.Stream{}
 }
 

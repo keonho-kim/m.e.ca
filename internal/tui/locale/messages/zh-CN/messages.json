@@ -1,4 +1,5 @@
 {
+  "Loading…": {"other": "正在加载…"},
   "Command output unavailable": {"other": "命令输出不可用"},
   "Recovered requests paused; edit the queue or press Enter with an empty draft to resume": {"other": "恢复的请求已暂停；请编辑队列，或清空输入后按 Enter 继续"},
   "Resume recovered requests": {"other": "恢复请求"},
@@ -68,7 +69,7 @@
   "Tool results expanded · PgUp/PgDn to scroll": {"other": "工具结果已展开 · 按 PgUp/PgDn 滚动"},
   "No tool results to fold or expand": {"other": "没有可折叠或展开的工具结果"},
   "Thinking · collapsed": {"other": "推理 · 已折叠"},
-  "Could not save auto-fold preference: ": {"other": "无法保存自动折叠设置： "},
+  "Could not save Thinking folding preference: ": {"other": "无法保存推理折叠设置： "},
   "Clipboard copy requested": {"other": "已请求复制到剪贴板"},
   "Paste cancelled: input is limited to 16 MiB": {"other": "粘贴已取消：输入上限为 16 MiB"},
   "[Preview limited to the first 16 MiB]": {"other": "[仅预览前 16 MiB]"}

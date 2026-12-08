@@ -67,8 +67,8 @@
   "Exit application": {"other": "退出应用"},
   "Fold tools": {"other": "折叠工具"},
   "Expand tools": {"other": "展开工具"},
-  "Auto-fold thinking: ON": {"other": "自动折叠推理：开启"},
-  "Auto-fold thinking: OFF": {"other": "自动折叠推理：关闭"},
-  "Auto-fold thinking: ON · not saved": {"other": "自动折叠推理：开启 · 未保存"},
-  "Auto-fold thinking: OFF · not saved": {"other": "自动折叠推理：关闭 · 未保存"}
+  "Fold thinking: ON": {"other": "折叠推理：开启"},
+  "Fold thinking: OFF": {"other": "折叠推理：关闭"},
+  "Fold thinking: ON · not saved": {"other": "折叠推理：开启 · 未保存"},
+  "Fold thinking: OFF · not saved": {"other": "折叠推理：关闭 · 未保存"}
 }

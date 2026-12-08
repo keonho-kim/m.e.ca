@@ -37,7 +37,7 @@ Settings, conversations, skills and model credentials live in `~/.meca` and are 
 auto_collapse_thinking = false
 ```
 
-- Default `false`; controls folding of completed Thinking.
+- Default `false`; controls folding of live and completed Thinking.
 - `Ctrl+G` updates only this global field; new conversations, restoration and restart reuse it.
 - Generation and source storage remain independent. [Thinking controls](usage.md#thinking).
 

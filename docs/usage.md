@@ -49,9 +49,10 @@ The TUI provides project conversations, model configuration, file references and
 
 ## Thinking
 
-- Ctrl+G toggles automatic folding in single-agent chat, queue editing and file input; default is off.
+- Ctrl+G toggles `Fold thinking` in single-agent chat, queue editing and file input; default is off.
 
-- Active Thinking stays expanded. Meaningful answer content, completion or interruption folds it to a summary; whitespace-only content does not. Turning folding off restores loaded originals.
+- Turning folding on immediately hides live and completed Thinking behind a summary. New chunks and completion preserve the fold state; whitespace-only Thinking creates no summary. Turning folding off reveals the latest streamed text and loaded originals.
+- Large expanded Thinking and tool output show `Loading…` while the visible original is prepared. Typing, scrolling and folding remain available. Offscreen originals wait until needed; the scrollbar can adjust as their heights become known, while reading anchors retain their record and row.
 - Tool folding/statistics are separate. Teams hide private Thinking and this shortcut.
 - Save only [ui].auto_collapse_thinking globally; use it for new/restored/restarted conversations. Rapid changes persist the latest selection; normal shutdown joins pending save.
 - Save failure retains the current display and shows error/unsaved status plus diagnostics. New conversations/shutdown remain available; later runs use the last stored value.

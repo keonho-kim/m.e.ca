@@ -1,4 +1,5 @@
 {
+  "Loading…": {"other": "Loading…"},
   "Command output unavailable": {"other": "Command output unavailable"},
   "Recovered requests paused; edit the queue or press Enter with an empty draft to resume": {"other": "Recovered requests paused; edit the queue or press Enter with an empty draft to resume"},
   "Resume recovered requests": {"other": "Resume recovered requests"},
@@ -68,7 +69,7 @@
   "Tool results expanded · PgUp/PgDn to scroll": {"other": "Tool results expanded · PgUp/PgDn to scroll"},
   "No tool results to fold or expand": {"other": "No tool results to fold or expand"},
   "Thinking · collapsed": {"other": "Thinking · collapsed"},
-  "Could not save auto-fold preference: ": {"other": "Could not save auto-fold preference: "},
+  "Could not save Thinking folding preference: ": {"other": "Could not save Thinking folding preference: "},
   "Clipboard copy requested": {"other": "Clipboard copy requested"},
   "Paste cancelled: input is limited to 16 MiB": {"other": "Paste cancelled: input is limited to 16 MiB"},
   "[Preview limited to the first 16 MiB]": {"other": "[Preview limited to the first 16 MiB]"}

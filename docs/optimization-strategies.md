@@ -123,10 +123,11 @@ Context, storage and presentation have separate budgets. Executions, views and b
 - Viewports use sparse line indexes; source/navigation and rendered cache lifetimes differ. [Index](../internal/tui/viewport/markdown_index.go) · [Shared budget](../internal/tui/viewport/cache_budget.go).
 - Bound height reuse, choose visible ranges, then release hidden render state. [Preparation](../internal/tui/viewport/prepared.go).
 - Matching source/display conditions hand parsed completion to history and release working state. [Handoff](../internal/tui/viewport/completion.go).
-- Folded Thinking retains source-height indexes; reopening/width changes recheck conditions. [Folding](../internal/tui/viewport/folding.go).
+- Thinking and tool folds retain source-height indexes; reopening/width changes recheck conditions. Cold expanded originals share a bounded inline preparation budget and defer larger work until visible. [Folding](../internal/tui/viewport/folding.go) · [Deferred layout](../internal/tui/viewport/deferred.go).
+- One existing detail worker handles selected layout preparation and original reads. Source, width and fold state bind results; cancellation retains the slot until completion. Display caches and visible copy fragments release inactive derived resources. [Preparation](../internal/tui/viewport/layout_request.go) · [Worker](../internal/tui/session/detail_layout.go).
 - Sort/measure keymaps once per frame for height/drawing. [Keymap](../internal/tui/view/keymap.go).
 - Classify commands on edit revision; revalidate submission and assign new revisions to restored drafts. [Classification](../internal/tui/session/input_command.go).
-- Determine Thinking/body phases on snapshots. [Stream state](../internal/tui/session/chat_state.go).
+- Determine meaningful streamed Thinking on snapshots. [Stream state](../internal/tui/session/chat_state.go).
 - Coalesce team text and refresh usage/model activity together; preserve approval/departure/completion order and saved answers after cancellation. [Delivery](../internal/tui/session/request_delivery.go).
 - Header-only usage/activity changes avoid full chat redraw; content/retry/control updates target affected regions. [Event loop](../internal/tui/session/event_loop.go).
 

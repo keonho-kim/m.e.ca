@@ -67,8 +67,8 @@
   "Exit application": {"other": "Sair do aplicativo"},
   "Fold tools": {"other": "Recolher ferramentas"},
   "Expand tools": {"other": "Expandir ferramentas"},
-  "Auto-fold thinking: ON": {"other": "Recolher raciocínio automaticamente: ATIVADO"},
-  "Auto-fold thinking: OFF": {"other": "Recolher raciocínio automaticamente: DESATIVADO"},
-  "Auto-fold thinking: ON · not saved": {"other": "Recolher raciocínio automaticamente: ATIVADO · não salvo"},
-  "Auto-fold thinking: OFF · not saved": {"other": "Recolher raciocínio automaticamente: DESATIVADO · não salvo"}
+  "Fold thinking: ON": {"other": "Recolher raciocínio: ATIVADO"},
+  "Fold thinking: OFF": {"other": "Recolher raciocínio: DESATIVADO"},
+  "Fold thinking: ON · not saved": {"other": "Recolher raciocínio: ATIVADO · não salvo"},
+  "Fold thinking: OFF · not saved": {"other": "Recolher raciocínio: DESATIVADO · não salvo"}
 }

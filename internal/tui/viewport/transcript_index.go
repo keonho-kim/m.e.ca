@@ -8,6 +8,7 @@ package viewport
 // AppendBlock, Update, Prepend and ToggleDetails so unchanged prefixes remain reusable.
 func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	t.releasePrepared()
+	t.view = view
 	t.live = live
 	t.activeStreams(view)
 	history := view.Blocks
@@ -38,6 +39,7 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	t.sections = t.sections[:t.historySections]
 	t.width, t.total = width, t.historyRows
 	trailing := t.historyTrailing
+	remaining := inlineFoldBytes
 	push := func(part section) {
 		part.start = t.total
 		i := len(t.sections)
@@ -49,7 +51,8 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	}
 	add := func(block *Block) {
 		part := section{block: block}
-		count := block.Count(width)
+		block.prepareFold(width, &remaining)
+		count := block.layout.total - block.layout.trim
 		if count == 0 {
 			return
 		}
@@ -69,6 +72,9 @@ func (t *Transcript) Prepare(width int, view *View, live []*Block) {
 	t.historySections, t.historyRows, t.historyTrailing = len(t.sections), t.total, trailing
 	for _, block := range live {
 		block.live = true
+		if block.Reasoning && block.Details != "" {
+			view.showDetails(block)
+		}
 		add(block)
 	}
 	if len(previous) != len(t.sections) {

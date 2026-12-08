@@ -25,7 +25,7 @@ type chatState struct {
 	runSummary                      *viewport.Block
 	output                          viewport.View
 	stream, thinking                string
-	hasAnswer, hasThinking          bool
+	hasThinking                     bool
 	historyCursor                   int64
 	historyRevision                 int
 }
@@ -53,9 +53,6 @@ func (c *chatState) receiveTranscript(e *runrecord.Event, formatter transcript.F
 }
 
 func (c *chatState) setStream(text, thinking string) {
-	if c.stream != text {
-		c.hasAnswer = strings.TrimSpace(text) != ""
-	}
 	if c.thinking != thinking {
 		c.hasThinking = strings.TrimSpace(thinking) != ""
 	}

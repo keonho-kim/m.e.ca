@@ -67,8 +67,8 @@
   "Exit application": {"other": "Salir de la aplicación"},
   "Fold tools": {"other": "Plegar herramientas"},
   "Expand tools": {"other": "Desplegar herramientas"},
-  "Auto-fold thinking: ON": {"other": "Plegado automático del razonamiento: ACTIVADO"},
-  "Auto-fold thinking: OFF": {"other": "Plegado automático del razonamiento: DESACTIVADO"},
-  "Auto-fold thinking: ON · not saved": {"other": "Plegado automático del razonamiento: ACTIVADO · sin guardar"},
-  "Auto-fold thinking: OFF · not saved": {"other": "Plegado automático del razonamiento: DESACTIVADO · sin guardar"}
+  "Fold thinking: ON": {"other": "Plegado del razonamiento: ACTIVADO"},
+  "Fold thinking: OFF": {"other": "Plegado del razonamiento: DESACTIVADO"},
+  "Fold thinking: ON · not saved": {"other": "Plegado del razonamiento: ACTIVADO · sin guardar"},
+  "Fold thinking: OFF · not saved": {"other": "Plegado del razonamiento: DESACTIVADO · sin guardar"}
 }

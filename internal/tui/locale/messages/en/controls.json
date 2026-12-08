@@ -67,8 +67,8 @@
   "Exit application": {"other": "Exit application"},
   "Fold tools": {"other": "Fold tools"},
   "Expand tools": {"other": "Expand tools"},
-  "Auto-fold thinking: ON": {"other": "Auto-fold thinking: ON"},
-  "Auto-fold thinking: OFF": {"other": "Auto-fold thinking: OFF"},
-  "Auto-fold thinking: ON · not saved": {"other": "Auto-fold thinking: ON · not saved"},
-  "Auto-fold thinking: OFF · not saved": {"other": "Auto-fold thinking: OFF · not saved"}
+  "Fold thinking: ON": {"other": "Fold thinking: ON"},
+  "Fold thinking: OFF": {"other": "Fold thinking: OFF"},
+  "Fold thinking: ON · not saved": {"other": "Fold thinking: ON · not saved"},
+  "Fold thinking: OFF · not saved": {"other": "Fold thinking: OFF · not saved"}
 }

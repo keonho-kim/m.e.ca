@@ -150,7 +150,7 @@ func TestPendingListKeepsItsScrollAnchorDuringOutput(t *testing.T) {
 	for range 20 {
 		a.chat.output.Append("new tool output", false)
 	}
-	a.chat.thinking = "streaming thought"
+	a.chat.setStream(a.chat.stream, "streaming thought")
 	a.render()
 	if after := screenLine(a.screen, 1, 60); after != before {
 		t.Fatalf("new output moved the queue reading anchor: before=%q after=%q", before, after)

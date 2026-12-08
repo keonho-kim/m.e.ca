@@ -11,7 +11,14 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/textlayout"
 )
 
+// Window returns exact standalone rows; Transcript uses the deferred append path.
 func (b *Block) Window(width, start, count int) []Line {
+	deferred := b.deferred
+	b.deferred = false
+	defer func() { b.deferred = deferred }()
+	if b.layout.pending && count > 0 {
+		b.Count(width)
+	}
 	return b.appendWindow(nil, width, start, count)
 }
 
@@ -19,8 +26,15 @@ func (b *Block) Window(width, start, count int) []Line {
 // their ownership and styling; standalone Window calls get an independent slice.
 func (b *Block) appendWindow(out []Line, width, start, count int) []Line {
 	start = max(0, start)
-	if count < 1 || start >= b.Count(width) {
+	if count < 1 || start >= b.count(width) {
 		return out
+	}
+	count = min(count, b.count(width)-start)
+	if rows, ok := b.cachedWindow(start, count); ok {
+		return append(out, rows...)
+	}
+	if b.deferred && (b.layout.pending || b.needsMarkdown()) {
+		return b.pendingWindow(out, start, count)
 	}
 	l := &b.layout
 	start = max(0, start) + l.trim

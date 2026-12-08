@@ -46,6 +46,7 @@ All distributions share providers, tools, teams, skills and storage formats. Rel
 - TUI and WebUI support English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese, with a shared saved language preference.
 - The WebUI provides project/conversation navigation, saved-message search, revision-bound editing, references, image attachments, model settings and approvals.
 - Live and saved conversations separate answers, Thinking, tools and completion statistics. Paged history, virtualized output and explicit scroll following support long sessions.
+- The TUI can fold Thinking during streaming. Large Thinking and tool output prepare as needed while typing, scrolling and folding remain available.
 - Drafts and unsaved edits survive supported connection recovery. Reconnect does not resubmit accepted work.
 
 [WebUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/webui-design.md) · [TUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md).

@@ -1,4 +1,5 @@
 {
+  "Loading…": {"other": "Cargando…"},
   "Command output unavailable": {"other": "Salida del comando no disponible"},
   "Recovered requests paused; edit the queue or press Enter with an empty draft to resume": {"other": "Solicitudes recuperadas en pausa; edite la cola o pulse Intro con el borrador vacío para reanudar"},
   "Resume recovered requests": {"other": "Reanudar solicitudes recuperadas"},
@@ -68,7 +69,7 @@
   "Tool results expanded · PgUp/PgDn to scroll": {"other": "Resultados desplegados · PgUp/PgDn para desplazar"},
   "No tool results to fold or expand": {"other": "No hay resultados que plegar o desplegar"},
   "Thinking · collapsed": {"other": "Razonamiento · plegado"},
-  "Could not save auto-fold preference: ": {"other": "No se pudo guardar el plegado automático: "},
+  "Could not save Thinking folding preference: ": {"other": "No se pudo guardar el plegado del razonamiento: "},
   "Clipboard copy requested": {"other": "Se solicitó copiar al portapapeles"},
   "Paste cancelled: input is limited to 16 MiB": {"other": "Pegado cancelado: la entrada está limitada a 16 MiB"},
   "[Preview limited to the first 16 MiB]": {"other": "[Vista previa limitada a los primeros 16 MiB]"}

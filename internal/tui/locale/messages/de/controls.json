@@ -67,8 +67,8 @@
   "Exit application": {"other": "Anwendung beenden"},
   "Fold tools": {"other": "Werkzeuge einklappen"},
   "Expand tools": {"other": "Werkzeuge ausklappen"},
-  "Auto-fold thinking: ON": {"other": "Überlegungen automatisch einklappen: EIN"},
-  "Auto-fold thinking: OFF": {"other": "Überlegungen automatisch einklappen: AUS"},
-  "Auto-fold thinking: ON · not saved": {"other": "Überlegungen automatisch einklappen: EIN · nicht gespeichert"},
-  "Auto-fold thinking: OFF · not saved": {"other": "Überlegungen automatisch einklappen: AUS · nicht gespeichert"}
+  "Fold thinking: ON": {"other": "Überlegungen einklappen: EIN"},
+  "Fold thinking: OFF": {"other": "Überlegungen einklappen: AUS"},
+  "Fold thinking: ON · not saved": {"other": "Überlegungen einklappen: EIN · nicht gespeichert"},
+  "Fold thinking: OFF · not saved": {"other": "Überlegungen einklappen: AUS · nicht gespeichert"}
 }

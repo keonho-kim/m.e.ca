@@ -33,7 +33,7 @@ func TestThinkingPreferenceRestoresBothChoices(t *testing.T) {
 		a.receiveThinkingSave(<-a.thinkingSave.done)
 		saved, err := config.Load(a.opts.State)
 		if err != nil || saved.UI.AutoCollapseThinking != enabled {
-			t.Fatal("automatic-fold preference was not persisted", saved.UI, err)
+			t.Fatal("thinking-fold preference was not persisted", saved.UI, err)
 		}
 		opts := a.opts
 		opts.Config = saved
@@ -103,11 +103,11 @@ func TestThinkingPreferenceFailureKeepsViewAndReportsError(t *testing.T) {
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
 	a.receiveThinkingSave(<-a.thinkingSave.done)
-	if !a.chat.output.AutoCollapseThinking || !strings.Contains(a.stopNotice, "자동 접기 설정 저장 실패") || !strings.Contains(a.stopNotice, failure.Error()) {
+	if !a.chat.output.AutoCollapseThinking || !strings.Contains(a.stopNotice, "추론 접기 설정 저장 실패") || !strings.Contains(a.stopNotice, failure.Error()) {
 		t.Fatal("save failure hid its effect or discarded the current view preference")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "draft", 0))
-	if keymapLabels(t, a)["Ctrl+G"] != "추론 자동 접기: 켜짐 · 미저장" {
+	if keymapLabels(t, a)["Ctrl+G"] != "추론 접기: 켜짐 · 미저장" {
 		t.Fatal("editing cleared the unsaved preference status")
 	}
 	a.opts.UpdateConfig = func(_ context.Context, apply func(*config.Config)) (config.Config, error) {
@@ -117,7 +117,7 @@ func TestThinkingPreferenceFailureKeepsViewAndReportsError(t *testing.T) {
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
 	a.receiveThinkingSave(<-a.thinkingSave.done)
-	if keymapLabels(t, a)["Ctrl+G"] != "추론 자동 접기: 꺼짐" || a.stopNotice != "추론 자동 접기: 꺼짐" {
+	if keymapLabels(t, a)["Ctrl+G"] != "추론 접기: 꺼짐" || a.stopNotice != "추론 접기: 꺼짐" {
 		t.Fatal("successful persistence did not settle the preference status")
 	}
 }

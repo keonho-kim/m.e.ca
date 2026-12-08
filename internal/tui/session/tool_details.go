@@ -17,12 +17,14 @@ import (
 type detailRead struct {
 	cancel    context.CancelFunc
 	abandoned bool
+	layout    *viewport.LayoutRequest
 }
 type detailResult struct {
 	memory       *processmemory.PayloadLease
 	id, revision int
 	reference    runrecord.EventReference
 	block        viewport.Block
+	layout       *viewport.PreparedLayout
 	err          error
 }
 
@@ -30,13 +32,28 @@ const terminalDetailReadBytes = 1 << 20
 const terminalDetailDisplayBytes = 16 << 20
 
 func (r *detailResult) close() {
-	if r != nil && r.memory != nil {
-		r.memory.Close()
+	if r == nil {
+		return
 	}
+	if r.memory != nil {
+		r.memory.Close()
+		r.memory = nil
+	}
+	r.block, r.layout = viewport.Block{}, nil
 }
 
 func (a *app) loadToolDetail(layout *viewport.Transcript) {
-	if a.chat.output.Collapsed || a.chat.details.cancel != nil {
+	if read := a.chat.details; read.cancel != nil {
+		if read.layout != nil && !read.layout.Matches(layout.PendingLayout()) {
+			a.cancelToolDetail()
+		}
+		return
+	}
+	if request := layout.PendingLayout(); request != nil {
+		a.loadDetailLayout(*request)
+		return
+	}
+	if a.chat.output.Collapsed {
 		return
 	}
 	id, ref := layout.PendingDetail()
@@ -93,7 +110,21 @@ func (a *app) receiveToolDetail(result *detailResult) {
 	defer result.close()
 	read := a.chat.details
 	a.chat.details = detailRead{}
-	if read.cancel == nil || read.abandoned || result.revision != a.chat.historyRevision || a.chat.output.Collapsed {
+	if read.cancel == nil || read.abandoned || result.revision != a.chat.historyRevision {
+		return
+	}
+	if result.layout != nil {
+		if result.err == nil {
+			a.chat.chatProjection.layout.ApplyLayout(*result.layout)
+		} else {
+			if read.layout != nil {
+				a.chat.chatProjection.layout.FailLayout(*read.layout, a.language.Text("Failed: ")+a.opts.Vault.Redact(result.err.Error()))
+			}
+			a.fail(result.err)
+		}
+		return
+	}
+	if a.chat.output.Collapsed {
 		return
 	}
 	if result.err != nil {

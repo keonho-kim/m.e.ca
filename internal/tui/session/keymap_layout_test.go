@@ -32,7 +32,7 @@ func TestKeymapLayoutPrimaryAndSupportingRows(t *testing.T) {
 				t.Fatalf("primary hint %q misplaced: %q", key, primary)
 			}
 		}
-		for _, label := range []string{"Newline", "Input history", "Auto-fold thinking: OFF", "Expand tools", "Scroll"} {
+		for _, label := range []string{"Newline", "Input history", "Fold thinking: OFF", "Expand tools", "Scroll"} {
 			if !strings.Contains(supporting, lang.Text(label)) {
 				t.Fatalf("supporting hint %q misplaced: %q", lang.Text(label), supporting)
 			}

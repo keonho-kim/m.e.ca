@@ -271,6 +271,22 @@ go test ./internal/tools/browser -run '^$' -bench '^BenchmarkBrowserObservationH
 - Host replay measurements fill 128 completed calls with 16,384 responses each, collect garbage, sample heap/RSS, close the registry and sample heap again. Payload reservations and replay fingerprints are separate resources. A closed registry releases blocked admission and delivery readers.
 - [Body limits](configuration.md#body-limits) · [Server limits](server.md#events-reconnection-and-lifetimes).
 
+### Terminal fold preparation
+
+- Thinking and tool output share fold indexes and a 16KiB per-frame allowance for cold expanded source. Existing incremental streams reuse their normal parsing path. Larger cold originals keep provisional heights and a loading row until the visible block is prepared. Cached-height Markdown replies exposed by folding recover evicted rows through the same worker.
+- The existing detail-worker slot owns both original reads and layout calculations. Only one can be outstanding; folding, scrolling, resizing and view changes abandon obsolete work without overlapping replacements. Parser calls finish before cancellation is observed at the next preparation boundary; shutdown joins the worker.
+- Admit results only for the current source, width, live/completed state, fold selection and history revision. Preserve record/row anchors as provisional heights settle and retain known prefix heights during cold appends. A failed preparation remains visible and retries on a new source or presentation change. Standalone block Count/Window calls remain synchronous and exact; deferred work belongs to the interactive transcript.
+- Parsed rows, plans and visible-window caches share the existing 16MiB cache budget; source-bound sparse height indexes remain separate. Large prepared windows clone only visible text and adjacent copy fragments before releasing larger derived representations. Accepted originals remain under their source owner; folding does not free those originals. Cache accounting is separate from parser scratch and total process RSS.
+- Compare input-frame cost separately from selected-block preparation and retained display bytes:
+
+```sh
+go test -tags=godbus_no_tcp,tui ./internal/tui/viewport -run '^$' -bench '^BenchmarkFoldFrame$' -benchtime=10x -count=5 -benchmem
+go test -tags=godbus_no_tcp,tui ./internal/tui/viewport -run '^$' -bench '^BenchmarkVisibleFoldPreparation$' -benchtime=3x -benchmem
+go test -race -tags=godbus_no_tcp,tui ./internal/tui/viewport ./internal/tui/session -run 'TestDeferred|TestDetailLayout|TestDetailRead|TestThinkingFold|TestLiveTool' -count=1
+```
+
+- Verify first expansion, repeated toggles, deferred offscreen blocks, Unicode copy/soft wraps, resize/source/fold rejection, input during preparation, cancellation/reopen, failure admission and resource release. Run native PTY checks for actual key delivery and terminal restoration.
+
 ### PGO build ownership
 
 - scripts/performance/pgo.sh generates engineworkload profiles and cleans temporary data.

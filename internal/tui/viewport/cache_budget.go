@@ -15,6 +15,9 @@ const displayCacheBudget = 16 * 1024 * 1024
 
 func (b *Block) cacheBytes() int {
 	bytes := b.stream.RetainedBytes() + b.layout.parsedBytes + cap(b.layout.metrics)*int(unsafe.Sizeof(rowMetrics{}))
+	if b.layout.window != nil {
+		bytes += b.layout.window.bytes()
+	}
 	if b.layout.packed != nil {
 		bytes += b.layout.packed.RetainedBytes()
 	}
@@ -143,6 +146,7 @@ func (b *Block) releaseParsed() {
 	b.layout.packed = nil
 	b.layout.plan = nil
 	b.layout.metrics = nil
+	b.layout.window = nil
 	b.layout.parsedBytes = 0
 	b.stream = markdown.Stream{}
 }

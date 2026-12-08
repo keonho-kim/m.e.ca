@@ -24,6 +24,7 @@ type Block struct {
 	foldLayout       *blockLayout // Inactive summary/full height index, without parsing resources.
 	visible          bool
 	live             bool
+	deferred         bool
 	Markdown         bool
 	Streaming        bool
 	Centered         bool
@@ -50,6 +51,7 @@ type View struct {
 	streams              map[int]bool
 	Collapsed            bool
 	AutoCollapseThinking bool
+	Loading              string
 	Blocks               []Block
 	Next                 int
 	Follow               bool

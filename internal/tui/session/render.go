@@ -13,7 +13,8 @@ import (
 
 func (a *app) render() {
 	page := a.focus().page()
-	if page != "chat" {
+	w, h := a.screen.Size()
+	if page != "chat" || w < 12 || h < 4 {
 		a.cancelToolDetail()
 		a.chat.chatVisible = nil
 		if a.chat.chatProjection.layout.Count() > 0 {
@@ -35,7 +36,6 @@ func (a *app) render() {
 	}
 	a.screen.Clear()
 	a.screen.HideCursor()
-	w, h := a.screen.Size()
 	if page != "chat" || w < 12 || h < 4 {
 		a.scrollbar = scrollbarState{}
 	}

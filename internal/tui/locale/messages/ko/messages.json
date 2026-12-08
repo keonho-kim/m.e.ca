@@ -1,4 +1,5 @@
 {
+  "Loading…": {"other": "불러오는 중…"},
   "Command output unavailable": {"other": "명령 출력 저장 실패"},
   "Recovered requests paused; edit the queue or press Enter with an empty draft to resume": {"other": "복원 요청 보류 중 · 예약을 편집하거나 빈 입력에서 Enter로 재개하세요"},
   "Resume recovered requests": {"other": "복원 요청 재개"},
@@ -68,7 +69,7 @@
   "Tool results expanded · PgUp/PgDn to scroll": {"other": "도구 결과 펼침 · PgUp/PgDn으로 스크롤"},
   "No tool results to fold or expand": {"other": "접거나 펼칠 도구 결과가 없습니다"},
   "Thinking · collapsed": {"other": "추론 · 접힘"},
-  "Could not save auto-fold preference: ": {"other": "자동 접기 설정 저장 실패: "},
+  "Could not save Thinking folding preference: ": {"other": "추론 접기 설정 저장 실패: "},
   "Clipboard copy requested": {"other": "클립보드에 복사를 요청했습니다"},
   "Paste cancelled: input is limited to 16 MiB": {"other": "붙여넣기 취소: 입력은 최대 16MiB입니다"},
   "[Preview limited to the first 16 MiB]": {"other": "[미리보기는 처음 16MiB까지만 표시]"}

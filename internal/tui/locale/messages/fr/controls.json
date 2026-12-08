@@ -67,8 +67,8 @@
   "Exit application": {"other": "Quitter l’application"},
   "Fold tools": {"other": "Replier les outils"},
   "Expand tools": {"other": "Développer les outils"},
-  "Auto-fold thinking: ON": {"other": "Repli automatique du raisonnement : activé"},
-  "Auto-fold thinking: OFF": {"other": "Repli automatique du raisonnement : désactivé"},
-  "Auto-fold thinking: ON · not saved": {"other": "Repli automatique du raisonnement : activé · non enregistré"},
-  "Auto-fold thinking: OFF · not saved": {"other": "Repli automatique du raisonnement : désactivé · non enregistré"}
+  "Fold thinking: ON": {"other": "Repli du raisonnement : activé"},
+  "Fold thinking: OFF": {"other": "Repli du raisonnement : désactivé"},
+  "Fold thinking: ON · not saved": {"other": "Repli du raisonnement : activé · non enregistré"},
+  "Fold thinking: OFF · not saved": {"other": "Repli du raisonnement : désactivé · non enregistré"}
 }

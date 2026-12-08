@@ -67,8 +67,8 @@
   "Exit application": {"other": "アプリを終了"},
   "Fold tools": {"other": "ツールを折りたたむ"},
   "Expand tools": {"other": "ツールを展開"},
-  "Auto-fold thinking: ON": {"other": "推論の自動折りたたみ：オン"},
-  "Auto-fold thinking: OFF": {"other": "推論の自動折りたたみ：オフ"},
-  "Auto-fold thinking: ON · not saved": {"other": "推論の自動折りたたみ：オン · 未保存"},
-  "Auto-fold thinking: OFF · not saved": {"other": "推論の自動折りたたみ：オフ · 未保存"}
+  "Fold thinking: ON": {"other": "推論の折りたたみ：オン"},
+  "Fold thinking: OFF": {"other": "推論の折りたたみ：オフ"},
+  "Fold thinking: ON · not saved": {"other": "推論の折りたたみ：オン · 未保存"},
+  "Fold thinking: OFF · not saved": {"other": "推論の折りたたみ：オフ · 未保存"}
 }

@@ -1,6 +1,6 @@
-// Purpose: Verify automatic reasoning folding preserves live text, originals and tool controls.
+// Purpose: Verify reasoning folding applies immediately and preserves live text, originals and tool controls.
 // Pattern: Terminal behavior tests over an isolated session.
-// Usage: go test ./internal/tui/session -run TestThinkingAutoFold.
+// Usage: go test ./internal/tui/session -run TestThinkingFold.
 // Related: internal/tui/session/thinking_folding.go, internal/tui/session/chat_projection.go.
 package session
 
@@ -15,19 +15,20 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
-func TestThinkingAutoFold(t *testing.T) {
+func TestThinkingFold(t *testing.T) {
 	a := fixture(t)
 	a.screen.SetSize(180, 32)
 	a.work.state = workerAgent
 	const thought = "Reasoning source that must remain available."
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thought})
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
-	if keymapLabels(t, a)["Ctrl+G"] != "추론 자동 접기: 켜짐" {
-		t.Fatal("Ctrl+G did not enable and advertise automatic thinking folding")
+	if keymapLabels(t, a)["Ctrl+G"] != "추론 접기: 켜짐" {
+		t.Fatal("Ctrl+G did not enable and advertise thinking folding")
 	}
 	a.render()
-	if !strings.Contains(strings.Join(screenRows(a, 32), "\n"), thought) || !a.work.state.agent() {
-		t.Fatal("automatic folding hid ongoing reasoning or interrupted the request")
+	shown := strings.Join(screenRows(a, 32), "\n")
+	if strings.Contains(shown, thought) || !strings.Contains(shown, "추론 · 접힘") || !a.work.state.agent() {
+		t.Fatal("folding did not hide ongoing reasoning or interrupted the request")
 	}
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thought, Text: "Visible answer"})
 	a.render()
@@ -51,12 +52,12 @@ func TestThinkingAutoFold(t *testing.T) {
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
 	a.render()
 	screen = strings.Join(screenRows(a, 32), "\n")
-	if !strings.Contains(screen, thought) || keymapLabels(t, a)["Ctrl+G"] != "추론 자동 접기: 꺼짐" || a.chat.output.Collapsed {
-		t.Fatal("disabling automatic folding lost original reasoning or changed tool folding")
+	if !strings.Contains(screen, thought) || keymapLabels(t, a)["Ctrl+G"] != "추론 접기: 꺼짐" || a.chat.output.Collapsed {
+		t.Fatal("unfolding lost original reasoning or changed tool folding")
 	}
 }
 
-func TestThinkingAutoFoldAtCompletionAndInterruption(t *testing.T) {
+func TestThinkingFoldAtCompletionAndInterruption(t *testing.T) {
 	for _, interrupted := range []bool{false, true} {
 		a := screenFixture(t)
 		a.chat.output.SetThinkingCollapsed(true)
@@ -76,26 +77,59 @@ func TestThinkingAutoFoldAtCompletionAndInterruption(t *testing.T) {
 	}
 }
 
-func TestThinkingAutoFoldWaitsForAnswerContent(t *testing.T) {
+func TestThinkingFoldIndependentOfAnswerContent(t *testing.T) {
 	a := screenFixture(t)
 	a.work.state = workerAgent
 	a.chat.output.SetThinkingCollapsed(true)
 	for _, prefix := range []string{"\n", "\n \t", "\n \t\u2003"} {
 		a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thinkingMarkdown, Text: prefix})
-		checkThinkingMarkdown(t, a)
+		a.render()
+		shown := strings.Join(screenRows(a, 24), "\n")
+		if !strings.Contains(shown, "추론 · 접힘") || strings.Contains(shown, "Review") {
+			t.Fatal("folding waited for answer content:", shown)
+		}
 	}
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thinkingMarkdown, Text: "\n\nAnswer"})
 	a.render()
 	shown := strings.Join(screenRows(a, 24), "\n")
 	if !strings.Contains(shown, "추론 · 접힘") || !strings.Contains(shown, "Answer") {
-		t.Fatal("meaningful answer content did not end the visible reasoning phase")
+		t.Fatal("answer content changed folded reasoning or disappeared")
 	}
-	// A replacement snapshot can restart reasoning with no meaningful answer.
+	// Replacement snapshots preserve the selected fold state without an answer.
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thinkingMarkdown, Text: "\u2003\n"})
-	checkThinkingMarkdown(t, a)
+	a.render()
+	if !strings.Contains(strings.Join(screenRows(a, 24), "\n"), "추론 · 접힘") {
+		t.Fatal("replacement snapshot expanded reasoning")
+	}
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: "\n\t", Text: "Answer"})
 	a.render()
 	if strings.Contains(strings.Join(screenRows(a, 24), "\n"), "추론 · 접힘") {
 		t.Fatal("whitespace-only reasoning manufactured a folded section")
+	}
+}
+
+func TestThinkingFoldStreaming(t *testing.T) {
+	a := fixture(t)
+	a.work.state = workerAgent
+	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thinkingMarkdown})
+	checkThinkingMarkdown(t, a)
+	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
+	a.render()
+	shown := strings.Join(screenRows(a, 24), "\n")
+	if !strings.Contains(shown, "추론 · 접힘") || strings.Contains(shown, "Review") {
+		t.Fatal("Ctrl+G did not immediately fold active reasoning:", shown)
+	}
+	updated := thinkingMarkdown + "\n\nNext reasoning chunk."
+	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: updated})
+	a.render()
+	shown = strings.Join(screenRows(a, 24), "\n")
+	if !strings.Contains(shown, "추론 · 접힘") || strings.Contains(shown, "Next reasoning chunk.") {
+		t.Fatal("streaming expanded folded reasoning:", shown)
+	}
+	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
+	checkThinkingMarkdown(t, a)
+	shown = strings.Join(screenRows(a, 24), "\n")
+	if !strings.Contains(shown, "Next reasoning chunk.") || a.chat.thinking != updated || !a.work.state.agent() {
+		t.Fatal("unfolding lost streamed reasoning or changed execution:", shown)
 	}
 }

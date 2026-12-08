@@ -1,6 +1,6 @@
 // Purpose: Coordinate source-bound block indexing and presentation boundary trimming.
 // Pattern: Event-loop-owned presentation index.
-// Usage: Transcript queries Count and Window; block replacement releases its index.
+// Usage: Standalone Count is exact; Transcript admits deferred interactive preparation.
 // Related: internal/tui/viewport/window.go, internal/tui/markdown/stream.go, internal/tui/textlayout/wrap.go.
 package viewport
 
@@ -21,6 +21,10 @@ type blockPoint struct {
 type blockLayout struct {
 	key                            blockKey
 	ready                          bool
+	pending                        bool
+	failure                        string
+	window                         *blockRows
+	requestStart, requestCount     int
 	points                         []blockPoint
 	parsed                         []markdown.Line
 	packed                         *markdown.Packed
@@ -37,7 +41,7 @@ type blockLayout struct {
 type rowMetrics struct{ count, leading, trailing int }
 
 func (b *Block) prepare(width int) {
-	key := blockKey{b.Text, width, b.ID, b.Markdown, b.Thinking, b.Centered, b.SpaceAfter, b.Changes}
+	key := b.key(width)
 	l := &b.layout
 	if l.ready && l.key == key {
 		return
@@ -90,4 +94,14 @@ func (b *Block) prepare(width int) {
 	}
 }
 
-func (b *Block) Count(width int) int { b.prepare(width); return b.layout.total - b.layout.trim }
+func (b *Block) Count(width int) int {
+	if b.layout.pending {
+		b.layout.ready = false
+	}
+	return b.count(width)
+}
+
+func (b *Block) count(width int) int {
+	b.prepare(width)
+	return b.layout.total - b.layout.trim
+}

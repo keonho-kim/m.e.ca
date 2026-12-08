@@ -12,6 +12,7 @@ type section struct {
 	start, skip, count int
 }
 type Transcript struct {
+	view                        *View
 	active                      []*Block
 	historyHead                 *Block
 	historyRevision             uint64
@@ -64,7 +65,11 @@ func (t *Transcript) Window(start, count int) []Line {
 		part.block.visible = true
 		t.visible = append(t.visible, part.block)
 		offset := max(0, start-part.start)
+		first := len(rows)
 		rows = part.block.appendWindow(rows, t.width, part.skip+offset, min(count-len(rows), part.count-offset))
+		if part.block.layout.pending && part.block.layout.failure == "" && t.view.Loading != "" && len(rows) > first {
+			rows[first].Text = t.view.Loading
+		}
 	}
 	t.rows, t.windowStart, t.windowCount = rows, start, count
 	return rows

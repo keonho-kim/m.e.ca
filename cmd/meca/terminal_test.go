@@ -36,9 +36,9 @@ func TestTerminalExecutable(t *testing.T) {
 		language                     config.Language
 		conversation, tokens, toggle string
 	}{
-		{"Ctrl-C", "\x03", false, config.LanguageEnglish, "New conversation", "INPUT", "Auto-fold thinking: ON"},
-		{"quit command", "!quit\r", true, config.LanguageFrench, "Nouvelle conversation", "ENTRÉE", "Repli automatique du raisonnement : désactivé"},
-		{"Chinese Ctrl-C", "\x03", false, config.LanguageChinese, "新会话", "输入", "自动折叠推理：开启"},
+		{"Ctrl-C", "\x03", false, config.LanguageEnglish, "New conversation", "INPUT", "Fold thinking: ON"},
+		{"quit command", "!quit\r", true, config.LanguageFrench, "Nouvelle conversation", "ENTRÉE", "Repli du raisonnement : désactivé"},
+		{"Chinese Ctrl-C", "\x03", false, config.LanguageChinese, "新会话", "输入", "折叠推理：开启"},
 	} {
 		t.Run(exit.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

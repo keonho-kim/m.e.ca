@@ -1,4 +1,4 @@
-// Purpose: Toggle automatic reasoning folding and persist the latest choice without blocking input.
+// Purpose: Toggle reasoning folding and persist the latest choice without blocking input.
 // Pattern: Event-loop preference with nonfatal save status and one joined persistence worker.
 // Usage: Ctrl+G applies presentation immediately; loop and shutdown drain pending saves.
 // Related: internal/tui/session/keys.go, internal/tui/session/event_loop.go, internal/config/update.go.
@@ -27,9 +27,9 @@ func (a *app) canToggleThinking() bool {
 }
 
 func (a *app) thinkingShortcut() view.Shortcut {
-	label := "Auto-fold thinking: OFF"
+	label := "Fold thinking: OFF"
 	if a.chat.output.AutoCollapseThinking {
-		label = "Auto-fold thinking: ON"
+		label = "Fold thinking: ON"
 	}
 	if a.thinkingSave.failed {
 		label += " · not saved"
@@ -76,6 +76,6 @@ func (a *app) receiveThinkingSave(result thinkingSaveResult) {
 	}
 	if result.err != nil {
 		a.fail(result.err)
-		a.stopNotice = a.language.Text("Could not save auto-fold preference: ") + a.opts.Vault.Redact(result.err.Error())
+		a.stopNotice = a.language.Text("Could not save Thinking folding preference: ") + a.opts.Vault.Redact(result.err.Error())
 	}
 }

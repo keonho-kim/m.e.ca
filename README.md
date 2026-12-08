@@ -71,7 +71,7 @@ meca --mode json "Create the requested file"
 
 - `!dir`: reference files or folders; attach images for vision-capable models.
 - During a response: `Enter` steers, `Tab` queues a follow-up and `Esc` stops work.
-- `Ctrl+G`: toggle automatic Thinking folding; the preference persists across restarts.
+- `Ctrl+G`: toggle Thinking folding immediately, including streamed output; the preference persists across restarts.
 - `--print`: print the final answer. `--mode json`: emit execution events as JSONL.
 - [CLI reference](docs/cli.md) · [TUI guide](docs/usage.md) · [Image input](docs/images.md).
 

@@ -26,12 +26,18 @@ func (a *app) chatLayout(width int) *viewport.Transcript {
 			queueAnchor = offset
 		}
 	}
-	p.thinking.Text, p.thinking.Thinking, p.thinking.Markdown = a.chat.thinking, true, true
-	if a.chat.output.AutoCollapseThinking && a.chat.hasThinking && a.chat.hasAnswer {
-		p.thinking.Text = a.language.Text("Thinking · collapsed")
+	a.chat.output.Loading = a.language.Text("Loading…")
+	p.thinking.Thinking, p.thinking.Markdown, p.thinking.Reasoning = true, true, true
+	p.thinking.Details, p.thinking.Summary = a.chat.thinking, a.language.Text("Thinking · collapsed")
+	if !a.chat.hasThinking {
+		p.thinking.Text, p.thinking.Details = "", ""
 	}
 	p.stream.Text, p.stream.Markdown = a.chat.stream, true
 	p.tools.Text = a.liveToolActivity()
+	p.tools.Details = ""
+	if !a.chat.output.Collapsed {
+		p.tools.Details = p.tools.Text
+	}
 	p.status.Text = a.status
 	p.queue.Prepare(a.compose.queued.Messages, a.language, a.opts.Vault.RedactionVersion(), a.opts.Vault.Redact)
 	next := a.chat.output.Next + 1
@@ -42,9 +48,7 @@ func (a *app) chatLayout(width int) *viewport.Transcript {
 	}
 	for _, block := range p.live {
 		block.ID = next
-		if block.Count(width) > 0 {
-			next++
-		}
+		next++
 	}
 	p.focusedID = 0
 	if a.compose.queued.Edit != nil {

@@ -21,9 +21,9 @@ func TestTranscriptScrollbarGap(t *testing.T) {
 				a.screen.SetSize(width, 24)
 				text := strings.Repeat("x", 4096)
 				if markdown {
-					a.chat.stream = "**" + text + "**"
+					a.chat.setStream("**"+text+"**", "")
 				} else {
-					a.chat.thinking = text
+					a.chat.setStream("", text)
 				}
 				a.render()
 				content := width - 6
