@@ -15,32 +15,32 @@ func (s *Service) concurrency() int { return max(1, s.options.Concurrency) }
 
 // ownedConversation requires s.mu; presentation selection does not own a task's session.
 func (s *Service) ownedConversation(id string) *Conversation {
-	if c := s.conversation; c != nil && c.Runtime.Session.ID == id {
+	if c := s.conversations.conversation; c != nil && c.Runtime.Session.ID == id {
 		return c
 	}
-	return s.jobs[id]
+	return s.conversations.jobs[id]
 }
 
 // sessionRequest requires s.mu. One session keeps exactly one journal writer.
 func (s *Service) sessionRequest(id string) *request {
-	if len(s.bySession) != len(s.active) {
-		s.bySession = make(map[string]*request, len(s.active))
-		for _, r := range s.active {
-			s.bySession[r.task.Session] = r
+	if len(s.requests.bySession) != len(s.requests.active) {
+		s.requests.bySession = make(map[string]*request, len(s.requests.active))
+		for _, r := range s.requests.active {
+			s.requests.bySession[r.task.Session] = r
 		}
 	}
-	return s.bySession[id]
+	return s.requests.bySession[id]
 }
 
 // displayRequest requires s.mu; selecting another conversation never changes task ownership.
 func (s *Service) displayRequest() *request {
-	if s.conversation != nil {
-		if r := s.sessionRequest(s.conversation.Runtime.Session.ID); r != nil {
+	if s.conversations.conversation != nil {
+		if r := s.sessionRequest(s.conversations.conversation.Runtime.Session.ID); r != nil {
 			return r
 		}
 	}
 	var selected *request
-	for _, r := range s.active {
+	for _, r := range s.requests.active {
 		if selected == nil || r.task.ID < selected.task.ID {
 			selected = r
 		}
@@ -59,10 +59,10 @@ func (s *Service) sessionIdle(c *Conversation) error {
 
 func (s *Service) beginAdmission(ctx context.Context) (sessionChange, error) {
 	s.mu.Lock()
-	if s.admissions == nil {
-		s.admissions = make(chan struct{}, 1)
+	if s.requests.admissions == nil {
+		s.requests.admissions = make(chan struct{}, 1)
 	}
-	gate := s.admissions
+	gate := s.requests.admissions
 	s.mu.Unlock()
 	select {
 	case gate <- struct{}{}:
@@ -82,14 +82,14 @@ func (s *Service) beginAdmission(ctx context.Context) (sessionChange, error) {
 		<-gate
 		return sessionChange{}, err
 	}
-	if len(s.active) >= s.concurrency() {
+	if len(s.requests.active) >= s.concurrency() {
 		s.mu.Unlock()
 		<-gate
 		return sessionChange{}, faults.New(diagcatalog.ResourceExhausted, diagcatalog.ServerTaskCapacity)
 	}
 	s.changing = true
 	tracked, done := s.trackLocked(ctx)
-	change := sessionChange{ctx: tracked, conversation: s.conversation, config: s.currentConfig()}
+	change := sessionChange{ctx: tracked, conversation: s.conversations.conversation, config: s.currentConfig()}
 	change.finish = func() {
 		s.endChange()
 		<-gate

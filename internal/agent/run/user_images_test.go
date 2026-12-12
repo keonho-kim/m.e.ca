@@ -5,8 +5,9 @@
 package run
 
 import (
-	"github.com/keonho-kim/meca/internal/agent/media"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/media"
 )
 
 func TestSubmittedImagesReachModelAndRejectTextModel(t *testing.T) {
@@ -18,7 +19,7 @@ func TestSubmittedImagesReachModelAndRejectTextModel(t *testing.T) {
 		g, j := &generator{replies: []string{"done"}}, &journal{}
 		r := fixture(g, &executor{}, j)
 		r.ImageInput, r.Images = supported, []media.Image{image}
-		_, err := r.Run(t.Context(), "", approve, emit)
+		_, err := r.Run(t.Context(), "", emit)
 		if !supported {
 			if err == nil || len(j.messages) != 0 || len(g.requests) != 0 {
 				t.Fatal("unsupported model admitted images", err)

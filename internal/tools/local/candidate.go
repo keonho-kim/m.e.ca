@@ -1,18 +1,17 @@
-// Purpose: Freeze file-specific change content and approval previews before user approval.
+// Purpose: Freeze file-specific change content and change previews before execution.
 // Pattern: Change candidate preparation.
 // Usage: Prepare calls prepareChange for writes and edits after access classification.
-// Related: internal/tools/local/prepare.go, internal/tools/local/approval_candidate.go.
+// Related: internal/tools/local/prepare.go, internal/tools/local/change_preview.go.
 package local
 
 import (
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/tools/local/textedit"
 	"github.com/keonho-kim/meca/internal/tools/local/textformat"
 )
 
-func (op *fileOperation) prepareChange(call toolapi.Call) error {
+func (op *fileOperation) prepareChange() error {
 	var err error
 	var before []byte
 	op.original, before, err = capture(op.source, true)
@@ -41,7 +40,7 @@ func (op *fileOperation) prepareChange(call toolapi.Call) error {
 			return err
 		}
 	}
-	if err := op.freezeCandidate(call, before, op.replacement); err != nil {
+	if err := op.preparePreview(before, op.replacement); err != nil {
 		return err
 	}
 	// Execution owns the frozen bytes; decoded arguments are no longer needed.

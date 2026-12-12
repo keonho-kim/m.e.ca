@@ -1,7 +1,7 @@
 // Purpose: Receive one size-prefixed clipboard snapshot and join its owned subprocess on every exit.
 // Pattern: Bounded binary IPC adapter.
 // Usage: macOS reader workers and WSL PowerShell use the same frame contract.
-// Related: internal/tui/clipboard/worker.go, internal/tui/clipboard/wsl.go.
+// Related: internal/tui/clipboard/worker.go, internal/tui/clipboard/wsl.go, internal/processmemory/payload.go.
 package clipboard
 
 import (
@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/processmemory"
 	native "golang.design/x/clipboard"
 )
 
@@ -34,7 +36,9 @@ func readProcess(ctx context.Context, cmd *exec.Cmd) (native.Image, error) {
 	// our read end on cancellation makes frame reads independent of that proxy.
 	stop := context.AfterFunc(ctx, func() { _ = pipe.Close() })
 	defer stop()
-	value, readErr := readFrame(pipe)
+	memory := processmemory.NewPayloadLease()
+	defer memory.Close()
+	value, readErr := readFrame(pipe, memory.Resize)
 	var abort *time.Timer
 	var aborted chan struct{}
 	if readErr != nil && ctx.Err() == nil {
@@ -52,6 +56,10 @@ func readProcess(ctx context.Context, cmd *exec.Cmd) (native.Image, error) {
 	if ctx.Err() != nil {
 		return native.Image{}, ctx.Err()
 	}
+	var failure *faults.Error
+	if errors.As(readErr, &failure) {
+		return native.Image{}, readErr
+	}
 	if errors.Is(readErr, native.ErrImageLimit) || errors.Is(readErr, native.ErrNoData) {
 		return native.Image{}, readErr
 	}
@@ -61,7 +69,7 @@ func readProcess(ctx context.Context, cmd *exec.Cmd) (native.Image, error) {
 	return value, readErr
 }
 
-func readFrame(r io.Reader) (native.Image, error) {
+func readFrame(r io.Reader, reserve func(int) error) (native.Image, error) {
 	var header [9]byte
 	if _, err := io.ReadFull(r, header[:]); err != nil {
 		return native.Image{}, err
@@ -84,6 +92,11 @@ func readFrame(r io.Reader) (native.Image, error) {
 	}
 	if n > limit {
 		return native.Image{}, native.ErrImageLimit
+	}
+	if reserve != nil {
+		if err := reserve(int(n)); err != nil {
+			return native.Image{}, err
+		}
 	}
 	data := make([]byte, int(n))
 	if _, err := io.ReadFull(r, data); err != nil {

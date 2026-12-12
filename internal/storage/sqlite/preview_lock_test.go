@@ -8,14 +8,15 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/storage/content"
 	"io"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/storage/content"
 )
 
 type auditPausedReader struct {
@@ -35,7 +36,7 @@ func TestPreviewAndTransactionLockOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if err := s.AppendMessage(t.Context(), s.Session().ID, modelapi.Message{Role: "assistant", Content: strings.Repeat("a", 1<<20)}); err != nil {
+	if err := s.AppendMessage(t.Context(), s.Session().ID, modelapi.Message{Role: "assistant", Content: strings.Repeat("a", 1<<19)}); err != nil {
 		t.Fatal(err)
 	}
 	var id string
@@ -52,7 +53,13 @@ func TestPreviewAndTransactionLockOrder(t *testing.T) {
 		_, _, err := content.StreamTextPrefix(ctx, codec, size, hex.EncodeToString(digest), reader, 128, false, nil)
 		readDone <- err
 	}()
-	<-reader.entered // Pause before SQLite I/O so an in-transaction encode can run concurrently.
+	select {
+	case <-reader.entered:
+	case err := <-readDone:
+		t.Fatalf("preview failed before its I/O boundary: %v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)

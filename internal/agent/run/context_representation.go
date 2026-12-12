@@ -14,19 +14,19 @@ import (
 )
 
 func (s *execution) representToolResult(ctx context.Context) func(string) string {
-	if s.toolRepresentation == nil {
+	if s.context.toolRepresentation == nil {
 		counter, ok := s.runner.Generator.(representation.TokenComparer)
 		if !ok {
 			return nil
 		}
-		s.toolRepresentation = representation.NewSelector(s.runner.Model, counter)
-		if s.toolRepresentation == nil {
+		s.context.toolRepresentation = representation.NewSelector(s.runner.Model, counter)
+		if s.context.toolRepresentation == nil {
 			return nil
 		}
 	}
 	return func(source string) string {
 		started := time.Now()
-		selected := s.toolRepresentation.Select(ctx, source)
+		selected := s.context.toolRepresentation.Select(ctx, source)
 		if selected.Measured {
 			if selected.Content == source {
 				diagnostics.Log(ctx, diag.ContextRepresented, "operation", "lossless_context", "status", "original", "duration_ms", time.Since(started).Milliseconds())

@@ -14,7 +14,7 @@ import (
 )
 
 type editorProbe interface {
-	Probe(context.Context, policy.Settings, string, string) (fileview.DocumentVersion, error)
+	Probe(context.Context, policy.Scope, string, string) (fileview.DocumentVersion, error)
 }
 
 func (s *Service) EditorProbe(ctx context.Context, path, known string) (fileview.DocumentVersion, error) {

@@ -54,7 +54,7 @@ func (s *execution) saveEntries(ctx context.Context, records []runrecord.Entry) 
 	}
 	for _, record := range records {
 		if record.Message != nil {
-			s.messages = append(s.messages, *record.Message)
+			s.context.messages = append(s.context.messages, *record.Message)
 		}
 	}
 	return nil

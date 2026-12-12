@@ -1,7 +1,7 @@
 // Purpose: Own one prepared model connection through explicit conversation and execution borrows.
 // Pattern: Reference-counted resource handles with idempotent release.
 // Usage: Conversation replacement and request workers release their own handles after use.
-// Related: internal/commands/server/model_transfer.go, internal/commands/server/execution.go.
+// Related: internal/commands/server/request_model.go, internal/commands/server/execution.go.
 package conversation
 
 import (

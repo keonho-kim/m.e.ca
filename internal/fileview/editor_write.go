@@ -19,11 +19,11 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func (e *Reader) Save(ctx context.Context, settings policy.Settings, path, text, revision string) (doc Document, resultErr error) {
+func (e *Reader) Save(ctx context.Context, scope policy.Scope, path, text, revision string) (doc Document, resultErr error) {
 	if len(text) > EditorBytes || !utf8.ValidString(text) || strings.IndexByte(text, 0) >= 0 || len(revision) != 64 {
 		return doc, fault.New(diag.InvalidArgument, diag.UIEditorInvalid)
 	}
-	t, body, info, err := e.editSource(ctx, settings, path)
+	t, body, info, err := e.editSource(ctx, scope, path)
 	if err != nil {
 		return doc, err
 	}
@@ -60,7 +60,7 @@ func (e *Reader) Save(ctx context.Context, settings policy.Settings, path, text,
 	if err != nil {
 		return doc, err
 	}
-	current, currentBody, currentInfo, err := e.editSource(ctx, settings, path)
+	current, currentBody, currentInfo, err := e.editSource(ctx, scope, path)
 	if err != nil {
 		return doc, err
 	}

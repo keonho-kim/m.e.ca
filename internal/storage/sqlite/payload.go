@@ -31,6 +31,9 @@ func (s *Store) payload(ctx context.Context, id string) (json.RawMessage, error)
 }
 
 func (s *Store) restorePayload(ctx context.Context, codec, size int, digest, body []byte) (json.RawMessage, error) {
+	if codec == blockedPayloadCodec {
+		return s.restoreBlocks(ctx, size, digest, body)
+	}
 	if codec == composedPayloadCodec {
 		return s.restoreComposition(ctx, size, digest, body)
 	}

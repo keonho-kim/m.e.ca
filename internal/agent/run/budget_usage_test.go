@@ -1,7 +1,7 @@
 // Purpose: Verify tool attempts remain observations while model requests retain their budget.
 // Pattern: Budget contract tests.
 // Usage: go test ./internal/agent/run -run TestRequestBudget.
-// Related: internal/agent/run/budget_usage.go.
+// Related: internal/agent/run/budget.go.
 package run
 
 import (

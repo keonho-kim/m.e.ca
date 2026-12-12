@@ -6,6 +6,7 @@ package session
 
 import (
 	"context"
+	"errors"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/processmemory"
@@ -20,12 +21,14 @@ type detailRead struct {
 	layout    *viewport.LayoutRequest
 }
 type detailResult struct {
-	memory       *processmemory.PayloadLease
-	id, revision int
-	reference    runrecord.EventReference
-	block        viewport.Block
-	layout       *viewport.PreparedLayout
-	err          error
+	memory          *processmemory.PayloadLease
+	id, revision    int
+	reference       runrecord.EventReference
+	block           viewport.Block
+	layout          *viewport.PreparedLayout
+	err             error
+	document        *originalDocument
+	page, redaction int
 }
 
 const terminalDetailReadBytes = 1 << 20
@@ -38,6 +41,10 @@ func (r *detailResult) close() {
 	if r.memory != nil {
 		r.memory.Close()
 		r.memory = nil
+	}
+	if r.document != nil {
+		_ = r.document.document.Close()
+		r.document = nil
 	}
 	r.block, r.layout = viewport.Block{}, nil
 }
@@ -53,7 +60,7 @@ func (a *app) loadToolDetail(layout *viewport.Transcript) {
 		a.loadDetailLayout(*request)
 		return
 	}
-	if a.chat.output.Collapsed {
+	if a.chat.output.Collapsed || a.focus().page() != "chat" {
 		return
 	}
 	id, ref := layout.PendingDetail()
@@ -69,7 +76,24 @@ func (a *app) loadToolDetail(layout *viewport.Transcript) {
 	ctx, cancel := context.WithCancel(a.ctx)
 	a.chat.details = detailRead{cancel: cancel}
 	result := detailResult{id: id, revision: a.chat.historyRevision, reference: *ref}
+	result.redaction = a.opts.Vault.RedactionVersion()
+	for _, block := range a.chat.output.Blocks {
+		if block.ID == id {
+			result.page = block.DetailPage
+			break
+		}
+	}
+	if cached := a.chat.original; cached != nil {
+		a.chat.original = nil
+		if cached.reference == *ref && cached.redaction == result.redaction {
+			result.document = cached
+		} else {
+			a.fail(cached.document.Close())
+		}
+	}
 	language, redact := a.language, a.opts.Vault.Redact
+	originalReader, _ := a.opts.Store.(history.OriginalReader)
+	newMask := a.opts.Vault.NewChunkMask
 	a.workers.Add(1)
 	go func() {
 		defer a.workers.Done()
@@ -80,14 +104,21 @@ func (a *app) loadToolDetail(layout *viewport.Transcript) {
 		}
 		err := reserve(0)
 		var event runrecord.Event
-		if err == nil {
+		if err == nil && result.document == nil {
 			event, err = store.ToolEvent(ctx, result.reference, history.ReadBounds{MaxBytes: terminalDetailReadBytes, Reserve: reserve})
+		}
+		paged := result.document != nil
+		if errors.Is(err, history.ErrReadLimit) || err == nil && paged {
+			if originalReader != nil {
+				result.document, result.block, err = readOriginalPage(ctx, originalReader, result.reference, result.document, result.page, result.redaction, language, newMask, reserve)
+				paged = err == nil && result.document != nil
+			}
 		}
 		if err == nil {
 			err = ctx.Err()
 		}
 		result.err = err
-		if err == nil {
+		if err == nil && !paged {
 			event.Reference = nil
 			event.Agent = ""
 			blocks := (transcript.Formatter{Language: language, Redact: redact}).Event(event)
@@ -124,13 +155,19 @@ func (a *app) receiveToolDetail(result *detailResult) {
 		}
 		return
 	}
-	if a.chat.output.Collapsed {
+	if a.chat.output.Collapsed || a.focus().page() != "chat" {
+		return
+	}
+	if result.document != nil && result.redaction != a.opts.Vault.RedactionVersion() {
 		return
 	}
 	if result.err != nil {
 		result.block.Text = "\n  " + a.language.Text("Failed: ") + a.opts.Vault.Redact(result.err.Error()) + "\n"
 	}
-	a.chat.output.UpdateDetails(result.id, result.reference, result.block)
+	if a.chat.output.UpdateDetails(result.id, result.reference, result.block) && result.document != nil && result.document.document.Cached() {
+		a.releaseOriginalDocument()
+		a.chat.original, result.document = result.document, nil
+	}
 }
 
 // Keep the slot until its worker responds so repeated toggles never overlap reads.

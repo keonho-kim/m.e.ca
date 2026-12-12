@@ -7,6 +7,9 @@ package processmemory
 import (
 	"context"
 	"sync"
+
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 const DecodeBytes int64 = 768 << 20
@@ -53,8 +56,24 @@ func (b *transientBudget) acquire(ctx context.Context, bytes int64) (func(), err
 }
 
 func AcquireDecode(ctx context.Context, bytes int64) (func(), error) {
-	return decodes.acquire(ctx, bytes)
+	return acquireAggregate(ctx, &decodes, bytes, true)
 }
 func AcquirePayload(ctx context.Context, bytes int64) (func(), error) {
-	return payloads.acquire(ctx, bytes)
+	return acquireAggregate(ctx, &payloads, bytes, false)
+}
+
+func acquireAggregate(ctx context.Context, category *transientBudget, bytes int64, working bool) (func(), error) {
+	charged := max(int64(1), bytes)
+	if charged > category.maximum {
+		return nil, fault.New(diag.ResourceExhausted, diag.ProcessMemoryLimit)
+	}
+	release, err := category.acquire(ctx, bytes)
+	if err != nil {
+		return nil, err
+	}
+	if err := processBudget().resize(charged, working); err != nil {
+		release()
+		return nil, err
+	}
+	return sync.OnceFunc(func() { _ = processBudget().resize(-charged, working); release() }), nil
 }

@@ -119,14 +119,5 @@ func (s *Store) writeEvent(ctx context.Context, tx *sql.Tx, session string, valu
 	if visibleEvent(value.source.Event) {
 		receipt.visible = append(receipt.visible, receipt.timeline)
 	}
-	ids, err := releaseMessageIDs(value.source.Event)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO context_releases(timeline_sequence,message_id) VALUES(?,?)", receipt.timeline, id); err != nil {
-			return err
-		}
-	}
 	return nil
 }

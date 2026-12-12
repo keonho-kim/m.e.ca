@@ -14,7 +14,7 @@ import (
 )
 
 func TestUIBrowserSessionStatus(t *testing.T) {
-	f := newFixture(t, nil, false, 1)
+	f := newFixture(t, nil, 1)
 	transport := nativeTransport(t, f, "sse")
 	if err := transport.enableUI(http.NotFoundHandler()); err != nil {
 		t.Fatal(err)
@@ -57,7 +57,7 @@ func TestUIBrowserSessionStatus(t *testing.T) {
 }
 
 func TestUIBrowserCookiesSeparateServerPorts(t *testing.T) {
-	f := newFixture(t, nil, false, 1)
+	f := newFixture(t, nil, 1)
 	transport, err := newTransport(t.Context(), f.api, "sse", testToken, []string{"localhost:8787", "localhost:8788"}, nil)
 	if err != nil {
 		t.Fatal(err)

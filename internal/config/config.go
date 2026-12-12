@@ -20,6 +20,8 @@ import (
 
 const Filename = "config.toml"
 
+const maxConfigBytes = 16 << 20
+
 func Load(directory string) (configuration Config, err error) {
 	configuration = Defaults()
 	root, err := statefs.Open(directory)
@@ -35,11 +37,11 @@ func Load(directory string) (configuration Config, err error) {
 		return configuration, err
 	}
 	defer func() { err = errors.Join(err, file.Close()) }()
-	content, err := io.ReadAll(io.LimitReader(file, 16*1024*1024+1))
+	content, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
 	if err != nil {
 		return configuration, err
 	}
-	if len(content) > 16*1024*1024 {
+	if len(content) > maxConfigBytes {
 		return configuration, faults.Errorf(diagcatalog.ConfigConfigurationExceedsMiB)
 	}
 	if err = toml.NewDecoder(bytes.NewReader(content)).DisallowUnknownFields().Decode(&configuration); err != nil {

@@ -58,7 +58,7 @@ export function statistics(value: unknown) {
 export function completion(value: unknown) {
   object(value);
   only(value, ['status', 'statistics']);
-  if (!['COMPLETED', 'FAILED', 'INTERRUPTED', 'DENIED', 'EXHAUSTED'].includes(String(value.status)))
+  if (!['COMPLETED', 'FAILED', 'INTERRUPTED', 'EXHAUSTED'].includes(String(value.status)))
     throw failure('invalid_response');
   statistics(value.statistics);
 }

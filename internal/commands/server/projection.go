@@ -38,7 +38,7 @@ func ProjectEvent(value Event) Event {
 	if value.ToolPhase == "" {
 		value.ToolPhase = e.ToolPhase()
 	}
-	p := record.Event{Kind: clipped(e.Kind, 128), Agent: clipped(e.Agent, 128), RunID: clipped(e.RunID, 128), Final: e.Final, Text: clipped(e.Text, maxTextBytes), Thinking: clipped(e.Thinking, maxTextBytes), CallID: clipped(e.CallID, 128), ApprovalSource: clipped(e.ApprovalSource, 128)}
+	p := record.Event{Kind: clipped(e.Kind, 128), Agent: clipped(e.Agent, 128), RunID: clipped(e.RunID, 128), Final: e.Final, Text: clipped(e.Text, maxTextBytes), Thinking: clipped(e.Thinking, maxTextBytes), CallID: clipped(e.CallID, 128)}
 	p.Kind, p.OccurredAt, p.ErrorCode = clipped(e.PublicKind(), 128), clipped(e.OccurredAt, 35), clipped(e.ErrorCode, 128)
 	p.Presentation = clipped(e.Presentation, 64)
 	p.HistorySequence = e.HistorySequence
@@ -55,14 +55,7 @@ func ProjectEvent(value Event) Event {
 		p.Call = &tool.Call{ExecutionID: clipped(e.Call.ExecutionID, 128), ParentExecutionID: clipped(e.Call.ParentExecutionID, 128), BatchID: clipped(e.Call.BatchID, 128), ID: clipped(e.Call.ID, 128), Name: clipped(e.Call.Name, 128), Arguments: bytes.Clone(prefix(e.Call.Arguments, maxTextBytes))}
 		value.Truncated = value.Truncated || len(e.Call.Arguments) > maxTextBytes
 	}
-	if e.Approval != nil {
-		a := e.Approval
-		p.Approval = &tool.Approval{ID: clipped(a.ID, 128), Name: clipped(a.Name, 256), Target: clipped(a.Target, 4096), Preview: clipped(a.Preview, maxTextBytes), Diff: a.Diff, Required: a.Required, UserRequired: a.UserRequired}
-		for _, reason := range a.Reasons[:min(len(a.Reasons), 16)] {
-			p.Approval.Reasons = append(p.Approval.Reasons, clipped(reason, 512))
-		}
-		value.Truncated = value.Truncated || len(a.Preview) > maxTextBytes
-	}
+
 	if e.Usage != nil {
 		u := e.Usage.Clone()
 		p.Usage = &u
@@ -114,12 +107,12 @@ func eventBytes(value Event) int {
 	e := value.Record
 	// Include every retained string; fixed overhead covers the value structs,
 	// backing slices and small allocations rather than replacing text accounting.
-	n := 1024 + len(value.Cursor) + len(value.Session) + len(value.Task) + len(value.Status) + len(value.Error) + len(value.ApprovalID)
+	n := 1024 + len(value.Cursor) + len(value.Session) + len(value.Task) + len(value.Status) + len(value.Error)
 	n += len(value.Workspace) + len(value.MutationKey)
 	if value.Outcome != nil {
 		n += len(value.Outcome.Status) + len(value.Outcome.Reason)
 	}
-	n += len(e.Presentation) + len(e.Kind) + len(e.Agent) + len(e.RunID) + len(e.Text) + len(e.Thinking) + len(e.CallID) + len(e.ApprovalSource)
+	n += len(e.Presentation) + len(e.Kind) + len(e.Agent) + len(e.RunID) + len(e.Text) + len(e.Thinking) + len(e.CallID)
 	n += len(e.OccurredAt) + len(e.ErrorCode)
 	if e.Skill != nil {
 		n += len(e.Skill.ID) + len(e.Skill.Name) + len(e.Skill.Source) + len(e.Skill.Revision)
@@ -130,12 +123,7 @@ func eventBytes(value Event) int {
 	if e.Call != nil {
 		n += len(e.Call.ExecutionID) + len(e.Call.ID) + len(e.Call.Name) + len(e.Call.Arguments)
 	}
-	if e.Approval != nil {
-		n += len(e.Approval.ID) + len(e.Approval.Name) + len(e.Approval.Preview) + len(e.Approval.Target)
-		for _, reason := range e.Approval.Reasons {
-			n += len(reason)
-		}
-	}
+
 	if e.Generation != nil {
 		n += len(e.Generation.ID) + len(e.Generation.Role)
 	}

@@ -91,15 +91,14 @@ func runImageSession(t *testing.T, reject bool) {
 		selected.Details.ImageInput = connection.DeclaredImageInput(model == "vision", "test")
 		cfg := config.Defaults()
 		req := agentrequest.New(agentrequest.Options{Runtime: agentrequest.Runtime{Config: cfg, Selection: selected, Session: store.Session(), Tools: tools, Store: store, Vault: &credentials.Vault{State: t.TempDir()}, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, Text: "Inspect image", Generator: generator})
-		_, err := session.Execute(ctx, req, func(context.Context, toolapi.Approval) (bool, error) {
-			t.Fatal("read requested approval")
-			return false, nil
-		}, func(event runrecord.Event) error {
-			if event.Checkpoint != nil && event.Checkpoint.ChangeRevision != 0 {
-				t.Fatal("image read counted as mutation")
-			}
-			return nil
-		})
+		_, err := session.Execute(ctx, req,
+
+			func(event runrecord.Event) error {
+				if event.Checkpoint != nil && event.Checkpoint.ChangeRevision != 0 {
+					t.Fatal("image read counted as mutation")
+				}
+				return nil
+			})
 		if err != nil {
 			t.Fatal(err)
 		}

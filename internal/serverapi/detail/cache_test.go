@@ -9,14 +9,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/storage/content"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands/server"
@@ -86,39 +88,28 @@ func TestCacheSpoolFollowsSelectedSession(t *testing.T) {
 	if _, _, _, err := c.Read(t.Context(), request, 0, 1024); err != nil {
 		t.Fatal(err)
 	}
-	first := c.slots[0].value.file
-	if first == nil {
-		t.Fatal("large detail retained in memory")
-	}
-	if _, err := os.Stat(first.Name()); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("spool retained a pathname", err)
-	}
-	if info, err := first.Stat(); err != nil || info.Mode().Perm() != 0600 {
-		t.Fatal(info, err)
-	}
+	first := c.slots[0].value.document
 	value.Text, request.Source.Tool.Sequence = "small", 2
 	if _, _, _, err := c.Read(t.Context(), request, 0, 1024); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := first.Stat(); err != nil {
+	if _, err := first.Page(0, 32); err != nil {
 		t.Fatal("another document evicted a live view", err)
 	}
-	value.Text, request.Source.Tool.Sequence = strings.Repeat("y", 128<<10), 3
-	if _, _, _, err := c.Read(t.Context(), request, 0, 1024); err != nil {
-		t.Fatal(err)
-	}
-	last := c.slots[2].value.file
 	if err := c.CloseSession("another-session"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := last.Stat(); err != nil {
-		t.Fatal("unrelated session closed this spool", err)
+	if _, err := first.Page(0, 32); err != nil {
+		t.Fatal("unrelated session closed this document", err)
 	}
 	if err := c.CloseSession(request.Session); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := last.Stat(); !errors.Is(err, os.ErrClosed) {
-		t.Fatal("session close retained its spool", err)
+	if _, err := first.Page(0, 32); !errors.Is(err, os.ErrClosed) {
+		t.Fatal("session retained a readable original", err)
+	}
+	if c.budget.Used() != 0 {
+		t.Fatal("session retained compressed storage")
 	}
 }
 
@@ -153,7 +144,7 @@ func TestCacheLargeCompressedDocumentAndIndependentViews(t *testing.T) {
 	if err != nil || len(last) != 1024 || again != total || loads.Load() != 1 {
 		t.Fatal("large document or another view forced full reload", loads.Load(), err)
 	}
-	if c.budget.used > maxSpoolBytes {
+	if c.budget.Used() > content.DocumentStorageBytes {
 		t.Fatal("cache exceeded shared disk budget")
 	}
 }

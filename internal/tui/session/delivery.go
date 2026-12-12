@@ -73,7 +73,7 @@ func (d *runtimeDelivery) post(ctx context.Context, queue chan<- notice, n notic
 	if n.Event != nil && (n.Event.Kind == "usage_progress" || n.Event.Kind == "model_activity") {
 		return latestNotice(ctx, queue, &d.measurement, *n.Event)
 	}
-	// Freeze earlier snapshots before retry, completion, final usage or approval.
+	// Freeze earlier snapshots before retry, completion, final usage or execution.
 	// The next stream gets a distinct mailbox and cannot cross this barrier.
 	d.current, d.measurement = nil, nil
 	select {

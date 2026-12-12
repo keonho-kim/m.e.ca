@@ -5,9 +5,10 @@
 package server
 
 import (
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/tool"
-	"testing"
 )
 
 func TestPresentationOrderSurvivesSnapshots(t *testing.T) {
@@ -30,14 +31,5 @@ func TestPresentationOrderSurvivesSnapshots(t *testing.T) {
 		if d.Agent == "z" && (d.StartSequence != first || d.Presentation != "request.00000000000000000001") {
 			t.Fatal("content growth changed start sequence")
 		}
-	}
-}
-
-func TestApprovalReasonsAreDetachedAndBounded(t *testing.T) {
-	original := &tool.Approval{Reasons: []string{"Outside workspace"}}
-	projected := ProjectEvent(Event{Record: record.Event{Approval: original}})
-	original.Reasons[0] = "changed"
-	if projected.Record.Approval.Reasons[0] != "Outside workspace" {
-		t.Fatal("projection aliases approval reasons")
 	}
 }

@@ -31,13 +31,13 @@ func (s *Service) existingRequest(ctx context.Context, session, key string, dige
 func (s *Service) observedTask(value Task) Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if r := s.active[value.ID]; r != nil {
+	if r := s.requests.active[value.ID]; r != nil {
 		return r.task
 	}
-	if s.last != nil && s.last.ID == value.ID {
-		return *s.last
+	if s.requests.last != nil && s.requests.last.ID == value.ID {
+		return *s.requests.last
 	}
-	if s.admitting == value.ID && value.Status == diagcatalog.Interrupted {
+	if s.requests.admitting == value.ID && value.Status == diagcatalog.Interrupted {
 		// This process still owns the handoff after durable admission. Only an
 		// unowned accepted record is evidence of an interrupted previous process.
 		value.Status = "accepted"

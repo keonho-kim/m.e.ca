@@ -33,7 +33,7 @@ type Request struct {
 	Text                string
 }
 
-func Execute(ctx context.Context, request Request, approve run.Approver, emit func(runrecord.Event) error) (run.Result, error) {
+func Execute(ctx context.Context, request Request, emit func(runrecord.Event) error) (run.Result, error) {
 	runner := request.Runner
 	request.Runner = run.Runner{}
 	var err error
@@ -60,7 +60,7 @@ func Execute(ctx context.Context, request Request, approve run.Approver, emit fu
 		return run.Result{}, err
 	}
 	session := runner.Session
-	result, err := runner.Run(ctx, request.Text, approve, emit)
+	result, err := runner.Run(ctx, request.Text, emit)
 	if err != nil {
 		flush, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		err = errors.Join(err, recovery.Restore(flush, request.Store, session))

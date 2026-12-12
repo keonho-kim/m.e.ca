@@ -21,6 +21,9 @@ func (s *Store) readTextPrefix(ctx context.Context, id string, budget *readBudge
 	if err != nil {
 		return "", false, err
 	}
+	if value.codec == blockedPayloadCodec {
+		return s.blockTextPrefix(ctx, id, budget, limit, quoted)
+	}
 	if value.codec == 3 || value.codec == composedPayloadCodec {
 		value, err = s.admitPayload(ctx, id, budget)
 		if err != nil {

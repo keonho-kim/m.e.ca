@@ -7,6 +7,7 @@ package server
 import (
 	"context"
 	"errors"
+
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
@@ -15,22 +16,22 @@ import (
 // idleJobs requires s.mu and detaches entries before cleanup can block.
 func (s *Service) idleJobs(keep *Conversation) []*Conversation {
 	var values []*Conversation
-	for id, c := range s.jobs {
-		if c != keep && c != s.conversation && s.sessionRequest(id) == nil {
-			delete(s.jobs, id)
-			if s.retiring == nil {
-				s.retiring = make(map[string]chan struct{})
+	for id, c := range s.conversations.jobs {
+		if c != keep && c != s.conversations.conversation && s.sessionRequest(id) == nil {
+			delete(s.conversations.jobs, id)
+			if s.conversations.retiring == nil {
+				s.conversations.retiring = make(map[string]chan struct{})
 			}
-			s.retiring[id] = make(chan struct{})
+			s.conversations.retiring[id] = make(chan struct{})
 			values = append(values, c)
 		}
 	}
-	if len(values) > len(s.jobs) {
-		remaining := make(map[string]*Conversation, len(s.jobs))
-		for id, c := range s.jobs {
+	if len(values) > len(s.conversations.jobs) {
+		remaining := make(map[string]*Conversation, len(s.conversations.jobs))
+		for id, c := range s.conversations.jobs {
 			remaining[id] = c
 		}
-		s.jobs = remaining
+		s.conversations.jobs = remaining
 	}
 	return values
 }
@@ -39,7 +40,7 @@ func (s *Service) idleJobs(keep *Conversation) []*Conversation {
 // A detached session still owns its writer lease until cleanup completes.
 func (s *Service) waitForRetirement(ctx context.Context, id string) error {
 	s.mu.Lock()
-	done := s.retiring[id]
+	done := s.conversations.retiring[id]
 	s.mu.Unlock()
 	if done == nil {
 		return ctx.Err()
@@ -63,10 +64,10 @@ func (s *Service) closeReadersAndConversation(c *Conversation) error {
 	if c != nil {
 		s.mu.Lock()
 		id := c.Runtime.Session.ID
-		if done := s.retiring[id]; done != nil {
-			delete(s.retiring, id)
-			if len(s.retiring) == 0 {
-				s.retiring = nil
+		if done := s.conversations.retiring[id]; done != nil {
+			delete(s.conversations.retiring, id)
+			if len(s.conversations.retiring) == 0 {
+				s.conversations.retiring = nil
 			}
 			close(done)
 		}

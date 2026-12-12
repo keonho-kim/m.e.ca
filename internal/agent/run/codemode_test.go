@@ -1,4 +1,4 @@
-// Purpose: Verify code orchestration uses real approval and durable execution boundaries.
+// Purpose: Verify code orchestration preserves preparation and durable execution boundaries.
 // Pattern: Scripted model integration with observed host effects.
 // Usage: go test ./internal/agent/run -run TestCode.
 // Related: internal/agent/run/codemode.go, internal/agent/run/code_dispatch.go.
@@ -31,7 +31,7 @@ func TestCodeComposesToolsAndRetainsOriginalsOutsideModelContext(t *testing.T) {
 	e := &executor{outcomes: []toolapi.Result{{Content: json.RawMessage(`{"selected":"chosen","unneeded":"private-large-intermediate"}`)}}}
 	j := &journal{}
 	r := fixture(g, e, j)
-	if _, err := r.Run(t.Context(), "compose", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "compose", emit); err != nil {
 		t.Fatal(err)
 	}
 	if e.executed != 2 || len(g.requests) != 2 {
@@ -59,22 +59,11 @@ func TestCodeComposesToolsAndRetainsOriginalsOutsideModelContext(t *testing.T) {
 	}
 }
 
-func TestCodeApprovalOnlyAppliesToActualToolsAndDenialStopsTheScript(t *testing.T) {
-	g := &generator{replies: []string{codeCall(`try { await tools.write_file({path:"a",content:"x"}); } catch {} await tools.write_file({path:"b",content:"y"});`)}}
-	e, j := &executor{approval: true}, &journal{}
-	r := fixture(g, e, j)
-	approvals := 0
-	_, err := r.Run(t.Context(), "write", func(context.Context, toolapi.Approval) (bool, error) { approvals++; return false, nil }, emit)
-	if !errors.Is(err, errApprovalDenied) || approvals != 1 || e.executed != 0 || e.prepared != 1 {
-		t.Fatalf("approvals=%d effects=%d prepared=%d err=%v", approvals, e.executed, e.prepared, err)
-	}
-}
-
 func TestCodeStopsAfterUncertainResultCommit(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`await tools.write_file({path:"a",content:"x"}); await tools.write_file({path:"b",content:"y"});`)}}
 	e, j := &executor{}, &journal{failKind: "tool_succeeded"}
 	r := fixture(g, e, j)
-	_, err := r.Run(t.Context(), "write", approve, emit)
+	_, err := r.Run(t.Context(), "write", emit)
 	if !errors.Is(err, errRuntimeRecord) || e.executed != 1 {
 		t.Fatalf("effects=%d err=%v", e.executed, err)
 	}
@@ -84,7 +73,7 @@ func TestCodeSyntaxFailureCanBeCorrectedWithoutEffects(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`const = ;`), codeCall(`return await tools.inspect_fixture({path:"a"});`), "Done"}}
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
-	result, err := r.Run(t.Context(), "read", approve, emit)
+	result, err := r.Run(t.Context(), "read", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 1 {
 		t.Fatalf("%+v effects=%d err=%v", result, e.executed, err)
 	}
@@ -97,7 +86,7 @@ func TestCodeCannotPersistOrExecuteSynthesizedCredential(t *testing.T) {
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Redact = vault.Redact
-	if _, err := r.Run(t.Context(), "write", approve, emit); err == nil || e.prepared != 0 {
+	if _, err := r.Run(t.Context(), "write", emit); err == nil || e.prepared != 0 {
 		t.Fatalf("protected call reached preparation: %d %v", e.prepared, err)
 	}
 	body, _ := json.Marshal(struct {
@@ -109,7 +98,7 @@ func TestCodeCannotPersistOrExecuteSynthesizedCredential(t *testing.T) {
 	}
 	g.replies = []string{codeCall(`return {value:["provider","secret"].join("-")};`), "Done"}
 	g.requests = nil
-	if _, err := r.Run(t.Context(), "return", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "return", emit); err != nil {
 		t.Fatal(err)
 	}
 	body, _ = json.Marshal(struct {
@@ -127,7 +116,7 @@ func TestCodeReturnsNewInstructionsBeforeFurtherEffects(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`await tools.inspect_fixture({path:"guide"}); await tools.write_file({path:"a",content:"premature"});`), "Read the new guidance"}}
 	e, j := &executor{outcomes: []toolapi.Result{{Content: body, Skill: &doc}}}, &journal{}
 	r := fixture(g, e, j)
-	result, err := r.Run(t.Context(), "read instructions", approve, emit)
+	result, err := r.Run(t.Context(), "read instructions", emit)
 	if err != nil || result.HadToolFailure || e.executed != 1 {
 		t.Fatalf("effects=%d result=%+v err=%v", e.executed, result, err)
 	}
@@ -142,11 +131,11 @@ func TestCodeReturnsNewInstructionsBeforeFurtherEffects(t *testing.T) {
 
 type deniedCodeTools struct{ *executor }
 
-func (e deniedCodeTools) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
+func (e deniedCodeTools) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
 	if call.Name == "inspect_fixture" {
 		return nil, faults.New(diag.PermissionDenied, diag.CodeUnknownTool, call.Name)
 	}
-	return e.executor.Prepare(ctx, settings, call)
+	return e.executor.Prepare(ctx, scope, call)
 }
 
 func TestCodeCannotCatchAPolicyDenialAndContinueEffects(t *testing.T) {
@@ -154,7 +143,7 @@ func TestCodeCannotCatchAPolicyDenialAndContinueEffects(t *testing.T) {
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Tools = deniedCodeTools{e}
-	_, err := r.Run(t.Context(), "inspect", approve, emit)
+	_, err := r.Run(t.Context(), "inspect", emit)
 	if err == nil || e.prepared != 0 || e.executed != 0 {
 		t.Fatalf("prepared=%d effects=%d err=%v", e.prepared, e.executed, err)
 	}
@@ -187,7 +176,7 @@ func TestCodeCancellationBeforeStartupStillRecordsItsOutcome(t *testing.T) {
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Journal = &canceledCodeJournal{journal: j, cancel: cancel}
-	_, err := r.Run(ctx, "write", approve, emit)
+	_, err := r.Run(ctx, "write", emit)
 	if !errors.Is(err, context.Canceled) || e.executed != 0 {
 		t.Fatalf("effects=%d err=%v", e.executed, err)
 	}
@@ -205,7 +194,7 @@ func TestCodeRespectsTheConfiguredArgumentLimit(t *testing.T) {
 	r := fixture(g, e, j)
 	r.Limits = DefaultLimits()
 	r.Limits.MaxArgumentBytes = 1024
-	result, err := r.Run(t.Context(), "run", approve, emit)
+	result, err := r.Run(t.Context(), "run", emit)
 	if err != nil || !result.HadToolFailure || e.prepared != 0 {
 		t.Fatalf("%+v prepared=%d err=%v", result, e.prepared, err)
 	}

@@ -69,13 +69,6 @@ COALESCE(summary,'') FROM sessions WHERE singleton=1`), id); err != nil {
 	}
 	needsMigration := version < schemaVersion
 	if version == schemaVersion {
-		var present int
-		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='context_releases'").Scan(&present); err != nil {
-			return version, err
-		}
-		if present != 1 {
-			return version, fault.New(diag.IntegrityFailed, diag.SqliteMigrationIntegrityFailed)
-		}
 		applied, _, err := appliedSchemaRevisions(ctx, db, "")
 		if err != nil {
 			return version, err

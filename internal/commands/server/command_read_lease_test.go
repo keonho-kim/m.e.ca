@@ -29,15 +29,15 @@ func TestCommandReaderPinsRetiredExecutionResources(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := detailFixture(&detailHistory{}, nil)
 		defer s.Close()
-		owner := s.conversation
+		owner := s.conversations.conversation
 		source := heldCommandSource{entered: make(chan struct{}), release: make(chan struct{})}
 		owner.Runtime.Tools = source
-		s.active = map[string]*request{"owned-task": {task: Task{ID: "owned-task", Session: owner.Runtime.Session.ID, Status: "running"}, conversation: owner}}
+		s.requests.active = map[string]*request{"owned-task": {task: Task{ID: "owned-task", Session: owner.Runtime.Session.ID, Status: "running"}, conversation: owner}}
 		readDone := make(chan struct{})
 		go func() { _, _ = s.Commands(t.Context(), "owned-task"); close(readDone) }()
 		<-source.entered
 		s.mu.Lock()
-		delete(s.active, "owned-task")
+		delete(s.requests.active, "owned-task")
 		s.mu.Unlock()
 		closed := false
 		owner.Close = func() error { closed = true; return nil }

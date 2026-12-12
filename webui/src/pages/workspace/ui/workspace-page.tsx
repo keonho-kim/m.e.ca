@@ -39,7 +39,6 @@ import { useFileReferences } from '@/pages/workspace/model/use-file-references';
 import { EmptyChat } from '@/pages/workspace/ui/chat/empty-chat';
 import { chatWidth } from '@/pages/workspace/ui/chat/layout';
 import { Composer, type ComposerHandle } from '@/pages/workspace/ui/composer/composer';
-import { Approval } from '@/pages/workspace/ui/inspection/approval';
 import { Sidebar } from '@/pages/workspace/ui/navigation/sidebar';
 import { WorkspaceHeading } from '@/pages/workspace/ui/navigation/workspace-heading';
 import { WorkspaceToolbar } from '@/pages/workspace/ui/navigation/workspace-toolbar';
@@ -73,13 +72,7 @@ export default function WorkspaceShell() {
   );
   useFileReferences(target);
   const workspaces = useQuery(workspaceOptions());
-  const review = useWorkspaceStore((s) => s.reviewTarget);
   const removed = useWorkspaceStore((s) => s.removedTarget);
-  const approvalTarget = review ?? target;
-  const closeReview = useCallback(
-    () => useWorkspaceStore.getState().set({ reviewTarget: null }),
-    []
-  );
   const composerTarget = useMemo(
     () =>
       removed?.workspace === target.workspace && removed.session === target.session
@@ -97,10 +90,8 @@ export default function WorkspaceShell() {
       useWorkspaceStore.getState().set({
         settings: null,
         picker: false,
-        reviewTarget: null,
         drafts: {},
         events: [],
-        approvals: [],
         statistics: null,
       });
   }, [connected]);
@@ -146,7 +137,6 @@ export default function WorkspaceShell() {
       selection: target,
       drafts: {},
       events: [],
-      approvals: [],
       statistics: null,
       mode: 'chat',
     });
@@ -300,13 +290,6 @@ export default function WorkspaceShell() {
           </FeatureBoundary>
         )}
       </Suspense>
-      {approvalTarget.session && (
-        <Approval
-          key={`${approvalTarget.workspace}/${approvalTarget.session}`}
-          target={approvalTarget}
-          onResolved={closeReview}
-        />
-      )}
       {navigation.status === 'blocked' && (
         <AlertDialog
           isOpen

@@ -71,7 +71,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 
 - Applies to `full` through `meca [path] --server --ui`. TUI and API contracts live in [SYSTEM.md](../SYSTEM.md).
 - Extend official Astryx Neutral and the ai-chat/ai-chat-landing composition language. Use no decorative imagery or external fonts.
-- Product behavior: [WebUI guide](../docs/webui-design.md). Visual values/extensions: [theme.ts](src/app/styles/theme.ts). Style composition: [base.css](src/app/styles/base.css). Theme application: [main.tsx](src/app/main.tsx).
+- Product behavior: [WebUI guide](../docs/usage.md#web-interface). Visual values/extensions: [theme.ts](src/app/styles/theme.ts). Style composition: [base.css](src/app/styles/base.css). Theme application: [main.tsx](src/app/main.tsx).
 - The monochrome ME/CA geometric monogram shares `public/favicon.svg` between favicon and sidebar Icon. Login/startup uses the horizontal `shared/ui/wordmark`, current text color and an accessible MECA heading.
 - Default light theme; saved light/dark/system choices. OS fonts, functional glass, reduced motion and Astryx-owned interaction lifetimes.
 
@@ -88,7 +88,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 ### Secondary
 
 - Success: connected/completed status with official muted foreground/background pairs.
-- Warning: approval/interruption with matching semantic pairs. Error: failures and destructive controls.
+- Warning: interruption with matching semantic pairs. Error: failures and destructive controls.
 - Combine state color with text, icons and accessibility state. Primary actions/team selection remain neutral.
 
 ### Neutral
@@ -167,7 +167,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 - Completion uses body-free RunCompletion and CompletionRow inside ChatSystemMessage after output. Show measured tokens/TPS/time/cost and fixed failure/interruption text; omit prose, Thinking, free-form reasons, success labels and green dots. Failure originals open separately.
 - Team contributions retain author/summary/paths/contracts. Retry/compaction/skill notices use fixed codes and left-aligned supporting copy, separate from completion rendering.
 - Confirm durable history boundary and revision before retiring live output. Do not wrap the entire transcript in decorative cards.
-- Drawers own original details; inline Collapsible owns tool requests/results; Dialog owns approvals/settings; AlertDialog owns discard/save confirmation and focus/Escape lifetime.
+- Drawers own original details; inline Collapsible owns tool requests/results; Dialog owns settings; AlertDialog owns discard/save confirmation and focus/Escape lifetime.
 
 ### Tool disclosures and long responses
 
@@ -209,7 +209,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 
 - Authentication expiry clears sensitive forms/query caches while retaining unsent input/edit drafts.
 - Lazy-module failure uses an independent recovery view with unsaved-file download and explicit reload. Required-form failure focuses the first invalid field.
-- Hidden bodies freeze; execution, approval and completion continue. Search navigates server-provided source positions without duplicate search DOM.
+- Hidden bodies freeze; execution and completion continue. Search navigates server-provided source positions without duplicate search DOM.
 - Large tool results page independent server-defined fields under their original revision.
 
 ## Application rules

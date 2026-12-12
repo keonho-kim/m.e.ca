@@ -6,20 +6,17 @@ package sqlite
 
 import (
 	"database/sql"
-	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	"github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
 func downgradeSessionTo28(t *testing.T, store *Store) {
 	t.Helper()
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE visible_timeline; DROP TABLE schema_revisions; DROP TABLE context_releases; PRAGMA user_version=28"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=28"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -38,27 +35,25 @@ func storedSchemaVersion(t *testing.T, path string) int {
 	return version
 }
 
-func TestSessionMigrationBackfillsReleaseAndIsIdempotent(t *testing.T) {
+func TestSessionMigrationRetiresReleaseProjectionAndPreservesOriginals(t *testing.T) {
 	store, err := newTestStore(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	id, path, project := store.Session().ID, store.path, store.Session().ProjectRoot
-	args := json.RawMessage(`{"message_ids":["completed-result"]}`)
-	event := record.Event{Kind: "tool_succeeded", Text: "release_context completed", CallID: "release",
-		Call:      &tool.Call{ID: "release", Name: memory.ReleaseTool, Arguments: args},
-		Operation: &tool.Operation{Name: memory.ReleaseTool, Status: "tool_succeeded", CallID: "release"}}
-	if err := store.RecordEvent(t.Context(), id, event); err != nil {
+	if err := store.AppendMessage(t.Context(), id, model.Message{Role: "user", Content: "preserved original"}); err != nil {
 		t.Fatal(err)
 	}
-	downgradeSessionTo28(t, store)
+	if _, err := store.db.ExecContext(t.Context(), "CREATE TABLE context_releases(timeline_sequence INTEGER,message_id TEXT); DELETE FROM schema_revisions WHERE revision='29.unattended_execution'"); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
 	directory := filepath.Dir(filepath.Dir(path))
 	result, err := MigrateSessions(t.Context(), directory)
-	if err != nil || result.Inspected != 1 || result.Migrated != 1 || storedSchemaVersion(t, path) != schemaVersion {
-		t.Fatalf("migration: %+v: %v", result, err)
+	if err != nil || result.Migrated != 1 {
+		t.Fatal(result, err)
 	}
 	catalog, err := OpenSessions(directory)
 	if err != nil {
@@ -68,16 +63,20 @@ func TestSessionMigrationBackfillsReleaseAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ids, err := reopened.ContextReleaseIDs(t.Context(), id, 0)
-	if err != nil || len(ids) != 1 || ids[0] != "completed-result" {
-		t.Fatalf("backfilled release: %v: %v", ids, err)
+	var tables int
+	if err := reopened.db.QueryRowContext(t.Context(), "SELECT count(*) FROM sqlite_master WHERE name='context_releases'").Scan(&tables); err != nil || tables != 0 {
+		t.Fatal("retired projection remains", tables, err)
+	}
+	messages, err := reopened.ContextMessages(t.Context(), id, 0, 1<<20, false, nil)
+	if err != nil || len(messages) != 1 || messages[0].Content != "preserved original" {
+		t.Fatal(messages, err)
 	}
 	if err := reopened.Close(); err != nil {
 		t.Fatal(err)
 	}
 	result, err = MigrateSessions(t.Context(), directory)
-	if err != nil || result.Inspected != 1 || result.Migrated != 0 {
-		t.Fatalf("repeated migration: %+v: %v", result, err)
+	if err != nil || result.Migrated != 0 {
+		t.Fatal("migration replayed", result, err)
 	}
 }
 
@@ -137,21 +136,16 @@ func TestSessionMigrationRejectsUnknownVersionBeforeChangingOthers(t *testing.T)
 	}
 }
 
-func TestSessionMigrationRollsBackMalformedRelease(t *testing.T) {
+func TestSessionMigrationRollsBackCorruptOriginal(t *testing.T) {
 	store, err := newTestStore(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := store.path
-	if _, err := store.db.ExecContext(t.Context(), `INSERT INTO tool_events(kind,body,raw_bytes,created_at) VALUES('tool_succeeded',?,1,'2026-01-01T00:00:00Z')`,
-		[]byte(`{"kind":"tool_succeeded","operation":{"Name":"release_context"}}`)); err != nil {
+	if err := store.AppendMessage(t.Context(), store.Session().ID, model.Message{Role: "user", Content: strings.Repeat("x", 2<<20)}); err != nil {
 		t.Fatal(err)
 	}
-	var eventSequence int64
-	if err := store.db.QueryRowContext(t.Context(), "SELECT MAX(sequence) FROM tool_events").Scan(&eventSequence); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.db.ExecContext(t.Context(), "INSERT INTO timeline(kind,source_sequence) VALUES('event',?)", eventSequence); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DELETE FROM payload_blocks; UPDATE payloads SET codec=0,body=zeroblob(raw_bytes)"); err != nil {
 		t.Fatal(err)
 	}
 	downgradeSessionTo28(t, store)
@@ -159,10 +153,10 @@ func TestSessionMigrationRollsBackMalformedRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := MigrateSessions(t.Context(), filepath.Dir(filepath.Dir(path))); err == nil {
-		t.Fatal("malformed release was silently migrated")
+		t.Fatal("corrupt original was migrated")
 	}
 	if version := storedSchemaVersion(t, path); version != 28 {
-		t.Fatalf("failed migration changed version: %d", version)
+		t.Fatal("failed migration changed schema", version)
 	}
 }
 
@@ -177,7 +171,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE visible_timeline; DROP TABLE schema_revisions"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions"); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Close(); err != nil {

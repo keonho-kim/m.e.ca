@@ -6,15 +6,16 @@ package serverapi
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/model"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
 )
 
 func TestNativeSelectionDoesNotReassignTask(t *testing.T) {
 	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, _ func(model.Event) error) error {
 		<-ctx.Done()
 		return ctx.Err()
-	}), false)
+	}))
 	task, cursor := startNativeTask(t, f, "owned-session-task", "wait")
 	selected, err := f.app.Select(deadline(t), "", true)
 	if err != nil {

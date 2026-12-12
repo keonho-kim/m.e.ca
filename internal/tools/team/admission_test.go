@@ -30,7 +30,7 @@ type runningAdmission struct {
 }
 
 func (l *runningAdmission) ActiveCommand() string { return "cmd_active" }
-func (l *runningAdmission) Prepare(context.Context, policy.Settings, tool.Call) (tool.Execution, error) {
+func (l *runningAdmission) Prepare(context.Context, policy.Scope, tool.Call) (tool.Execution, error) {
 	l.prepared.Store(true)
 	return nil, errors.New("unexpected local preparation")
 }
@@ -83,7 +83,7 @@ func testOwnActiveCommandAdmission(t *testing.T, name string) {
 		if name == "execute_command" {
 			args, _ = json.Marshal(map[string]string{"command": "cat api.py"})
 		}
-		_, err := e.Prepare(ctx, policy.Settings{Scope: policy.System}, tool.Call{ID: "call", Name: name, Arguments: args})
+		_, err := e.Prepare(ctx, policy.System, tool.Call{ID: "call", Name: name, Arguments: args})
 		result <- err
 		cancel()
 		return run.Result{}, ctx.Err()
@@ -108,6 +108,6 @@ func testOwnActiveCommandAdmission(t *testing.T, name string) {
 	}
 }
 
-func (l *runningAdmission) PrepareAdmitted(ctx context.Context, settings policy.Settings, call tool.Call, _ func(context.Context) (func(), error)) (tool.Execution, error) {
-	return l.Prepare(ctx, settings, call)
+func (l *runningAdmission) PrepareAdmitted(ctx context.Context, scope policy.Scope, call tool.Call, _ func(context.Context) (func(), error)) (tool.Execution, error) {
+	return l.Prepare(ctx, scope, call)
 }

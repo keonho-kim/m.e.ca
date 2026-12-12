@@ -2,7 +2,7 @@
 
 // Purpose: Run shell commands under the caller context and clean up process groups on cancellation.
 // Pattern: Process Adapter.
-// Usage: Approved calls supply the project directory, command and prepared environment snapshot.
+// Usage: Prepared calls supply the project directory, command and prepared environment snapshot.
 // Related: internal/tools/local/command.go, internal/tools/local/process/output.go, internal/tools/local/process/run_unsupported.go.
 
 package process

@@ -1,6 +1,6 @@
 module github.com/keonho-kim/meca
 
-go 1.27.4
+go 1.27.5
 
 require (
 	connectrpc.com/connect/v2 v2.0.2
@@ -22,14 +22,13 @@ require (
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.design/x/clipboard v0.11.0
 	golang.org/x/image v0.48.0
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 	golang.org/x/text v0.44.0
 	google.golang.org/protobuf v1.36.12
 	modernc.org/quickjs v0.27.0
 	modernc.org/sqlite v1.62.0
-	mvdan.cc/sh/v3 v3.14.1
 )
 
 require (

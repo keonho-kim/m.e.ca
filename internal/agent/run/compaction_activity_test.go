@@ -57,7 +57,7 @@ func TestCompactionActivityCoversPreparationAndFailure(t *testing.T) {
 			r.Generator, r.Journal = model, store
 			r.Memory = &compact.Controller{Repository: store, Session: r.Session, Model: r.Model, Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: r.Redact}
 			starts, finishes := 0, 0
-			_, err := r.Run(context.Background(), "Continue work", approve, func(event runrecord.Event) error {
+			_, err := r.Run(context.Background(), "Continue work", func(event runrecord.Event) error {
 				switch event.Kind {
 				case "compaction_started":
 					starts++

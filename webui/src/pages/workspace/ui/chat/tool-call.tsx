@@ -37,7 +37,6 @@ export const ToolCalls = memo(function ToolCalls({
           event.sessionId === target.session &&
           !!toolIdentity(event) &&
           event.kind !== 'tool_proposed' &&
-          event.kind !== 'approved' &&
           (batch ? toolGroupIdentity(event) === batch : toolIdentity(event) === identity)
       ) ?? [],
     [source, target.workspace, target.session, batch, identity]

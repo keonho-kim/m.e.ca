@@ -19,14 +19,14 @@ func TestRegressionCanceledHandoffPreservesRunningSession(t *testing.T) {
 	next.Runtime.Session.ID = "session_BBBBBBBBBBBBBBBBBBBBBBBBBB"
 	closed := false
 	next.Close = func() error { closed = true; return nil }
-	s.jobs = map[string]*Conversation{next.Runtime.Session.ID: next}
-	s.active = map[string]*request{"running": {task: Task{ID: "running", Session: next.Runtime.Session.ID}, conversation: next}}
-	s.conversation.Close = func() error { cancel(); return nil }
+	s.conversations.jobs = map[string]*Conversation{next.Runtime.Session.ID: next}
+	s.requests.active = map[string]*request{"running": {task: Task{ID: "running", Session: next.Runtime.Session.ID}, conversation: next}}
+	s.conversations.conversation.Close = func() error { cancel(); return nil }
 	_, err := s.Select(ctx, next.Runtime.Session.ID, false)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatal("cancellation was not reached", err)
 	}
-	if closed || s.jobs[next.Runtime.Session.ID] == nil {
-		t.Fatalf("running session prematurely closed=%v; registry retained=%v; task still active=%v", closed, s.jobs[next.Runtime.Session.ID] != nil, s.active["running"] != nil)
+	if closed || s.conversations.jobs[next.Runtime.Session.ID] == nil {
+		t.Fatalf("running session prematurely closed=%v; registry retained=%v; task still active=%v", closed, s.conversations.jobs[next.Runtime.Session.ID] != nil, s.requests.active["running"] != nil)
 	}
 }

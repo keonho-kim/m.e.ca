@@ -51,7 +51,7 @@ func TestGreetingNeedsOneCall(t *testing.T) {
 	t.Cleanup(func() { cancel(); a.workers.Wait() })
 	a.connection.selection = connection.Selection{Connection: conn, Model: "test-model"}
 	a.startRequest(requestinput.Capture("Hello", a.selectedPaths()))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	var output strings.Builder
 	for _, block := range a.chat.output.Blocks {
 		output.WriteString(block.Text)

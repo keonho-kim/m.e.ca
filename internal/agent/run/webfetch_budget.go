@@ -1,7 +1,7 @@
 // Purpose: Share one decision's remaining input budget among all requested document pages.
 // Pattern: Execution-owned estimate using existing provider usage and output reservations.
 // Usage: askResponse calculates the allowance once; drive passes it through pending tool calls.
-// Related: internal/agent/run/generate.go, internal/tools/browser/webfetch/session.go.
+// Related: internal/agent/run/generate.go, internal/tools/browser/webfetch/documents.go.
 package run
 
 import (

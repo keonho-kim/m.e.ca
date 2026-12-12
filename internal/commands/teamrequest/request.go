@@ -1,4 +1,4 @@
-// Purpose: Own the shared settings, access gate and approval boundary of one team request.
+// Purpose: Own the shared settings, access gate and completion boundary of one team request.
 // Pattern: Request-scoped application composition.
 // Usage: Service.Run snapshots prompts and dispatches independent peer lifetimes through team.Run.
 // Related: internal/commands/teamrequest/service.go, internal/commands/teamrequest/peer.go.
@@ -6,12 +6,12 @@ package teamrequest
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/media"
 	"sync"
+
+	"github.com/keonho-kim/meca/internal/agent/media"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/agent/run"
 	"github.com/keonho-kim/meca/internal/agent/team"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -20,7 +20,6 @@ import (
 	"github.com/keonho-kim/meca/internal/skills"
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 	"github.com/keonho-kim/meca/internal/tools/local/process"
-	"github.com/keonho-kim/meca/internal/tools/team/approval"
 	"github.com/keonho-kim/meca/internal/tools/team/workspace"
 )
 
@@ -29,9 +28,6 @@ type request struct {
 	options             agentrequest.Options
 	templates           prompt.Templates
 	access              *workspace.Access
-	approver            run.Approver
-	approval            sync.Mutex
-	refusals            approval.Ledger
 	images              chan struct{}
 	encodingCaches      chan struct{}
 	instructions        sync.Once
@@ -39,8 +35,8 @@ type request struct {
 	instructionsErr     error
 }
 
-func (s *Service) Run(ctx context.Context, options agentrequest.Options, approve run.Approver, emit func(runrecord.Event) error) (team.Result, error) {
-	if s.Open == nil || s.NewTools == nil || s.LoadPrompts == nil || s.Repository == nil || s.Record == nil || approve == nil || emit == nil {
+func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit func(runrecord.Event) error) (team.Result, error) {
+	if s.Open == nil || s.NewTools == nil || s.LoadPrompts == nil || s.Repository == nil || s.Record == nil || emit == nil {
 		return team.Result{}, faults.Errorf(diagcatalog.TeamrequestTeamIOFactoriesAndCallbacksAre)
 	}
 	if err := media.CheckInput(options.Images); err != nil {
@@ -63,7 +59,7 @@ func (s *Service) Run(ctx context.Context, options agentrequest.Options, approve
 		}
 	}
 	current := &request{
-		service: s, options: options, templates: templates, access: workspace.New(), approver: approve,
+		service: s, options: options, templates: templates, access: workspace.New(),
 		images: make(chan struct{}, 1), encodingCaches: make(chan struct{}, teamEncodingCacheBytes/peerEncodingCacheBytes),
 	}
 	ctx = process.WithProjectionBudget(ctx)

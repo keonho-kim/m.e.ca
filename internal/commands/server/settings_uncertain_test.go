@@ -29,14 +29,14 @@ func TestUncertainModelSaveInvalidatesLiveConnection(t *testing.T) {
 	s := detailFixture(&detailHistory{}, &credentials.Vault{})
 	defer s.Close()
 	var previousClosed, candidateClosed atomic.Int32
-	s.conversation.Model = conversation.NewModel(nil, func() { previousClosed.Add(1) })
-	s.conversation.Runtime.Selection = connection.Selection{Model: "old"}
-	s.conversation.Models = unreadableSelection{}
+	s.conversations.conversation.Model = conversation.NewModel(nil, func() { previousClosed.Add(1) })
+	s.conversations.conversation.Runtime.Selection = connection.Selection{Model: "old"}
+	s.conversations.conversation.Models = unreadableSelection{}
 	s.options.PrepareModel = func(context.Context, connection.Selection, string, setup.Defaults) (PreparedModel, error) {
 		return PreparedModel{Selection: connection.Selection{Model: "new"}, Close: func() { candidateClosed.Add(1) }}, nil
 	}
 	state, err := s.SetModel(t.Context(), ModelSettings{Session: s.State().Session.ID, Provider: "ollama", Name: "new"})
-	if err == nil || state.Selection.Model != "" || s.conversation.Model != nil {
+	if err == nil || state.Selection.Model != "" || s.conversations.conversation.Model != nil {
 		t.Fatalf("uncertain write left an active model: %+v %v", state.Selection, err)
 	}
 	if previousClosed.Load() != 1 || candidateClosed.Load() != 1 {

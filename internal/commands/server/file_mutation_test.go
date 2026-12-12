@@ -41,7 +41,7 @@ func TestEntryMutationReconcilesReferencesAfterClientCancellation(t *testing.T) 
 	defer files.Close()
 	s := detailFixture(store, nil)
 	defer s.Close()
-	s.conversation.Runtime.Session = store.Session()
+	s.conversations.conversation.Runtime.Session = store.Session()
 	s.options.Files = files.Files
 	s.options.References = sqlite.ProjectReferences{Sessions: sessions, Project: project}
 	receipts := &pausedMutationLedger{mutationLedgerFixture: &mutationLedgerFixture{values: make(map[string]FileMutationResult)}, admitted: make(chan struct{}), release: make(chan struct{})}
@@ -63,13 +63,13 @@ func TestEntryMutationReconcilesReferencesAfterClientCancellation(t *testing.T) 
 	effects := 0
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	s.options.MutateEntry = func(ctx context.Context, settings policy.Settings, change fileview.EntryMutation) (string, error) {
+	s.options.MutateEntry = func(ctx context.Context, scope policy.Scope, change fileview.EntryMutation) (string, error) {
 		effects++
-		path, err := files.Files.MutateEntry(ctx, settings, change, func(string) error { return nil })
+		path, err := files.Files.MutateEntry(ctx, scope, change, func(string) error { return nil })
 		cancel()
 		return path, err
 	}
-	page, err := files.Files.Directory(ctx, policy.Settings{Scope: policy.Directory}, ".", 0, 100, "")
+	page, err := files.Files.Directory(ctx, policy.Directory, ".", 0, 100, "")
 	if err != nil {
 		t.Fatal(err)
 	}

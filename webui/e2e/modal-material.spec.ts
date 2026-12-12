@@ -55,12 +55,15 @@ test('service modals keep solid surfaces rather than revealing the underlying pa
   await page.getByRole('button', { name: '설정', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '설정', exact: true });
   await opaque(settings);
-  await settings.getByRole('button', { name: '실행', exact: true }).click();
+  await settings.getByRole('textbox', { name: /^Base URL/ }).fill(`${fixture.provider}/v1`);
+  await settings.getByRole('combobox', { name: /^모델 ID/ }).click();
+  await page.getByRole('option', { name: 'fixture-model', exact: true }).click();
   await settings.getByRole('button', { name: '저장', exact: true }).click();
   const confirmation = page.getByRole('alertdialog');
   await opaque(confirmation);
   await confirmation.getByRole('button', { name: '아니오', exact: true }).click();
-  await page.keyboard.press('Escape');
+  await settings.getByRole('button', { name: '저장', exact: true }).click();
+  await confirmation.getByRole('button', { name: '네', exact: true }).click();
   await expect(settings).toHaveCount(0);
   await page.getByRole('button', { name: '워크스페이스 추가', exact: true }).click();
   await opaque(page.getByRole('dialog', { name: '워크스페이스 추가', exact: true }));

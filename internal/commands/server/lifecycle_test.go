@@ -48,7 +48,7 @@ func TestFailedSessionHandoffPublishesActualState(t *testing.T) {
 	s := detailFixture(&detailHistory{}, &credentials.Vault{})
 	defer s.Close()
 	oldErr, nextErr := errors.New("old close failed"), errors.New("new close failed")
-	s.conversation.Close = func() error { return oldErr }
+	s.conversations.conversation.Close = func() error { return oldErr }
 	s.publish(Event{Record: eventKind("session_opened")})
 	previous := s.State()
 	s.options.Open = func(context.Context, string, bool, config.Config) (*Conversation, error) {

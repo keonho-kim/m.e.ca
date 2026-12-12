@@ -9,9 +9,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -51,7 +52,7 @@ func TestInterruptedGenerationRetainsExecutedWork(t *testing.T) {
 			j, e := &journal{}, &executor{}
 			r := fixture(&generator{}, e, j)
 			r.Generator = &interruptedGenerator{mode: mode, cancel: cancel}
-			first, err := r.Run(ctx, "Create README.md", approve, emit)
+			first, err := r.Run(ctx, "Create README.md", emit)
 			if err == nil || e.executed != 1 || mode == "cancel" && !errors.Is(err, context.Canceled) {
 				t.Fatalf("initial outcome: status=%s executed=%d err=%v", first.Status, e.executed, err)
 			}
@@ -67,7 +68,7 @@ func TestInterruptedGenerationRetainsExecutedWork(t *testing.T) {
 			}
 			g := &generator{replies: []string{"README.md was created; its contents remain unchecked."}}
 			r.Generator = g
-			result, err := r.Run(context.Background(), "Report current progress", approve, emit)
+			result, err := r.Run(context.Background(), "Report current progress", emit)
 			if err != nil || result.Status != runrecord.Answered || e.executed != 1 {
 				t.Fatalf("resume replayed effects or failed: %+v executed=%d err=%v", result, e.executed, err)
 			}

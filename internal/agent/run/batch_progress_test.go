@@ -25,18 +25,18 @@ type progressOperation struct {
 	release <-chan struct{}
 }
 
-func (e *progressTools) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
-	op, err := e.Executor.Prepare(ctx, settings, call)
+func (e *progressTools) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
+	op, err := e.Executor.Prepare(ctx, scope, call)
 	if err == nil && callText(call, "command") == "printf checks-finished" {
 		return progressOperation{op, e.release}, nil
 	}
 	return op, err
 }
 
-func (op progressOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
+func (op progressOperation) Execute(ctx context.Context) (toolapi.Result, error) {
 	select {
 	case <-op.release:
-		return op.Execution.Execute(ctx, approved)
+		return op.Execution.Execute(ctx)
 	case <-ctx.Done():
 		return toolapi.Result{}, ctx.Err()
 	}
@@ -55,7 +55,7 @@ func TestParallelPublishesReadyResults(t *testing.T) {
 	visible := false
 	batch := ""
 	counts := map[string]int{}
-	result, err := r.Run(ctx, "read documents and run checks independently", approve, func(event runrecord.Event) error {
+	result, err := r.Run(ctx, "read documents and run checks independently", func(event runrecord.Event) error {
 		if event.Call != nil && event.Call.ParentExecutionID != "" && (event.Kind == "tool_started" || event.Kind == "tool_succeeded") {
 			if batch == "" {
 				batch = event.Call.BatchID

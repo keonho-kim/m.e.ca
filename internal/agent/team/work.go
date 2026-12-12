@@ -162,3 +162,11 @@ func (p *Peer) HasWorkPaths(paths []string) bool {
 	defer r.mu.Unlock()
 	return r.work.HasPaths(p.ID, paths)
 }
+
+// WorkPaths snapshots the declared contribution used to reserve opaque shell effects.
+func (p *Peer) WorkPaths() []string {
+	r := p.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.work.Scope(p.ID).Paths)
+}

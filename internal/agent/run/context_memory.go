@@ -13,8 +13,8 @@ import (
 )
 
 func (s *execution) contextBaseBytes() int64 {
-	bytes := int64(len(s.system) + len(s.memoryContext) + len(s.checkpoint.Objective))
-	for _, read := range s.skillReads {
+	bytes := int64(len(s.context.system) + len(s.context.memoryContext) + len(s.checkpoint.Objective))
+	for _, read := range s.context.skillReads {
 		bytes += int64(read.ContextBytes())
 	}
 	return bytes
@@ -29,16 +29,16 @@ func contextMessageBytes(messages []modelapi.Message) int64 {
 }
 
 func (s *execution) reserveContext(bytes int64) error {
-	if s.contextMemory == nil {
+	if s.context.contextMemory == nil {
 		return nil
 	}
 	// Account source values, sanitized projections and request serialization.
 	// This logical bound complements input/result budgets; it is not an OS quota.
-	return s.contextMemory.Resize(3 * (bytes + s.contextBaseBytes()))
+	return s.context.contextMemory.Resize(3 * (bytes + s.contextBaseBytes() + s.context.catalogBytes))
 }
 
 func (s *execution) restoreHistory(ctx context.Context) error {
-	if s.historyLoaded {
+	if s.context.historyLoaded {
 		return nil
 	}
 	var through int64
@@ -46,46 +46,27 @@ func (s *execution) restoreHistory(ctx context.Context) error {
 		if err := memory.Load(ctx); err != nil {
 			return err
 		}
-		s.memoryContext, through = memory.Context()
+		s.context.memoryContext, through = memory.Context()
 	}
 	if err := s.loadContext(ctx, through); err != nil {
 		return err
 	}
-	s.historyLoaded = true
+	s.context.historyLoaded = true
 	return nil
 }
 
 func (s *execution) loadContext(ctx context.Context, through int64) error {
-	s.messages = nil
-	s.projection = contextbuild.Projection{}
+	s.context.messages = nil
+	s.context.projection = contextbuild.Projection{}
 	if err := s.reserveContext(0); err != nil {
 		return err
 	}
-	var released []string
-	if source, ok := s.runner.Journal.(interface {
-		ContextReleaseIDs(context.Context, string, int64) ([]string, error)
-	}); ok {
-		var err error
-		released, err = source.ContextReleaseIDs(ctx, s.runner.Session, through)
-		if err != nil {
-			return err
-		}
-	}
 	reserve := func(bytes int) error { return s.reserveContext(int64(bytes)) }
-	var messages []modelapi.Message
-	var err error
-	if source, ok := s.runner.Journal.(interface {
-		ContextMessagesSelected(context.Context, string, int64, int, bool, func(int) error, []string) ([]modelapi.Message, error)
-	}); ok {
-		messages, err = source.ContextMessagesSelected(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, reserve, released)
-	} else {
-		messages, err = s.runner.Journal.ContextMessages(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, reserve)
-		applyReleased(messages, released)
-	}
+	messages, err := s.runner.Journal.ContextMessages(ctx, s.runner.Session, through, s.limits.MaxContextBytes, s.runner.ImageInput, reserve)
 	if err != nil {
 		return errors.Join(err, s.reserveContext(0))
 	}
-	s.messages = messages
+	s.context.messages = messages
 	s.restoreObservationReads()
 	return nil
 }

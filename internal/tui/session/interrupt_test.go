@@ -12,7 +12,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/tui/locale"
 )
 
@@ -27,10 +26,6 @@ func TestEscapeStopsTaskWithoutExiting(t *testing.T) {
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
 	if a.exit || ctx.Err() != context.Canceled || !a.work.state.active() || a.compose.editor.String() != "다음 지시" {
 		t.Fatal("Esc lost state or failed to cancel")
-	}
-	a.receive(notice{Approval: &toolapi.Approval{Name: "Editing"}})
-	if a.page == "approval" {
-		t.Fatal("late approval reopened after cancellation")
 	}
 	a.receive(notice{Done: true, Err: context.Canceled})
 	if a.work.state.active() || a.work.state.agent() || strings.Contains(a.status, "context canceled") || a.ctx.Err() != nil {

@@ -7,14 +7,11 @@ package session
 import (
 	"slices"
 	"testing"
-
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestMemoryHeaderMatchesFullScreenAcrossViews(t *testing.T) {
 	a := screenFixture(t)
-	a.proposal = &toolapi.Approval{Name: "execute_command", Target: "project"}
-	for _, page := range []string{"chat", "model", "language", "permission", "files", "approval", "quit"} {
+	for _, page := range []string{"chat", "model", "language", "files", "quit"} {
 		a.page = page
 		a.render()
 		for _, value := range []uint64{1 << 40, 42 << 20, 0} {
@@ -65,7 +62,7 @@ func TestMemoryHeaderPreservesSmallTerminalPrompt(t *testing.T) {
 	a := screenFixture(t)
 	for _, size := range [][2]int{{8, 3}, {80, 4}, {80, 5}} {
 		a.screen.SetSize(size[0], size[1])
-		for _, page := range []string{"model", "language", "permission"} {
+		for _, page := range []string{"model", "language"} {
 			a.page = page
 			a.render()
 			want := screenLine(a.screen, 0, size[0])

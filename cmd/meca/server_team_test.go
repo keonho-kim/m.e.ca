@@ -85,7 +85,7 @@ func TestServerTeamRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	enabled := true
-	if _, err := app.Configure(ctx, app.State().Session.ID, nil, &enabled); err != nil {
+	if _, err := app.Configure(ctx, app.State().Session.ID, enabled); err != nil {
 		t.Fatal(err)
 	}
 	cursor := selected.Cursor
@@ -104,11 +104,6 @@ func TestServerTeamRequest(t *testing.T) {
 			cursor = e.Cursor
 			if e.Record.Agent != "" {
 				agents[e.Record.Agent] = true
-			}
-			if e.Record.Kind == "approval_required" {
-				if err := app.Approve(task.ID, e.ApprovalID, true); err != nil {
-					t.Fatal(err)
-				}
 			}
 			finished = finished || e.Record.Kind == "request_finished"
 		}

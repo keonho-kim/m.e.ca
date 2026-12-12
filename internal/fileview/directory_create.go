@@ -15,21 +15,21 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func (e *Reader) CreateDirectory(ctx context.Context, settings policy.Settings, parent, name string) (created string, resultErr error) {
+func (e *Reader) CreateDirectory(ctx context.Context, scope policy.Scope, parent, name string) (created string, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := settings.Check(); err != nil {
+	if err := scope.Check(); err != nil {
 		return "", err
 	}
 	if !validEntryName(name) {
 		return "", fault.New(diag.InvalidArgument, diag.UIFolderNameInvalid)
 	}
-	target, err := e.resolve(settings.Scope, parent)
+	target, err := e.resolve(scope, parent)
 	if err != nil {
 		return "", err
 	}
-	child, err := e.resolve(settings.Scope, filepath.Join(target.Absolute, name))
+	child, err := e.resolve(scope, filepath.Join(target.Absolute, name))
 	if err != nil {
 		return "", err
 	}
@@ -45,7 +45,7 @@ func (e *Reader) CreateDirectory(ctx context.Context, settings policy.Settings, 
 	if err != nil {
 		return "", err
 	}
-	current, err := e.resolve(settings.Scope, parent)
+	current, err := e.resolve(scope, parent)
 	if err != nil {
 		return "", err
 	}
@@ -72,7 +72,7 @@ func (e *Reader) CreateDirectory(ctx context.Context, settings policy.Settings, 
 	if err := errors.Join(handle.Sync(), handle.Close()); err != nil {
 		return "", err
 	}
-	createdTarget, err := e.resolve(settings.Scope, child.Absolute)
+	createdTarget, err := e.resolve(scope, child.Absolute)
 	if err != nil {
 		return "", err
 	}

@@ -13,11 +13,11 @@ import (
 
 func TestCompletedCommandDefersCaptureUntilCommit(t *testing.T) {
 	e, _ := testExecutor(t)
-	op, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("execute_command", `{"command":"head -c 4194304 /dev/zero"}`))
+	op, err := e.Prepare(context.Background(), policy.System, call("execute_command", `{"command":"head -c 4194304 /dev/zero"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil || result.Process == nil || result.Process.Status != "exited" {
 		t.Fatalf("command failed: %+v %v", result.Process, err)
 	}

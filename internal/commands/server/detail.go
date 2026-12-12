@@ -10,7 +10,6 @@ import (
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/storage/history"
@@ -31,26 +30,25 @@ type DetailSource struct {
 	View            DetailView
 	Session         string
 	Tool            record.EventReference
-	ApprovalID      string
 	HistorySequence int64
 	Field           string
 	ListFields      bool
 }
 
 type DetailOriginal struct {
-	Tool     *record.Event
-	History  *history.Record
-	Approval *tool.Approval
+	Tool    *record.Event
+	History *history.Record
 }
 
 // DetailRead pins the selected conversation. The caller releases it exactly once.
 // Load must not be used after Release; Context is canceled when that session closes.
 type DetailRead struct {
-	Context context.Context
-	Session string
-	Source  DetailSource
-	Load    func(func(int) error) (DetailOriginal, error)
-	Release func()
+	Context      context.Context
+	Session      string
+	Source       DetailSource
+	Load         func(func(int) error) (DetailOriginal, error)
+	OpenOriginal func(func(int) error) (history.Original, bool, error)
+	Release      func()
 }
 
 func (s *Service) OpenDetail(ctx context.Context, source DetailSource) (DetailRead, error) {
@@ -64,71 +62,59 @@ func (s *Service) OpenDetail(ctx context.Context, source DetailSource) (DetailRe
 	if source.Tool.Sequence != 0 {
 		choices++
 	}
-	if source.ApprovalID != "" {
-		choices++
-	}
 	if source.HistorySequence != 0 {
 		choices++
 	}
-	if source.View > DetailThinking || source.View != DetailDocument && source.ApprovalID != "" || choices != 1 || source.Tool.Sequence < 0 || source.HistorySequence < 0 || source.HistorySequence == 1<<63-1 || source.Tool.Session != "" && !sessionstate.ValidID(source.Tool.Session) || source.Session != "" && !sessionstate.ValidID(source.Session) {
+	if source.View > DetailThinking || choices != 1 || source.Tool.Sequence < 0 || source.HistorySequence < 0 || source.HistorySequence == 1<<63-1 || source.Tool.Session != "" && !sessionstate.ValidID(source.Tool.Session) || source.Session != "" && !sessionstate.ValidID(source.Session) {
 		return DetailRead{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChooseExactlyOneValidDetailReference)
 	}
-	c, ctx, done, pending, err := s.beginDetailRead(ctx, source)
+	c, ctx, done, err := s.beginDetailRead(ctx, source)
 	if err != nil {
 		return DetailRead{}, err
 	}
 	if source.Tool.Sequence != 0 && source.Tool.Session == "" {
 		source.Tool.Session = c.Runtime.Session.ID
 	}
-	return DetailRead{Context: ctx, Session: c.Runtime.Session.ID, Source: source, Release: sync.OnceFunc(done), Load: func(reserve func(int) error) (DetailOriginal, error) {
+	return DetailRead{Context: ctx, Session: c.Runtime.Session.ID, Source: source, Release: sync.OnceFunc(done), OpenOriginal: func(reserve func(int) error) (history.Original, bool, error) {
+		reader, ok := c.History.(history.OriginalReader)
+		if !ok || source.View == DetailDocument {
+			return history.Original{}, false, nil
+		}
+		field := history.OriginalText
+		switch source.View {
+		case DetailThinking:
+			field = history.OriginalThinking
+		case DetailToolRequest:
+			field = history.OriginalArguments
+		case DetailToolResult:
+			field = history.OriginalOutput
+		}
+		return reader.OpenOriginal(ctx, history.OriginalSource{HistorySequence: source.HistorySequence, Tool: source.Tool, Field: field}, reserve)
+	}, Load: func(reserve func(int) error) (DetailOriginal, error) {
 		if err := ctx.Err(); err != nil {
 			return DetailOriginal{}, err
 		}
-		return c.loadDetail(ctx, source, pending, reserve)
+		return c.loadDetail(ctx, source, reserve)
 	}}, nil
 }
 
-func (s *Service) beginDetailRead(ctx context.Context, source DetailSource) (*Conversation, context.Context, func(), *pendingApproval, error) {
-	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
-		return nil, nil, nil, nil, faults.New(diagcatalog.Unavailable, diagcatalog.ServerServerIsShuttingDown)
-	}
-	c := s.conversation
+func (s *Service) beginDetailRead(ctx context.Context, source DetailSource) (*Conversation, context.Context, func(), error) {
 	if source.Session != "" {
-		c = s.ownedConversation(source.Session)
+		return s.beginSessionRead(ctx, source.Session)
 	}
-	var pending *pendingApproval
-	if source.ApprovalID != "" {
-		for _, r := range s.active {
-			if value := r.approvals[source.ApprovalID]; value != nil && (source.Session == "" || r.task.Session == source.Session) {
-				c, pending = r.conversation, value
-				break
-			}
-		}
-		if pending == nil {
-			s.mu.Unlock()
-			return nil, nil, nil, nil, faults.New(diagcatalog.Conflict, diagcatalog.ServerApprovalIsNoLongerPending)
-		}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, nil, nil, faults.New(diagcatalog.Unavailable, diagcatalog.ServerServerIsShuttingDown)
 	}
-	if pending == nil && source.Session != "" {
-		s.mu.Unlock()
-		c, ctx, done, err := s.beginSessionRead(ctx, source.Session)
-		return c, ctx, done, nil, err
-	}
+	c := s.conversations.conversation
 	if c == nil {
-		s.mu.Unlock()
-		return nil, nil, nil, nil, faults.New(diagcatalog.NotFound, diagcatalog.ServerConversationIsNotCurrentlyOwned)
+		return nil, nil, nil, faults.New(diagcatalog.NotFound, diagcatalog.ServerConversationIsNotCurrentlyOwned)
 	}
-	c, ctx, done, err := s.borrowReadLocked(ctx, c)
-	s.mu.Unlock()
-	return c, ctx, done, pending, err
+	return s.borrowReadLocked(ctx, c)
 }
 
-func (c *Conversation) loadDetail(ctx context.Context, source DetailSource, pending *pendingApproval, reserve func(int) error) (DetailOriginal, error) {
-	if pending != nil {
-		return DetailOriginal{Approval: &pending.value}, nil
-	}
+func (c *Conversation) loadDetail(ctx context.Context, source DetailSource, reserve func(int) error) (DetailOriginal, error) {
 	if source.Tool.Sequence != 0 {
 		var value record.Event
 		var err error

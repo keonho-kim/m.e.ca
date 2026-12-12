@@ -1,6 +1,6 @@
-// Purpose: Verify request ownership, approval binding, steering and resource release through the real runtime.
+// Purpose: Verify request ownership, automatic effects, steering and resource release through the real runtime.
 // Pattern: Server use case integration tests.
-// Usage: go test ./internal/serverapi -run 'TestRequest|TestApproval|TestShutdown'.
+// Usage: go test ./internal/serverapi -run 'TestRequest|TestAutomaticEffect|TestShutdown'.
 // Related: internal/serverapi/fixture_test.go, internal/commands/server/controls.go.
 package serverapi
 
@@ -38,7 +38,7 @@ func TestRequestSurvivesObserverAndSubmissionCancellation(t *testing.T) {
 		case <-ctx.Done():
 			return ctx.Err()
 		}
-	}), false)
+	}))
 	state, err := f.app.Select(ctx, "", true)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestRequestSurvivesObserverAndSubmissionCancellation(t *testing.T) {
 	}
 }
 
-func TestApprovalIsSingleUseAndHistoryRetainsToolOriginal(t *testing.T) {
+func TestAutomaticEffectRunsOnceAndHistoryRetainsOriginal(t *testing.T) {
 	ctx := deadline(t)
 	var calls atomic.Int32
 	f := newFixture(t, generateFunc(func(_ context.Context, _ model.Request, emit func(model.Event) error) error {
@@ -107,41 +107,16 @@ func TestApprovalIsSingleUseAndHistoryRetainsToolOriginal(t *testing.T) {
 			return emit(model.Event{Calls: modeltest.Calls([]tool.Call{{ID: "write", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Save task result","path":"result.txt","content":"written"}`)}}), Done: true})
 		}
 		return emit(model.Event{Delta: "done", Done: true})
-	}), true)
+	}))
 	state, err := f.app.Select(ctx, "", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	task, err := f.app.Start(ctx, state.Session.ID, "request-approve", "write a file")
+	task, err := f.app.Start(ctx, state.Session.ID, "request-direct", "write a file")
 	if err != nil {
 		t.Fatal(err)
 	}
 	cursor := state.Cursor
-	approval := ""
-	for approval == "" {
-		batch, err := f.app.Next(ctx, cursor)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, event := range batch.Events {
-			cursor = event.Cursor
-			if event.Record.Kind == "approval_required" {
-				approval = event.ApprovalID
-			}
-		}
-	}
-	if _, err := os.Stat(filepath.Join(f.project, "result.txt")); !os.IsNotExist(err) {
-		t.Fatal("effect preceded approval", err)
-	}
-	if err := f.app.Approve("wrong-task", approval, true); err == nil {
-		t.Fatal("wrong task approval accepted")
-	}
-	if err := f.app.Approve(task.ID, approval, true); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.app.Approve(task.ID, approval, true); err == nil {
-		t.Fatal("repeated approval accepted")
-	}
 	finished := waitFinished(t, ctx, f.app, cursor)
 	if finished.Status != "answered" || f.executed.Load() != 1 {
 		t.Fatal(finished, f.executed.Load())
@@ -167,7 +142,7 @@ func TestApprovalIsSingleUseAndHistoryRetainsToolOriginal(t *testing.T) {
 	if !found {
 		t.Fatal("tool original was not addressable")
 	}
-	again, err := f.app.Start(ctx, state.Session.ID, "request-approve", "write a file")
+	again, err := f.app.Start(ctx, state.Session.ID, "request-direct", "write a file")
 	if err != nil || again.ID != task.ID || again.Status != "answered" || f.executed.Load() != 1 {
 		t.Fatal(again, err)
 	}
@@ -181,7 +156,7 @@ func TestShutdownCancelsAndJoinsModel(t *testing.T) {
 		<-ctx.Done()
 		close(joined)
 		return ctx.Err()
-	}), false)
+	}))
 	state, err := f.app.Select(ctx, "", true)
 	if err != nil {
 		t.Fatal(err)

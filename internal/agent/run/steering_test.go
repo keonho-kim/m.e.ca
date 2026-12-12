@@ -25,7 +25,7 @@ func TestSteeringAfterToolOutcomeAndBeforeFinal(t *testing.T) {
 		return nil
 	}
 	var published string
-	result, err := r.Run(context.Background(), "Implement a", approve, func(e runrecord.Event) error {
+	result, err := r.Run(context.Background(), "Implement a", func(e runrecord.Event) error {
 		if e.Kind == "user_message" {
 			published = e.Presentation
 		}
@@ -66,7 +66,7 @@ func TestSteeringArrivingDuringAnswerContinuesWithoutRegeneration(t *testing.T) 
 		}
 		return nil
 	}
-	result, err := r.Run(context.Background(), "Original requirement", approve, emit)
+	result, err := r.Run(context.Background(), "Original requirement", emit)
 	if err != nil || result.Text != "Updated answer" || len(g.requests) != 2 {
 		t.Fatalf("%+v %v", result, err)
 	}

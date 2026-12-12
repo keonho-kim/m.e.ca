@@ -27,7 +27,6 @@ import (
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/bootstrap"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
 	"github.com/keonho-kim/meca/internal/provider/setup"
@@ -73,7 +72,7 @@ func newEngineWorkload(tb testing.TB, ctx context.Context, kind connection.Provi
 	if err != nil {
 		tb.Fatal(err)
 	}
-	cfg.Permission, cfg.ContextLength = policy.PermissionAllMighty, 262144
+	cfg.ContextLength = 262144
 	state := filepath.Join(home, ".meca")
 	if err := os.WriteFile(filepath.Join(project, "fixture.txt"), []byte(strings.Repeat("Immutable source observation.\n", 2048)), 0600); err != nil {
 		tb.Fatal(err)

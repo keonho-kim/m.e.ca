@@ -16,6 +16,7 @@ import (
 type chatState struct {
 	retry                           retryNotice
 	details                         detailRead
+	original                        *originalDocument
 	toolActivity                    toolActivity
 	chatVisible, selectedTranscript []viewport.Line
 	historyLoading, historyEnd      bool

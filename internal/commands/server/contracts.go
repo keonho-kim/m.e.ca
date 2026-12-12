@@ -89,7 +89,7 @@ type Options struct {
 	Delete           func(context.Context, string) error
 	Diagnose         func(context.Context, connection.Selection, string) (connection.Capabilities, error)
 	Files            fileview.Source
-	MutateEntry      func(context.Context, policy.Settings, fileview.EntryMutation) (string, error)
+	MutateEntry      func(context.Context, policy.Scope, fileview.EntryMutation) (string, error)
 	Mutations        FileMutationLedger
 	References       FileReferences
 	Read             func(context.Context, string) (*Conversation, error)
@@ -119,13 +119,6 @@ const (
 	PersistenceUncertain = "uncertain"
 )
 
-type Approval struct {
-	ExpiresAt time.Time
-	Task      string
-	ID        string
-	Truncated bool
-	Value     record.Event
-}
 type Draft struct {
 	Presentation             string
 	StartSequence            uint64
@@ -162,9 +155,7 @@ type Snapshot struct {
 	Session           sessionstate.Session
 	Task              *Task
 	Selection         connection.Selection
-	Permission        string
 	Team              bool
-	Approvals         []Approval
 	Drafts            []Draft
 }
 type Event struct {
@@ -173,13 +164,11 @@ type Event struct {
 	MutationKey           string
 	Outcome               *work.End
 	Workspace             string
-	ApprovalExpiresAt     time.Time
 	Sequence              uint64
 	Cursor, Session, Task string
 	Status, Error         string
 	Generation            uint64
 	Reset, Truncated      bool
-	ApprovalID            string
 	Record                record.Event
 }
 type Batch struct {
@@ -191,7 +180,7 @@ func (s *Service) requireConversation() error {
 	if s.closed || s.ctx.Err() != nil {
 		return faults.New(diagcatalog.Unavailable, diagcatalog.ServerServerIsShuttingDown)
 	}
-	if s.conversation == nil {
+	if s.conversations.conversation == nil {
 		return faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerOpenASessionFirst)
 	}
 	return nil

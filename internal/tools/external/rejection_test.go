@@ -16,7 +16,7 @@ import (
 
 func TestRejectedPreparationReleasesToolTicket(t *testing.T) {
 	for _, payload := range []string{
-		`{"Ref":"ticket","Binding":"wrong","Revision":"v1","Approval":{"Target":"canvas:one"}}`,
+		`{"Ref":"ticket","Binding":"wrong","Revision":"v1","Preparation":{"Target":"canvas:one"}}`,
 		`{"Ref":"ticket","Unexpected":true}`,
 	} {
 		t.Run(payload, func(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRejectedPreparationReleasesToolTicket(t *testing.T) {
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
-				_, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System}, tool.Call{ID: "call", Name: "canvas", Arguments: json.RawMessage(`{}`)})
+				_, err := e.Prepare(t.Context(), policy.System, tool.Call{ID: "call", Name: "canvas", Arguments: json.RawMessage(`{}`)})
 				finished <- err
 			}()
 			defer func() { r.Close(); <-done }()

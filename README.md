@@ -10,7 +10,7 @@
 
 - Use your chosen model with file and image references.
 - Steer active work, queue follow-up requests and collaborate through teams.
-- Keep conversations and execution history locally, with shared tool, approval and storage contracts across interfaces.
+- Keep conversations and execution history locally, with shared tool and storage contracts across interfaces.
 
 ## Installation
 
@@ -54,8 +54,8 @@ meca upgrade --server  # Switch to the API-only distribution
 - Connect through TUI `!model`, WebUI settings or the server API's `setModel` command.
 - Non-interactive execution uses the saved session model or global default.
 - Tool work requires native tool calling from the model and serving endpoint.
-- In `server`/`full`, a trusted app can provide model execution through the optional [external execution host API](docs/host.md).
-- [Model connections](docs/model-connections.md) · [Image capabilities](docs/images.md#capability-detection).
+- To use MECA as another application's agent engine, `server`/`full` optionally accept app-owned model connections and tools through the [external execution host API](docs/host.md). Direct provider connections use ordinary model settings.
+- [Model connections](docs/models.md) · [Image capabilities](docs/models.md#image-capability-detection).
 
 ## Usage
 
@@ -73,7 +73,7 @@ meca --mode json "Create the requested file"
 - During a response: `Enter` steers, `Tab` queues a follow-up and `Esc` stops work.
 - `Ctrl+G`: toggle Thinking folding immediately, including streamed output; the preference persists across restarts.
 - `--print`: print the final answer. `--mode json`: emit execution events as JSONL.
-- [CLI reference](docs/cli.md) · [TUI guide](docs/usage.md) · [Image input](docs/images.md).
+- [CLI reference](docs/cli.md) · [TUI guide](docs/usage.md) · [Image input](docs/models.md#image-input).
 
 ## Interface languages
 
@@ -85,14 +85,15 @@ meca --mode json "Create the requested file"
 ## Tool execution
 
 - The model calls commands, files, images, skills, browser and collaboration functions through `tools.*` inside a `codemode` JavaScript or TypeScript body. The transformer and runtime are embedded.
-- Every host call checks arguments, targets and approval policy.
+- Available tools execute directly after argument, instruction, current-target and resource checks. Shell commands run with the host user’s permissions and no approval prompt.
 - Explicit return values reach the model. Successful execution without a return automatically forwards confirmed tool results within the output budget.
-- [Code Mode](docs/codemode.md) · [Host functions](docs/tools.md#tool-catalog) · [Execution and approval](docs/execution-boundary.md).
+- [Code Mode](docs/codemode.md) · [Host functions](docs/codemode.md#available-host-functions) · [Execution](docs/execution-boundary.md).
 
 ## Memory and working context
 
-- Search saved decisions and tool observations, read bounded original passages and inspect current resource usage through Code Mode.
-- Release completed Code Mode result bodies from later model input while retaining original history and native call/result relationships. The engine keeps token, byte and process-memory admission budgets separate.
+- The engine selects working context and compacts history automatically within separate token, byte and process-memory budgets.
+- Original messages, Thinking and tool results remain in SQLite. TUI/WebUI restore large originals through bounded pages; browser conversation search uses its history API.
+- Agents have no built-in memory status, context-release or saved-memory search/read functions in Code Mode.
 - [Memory contract and limits](docs/memory.md) · [Compaction and resumption](docs/configuration.md#prompts-and-compaction).
 
 ## Team mode
@@ -100,11 +101,12 @@ meca --mode json "Create the requested file"
 - Enable teams with `!team`, the WebUI team button or settings.
 - Teams start with two agents and invite peers according to independent work and execution budgets.
 - Participants keep private context while sharing the project, public discussion and assigned scopes.
-- [Team contract](docs/team.md).
+- [Team contract](docs/runtime.md#team-execution).
 
 ## Skills
 
 - Browse instructions with `!skills` and select a skill with `#skill-name`.
+- Default prompts require development guidance before code or script work when skill readers are available. Each teammate uses instructions present in its own context; a peer's read report does not supply the body.
 
 | Bundled skill | Purpose |
 | --- | --- |
@@ -117,7 +119,7 @@ meca --mode json "Create the requested file"
 meca develop "delayed task queue"
 ```
 
-- [Skill usage and authoring](docs/skills.md) · [Bundled skills](docs/builtin-skills.md) · [Search command](docs/cli.md#development-reference-search).
+- [Skill usage and authoring](docs/skills.md) · [Bundled skills](docs/skills.md#bundled-library) · [Search command](docs/cli.md#development-reference-search).
 
 ## Server
 
@@ -131,17 +133,17 @@ meca /path/to/project --server --ui
 
 - WebUI: `http://127.0.0.1:8787/ui/`; connect with the token displayed by the server.
 - API transports: `sse`, `socket` and `grpc`. Set concurrency with `--concurrency N`.
-- `--external-host` enables app-owned model calls and tools in `server`/`full`. The app handles its provider credentials and services; MECA retains Code Mode, approvals and durable history.
-- [WebUI guide](docs/webui-design.md) · [Server API](docs/server.md) · [External apps](docs/host.md).
+- `--server` accepts tasks from clients. Add `--external-host` when another app supplies models or app-specific tools for MECA to call. The app handles those calls and keeps its credentials. MECA manages the agent loop, context, scheduling and history.
+- [WebUI guide](docs/usage.md#web-interface) · [Server API](docs/server.md) · [External apps](docs/host.md).
 
 ## Documentation
 
 - [Documentation index](docs/README.md) · [Configuration, backup and recovery](docs/configuration.md).
-- [Product architecture](SYSTEM.md) · [Resource ownership and optimization](docs/optimization-strategies.md).
+- [Product architecture](SYSTEM.md) · [Resource ownership and optimization](docs/memory.md#resource-ownership).
 
 ## Development
 
-- Source builds require **Go 1.27.4 or later**; building the full UI also requires **Bun 1.4.4 or later**.
+- Source builds require **Go 1.27.5 or later**; building the full UI also requires **Bun 1.4.4 or later**.
 - [Build and verification guide](docs/development.md).
 
 ## Contribution policy and license

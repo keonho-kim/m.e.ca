@@ -84,7 +84,7 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := legacyDB.ExecContext(ctx, "DROP TABLE visible_timeline; DROP TABLE schema_revisions; DROP TABLE context_releases; PRAGMA user_version=28"); err != nil {
+	if _, err := legacyDB.ExecContext(ctx, "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=28"); err != nil {
 		t.Fatal(err)
 	}
 	if err := legacyDB.Close(); err != nil {
@@ -107,7 +107,7 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 						t.Fatal(err)
 					}
 					t.Cleanup(func() { _ = retryDB.Close() })
-					if _, err := retryDB.ExecContext(ctx, "DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=30"); err != nil {
+					if _, err := retryDB.ExecContext(ctx, "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=30"); err != nil {
 						t.Fatal(err)
 					}
 					if _, err := Run(ctx, home, client, kind); err == nil {

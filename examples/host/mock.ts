@@ -27,7 +27,7 @@ const host = new HostClient({
   },
 });
 const connection = await host.register({
-  protocol: "meca.host.v1",
+  protocol: "meca.host.v2",
   app: "example",
   version: "v1",
   models: [

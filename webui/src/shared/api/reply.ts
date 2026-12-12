@@ -20,7 +20,6 @@ const results = {
   start: 'task',
   taskStatus: 'task',
   cancel: 'ok',
-  approve: 'ok',
   steer: 'ok',
   listSkills: 'skills',
   getSkill: 'skill',

@@ -16,7 +16,7 @@ import (
 )
 
 func TestToolDetailViewsSeparateRequestsAndResults(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestToolDetailViewsSeparateRequestsAndResults(t *testing.T) {
 }
 
 func TestDetailNarrativeViewsAndSourceContracts(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +79,6 @@ func TestDetailNarrativeViewsAndSourceContracts(t *testing.T) {
 	for _, request := range []*v1.DetailRequest{
 		{View: v1.DetailRequest_TOOL_REQUEST, Source: &v1.DetailRequest_HistorySequence{HistorySequence: 1}},
 		{View: v1.DetailRequest_TEXT, Source: &v1.DetailRequest_Tool{Tool: &v1.EventReference{Sequence: 1}}},
-		{View: v1.DetailRequest_THINKING, Source: &v1.DetailRequest_ApprovalId{ApprovalId: "not-a-narrative"}},
 		{View: v1.DetailRequest_View(100), Source: &v1.DetailRequest_HistorySequence{HistorySequence: 1}},
 	} {
 		request.SessionId = state.Session.ID

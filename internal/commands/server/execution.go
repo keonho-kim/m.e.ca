@@ -7,8 +7,9 @@ package server
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/host"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/host"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/record"
@@ -33,17 +34,17 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		return Task{}, err
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
-	r := &request{releaseCapacity: release, teamEnabled: c.TeamEnabled && !compactOnly, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, approvals: map[string]*pendingApproval{}, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
+	r := &request{releaseCapacity: release, teamEnabled: c.TeamEnabled && !compactOnly, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
 	r.task.Status = "running"
 	r.task.Persistence = PersistencePending
-	if s.active == nil {
-		s.active = make(map[string]*request)
+	if s.requests.active == nil {
+		s.requests.active = make(map[string]*request)
 	}
-	s.active[r.task.ID] = r
-	if s.bySession == nil {
-		s.bySession = make(map[string]*request)
+	s.requests.active[r.task.ID] = r
+	if s.requests.bySession == nil {
+		s.requests.bySession = make(map[string]*request)
 	}
-	s.bySession[task.Session] = r
+	s.requests.bySession[task.Session] = r
 	options := agentrequest.Options{Host: hostContext, Runtime: c.Runtime, Generator: model.Generator(), Text: text, Images: images, CompactOnly: compactOnly}
 	options.Config = s.currentConfig()
 	options.PollSteering = func() []string { return s.pollSteering(r) }
@@ -94,10 +95,10 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 			var err error
 			input := agentrequest.New(options)
 			options.Images = nil
-			result, err = agentsession.Execute(ctx, input, s.approver(r), emit)
+			result, err = agentsession.Execute(ctx, input, emit)
 			return err
 		}
-		value, err := c.Team.Run(ctx, options, s.approver(r), emit)
+		value, err := c.Team.Run(ctx, options, emit)
 		result.Status, result.Text, result.End = value.Status, value.Text, value.End
 		return err
 	})
@@ -141,11 +142,11 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 		s.closeErr = errors.Join(s.closeErr, saveErr)
 		s.completionErr = saveErr
 	}
-	s.last = &task
+	s.requests.last = &task
 	for _, draft := range r.drafts {
 		draft.clearPreviews()
 	}
-	r.steering, r.approvals, r.drafts = nil, nil, nil
+	r.steering, r.drafts = nil, nil
 	terminal := eventKind("request_finished")
 	stats := r.statistics()
 	terminal.Statistics = &stats
@@ -153,10 +154,10 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 	r.releaseCapacity()
 	end := &work.End{Status: result.End.Status, Reason: clipped(options.Vault.Redact(result.End.Reason), 4096)}
 	s.publish(Event{HistoryThrough: task.HistoryThrough, Outcome: end, Session: task.Session, Task: task.ID, Status: task.Status, Error: task.Error, Record: terminal})
-	delete(s.active, task.ID)
-	delete(s.bySession, task.Session)
-	if len(s.active) == 0 {
-		s.active, s.bySession = nil, nil
+	delete(s.requests.active, task.ID)
+	delete(s.requests.bySession, task.Session)
+	if len(s.requests.active) == 0 {
+		s.requests.active, s.requests.bySession = nil, nil
 	}
 	var retired []*Conversation
 	if !s.changing {

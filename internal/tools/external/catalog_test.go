@@ -15,7 +15,7 @@ func TestDefinitionsDoNotExposeValidationSchema(t *testing.T) {
 	r := host.New()
 	defer r.Close()
 	_, err := r.Register(host.Registration{Protocol: host.Protocol, App: "app", Version: "v1", Tools: []tool.Definition{{
-		Name: "canvas", Description: "Read canvas", Parameters: []tool.Parameter{{Name: "items", Kind: tool.ObjectList, Fields: []tool.Parameter{{Name: "name", Kind: tool.Text, Values: []string{"one"}}}}},
+		Name: "canvas", Description: "Read canvas", Parameters: []tool.Parameter{{Name: "items", Kind: tool.ObjectList, Max: 64, Fields: []tool.Parameter{{Name: "name", Kind: tool.Text, MaxBytes: 32, Values: []string{"one"}}}}},
 	}}})
 	if err != nil {
 		t.Fatal(err)

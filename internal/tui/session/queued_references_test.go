@@ -60,7 +60,7 @@ func TestQueuedRequestKeepsReferences(t *testing.T) {
 	a.files.browser.Selected = map[string]bool{"b.txt": true}
 	a.files.referenceRevision++
 	a.finishWorker(notice{Done: true, RunStatus: runrecord.Answered})
-	drainTask(t, a, false)
+	drainTask(t, a)
 	select {
 	case got := <-requests:
 		if !strings.Contains(got, "a.txt") || strings.Contains(got, "b.txt") {

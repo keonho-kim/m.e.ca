@@ -84,13 +84,13 @@ func TestToolFailureCanBeHandledButHostTerminationCannot(t *testing.T) {
 	if err != nil || string(result.Value) != `{"partial":true}` {
 		t.Fatalf("%s %v", result.Value, err)
 	}
-	denied := errors.New("denied")
+	stopped := errors.New("host execution stopped")
 	calls := 0
 	_, err = Run(t.Context(), `try { await tools.read({}); } catch {} await tools.read({}); return true;`, []string{"read"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
 		calls++
-		return nil, denied
+		return nil, stopped
 	}))
-	if !errors.Is(err, denied) || calls != 1 {
+	if !errors.Is(err, stopped) || calls != 1 {
 		t.Fatalf("calls=%d err=%v", calls, err)
 	}
 }
@@ -98,6 +98,7 @@ func TestToolFailureCanBeHandledButHostTerminationCannot(t *testing.T) {
 func TestInvalidOrUnawaitedProgramsDoNotExecuteTools(t *testing.T) {
 	for _, code := range []string{
 		`const = ; await tools.read({});`,
+		`await tools.read({}); const = ;`,
 		`tools.read({}); return 1;`,
 		`await new Promise(() => {});`,
 		`await tools.read({value: 1n});`,
@@ -111,9 +112,20 @@ func TestInvalidOrUnawaitedProgramsDoNotExecuteTools(t *testing.T) {
 	}
 }
 
+func TestRuntimeFailureRetainsOneCompletedHostCall(t *testing.T) {
+	committed := 0
+	result, err := Run(t.Context(), `await tools.write({value:1}); throw new Error("after write");`, []string{"write"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
+		committed++
+		return []Reply{{Value: json.RawMessage(`{"changed":true}`)}}, nil
+	}))
+	if err == nil || !strings.Contains(err.Error(), "after write") || committed != 1 || result.Calls != 1 {
+		t.Fatalf("committed=%d calls=%d error=%v", committed, result.Calls, err)
+	}
+}
+
 func TestRuntimeHasNoAmbientHostCapabilities(t *testing.T) {
-	result, err := Run(t.Context(), `return [typeof process, typeof require, typeof fetch, typeof std, typeof os];`, nil, nil)
-	if err != nil || string(result.Value) != `["undefined","undefined","undefined","undefined","undefined"]` {
+	result, err := Run(t.Context(), `return [typeof process, typeof require, typeof fetch, typeof std, typeof os, typeof console];`, nil, nil)
+	if err != nil || string(result.Value) != `["undefined","undefined","undefined","undefined","undefined","undefined"]` {
 		t.Fatalf("%s %v", result.Value, err)
 	}
 	if _, err := Run(t.Context(), `return await import("std");`, nil, nil); err == nil {

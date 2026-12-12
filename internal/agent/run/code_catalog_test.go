@@ -34,7 +34,7 @@ func TestCodeCatalogRefreshesAfterImageRejection(t *testing.T) {
 	g := &imageRejectingModel{}
 	r := fixture(&generator{}, &executor{}, &journal{})
 	r.Generator, r.Tools, r.ImageInput = g, imageCatalogTools{&executor{}}, true
-	if _, err := r.Run(t.Context(), "Inspect available input", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Inspect available input", emit); err != nil {
 		t.Fatal(err)
 	}
 	if len(g.requests) != 2 {

@@ -25,6 +25,9 @@ func (l *PayloadLease) Resize(bytes int) error {
 	if l.closed || next < 0 || next > payloads.maximum || next-l.bytes > payloads.maximum-payloads.used {
 		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.PayloadMemoryLimit)
 	}
+	if err := processBudget().resize(next-l.bytes, false); err != nil {
+		return err
+	}
 	payloads.used += next - l.bytes
 	if next < l.bytes {
 		payloads.wake()
@@ -38,6 +41,7 @@ func (l *PayloadLease) Close() {
 	defer payloads.mu.Unlock()
 	if !l.closed {
 		payloads.used -= l.bytes
+		_ = processBudget().resize(-l.bytes, false)
 		l.bytes, l.closed = 0, true
 		payloads.wake()
 	}

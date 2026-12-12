@@ -64,7 +64,7 @@ func TestContextRepresentationAdoptionAndOriginalPreservation(t *testing.T) {
 			if mode == "unverified model" {
 				r.Model = "another-model"
 			}
-			if _, err := r.Run(t.Context(), "inspect", approve, emit); err != nil {
+			if _, err := r.Run(t.Context(), "inspect", emit); err != nil {
 				t.Fatal(err)
 			}
 			found := false

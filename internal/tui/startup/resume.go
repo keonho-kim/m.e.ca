@@ -154,12 +154,12 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						continue
 					}
 					selected := conversations[index].Session
-					mode, pathErr := startup.Parse([]string{selected.ProjectRoot}, selected.ProjectRoot)
+					project, _, pathErr := startup.ResolveProject(selected.ProjectRoot, selected.ProjectRoot)
 					if pathErr != nil {
 						status = pathErr.Error()
 						continue
 					}
-					if mode.Project != selected.ProjectRoot {
+					if project != selected.ProjectRoot {
 						status = lang.Text("Project location changed; refusing to replace the original root")
 						continue
 					}

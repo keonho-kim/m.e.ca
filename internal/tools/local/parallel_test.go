@@ -22,7 +22,7 @@ func TestParallelTargets(t *testing.T) {
 	if err := os.Link(filepath.Join(root, "a"), filepath.Join(root, "alias")); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	for _, tc := range []struct {
 		a, b string
 		want bool
@@ -56,7 +56,7 @@ func TestParallelLargeCandidatesUseSmallerWaves(t *testing.T) {
 		}
 		calls = append(calls, call("write_file", `{"path":"`+name+`","content":"body"}`))
 	}
-	plan, err := e.ParallelBatch(context.Background(), policy.Settings{Scope: policy.System}, nil, calls, 16)
+	plan, err := e.ParallelBatch(context.Background(), policy.System, nil, calls, 16)
 	if err != nil || plan.Count != 1 {
 		t.Fatalf("large candidates shared a preparation wave: %d %v", plan.Count, err)
 	}
@@ -76,7 +76,7 @@ func TestParallelPreparationScalesWithSourceSize(t *testing.T) {
 			}
 			calls = append(calls, call("write_file", `{"path":"`+name+`","content":"replacement"}`))
 		}
-		plan, err := e.ParallelBatch(context.Background(), policy.Settings{Scope: policy.System}, nil, calls, 16)
+		plan, err := e.ParallelBatch(context.Background(), policy.System, nil, calls, 16)
 		if err != nil || plan.Count != 4 {
 			t.Fatalf("plan: %+v %v", plan, err)
 		}

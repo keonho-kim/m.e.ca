@@ -8,13 +8,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -55,14 +56,14 @@ type heldOperation struct {
 	id    string
 }
 
-func (e *heldTools) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
-	op, err := e.Executor.Prepare(ctx, settings, call)
+func (e *heldTools) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
+	op, err := e.Executor.Prepare(ctx, scope, call)
 	if err != nil {
 		return nil, err
 	}
 	return heldOperation{op, e, call.ID}, nil
 }
-func (op heldOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
+func (op heldOperation) Execute(ctx context.Context) (toolapi.Result, error) {
 	current := op.owner.active.Add(1)
 	defer op.owner.active.Add(-1)
 	for old := op.owner.maximum.Load(); current > old; old = op.owner.maximum.Load() {
@@ -75,7 +76,7 @@ func (op heldOperation) Execute(ctx context.Context, approved bool) (toolapi.Res
 	case <-ctx.Done():
 		return toolapi.Result{}, ctx.Err()
 	case <-op.owner.release:
-		return op.Execution.Execute(ctx, approved)
+		return op.Execution.Execute(ctx)
 	}
 }
 func realBatchRunner(t *testing.T, calls []toolapi.Call) (Runner, *local.Executor, string, *journal, *parallelModel) {
@@ -93,7 +94,7 @@ func realBatchRunner(t *testing.T, calls []toolapi.Call) (Runner, *local.Executo
 	j, g := &journal{}, &parallelModel{calls: calls}
 	r := fixture(&generator{}, &executor{}, j)
 	r.Tools, r.Generator = tools, g
-	r.Settings = policy.Settings{Scope: policy.System}
+	r.Scope = policy.System
 	return r, tools, root, j, g
 }
 func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
@@ -108,7 +109,7 @@ func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
 	done := make(chan struct{})
 	var result Result
 	var runErr error
-	go func() { defer close(done); result, runErr = r.Run(ctx, "create eighteen directories", approve, emit) }()
+	go func() { defer close(done); result, runErr = r.Run(ctx, "create eighteen directories", emit) }()
 	t.Cleanup(func() { cancel(); <-done })
 	for i := 0; i < 16; i++ {
 		select {
@@ -155,7 +156,7 @@ func TestParallelSerializesDependentTargets(t *testing.T) {
 		batchCall("second", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": "dir/a", "content": "two"}),
 	}
 	r, _, root, _, _ := realBatchRunner(t, calls)
-	result, err := r.Run(context.Background(), "create then update", approve, emit)
+	result, err := r.Run(context.Background(), "create then update", emit)
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("%+v %v", result, err)
 	}
@@ -175,7 +176,7 @@ func TestParallelCancellationJoinsWorkersAndPairsResults(t *testing.T) {
 	var runErr error
 	go func() {
 		defer close(done)
-		result, runErr = r.Run(ctx, "create two directories", approve, func(runrecord.Event) error { return ctx.Err() })
+		result, runErr = r.Run(ctx, "create two directories", func(runrecord.Event) error { return ctx.Err() })
 	}()
 	t.Cleanup(func() { cancel(); <-done })
 	for i := 0; i < 2; i++ {
@@ -196,60 +197,25 @@ func TestParallelCancellationJoinsWorkersAndPairsResults(t *testing.T) {
 	}
 }
 
-func TestParallelApprovalDenialPreventsWaveEffects(t *testing.T) {
+func TestParallelDirectoryCreationExecutesWithoutReview(t *testing.T) {
 	root := t.TempDir()
 	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "a")}}), batchCall("b", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "b")}})}
 	r, _, _, j, _ := realBatchRunner(t, calls)
-
-	decisions := 0
-	result, err := r.Run(context.Background(), "create both", func(context.Context, toolapi.Approval) (bool, error) { decisions++; return decisions == 1, nil }, emit)
-	if err == nil || result.Status != runrecord.Stopped || decisions != 2 {
-		t.Fatalf("%+v decisions=%d %v", result, decisions, err)
+	result, err := r.Run(t.Context(), "create both", emit)
+	if err != nil || result.Status != runrecord.Answered {
+		t.Fatal(result, err)
 	}
 	for _, name := range []string{"a", "b"} {
-		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
-			t.Fatal("wave executed before all approvals")
+		if info, err := os.Stat(filepath.Join(root, name)); err != nil || !info.IsDir() {
+			t.Fatal(name, err)
 		}
 	}
-	count := len(innerOutcomes(j))
-	if count != 2 {
-		t.Fatalf("denied batch lost paired results: %d", count)
+	if count := len(innerOutcomes(j)); count != 2 {
+		t.Fatal("directory outcomes lost", count)
 	}
 }
 
-func TestParallelRechecksAliasesAfterApproval(t *testing.T) {
-	root := t.TempDir()
-	calls := []toolapi.Call{batchCall("a", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "a"), "content": "changed"}), batchCall("b", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "b"), "content": "changed"})}
-	r, _, _, _, _ := realBatchRunner(t, calls)
-	for _, name := range []string{"a", "b"} {
-		if err := os.WriteFile(filepath.Join(root, name), []byte("original"), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	decisions := 0
-	result, err := r.Run(context.Background(), "update both", func(context.Context, toolapi.Approval) (bool, error) {
-		decisions++
-		if decisions == 2 {
-			if err := os.Remove(filepath.Join(root, "b")); err != nil {
-				return false, err
-			}
-			if err := os.Link(filepath.Join(root, "a"), filepath.Join(root, "b")); err != nil {
-				return false, err
-			}
-		}
-		return true, nil
-	}, emit)
-	if err != nil || !result.HadToolFailure {
-		t.Fatalf("%+v %v", result, err)
-	}
-	body, err := os.ReadFile(filepath.Join(root, "a"))
-	if err != nil || string(body) != "original" {
-		t.Fatalf("alias conflict executed: %q %v", body, err)
-	}
-}
-
-func TestParallelWritesKeepIndividualApprovals(t *testing.T) {
+func TestParallelWritesExecuteWithoutReview(t *testing.T) {
 	root := t.TempDir()
 	calls := []toolapi.Call{batchCall("a", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "a"), "content": "first"}), batchCall("b", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "b"), "content": "second"})}
 	r, tools, _, _, _ := realBatchRunner(t, calls)
@@ -260,10 +226,9 @@ func TestParallelWritesKeepIndividualApprovals(t *testing.T) {
 	done := make(chan struct{})
 	var result Result
 	var runErr error
-	decisions := 0
 	go func() {
 		defer close(done)
-		result, runErr = r.Run(ctx, "write both files", func(context.Context, toolapi.Approval) (bool, error) { decisions++; return true, nil }, emit)
+		result, runErr = r.Run(ctx, "write both files", emit)
 	}()
 	t.Cleanup(func() { cancel(); <-done })
 	for i := 0; i < 2; i++ {
@@ -275,8 +240,8 @@ func TestParallelWritesKeepIndividualApprovals(t *testing.T) {
 	}
 	close(held.release)
 	<-done
-	if runErr != nil || result.Status != runrecord.Answered || decisions != 2 || held.maximum.Load() != 2 {
-		t.Fatalf("%+v approvals=%d concurrent=%d %v", result, decisions, held.maximum.Load(), runErr)
+	if runErr != nil || result.Status != runrecord.Answered || held.maximum.Load() != 2 {
+		t.Fatalf("%+v concurrent=%d %v", result, held.maximum.Load(), runErr)
 	}
 	for _, name := range []string{"a", "b"} {
 		if _, err := os.Stat(filepath.Join(root, name)); err != nil {

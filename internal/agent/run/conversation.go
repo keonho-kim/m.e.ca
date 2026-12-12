@@ -33,7 +33,7 @@ func (s *execution) startConversation(ctx context.Context, input string) error {
 		if err := s.save(ctx, modelapi.Message{Role: "user", Content: input, Images: r.Images}); err != nil {
 			return err
 		}
-		s.webFetchUserInput = s.checkpoint.Objective
+		s.context.webFetchUserInput = s.checkpoint.Objective
 	}
 	s.runner.Images = nil
 	for _, doc := range r.SkillReads {

@@ -1,15 +1,16 @@
-// Purpose: Verify browser tools obey ordinary scope, approval, credential and lazy-install boundaries.
+// Purpose: Verify browser tools obey scope, observed-page, credential and lazy-install boundaries.
 // Pattern: Native preparation contract tests without browser downloads.
 // Usage: go test ./internal/tools/local -run TestBrowser.
 // Related: internal/tools/local/browser.go, internal/tools/local/catalog/browser.go.
 package local
 
 import (
-	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
@@ -36,9 +37,9 @@ func TestBrowserToolsOmittedWithoutInstallation(t *testing.T) {
 
 func TestBrowserPreparation(t *testing.T) {
 	e, _ := testExecutor(t)
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	open := call("browser_action", `{"action":"open","url":"http://127.0.0.1:3000"}`)
-	if _, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.Directory}, open); err == nil {
+	if _, err := e.Prepare(t.Context(), policy.Directory, open); err == nil {
 		t.Fatal("directory scope allowed browser")
 	}
 	if _, err := e.Prepare(t.Context(), settings, open); err != nil {
@@ -48,13 +49,13 @@ func TestBrowserPreparation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if approval := remote.Approval(); approval.Required || approval.UserRequired || len(approval.Reasons) != 0 {
-		t.Fatal("opening an external URL should not prompt", approval)
+	if remote.Preparation().Target == "" {
+		t.Fatal("prepared browser target missing")
 	}
 	if _, err := os.Stat(filepath.Join(e.home, ".meca/browser")); !os.IsNotExist(err) {
 		t.Fatal("preparation eagerly created browser installation", err)
 	}
-	_, err = e.Prepare(t.Context(), policy.Settings{Scope: policy.System, Permission: policy.PermissionAllMighty}, call("browser_action", `{"action":"fill","target":"#entry","value":"plain"}`))
+	_, err = e.Prepare(t.Context(), policy.System, call("browser_action", `{"action":"fill","target":"#entry","value":"plain"}`))
 	if err == nil || !strings.Contains(err.Error(), diag.Text(diag.BrowserClosed)) {
 		t.Fatal("interaction before open should fail before prompting", err)
 	}
@@ -71,38 +72,22 @@ func TestBrowserPreparation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := screenshot.Execute(t.Context(), true); err == nil {
+	if _, err := screenshot.Execute(t.Context()); err == nil {
 		t.Fatal("vision requirement ignored")
 	}
 }
 
-func TestBrowserApprovalByOperation(t *testing.T) {
-	for _, tc := range []struct {
-		action   string
-		interact bool
-	}{
-		{"click", true}, {"fill", true}, {"press", true}, {"select", true}, {"check", true}, {"uncheck", true}, {"hover", true}, {"back", true}, {"forward", true}, {"reload", true},
-		{"open", false}, {"wait", false}, {"scroll", false}, {"viewport", false}, {"close", false}, {"", false},
-	} {
-		for _, url := range []string{"http://127.0.0.1", "https://example.com"} {
-			for _, mode := range []policy.Permission{policy.PermissionDefault, policy.PermissionAllMighty} {
-				op := browserOperation{address: url}
-				op.settings.Permission = mode
-				op.request.Action = tc.action
-				if tc.action == "open" {
-					op.request.URL = url
-				}
-				if tc.action == "" {
-					op.request.View = "snapshot"
-				}
-				if err := op.browserApproval(); err != nil {
-					t.Fatal(err)
-				}
-				direct := url == "https://example.com" && tc.interact
-				if op.approval.Required != tc.interact || op.approval.UserRequired != direct {
-					t.Errorf("action=%q url=%s mode=%v approval=%+v", tc.action, url, mode, op.approval)
-				}
-			}
+func TestBrowserInteractionsRequireAnObservedPage(t *testing.T) {
+	for _, action := range []string{"click", "fill", "press", "select", "check", "uncheck", "hover", "back", "forward", "reload", "open", "wait", "scroll", "viewport", "close"} {
+		op := browserOperation{address: "https://example.com"}
+		op.request.Action = action
+		if err := op.checkInteractionPage(); err != nil {
+			t.Fatal(action, err)
+		}
+		op.address = ""
+		err := op.checkInteractionPage()
+		if op.request.Interaction() && err == nil {
+			t.Fatal("interaction accepted a missing page", action)
 		}
 	}
 }

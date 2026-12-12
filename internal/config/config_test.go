@@ -14,7 +14,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-func TestLoadSaveWithDefaultPermission(t *testing.T) {
+func TestLoadSaveWithoutRetiredExecutionSetting(t *testing.T) {
 	directory := filepath.Join(t.TempDir(), ".meca")
 	configuration, err := Load(directory)
 	if err != nil {
@@ -35,8 +35,8 @@ func TestLoadSaveWithDefaultPermission(t *testing.T) {
 		t.Fatal(err)
 	}
 	var saved struct{ Permission string }
-	if err := toml.Unmarshal(body, &saved); err != nil || saved.Permission != "default" {
-		t.Fatalf("default permission missing: %s %v", body, err)
+	if err := toml.Unmarshal(body, &saved); err != nil || saved.Permission != "" {
+		t.Fatalf("retired execution setting was serialized: %s %v", body, err)
 	}
 	info, err := os.Stat(filepath.Join(directory, "config.toml"))
 	if err != nil {

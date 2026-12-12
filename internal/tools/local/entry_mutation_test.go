@@ -21,7 +21,7 @@ func TestWorkspaceEntryMutations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer executor.Close()
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	ctx := t.Context()
 	if err := os.MkdirAll(filepath.Join(root, ".config", "gh"), 0700); err != nil {
 		t.Fatal(err)

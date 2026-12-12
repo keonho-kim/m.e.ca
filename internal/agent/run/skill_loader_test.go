@@ -29,7 +29,7 @@ func TestSkillLoaderContract(t *testing.T) {
 	r := fixture(g, &executor{}, &journal{})
 	loader := &instructionLoader{}
 	r.Skills = loader
-	if _, err := r.Run(t.Context(), "Use #review", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Use #review", emit); err != nil {
 		t.Fatal(err)
 	}
 	if loader.calls != 1 || loader.selected.ID != "review" || !loader.explicit {

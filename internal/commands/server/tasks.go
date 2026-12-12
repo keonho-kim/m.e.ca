@@ -7,14 +7,15 @@ package server
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/agent/media"
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/host"
-	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/keonho-kim/meca/internal/agent/media"
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/host"
+	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 
 	"github.com/keonho-kim/meca/internal/commands"
 	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
@@ -42,7 +43,6 @@ type request struct {
 	conversation     *Conversation
 	task             Task
 	cancel           context.CancelFunc
-	approvals        map[string]*pendingApproval
 	steering         []string
 	steeringBytes    int
 	steeringReady    chan struct{}
@@ -107,14 +107,14 @@ func (s *Service) start(ctx context.Context, session, key, text string, identity
 		}
 		change.conversation = c
 		s.mu.Lock()
-		s.jobs[session] = c
+		s.conversations.jobs[session] = c
 		s.mu.Unlock()
 	}
 	if err := s.sessionIdle(c); err != nil {
 		return Task{}, err
 	}
 	s.mu.Lock()
-	s.admitting = TaskID(session, key)
+	s.requests.admitting = TaskID(session, key)
 	s.mu.Unlock()
 	if err := s.prepareRequestModel(change); err != nil {
 		return Task{}, err
@@ -148,13 +148,13 @@ func (s *Service) TaskStatus(ctx context.Context, id string) (Task, error) {
 	}
 	defer done()
 	s.mu.Lock()
-	if r := s.active[id]; r != nil {
+	if r := s.requests.active[id]; r != nil {
 		value := r.task
 		s.mu.Unlock()
 		return value, nil
 	}
-	if s.last != nil && s.last.ID == id {
-		value := *s.last
+	if s.requests.last != nil && s.requests.last.ID == id {
+		value := *s.requests.last
 		s.mu.Unlock()
 		return value, nil
 	}
@@ -192,7 +192,7 @@ func (s *Service) currentRequest(id string) (*request, error) {
 	if s.closed {
 		return nil, faults.New(diagcatalog.Unavailable, diagcatalog.ServerServerIsShuttingDown)
 	}
-	r := s.active[id]
+	r := s.requests.active[id]
 	if r == nil {
 		return nil, faults.New(diagcatalog.Conflict, diagcatalog.ServerRequestIsNoLongerActive)
 	}

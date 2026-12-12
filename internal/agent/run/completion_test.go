@@ -24,7 +24,7 @@ func TestReportPreservesEntireFinalAnswer(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			g := &generator{replies: []string{nativeCall(test.tool, test.arguments), test.report}}
 			e, j := &executor{}, &journal{}
-			result, err := fixture(g, e, j).Run(context.Background(), test.request, approve, emit)
+			result, err := fixture(g, e, j).Run(context.Background(), test.request, emit)
 			if err != nil || result.Status != runrecord.Answered || result.Text != test.report || len(g.requests) != 2 || e.executed != 1 {
 				t.Fatalf("result=%+v requests=%d executed=%d err=%v", result, len(g.requests), e.executed, err)
 			}
@@ -40,7 +40,7 @@ func TestReportRetainsFailedCommandFacts(t *testing.T) {
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "new"}), nativeCall("execute_command", map[string]any{"command": "test-a"}), report}}
 	e := &executor{outcomes: []toolapi.Result{{Content: []byte(`{"changed":true}`)}, {Failed: true, Content: []byte(`{"stderr":"assertion failed","exit_code":7}`), Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: 7}}}}
 	j := &journal{}
-	result, err := fixture(g, e, j).Run(context.Background(), "edit and test", approve, emit)
+	result, err := fixture(g, e, j).Run(context.Background(), "edit and test", emit)
 	if err != nil || result.Text != report || len(g.requests) != 3 || result.Status != runrecord.Answered || !result.HadToolFailure {
 		t.Fatalf("%+v %v", result, err)
 	}
@@ -62,7 +62,7 @@ func TestRepeatedCommandIsADeliberateNewExecution(t *testing.T) {
 		"Service is ready.",
 	}}
 	e := &executor{}
-	result, err := fixture(g, e, &journal{}).Run(context.Background(), "Wait for the service", approve, emit)
+	result, err := fixture(g, e, &journal{}).Run(context.Background(), "Wait for the service", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 2 || len(g.requests) != 3 || result.Text != "Service is ready." {
 		t.Fatalf("result=%+v executed=%d requests=%d err=%v", result, e.executed, len(g.requests), err)
 	}

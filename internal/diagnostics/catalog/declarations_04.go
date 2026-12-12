@@ -6,7 +6,6 @@ package catalog
 
 const (
 	LocalOnlyRegularFilesAndDirectoriesAreSupported           Message = "only regular files and directories are supported"
-	LocalOperationDeniedApprovalRequired                      Message = "operation denied: approval required"
 	LocalPathNotFound                                         Message = "path not found"
 	LocalPreparedOperationHasAlreadyExecuted                  Message = "prepared operation has already executed"
 	LocalProjectAGENTSMdGrewBeyondTheByte                     Message = "project AGENTS.md grew beyond the %d-byte limit (16 MiB) while reading"

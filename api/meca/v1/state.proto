@@ -52,6 +52,7 @@ message EmptyResult {}
 message HistoryMatch { int64 sequence = 1; string excerpt = 2; bool thinking = 3; int64 offset = 4; string revision = 5; }
 message HistoryMatches { repeated HistoryMatch items = 1; string cursor = 2; }
 message Session {
+  reserved 8;
   string id = 1;
   string project_root = 2;
   string display_root = 3;
@@ -59,7 +60,6 @@ message Session {
   string updated = 5;
   string unavailable = 6;
  string running_task_id = 7;
- int32 pending_approvals = 8;
 }
 message Sessions { repeated Session items = 1; string next_cursor = 2; }
 message Model {
@@ -105,14 +105,13 @@ message Execution {
   string started_at = 6;
 }
 message Snapshot {
+  reserved 5, 7;
   string workspace_id = 18;
   string cursor = 1;
   Session session = 2;
   Task task = 3;
   Model model = 4;
-  string permission = 5;
   bool team = 6;
-  repeated Approval approvals = 7;
   repeated Draft drafts = 8;
   Execution execution = 9;
   repeated Task tasks = 10;

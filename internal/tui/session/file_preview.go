@@ -5,6 +5,7 @@
 package session
 
 import (
+	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/tui/browser/controller"
 
 	"github.com/gdamore/tcell/v3"
@@ -43,7 +44,7 @@ func (a *app) refreshFilePreview() {
 }
 
 func (a *app) startPreviewRead(request controller.PreviewRequest) {
-	a.files.reads.ReadPreview(a.ctx, a, a.opts.Files, a.settings, request)
+	a.files.reads.ReadPreview(a.ctx, a, a.opts.Files, policy.System, request)
 }
 func (a *app) closeFilePreview() {
 	a.files.reads.Preview.Stop()

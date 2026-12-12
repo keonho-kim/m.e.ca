@@ -145,7 +145,7 @@ func TestStreamingResponseDoesNotReplay(t *testing.T) {
 				select {
 				case n := <-a.events:
 					a.receive(n)
-					if n.Approval != nil || n.Event != nil && n.Event.Kind == "tool_started" {
+					if n.Event != nil && n.Event.Kind == "tool_started" {
 						t.Fatal("an invalid tool call reached execution")
 					}
 					if n.Event != nil {

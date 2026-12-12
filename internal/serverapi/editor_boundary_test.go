@@ -17,7 +17,7 @@ import (
 )
 
 func TestEditorConnectJSONBoundary(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	transport := nativeTransport(t, f, "grpc")
 	text := strings.Repeat(`"`, 2<<20)
 	if err := os.WriteFile(filepath.Join(f.project, "boundary.txt"), []byte(text), 0600); err != nil {

@@ -38,7 +38,7 @@ func TestLedgerReadDoesNotBlockCancellation(t *testing.T) {
 	s.options.Ledger = ledger
 	run, cancel := context.WithCancel(s.ctx)
 	defer cancel()
-	s.active = map[string]*request{"active": {task: Task{ID: "active", Status: "running"}, cancel: cancel}}
+	s.requests.active = map[string]*request{"active": {task: Task{ID: "active", Status: "running"}, cancel: cancel}}
 	read := make(chan error, 1)
 	go func() { _, err := s.TaskStatus(t.Context(), "older-task"); read <- err }()
 	<-ledger.entered

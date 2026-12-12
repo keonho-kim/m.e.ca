@@ -11,5 +11,5 @@ const CodeBytes int64 = 256 << 20
 var codeHeaps = transientBudget{maximum: CodeBytes}
 
 func AcquireCode(ctx context.Context, bytes int64) (func(), error) {
-	return codeHeaps.acquire(ctx, bytes)
+	return acquireAggregate(ctx, &codeHeaps, bytes, true)
 }

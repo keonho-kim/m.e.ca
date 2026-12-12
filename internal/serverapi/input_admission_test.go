@@ -29,7 +29,7 @@ func (b *eofNoticeBody) Read(p []byte) (int, error) {
 func (*eofNoticeBody) Close() error { return nil }
 
 func TestChunkedControlAdmission(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport, err := newTransport(t.Context(), f.api, "sse", testToken, []string{"localhost:8787"}, nil)
 	if err != nil {
 		t.Fatal(err)

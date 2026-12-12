@@ -7,20 +7,21 @@ package serverapi
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/media/imagefile"
 	"github.com/keonho-kim/meca/internal/storage/history"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"image"
-	"net/http/httptest"
-	"path/filepath"
-	"testing"
 )
 
 func TestThumbnailSourceValidationAndAuthentication(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)

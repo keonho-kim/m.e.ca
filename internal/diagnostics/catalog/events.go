@@ -25,8 +25,6 @@ const (
 	AccessRejected         Event = Event(ServerapiHttpRejected)
 	ServerListening        Event = Event(MecaServerListening)
 	RotationDeferred       Event = Event(CredentialsCredentialRotationDeferred)
-	ApprovalWaiting        Event = Event(RunApprovalWaiting)
-	ApprovalDecided        Event = Event(RunApprovalDecided)
 	UIOperationFailed      Event = Event(SessionUiOperationFailed)
 	BrowserLaunchFailed    Event = "browser_launch_failed"
 	FolderSelectionFailed  Event = "folder_selection_failed"
@@ -46,13 +44,13 @@ func Level(event Event) (slog.Level, bool) {
 		return slog.LevelError, true
 	case StorageCommitSlow, StorageWriterWait, StorageCapacityLow, AccessRejected, RotationDeferred, UIOperationFailed, BrowserLaunchFailed, BrowserRuntimeCleanupFailed, FolderSelectionFailed, ResponseDeliveryFailed, ReporterMissing, DetailCacheBypassed:
 		return slog.LevelWarn, true
-	case RunStarted, RunFinished, RequestStarted, RequestFinished, ServerListening, ApprovalWaiting, ApprovalDecided, ReporterSummary:
+	case RunStarted, RunFinished, RequestStarted, RequestFinished, ServerListening, ReporterSummary:
 		return slog.LevelInfo, true
 	case StorageCommitted, ControlCompleted, StreamClosed, TeamInvitationPhase, ContextRepresented:
 		return slog.LevelDebug, true
-	case "skill_loaded", "approved", "approval_required":
+	case "skill_loaded":
 		return slog.LevelInfo, true
-	case "tool_failed", "denied", "retry":
+	case "tool_failed", "retry":
 		return slog.LevelWarn, true
 	case "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "compaction_started", "compaction_finished":
 		return slog.LevelDebug, true
@@ -63,7 +61,7 @@ func Level(event Event) (slog.Level, bool) {
 
 func RuntimeEvent(kind string) (Event, bool) {
 	switch kind {
-	case "skill_loaded", "approved", "approval_required", "tool_failed", "denied", "retry", "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "compaction_started", "compaction_finished":
+	case "skill_loaded", "tool_failed", "retry", "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "compaction_started", "compaction_finished":
 		return Event(kind), true
 	default:
 		return "", false

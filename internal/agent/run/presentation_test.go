@@ -5,8 +5,9 @@
 package run
 
 import (
-	"github.com/keonho-kim/meca/internal/agent/record"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/record"
 )
 
 func TestPresentationRejectedCandidates(t *testing.T) {
@@ -14,7 +15,7 @@ func TestPresentationRejectedCandidates(t *testing.T) {
 	r := fixture(g, &executor{}, &journal{})
 	r.Generator = repeatedIDs{g}
 	var positions, failed []string
-	_, err := r.Run(t.Context(), "Inspect.", approve, func(e record.Event) error {
+	_, err := r.Run(t.Context(), "Inspect.", func(e record.Event) error {
 		if e.Kind == "generation_started" {
 			positions = append(positions, e.Presentation)
 		}

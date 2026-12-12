@@ -40,7 +40,7 @@ func (s *execution) prepareAgentRequest(ctx context.Context, tail *textContinuat
 	}
 	request.IdleTimeout = s.modelIdleTimeout()
 	decision := decisionRequest{
-		request: request, supplied: len(s.messages), commandRevision: s.commandRevision,
+		request: request, supplied: len(s.context.messages), commandRevision: s.commandRevision,
 		instructionRevision: s.instructionRevision,
 	}
 	if provider, ok := s.runner.Generator.(requestPreparer); ok {
@@ -71,5 +71,5 @@ func (s *execution) preparedCurrent(ctx context.Context, decision decisionReques
 	}
 	return decision.commandRevision == s.commandRevision &&
 		decision.instructionRevision == s.instructionRevision &&
-		decision.supplied == len(s.messages), nil
+		decision.supplied == len(s.context.messages), nil
 }

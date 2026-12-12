@@ -48,17 +48,11 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		return
 	}
 	switch focus {
-	case focusApproval:
-		a.menuKey(e)
-		return
 	case focusModel:
 		a.modelSettingsKey(e)
 		return
 	case focusLanguage:
 		a.languageKey(e)
-		return
-	case focusPermission:
-		a.permissionKey(e)
 		return
 	}
 	if input.ControlKey(e, tcell.KeyCtrlO) && focus.composer() {

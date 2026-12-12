@@ -13,7 +13,7 @@ import (
 )
 
 type folderCreator interface {
-	CreateDirectory(context.Context, policy.Settings, string, string) (string, error)
+	CreateDirectory(context.Context, policy.Scope, string, string) (string, error)
 }
 
 func (s *Service) CreateFolder(ctx context.Context, parent, name string) (string, error) {
@@ -23,7 +23,7 @@ func (s *Service) CreateFolder(ctx context.Context, parent, name string) (string
 	}
 	defer done()
 	s.mu.Lock()
-	settings := policy.Settings{Scope: policy.System, Permission: s.currentConfig().Permission}
+	settings := policy.System
 	s.mu.Unlock()
 	files, ok := s.options.Files.(folderCreator)
 	if !ok {

@@ -16,25 +16,11 @@ type directoryOperation struct {
 	directoryPaths []string
 }
 
-func (op *directoryOperation) checkMutationSafety() error {
-	for _, dir := range op.directories {
-		if dir.info == nil {
-			if err := op.checkMutationPath(dir.target.absolute); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func (op *directoryOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *directoryOperation) Execute(ctx context.Context) (toolapi.Result, error) {
+	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
 	}
 	if err := op.mutable(); err != nil {
-		return toolapi.Result{}, err
-	}
-	if err := op.checkMutationSafety(); err != nil {
 		return toolapi.Result{}, err
 	}
 	return op.createDirectories(ctx)

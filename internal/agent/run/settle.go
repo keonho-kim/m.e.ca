@@ -36,8 +36,6 @@ func (s *execution) finishState(runErr error) {
 			end.Status = work.Failed
 		case class == diagcatalog.ResourceExhausted && errors.Is(runErr, errModelBudget), class == diagcatalog.DeadlineExceeded && errors.Is(runErr, errTimeBudget):
 			end.Status = work.Exhausted
-		case class == diagcatalog.FailedPrecondition && errors.Is(runErr, errApprovalDenied):
-			end.Status = work.Denied
 		case diagcatalog.Semantic(faults.Code(runErr)) == diagcatalog.Canceled, diagcatalog.Semantic(faults.Code(runErr)) == diagcatalog.DeadlineExceeded:
 			end.Status = work.Interrupted
 			s.checkpoint.Status = runrecord.Interrupted

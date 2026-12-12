@@ -1,4 +1,4 @@
-// Purpose: Verify local UI input, approval and rendering through a virtual terminal.
+// Purpose: Verify local UI input and rendering through a virtual terminal.
 // Pattern: Terminal behavior tests.
 // Usage: go test ./internal/tui/session.
 // Related: internal/tui/session/keys.go, internal/tui/session/render.go, internal/tui/session/tasks.go.

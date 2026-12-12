@@ -23,11 +23,11 @@ func commandTool(t *testing.T, e *Executor, name string, args any) toolapi.Resul
 	if err != nil {
 		t.Fatal(err)
 	}
-	op, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call(name, string(body)))
+	op, err := e.Prepare(context.Background(), policy.System, call(name, string(body)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestOwnedCommandWaitAndCollect(t *testing.T) {
 	if wait.Process.Status != "running" {
 		t.Fatal("poll cancelled the command")
 	}
-	if _, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("write_file", `{"path":"unsafe","content":"x"}`)); err == nil {
+	if _, err := e.Prepare(context.Background(), policy.System, call("write_file", `{"path":"unsafe","content":"x"}`)); err == nil {
 		t.Fatal("file mutation overlapped active command")
 	}
 	if err := os.WriteFile(filepath.Join(root, "release"), nil, 0600); err != nil {
@@ -89,9 +89,9 @@ func TestOwnedCommandCancelAndUnknownIDs(t *testing.T) {
 	}
 	for _, id := range []string{"1", "../owner.lock", "cmd_other_session"} {
 		body, _ := json.Marshal(map[string]any{"command_id": id, "wait_seconds": 0})
-		op, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("wait_command", string(body)))
+		op, err := e.Prepare(context.Background(), policy.System, call("wait_command", string(body)))
 		if err == nil {
-			_, err = op.Execute(context.Background(), true)
+			_, err = op.Execute(context.Background())
 		}
 		if err == nil {
 			t.Fatalf("accepted external identity %q", id)

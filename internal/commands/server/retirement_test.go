@@ -43,9 +43,9 @@ func TestSessionRetirement(t *testing.T) {
 					return nil
 				}}
 				old.Runtime.Session.ID = id
-				s.jobs = map[string]*Conversation{id: old}
+				s.conversations.jobs = map[string]*Conversation{id: old}
 				s.mu.Lock()
-				retired := s.idleJobs(s.conversation)
+				retired := s.idleJobs(s.conversations.conversation)
 				s.mu.Unlock()
 				cleanup := make(chan error, 1)
 				go func() { cleanup <- s.closeReadersAndConversation(retired[0]) }()

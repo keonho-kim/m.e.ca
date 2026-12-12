@@ -6,11 +6,12 @@ package server
 
 import (
 	"context"
+	"path/filepath"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"path/filepath"
-	"testing"
 )
 
 func BenchmarkSessionUsage(b *testing.B) {
@@ -37,9 +38,9 @@ func BenchmarkSessionUsage(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			s := detailFixture(store, nil)
 			defer s.Close()
-			s.conversation.Runtime.Session = store.Session()
+			s.conversations.conversation.Runtime.Session = store.Session()
 			if !owned {
-				s.conversation = nil
+				s.conversations.conversation = nil
 			}
 			s.options.Usage = func(ctx context.Context, id string) (model.TokenUsage, error) {
 				return sessions.TokenUsage(ctx, project, id)

@@ -1,0 +1,155 @@
+// Purpose: Read selected raw or decoded text blocks without retaining the rest of an original.
+// Pattern: Immutable indexed range reader.
+// Usage: SQLite supplies a verified block loader; memory and presentation readers select byte ranges.
+// Related: internal/storage/content/block_index.go, internal/storage/sqlite/payload_blocks.go.
+package content
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"io"
+	"sort"
+	"unicode/utf8"
+
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+)
+
+// Stream keeps callbacks provisional until complete original length, JSON and digest verification.
+func (index BlockIndex) Stream(raw bool, load func(int) ([]byte, error), emit func([]byte) error) error {
+	digest := sha256.New()
+	var syntax rawJSONSyntax
+	accept := func(body []byte) error {
+		_, _ = digest.Write(body)
+		if !index.String && !syntax.write(body) {
+			return fault.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
+		}
+		return nil
+	}
+	publish := func(body []byte) error {
+		for len(body) > 0 {
+			end := min(len(body), 32<<10)
+			for end < len(body) && !utf8.RuneStart(body[end]) {
+				end--
+			}
+			if err := emit(body[:end]); err != nil {
+				return err
+			}
+			body = body[end:]
+		}
+		return nil
+	}
+	if index.String {
+		if err := accept([]byte{'"'}); err != nil {
+			return err
+		}
+		if raw {
+			if err := publish([]byte{'"'}); err != nil {
+				return err
+			}
+		}
+	}
+	for i, b := range index.Blocks {
+		body, err := load(i)
+		if err != nil {
+			return err
+		}
+		if len(body) != b.RawBytes {
+			return fault.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
+		}
+		if err := accept(body); err != nil {
+			return err
+		}
+		if !raw || index.String {
+			text, decodeErr := BlockText(body, index.String)
+			err = decodeErr
+			if err != nil {
+				return err
+			}
+			if len(text) != b.TextBytes {
+				return fault.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
+			}
+			if !raw {
+				body = text
+			}
+		}
+		if err := publish(body); err != nil {
+			return err
+		}
+	}
+	if index.String {
+		if err := accept([]byte{'"'}); err != nil {
+			return err
+		}
+		if raw {
+			if err := publish([]byte{'"'}); err != nil {
+				return err
+			}
+		}
+	}
+	if !index.String && !syntax.complete() || !bytes.Equal(digest.Sum(nil), index.Digest[:]) {
+		return fault.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
+	}
+	return nil
+}
+
+func (index BlockIndex) ReadAt(output []byte, offset int64, raw bool, load func(int) ([]byte, error)) (int, error) {
+	if offset < 0 {
+		return 0, fault.Errorf(diag.ContentInvalidStoredTextLengthOrPreviewLimit)
+	}
+	maximum := index.TextBytes
+	if raw {
+		maximum = index.RawBytes
+	}
+	if len(output) == 0 {
+		return 0, nil
+	}
+	written := 0
+	for len(output) > 0 && offset < int64(maximum) {
+		at := int(offset)
+		if raw && index.String {
+			if at == 0 || at == maximum-1 {
+				output[0] = '"'
+				output = output[1:]
+				written++
+				offset++
+				continue
+			}
+			at--
+		}
+		block := sort.Search(len(index.Blocks), func(i int) bool {
+			b := index.Blocks[i]
+			if raw {
+				return b.RawStart+b.RawBytes > at
+			}
+			return b.TextStart+b.TextBytes > at
+		})
+		if block == len(index.Blocks) {
+			return written, io.ErrUnexpectedEOF
+		}
+		body, err := load(block)
+		if err != nil {
+			return written, err
+		}
+		b := index.Blocks[block]
+		start, size := b.RawStart, b.RawBytes
+		if !raw {
+			body, err = BlockText(body, index.String)
+			if err != nil {
+				return written, err
+			}
+			start, size = b.TextStart, b.TextBytes
+		}
+		if len(body) != size || at < start {
+			return written, fault.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
+		}
+		n := copy(output, body[at-start:])
+		written += n
+		offset += int64(n)
+		output = output[n:]
+	}
+	if len(output) > 0 {
+		return written, io.EOF
+	}
+	return written, nil
+}

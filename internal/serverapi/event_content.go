@@ -34,7 +34,7 @@ func eventContent(result *v1.Event, value server.Event) {
 		result.Content = &v1.Event_Message{Message: m}
 	case "team_work":
 		result.Content = &v1.Event_Work{Work: &v1.TeamContribution{Summary: e.Text, Details: wireTeam(e.Team)}}
-	case "tool_started", "tool_waiting", "tool_succeeded", "tool_failed", "tool_interrupted", "tool_skipped", "command_finished", "denied", "skill_loaded":
+	case "tool_started", "tool_waiting", "tool_succeeded", "tool_failed", "tool_interrupted", "tool_skipped", "command_finished", "skill_loaded":
 		if e.Call != nil || e.CallID != "" {
 			phase := value.ToolPhase
 			if phase == "" {

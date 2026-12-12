@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -62,11 +61,6 @@ func (s *execution) acceptResult(ctx context.Context, v validatedCall, outcome t
 	events = append(events, event)
 	if err := s.recordEvents(ctx, events); err != nil {
 		return err
-	}
-	if v.call.Name == memory.ReleaseTool && !outcome.Failed && toolErr == nil {
-		if err := s.applyContextRelease(v.call.Arguments); err != nil {
-			return err
-		}
 	}
 	return s.acceptCodeResult(v, outcome, toolErr)
 }

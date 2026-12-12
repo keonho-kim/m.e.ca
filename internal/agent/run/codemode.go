@@ -49,7 +49,7 @@ type codeExecution struct {
 	fallback            codeFallback
 }
 
-func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, calls []validatedCall, observedThrough int, approve Approver) error {
+func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, calls []validatedCall, observedThrough int) error {
 	reply.Calls = make([]toolapi.Call, len(calls))
 	for i := range calls {
 		reply.Calls[i] = calls[i].call
@@ -63,7 +63,7 @@ func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, ca
 		}
 	}
 	for i, call := range calls {
-		err := s.executeCode(ctx, call.call, observedThrough, approve)
+		err := s.executeCode(ctx, call.call, observedThrough)
 		if err != nil || s.result.Departed {
 			skippedCause := err
 			if skippedCause == nil {
@@ -82,7 +82,7 @@ func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, ca
 	return nil
 }
 
-func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observedThrough int, approve Approver) error {
+func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observedThrough int) error {
 	state := &codeExecution{call: call, messageID: "code_" + rand.Text(), replies: make(map[string]codemode.Reply), instructionRevision: s.instructionRevision, observedThrough: observedThrough}
 	s.code = state
 	defer func() { s.code = nil }()
@@ -101,14 +101,14 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	if err := json.Unmarshal(call.Arguments, &input); err != nil {
 		return errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", err))
 	}
-	names := make([]string, len(s.definitions))
-	for i, definition := range s.definitions {
+	names := make([]string, len(s.context.definitions))
+	for i, definition := range s.context.definitions {
 		names[i] = definition.Name
 	}
 	codeCtx, cancel := context.WithDeadline(ctx, s.usage.deadline)
 	defer cancel()
 	result, err := codemode.Run(codeCtx, input.Code, names, func(ctx context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
-		return s.dispatchCode(ctx, calls, approve, deliver)
+		return s.dispatchCode(ctx, calls, deliver)
 	})
 	state.calls = result.Calls
 	status := "completed"

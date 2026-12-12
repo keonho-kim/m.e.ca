@@ -9,8 +9,6 @@ import (
 	"errors"
 	"sync"
 	"testing"
-
-	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func TestUpdatePreservesIndependentWriters(t *testing.T) {
@@ -18,7 +16,7 @@ func TestUpdatePreservesIndependentWriters(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, apply := range []func(*Config){
 		func(c *Config) { c.Language = LanguageEnglish },
-		func(c *Config) { c.Permission = policy.PermissionAllMighty },
+		func(c *Config) { c.ContextLength = 32768 },
 	} {
 		wg.Go(func() {
 			if _, err := Update(t.Context(), directory, apply); err != nil {
@@ -28,7 +26,7 @@ func TestUpdatePreservesIndependentWriters(t *testing.T) {
 	}
 	wg.Wait()
 	got, err := Load(directory)
-	if err != nil || got.Language != LanguageEnglish || got.Permission != policy.PermissionAllMighty {
+	if err != nil || got.Language != LanguageEnglish || got.ContextLength != 32768 {
 		t.Fatal("independent configuration update was lost", got, err)
 	}
 }

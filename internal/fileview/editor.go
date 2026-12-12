@@ -29,14 +29,14 @@ type Document struct {
 	Editable                                    bool
 }
 
-func (e *Reader) editSource(ctx context.Context, settings policy.Settings, path string) (Target, []byte, os.FileInfo, error) {
+func (e *Reader) editSource(ctx context.Context, scope policy.Scope, path string) (Target, []byte, os.FileInfo, error) {
 	if err := ctx.Err(); err != nil {
 		return Target{}, nil, nil, err
 	}
-	if err := settings.Check(); err != nil {
+	if err := scope.Check(); err != nil {
 		return Target{}, nil, nil, err
 	}
-	t, err := e.resolve(settings.Scope, path)
+	t, err := e.resolve(scope, path)
 	if err != nil {
 		return t, nil, nil, err
 	}
@@ -64,7 +64,7 @@ func (e *Reader) editSource(ctx context.Context, settings policy.Settings, path 
 	if err != nil {
 		return t, nil, nil, err
 	}
-	current, err := e.resolve(settings.Scope, path)
+	current, err := e.resolve(scope, path)
 	if err != nil {
 		return t, nil, nil, err
 	}
@@ -83,8 +83,8 @@ func documentRevision(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func (e *Reader) Edit(ctx context.Context, settings policy.Settings, path string) (Document, error) {
-	t, body, info, err := e.editSource(ctx, settings, path)
+func (e *Reader) Edit(ctx context.Context, scope policy.Scope, path string) (Document, error) {
+	t, body, info, err := e.editSource(ctx, scope, path)
 	if err != nil {
 		return Document{}, err
 	}

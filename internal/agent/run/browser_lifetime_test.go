@@ -32,7 +32,7 @@ func TestBrowserLifetime(t *testing.T) {
 		if cancelled {
 			r.PollSteering = func() []string { cancel(); return nil }
 		}
-		_, _ = r.Run(ctx, "Work", approve, emit)
+		_, _ = r.Run(ctx, "Work", emit)
 		cancel()
 		if !tools.closed || tools.canceled || !tools.bounded {
 			t.Fatalf("invalid browser cleanup: %+v", tools)

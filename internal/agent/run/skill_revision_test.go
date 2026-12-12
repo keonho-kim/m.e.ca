@@ -29,8 +29,8 @@ func TestSupersededSkillRetention(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s.messages = nil
-	s.memoryContext = "Old source history was compacted"
+	s.context.messages = nil
+	s.context.memoryContext = "Old source history was compacted"
 	req, err := s.request(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -40,6 +40,6 @@ func TestSupersededSkillRetention(t *testing.T) {
 		all.WriteString(m.Content)
 	}
 	if strings.Contains(all.String(), "instruction-version-0") {
-		t.Fatalf("superseded versions reinjected; retained=%d", len(s.skillReads))
+		t.Fatalf("superseded versions reinjected; retained=%d", len(s.context.skillReads))
 	}
 }

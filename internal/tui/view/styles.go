@@ -1,6 +1,6 @@
 // Purpose: Own classic selection weight and dark green/red backgrounds with bright text for file changes.
 // Pattern: Pure Function.
-// Usage: Candidate lists and menus share selection weights; approvals and tool results share diff colors.
+// Usage: Candidate lists and menus share selection weights; file previews and tool results share diff colors.
 // Related: internal/tui/view/chat.go, internal/tui/view/menu.go, internal/tui/startup/resume.go.
 package view
 

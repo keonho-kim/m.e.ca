@@ -146,7 +146,8 @@ export const HostContextSchema: GenMessage<HostContext, {jsonType: HostContextJs
  */
 export type HostRegistration = Message<"meca.v1.HostRegistration"> & {
   /**
-   * UTF-8 JSON described by meca.host.v1; no provider credentials are accepted.
+   * UTF-8 registration JSON for the protocol advertised by HostSupport.protocol.
+   * Provider credentials stay with the external app.
    *
    * @generated from field: bytes registration_json = 1;
    */
@@ -158,7 +159,8 @@ export type HostRegistration = Message<"meca.v1.HostRegistration"> & {
  */
 export type HostRegistrationJson = {
   /**
-   * UTF-8 JSON described by meca.host.v1; no provider credentials are accepted.
+   * UTF-8 registration JSON for the protocol advertised by HostSupport.protocol.
+   * Provider credentials stay with the external app.
    *
    * @generated from field: bytes registration_json = 1;
    */

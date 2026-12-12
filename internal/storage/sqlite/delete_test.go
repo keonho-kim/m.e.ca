@@ -32,9 +32,6 @@ func TestDeleteConversationOwnsOnlyItsFiles(t *testing.T) {
 	if err := first.AppendMessage(t.Context(), id, model.Message{Role: "user", Content: "Memory source for deletion"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := first.SearchMemory(t.Context(), id, "Memory source", 0, 1, nil); err != nil {
-		t.Fatal(err)
-	}
 	lease, err := first.LeaseSession()
 	if err != nil {
 		t.Fatal(err)

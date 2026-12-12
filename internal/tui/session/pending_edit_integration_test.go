@@ -76,7 +76,7 @@ func TestPendingEditCompletionWaits(t *testing.T) {
 			pendingArrow(a, tcell.KeyLeft)
 			a.keyEvent(tcell.NewEventKey(tcell.KeyRune, " revised", 0))
 			close(release)
-			drainTask(t, a, false)
+			drainTask(t, a)
 			if calls.Load() != 1 || a.compose.queued.Edit == nil || a.compose.editor.String() != "second queued revised" || len(a.compose.queued.Messages) != 2 {
 				t.Fatal("task completion consumed queued input while it was being edited")
 			}
@@ -86,7 +86,7 @@ func TestPendingEditCompletionWaits(t *testing.T) {
 				modifiers = tcell.ModCtrl
 			}
 			a.keyEvent(tcell.NewEventKey(key, "", modifiers))
-			drainTask(t, a, false)
+			drainTask(t, a)
 			want := []string{"current request", "first queued"}
 			if decision == "save" {
 				want = append(want, "second queued revised")

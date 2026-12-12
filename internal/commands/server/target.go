@@ -34,7 +34,7 @@ func (s *Service) beginTargetChange(ctx context.Context, id string) (sessionChan
 			return sessionChange{}, err
 		}
 		s.mu.Lock()
-		s.jobs[id] = c
+		s.conversations.jobs[id] = c
 		s.mu.Unlock()
 	}
 	change.conversation = c
@@ -52,8 +52,8 @@ func (s *Service) sessionSnapshot(c *Conversation) Snapshot {
 	value := s.baseSnapshot()
 	if r := s.sessionRequest(c.Runtime.Session.ID); r != nil {
 		value = s.snapshotPage(r.task.ID, "", 1)
-	} else if s.last != nil && s.last.Session == c.Runtime.Session.ID {
-		copy := *s.last
+	} else if s.requests.last != nil && s.requests.last.Session == c.Runtime.Session.ID {
+		copy := *s.requests.last
 		value.Task = &copy
 	}
 	value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
@@ -63,6 +63,5 @@ func (s *Service) sessionSnapshot(c *Conversation) Snapshot {
 }
 
 func (s *Service) baseSnapshot() Snapshot {
-	permission, _ := s.currentConfig().Permission.MarshalText()
-	return Snapshot{Workspace: s.options.WorkspaceID, Language: string(s.currentConfig().Language), Cursor: s.feed.cursor(), Permission: string(permission), Concurrency: s.concurrency()}
+	return Snapshot{Workspace: s.options.WorkspaceID, Language: string(s.currentConfig().Language), Cursor: s.feed.cursor(), Concurrency: s.concurrency()}
 }

@@ -42,7 +42,7 @@ func TestCostRetriesAndInterruption(t *testing.T) {
 				return emit(modelapi.Event{Delta: "finished", Done: true, Usage: &modelapi.TokenUsage{Input: 20, Output: 3, Cost: new(0.003)}})
 			})
 			var summary *runrecord.Statistics
-			_, err := r.Run(context.Background(), "hello", approve, func(event runrecord.Event) error {
+			_, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
 				if event.Statistics != nil {
 					summary = event.Statistics
 				}

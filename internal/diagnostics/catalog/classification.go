@@ -23,7 +23,7 @@ func MessageCode(message Message) string {
 		return NotFound
 	case SkillsSkillReadLimitExceeded, HistoryStoredOriginalExceedsTheReadBudgetNarrow, AdmissionServerWorkExceedsItsAdmissionBudget, CapacityStorageCapacityLimitReachedExistingRecordsAnd, SessionSessionListSnapshotLimitReachedRefreshRetry:
 		return ResourceExhausted
-	case SkillsSkillRequiresAnExplicitUserMention, AgentrequestApprovalRequiredInNoninteractiveModeNoOperation, RunOperationDeniedByUserExecutionStopped:
+	case SkillsSkillRequiresAnExplicitUserMention:
 		return FailedPrecondition
 	case RunRuntimeObservationCouldNotBeCommittedOr:
 		return PersistenceFailed

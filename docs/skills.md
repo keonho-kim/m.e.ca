@@ -1,9 +1,9 @@
 # Skills
 
-Skills are `SKILL.md` instructions read and applied by the agent. All distributions share discovery, reading and approval policy.
+Skills are `SKILL.md` instructions read and applied by the agent. All distributions share discovery and instruction reading.
 
 - API clients use `listSkills`, `suggestSkills`, `getSkill` and `readSkillFile`; include `#skill-name` in `start.text` for explicit invocation.
-- [Bundled skills](builtin-skills.md) · [Common commands](server.md#common-commands).
+- [Bundled skills](skills.md#bundled-library) · [Common commands](server.md#common-commands).
 
 ## Quick start
 
@@ -65,9 +65,11 @@ description: Review changed code for correctness and failure handling.
 - Require `SKILL.md` with YAML `name` and `description`.
 - Reject duplicate keys, wrong types, excessive nesting, aliases and invalid UTF-8. Invalid files appear in diagnostics while valid skills remain available.
 - Manual-only skills still support explicit invocation and preview.
-- Unsupported execution extensions (`hooks`, `context`, `allowed-tools`) produce warnings. Skills never expand access or approval.
+- Unsupported execution extensions (`hooks`, `context`, `allowed-tools`) produce warnings. Skills never expand access.
 
 ## User invocation and host functions
+
+Default prompts require reading `meca:development` before creating, modifying, reviewing, debugging or validating code/scripts when skill functions are available. This includes inline code, temporary scripts and tests in any language. Each participant needs the instruction body in its own context and may reuse an already supplied body; a teammate's read report does not provide it. Reading guidance never expands the user's requested scope.
 
 - TUI: `!skills`, `Enter` for preview, `PgUp/PgDn` for navigation.
 - `#` autocomplete inserts with `Enter`/`Tab`; WebUI also offers the `+` menu.
@@ -95,7 +97,7 @@ await tools.load_skill({id: "meca:development"});
 - Path reads use `tools.load_skill({path: "..."})`; relative paths use `project_root`, `~/` uses the execution account's home.
 - Instructions, reference text and supported images use `needs_model`; inspect them before writing follow-up code.
 - Calls do not share variables. Supply known IDs/paths explicitly and reuse instructions already received within the current request.
-- Scripts require `tools.execute_command` and their host runtime; reading never executes them.
+- Reading a script leaves it unexecuted. Running it locally requires `tools.execute_command` and the script’s runtime. With [`externalOnly`](codemode.md#app-provided-tools), the three skill readers remain available. Use the skill’s topic map and `tools.read_skill_file` to navigate references.
 - Resolve relative links from the containing document, then pass a skill-root path: `references/ui.md` + `ui/layout-map.md` becomes `references/ui/layout-map.md`.
 
 | Read state | Behavior |
@@ -111,7 +113,7 @@ await tools.load_skill({id: "meca:development"});
 - Text paging starts at `offset:0` without revision. Continue `next_offset > 0` with the same ID/path and the **resource result's revision**; zero/absent next offset ends paging.
 - Identity, size, modification/change time or redaction revision changes require restarting at the first page.
 - Body and resource revisions are distinct API-generated values; do not author them in skill files.
-- [Code Mode](codemode.md) · [Schemas](tools.md#core-registration-and-execution) · [Paging](optimization-strategies.md#skill-catalog-and-reference-files).
+- [Code Mode](codemode.md) · [Schemas](codemode.md#execution) · [Paging](skills.md#limits-and-security).
 
 ## Context and records
 
@@ -119,7 +121,7 @@ await tools.load_skill({id: "meca:development"});
 - Keep the latest read per skill ID: reuse equal revisions, replace changed ones.
 - Reference text is keyed by file/revision/offset; a new revision drops earlier pages.
 - Automatic reads exceeding retention fail; source audit history remains separate. New requests do not automatically inherit auxiliary instruction state.
-- Teams share explicit skill reads; participants choose implicit reads independently.
+- Explicit mentions can supply instruction bodies to team participants. Each participant follows the [default reading policy](skills.md#user-invocation-and-host-functions) in its own context; another participant's report is not the instruction body.
 - File edits affect future reads, not already returned bodies.
 - Public read records expose ID, name, source and revision; `getSkill`/`tools.load_skill` retrieve current bodies.
 - Conversation backup does not include entire skill reference directories.
@@ -142,3 +144,49 @@ await tools.load_skill({id: "meca:development"});
 - Skill-directory symlinks are allowed; resources must resolve within the verified real root.
 - Reject protected-path bypass, special files and root escapes. Private-state permission is limited to skill reads.
 - Back up personal skills separately. [Execution boundaries](execution-boundary.md) · [Removal](cli.md#uninstall).
+
+
+## Bundled library
+
+### Bundled distribution and initialization
+
+| Trigger | Behavior |
+| --- | --- |
+| Ordinary startup | Publish missing bundled files only |
+| Installation or upgrade | Refresh bundled instructions, references, scripts and assets, including edited bundled files |
+| Identical content and permissions | Skip writes |
+
+- Preserve personal skills and extra resources outside the manifest.
+- Use directories `0700`, files `0600` and atomic file replacement.
+- Reject symlinks and non-regular destinations.
+- [Initialization](../internal/config/bootstrap/skills.go) · [Refresh](../internal/config/bootstrap/refresh_skills.go).
+
+### Bundled development guidance and references
+
+- `#development` supports explanation, comparison, guided work or implementation according to the request. Single-agent and team execution share its instructions.
+
+| Decision | Owner |
+| --- | --- |
+| Responsibilities, patterns, state and resource ownership | [Patterns](../internal/config/bootstrap/defaults/development/references/patterns.md) |
+| DP, graphs, range queries, strings, data structures and optimization | [Algorithms](../internal/config/bootstrap/defaults/development/references/algorithms.md) |
+| User flows, records, permissions and acceptance criteria | [Applications](../internal/config/bootstrap/defaults/development/references/applications.md) |
+| Components, interaction, accessibility, motion and browser verification | [UI](../internal/config/bootstrap/defaults/development/references/ui.md) |
+| Databases, transactions, APIs, diagnostics, security, search and recovery | [Backend](../internal/config/bootstrap/defaults/development/references/backend.md) |
+| Domain boundaries, shared specifications and integration | [Team workflow](../internal/config/bootstrap/defaults/development/references/team-workflow.md) |
+| Environment, operation, lifetime and delivery verification | [Serviceability](../internal/config/bootstrap/defaults/development/references/serviceability.md) |
+
+- Application references cover administration, AI workspaces, booking/calendars, collaborative documents, commerce, content/media, support, file sharing, forms, forums, learning, messaging, offline work, projects, reporting and social feeds.
+- UI references include components, layouts, visual systems and local examples.
+- Backend references connect command transactions, read models, workflow and failure/concurrency checks.
+- Algorithm references cover lookup, snapshots, expiry, aggregation, large sorting, dependencies, allocation, budgets, variable-height lists and incremental parsing.
+- Each reference links use conditions, structure, ownership, updates, cost and verification. Shared workflow and TDD guidance live in the skill body.
+- [Choose an algorithm case](../internal/config/bootstrap/defaults/development/references/algorithms.md#start-from-the-observed-work).
+
+### Bundled distributed resources
+
+- Navigation depth: body, discipline guide, relevant map, selected reference; at most four levels.
+- Reuse resources read for the same request.
+- Authoring budgets: explanatory Markdown at most 8KiB per file; code/media at most 1MiB, preferably 512KiB.
+- Runtime reads follow [skill API limits](skills.md#limits-and-security).
+- Bundled content includes local examples, diagnostic scripts and notices.
+- [Browser checks](../internal/config/bootstrap/defaults/development/references/ui/browser-tools.md) · [Attribution](../internal/config/bootstrap/defaults/development/NOTICE.md).

@@ -1,13 +1,13 @@
 // Purpose: Match line changes with bounded trace memory and a complete preview fallback.
 // Pattern: Bounded Myers line matching.
-// Usage: Preview construction uses the exact flag to reuse counts or request an exact recount.
-// Related: internal/tools/local/diff/diff.go, internal/tools/local/diff/count.go.
+// Usage: Preview construction uses a complete replacement when matching reaches its work budget.
+// Related: internal/tools/local/diff/diff.go, internal/tools/local/diff/region.go.
 package diff
 
-func match(before, after []string) ([]line, bool) {
+func match(before, after []string) []line {
 	n, m := len(before), len(after)
 	if n == 0 || m == 0 {
-		return expanded(before, after), true
+		return expanded(before, after)
 	}
 	var trace [][]int
 	work := 0
@@ -30,21 +30,21 @@ func match(before, after []string) ([]line, bool) {
 				y++
 				work++
 				if work > 1000000 {
-					return expanded(before, after), false
+					return expanded(before, after)
 				}
 			}
 			if work > 1000000 {
-				return expanded(before, after), false
+				return expanded(before, after)
 			}
 			current[k+d] = x
 			if x >= n && y >= m {
 				trace = append(trace, current)
-				return backtrack(before, after, trace), true
+				return backtrack(before, after, trace)
 			}
 		}
 		trace = append(trace, current)
 	}
-	return expanded(before, after), false
+	return expanded(before, after)
 }
 func backtrack(before, after []string, trace [][]int) []line {
 	x, y := len(before), len(after)

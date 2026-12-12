@@ -37,7 +37,7 @@ func (s *Service) mutateEntry(ctx context.Context, session, key string, change f
 		}
 	}
 	s.mu.Lock()
-	settings := policy.Settings{Scope: policy.Directory, Permission: s.currentConfig().Permission}
+	settings := policy.Directory
 	s.mu.Unlock()
 	paths := []string{filepath.Dir(change.Path)}
 	if change.Folder != "" {
@@ -64,10 +64,10 @@ func (s *Service) mutateEntry(ctx context.Context, session, key string, change f
 	return result, nil
 }
 
-func (s *Service) reconcileFileReferences(ctx context.Context, session string, settings policy.Settings, result *FileMutationResult) error {
+func (s *Service) reconcileFileReferences(ctx context.Context, session string, scope policy.Scope, result *FileMutationResult) error {
 	destination := ""
 	if result.Path != "" {
-		reference, err := s.options.Files.Reference(ctx, settings, result.Path)
+		reference, err := s.options.Files.Reference(ctx, scope, result.Path)
 		if err != nil {
 			return err
 		}
@@ -83,7 +83,7 @@ func (s *Service) reconcileFileReferences(ctx context.Context, session string, s
 		if result.Failure == nil {
 			return "", nil
 		}
-		_, err := s.options.Files.Reference(ctx, settings, path)
+		_, err := s.options.Files.Reference(ctx, scope, path)
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil
 		}

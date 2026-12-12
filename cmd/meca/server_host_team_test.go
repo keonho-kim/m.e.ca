@@ -74,7 +74,7 @@ func TestExternalHostTeam(t *testing.T) {
 			if err := host.Decode(e.Payload, &p); err != nil {
 				return err
 			}
-			return emit("done", tools.Prepared{Ref: e.Call, Binding: p.Binding, Revision: "r1", Approval: tool.Approval{Target: "canvas:" + e.Scope.Agent}})
+			return emit("done", tools.Prepared{Ref: e.Call, Binding: p.Binding, Revision: "r1", Preparation: tool.Preparation{Target: "canvas:" + e.Scope.Agent}})
 		case "tool.execute":
 			var p tools.ExecuteRequest
 			if err := host.Decode(e.Payload, &p); err != nil {
@@ -109,11 +109,7 @@ func TestExternalHostTeam(t *testing.T) {
 		finished := false
 		for _, event := range batch.Events {
 			cursor = event.Cursor
-			if event.Record.Kind == "approval_required" {
-				if err := f.app.Approve(start.GetTask().Id, event.ApprovalID, true); err != nil {
-					t.Fatal(err)
-				}
-			}
+
 			finished = finished || event.Record.Kind == "request_finished"
 		}
 		if finished {

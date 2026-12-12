@@ -1,6 +1,6 @@
-// Purpose: Bind browser operations to native approval, credential redaction and vision contracts.
+// Purpose: Bind browser operations to observed-page checks, credential redaction and vision contracts.
 // Pattern: Prepared local tool adapter over a session-owned browser.
-// Usage: Executor.Prepare dispatches approved browser calls here.
+// Usage: Executor.Prepare dispatches browser calls here.
 // Related: internal/tools/browser/session.go, internal/tools/local/catalog/browser.go.
 package local
 
@@ -23,7 +23,7 @@ type browserOperation struct {
 }
 
 func (op *browserOperation) prepareBrowser() error {
-	if op.settings.Scope != policy.System {
+	if op.scope != policy.System {
 		return fault.Errorf(diag.BrowserScope)
 	}
 	in := op.input
@@ -41,44 +41,37 @@ func (op *browserOperation) prepareBrowser() error {
 		return err
 	}
 	op.address = op.executor.browser.Current()
-	op.approval.Target = op.executor.redact(op.address)
+	op.preparation.Target = op.executor.redact(op.address)
 	if in.Action == "open" {
-		op.approval.Target = op.executor.redact(in.URL)
+		op.preparation.Target = op.executor.redact(in.URL)
 	}
-	if err := op.browserApproval(); err != nil {
+	if err := op.checkInteractionPage(); err != nil {
 		return err
 	}
 	preview, err := json.Marshal(struct {
 		Action, URL, Target, Value, Direction string
 		Pixels, Width, Height                 int
-	}{in.Action, op.approval.Target, in.Target, in.Value, in.Direction, in.Pixels, in.Width, in.Height})
+	}{in.Action, op.preparation.Target, in.Target, in.Value, in.Direction, in.Pixels, in.Width, in.Height})
 	if err != nil {
 		return err
 	}
-	op.approval.Preview = op.executor.redact(string(preview))
+	op.preparation.Preview = op.executor.redact(string(preview))
 	return nil
 }
 
-// browserApproval binds interactions to the page observed during preparation.
-func (op *browserOperation) browserApproval() error {
+// checkInteractionPage binds interactions to the page observed during preparation.
+func (op *browserOperation) checkInteractionPage() error {
 	if !op.request.Interaction() {
 		return nil
 	}
 	if op.address == "" {
 		return fault.Errorf(diag.BrowserClosed)
 	}
-	op.approval.Required = true
-	if browser.External(op.address) {
-		op.approval.UserRequired = true
-		op.approval.Reasons = []string{diag.Text(diag.BrowserTransfer)}
-	} else {
-		op.approval.Reasons = []string{diag.Text(diag.BrowserInteraction)}
-	}
 	return nil
 }
 
-func (op *browserOperation) Execute(ctx context.Context, approved bool) (tool.Result, error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *browserOperation) Execute(ctx context.Context) (tool.Result, error) {
+	if err := op.claim(ctx); err != nil {
 		return tool.Result{}, err
 	}
 	if op.request.View == "screenshot" && !op.executor.skillImageInput.Load() {

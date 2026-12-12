@@ -1,6 +1,6 @@
 // Purpose: Atomically publish prepared file bytes using a temporary sibling file.
 // Pattern: Filesystem write adapter.
-// Usage: Approved local mutations call Write with the original permission mode.
+// Usage: Prepared local mutations call Write with the original filesystem permissions.
 // Related: internal/tools/local/mutations.go.
 package file
 

@@ -14,7 +14,6 @@ type ViewSlice = Pick<
   | 'picker'
   | 'languageMenu'
   | 'streamStatus'
-  | 'reviewTarget'
   | 'removedTarget'
   | 'settings'
   | 'fileDirty'
@@ -27,7 +26,6 @@ export const createViewSlice: StateCreator<WorkspaceState, [], [], ViewSlice> = 
   picker: false,
   languageMenu: false,
   streamStatus: 'connecting',
-  reviewTarget: null,
   removedTarget: null,
   settings: null,
   fileDirty: false,

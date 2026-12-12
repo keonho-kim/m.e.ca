@@ -49,7 +49,7 @@ func TestCancellationPreservesActualEffect(t *testing.T) {
 				case "tool.prepare":
 					var p PrepareRequest
 					_ = host.Decode(event.Payload, &p)
-					value = Prepared{Ref: event.Call, Binding: p.Binding, Revision: "r1", Approval: tool.Approval{Target: "canvas:one"}}
+					value = Prepared{Ref: event.Call, Binding: p.Binding, Revision: "r1", Preparation: tool.Preparation{Target: "canvas:one"}}
 				case "tool.execute":
 					var p ExecuteRequest
 					_ = host.Decode(event.Payload, &p)
@@ -64,18 +64,18 @@ func TestCancellationPreservesActualEffect(t *testing.T) {
 			}
 		}
 	}()
-	op, err := e.Prepare(ctx, policy.Settings{Scope: policy.System}, tool.Call{ID: "p", ExecutionID: "e", Name: "canvas", Arguments: json.RawMessage(`{}`)})
+	op, err := e.Prepare(ctx, policy.System, tool.Call{ID: "p", ExecutionID: "e", Name: "canvas", Arguments: json.RawMessage(`{}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if effects.Load() != 0 || !op.Approval().Required {
-		t.Fatal("prepare performed effects or skipped approval")
+	if effects.Load() != 0 {
+		t.Fatal("prepare performed effects or lost its frozen target")
 	}
-	result, err := op.Execute(ctx, true)
+	result, err := op.Execute(ctx)
 	if err != nil || !result.Started || !result.Failed || result.Versions["canvas:one"] != "r2" || effects.Load() != 1 {
 		t.Fatal(result, err, effects.Load())
 	}
-	if _, err := op.Execute(t.Context(), true); err == nil {
+	if _, err := op.Execute(t.Context()); err == nil {
 		t.Fatal("effect replayed")
 	}
 	stop()
@@ -105,7 +105,7 @@ func TestStaleRevisionRetainsNoEffect(t *testing.T) {
 				case "tool.prepare":
 					var p PrepareRequest
 					_ = host.Decode(event.Payload, &p)
-					value = Prepared{Ref: event.Call, Binding: p.Binding, Revision: "r1", Approval: tool.Approval{Target: "canvas:one"}}
+					value = Prepared{Ref: event.Call, Binding: p.Binding, Revision: "r1", Preparation: tool.Preparation{Target: "canvas:one"}}
 				case "tool.execute":
 					var p ExecuteRequest
 					_ = host.Decode(event.Payload, &p)
@@ -118,11 +118,11 @@ func TestStaleRevisionRetainsNoEffect(t *testing.T) {
 			}
 		}
 	}()
-	op, err := e.Prepare(ctx, policy.Settings{Scope: policy.System}, tool.Call{ID: "p", Name: "canvas", Arguments: json.RawMessage(`{}`)})
+	op, err := e.Prepare(ctx, policy.System, tool.Call{ID: "p", Name: "canvas", Arguments: json.RawMessage(`{}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(ctx, true)
+	result, err := op.Execute(ctx)
 	if err != nil || result.Started || !result.Failed || result.Failure.Code != diag.StaleTarget {
 		t.Fatal(result, err)
 	}

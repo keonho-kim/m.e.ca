@@ -8,12 +8,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -56,7 +57,7 @@ func TestRecoveryContextPreservesCheckpointObservations(t *testing.T) {
 	g := &generator{replies: []string{"Inspect current state before continuing"}}
 	r := fixture(g, &executor{}, &journal{})
 	r.PreviousRun = &runrecord.Checkpoint{ID: "previous", Objective: "repair parser; preserve parser cancellation", Status: runrecord.Interrupted, Phase: "execution", InstructionsDigest: strings.Repeat("0", 64), Observation: "parser-check failed"}
-	if _, err := r.Run(context.Background(), "continue", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "continue", emit); err != nil {
 		t.Fatal(err)
 	}
 	last := fmt.Sprint(g.requests[0].Messages)
@@ -69,7 +70,7 @@ func TestRecoveryBeforeOutputAccountsEveryAttempt(t *testing.T) {
 	j := &journal{}
 	r := fixture(&generator{}, &executor{}, j)
 	r.Generator = recoveryGenerator{}
-	result, err := r.Run(context.Background(), "hello", approve, emit)
+	result, err := r.Run(context.Background(), "hello", emit)
 	if err != nil || result.Text != "recovered" || recordedModelCalls(j) != 2 {
 		t.Fatalf("result=%+v calls=%d err=%v", result, recordedModelCalls(j), err)
 	}
@@ -91,7 +92,7 @@ func TestRecoveryActiveCallSurvivesElapsedTaskBudget(t *testing.T) {
 		r.Generator = recoveryGenerator{slow: true}
 		r.Limits = DefaultLimits()
 		r.Limits.MaxSeconds, r.Limits.MaxModelSeconds = 1, 1
-		result, err := r.Run(context.Background(), "hello", approve, emit)
+		result, err := r.Run(context.Background(), "hello", emit)
 		if err != nil || result.Text != "recovered" {
 			t.Fatalf("active call interrupted: %+v %v", result, err)
 		}
@@ -103,7 +104,7 @@ func TestRecoveryRespectsCallBudget(t *testing.T) {
 	r.Generator = recoveryGenerator{}
 	r.Limits = DefaultLimits()
 	r.Limits.MaxModelCalls = 1
-	_, err := r.Run(context.Background(), "hello", approve, emit)
+	_, err := r.Run(context.Background(), "hello", emit)
 	if err == nil || !strings.Contains(err.Error(), "budget exhausted before provider retry") {
 		t.Fatalf("budget error=%v", err)
 	}
@@ -119,7 +120,7 @@ func TestRecoveryMalformedToolReplyRecordsFailure(t *testing.T) {
 		}
 		return emit(modelapi.Event{Delta: "Need corrected arguments.", Done: true})
 	})
-	result, err := r.Run(context.Background(), "Create a", approve, emit)
+	result, err := r.Run(context.Background(), "Create a", emit)
 	if err != nil || !result.HadToolFailure || result.Text != "Need corrected arguments." || calls != 2 {
 		t.Fatalf("result=%+v calls=%d err=%v", result, calls, err)
 	}
@@ -150,7 +151,7 @@ func TestRecoveryResumesDisplayedResponse(t *testing.T) {
 			}, err: tc.err}
 			var streams []string
 			starts, notices := 0, 0
-			result, err := r.Run(t.Context(), "hello", approve, func(event runrecord.Event) error {
+			result, err := r.Run(t.Context(), "hello", func(event runrecord.Event) error {
 				switch event.Kind {
 				case "generation_started":
 					starts++
@@ -206,7 +207,7 @@ func TestRecoveryCorrectsToolCallsAcrossDecisions(t *testing.T) {
 		call := toolapi.Call{ID: fmt.Sprintf("call_%d", requests), Name: "inspect_fixture", Arguments: []byte(fmt.Sprintf("{\"path\":\"file%d\"}", requests))}
 		return emit(modelapi.Event{Done: true, Calls: modeltest.Calls([]toolapi.Call{call})})
 	})
-	result, err := r.Run(t.Context(), "Inspect both files.", approve, func(event runrecord.Event) error {
+	result, err := r.Run(t.Context(), "Inspect both files.", func(event runrecord.Event) error {
 		if event.Kind == "retry" {
 			notices++
 		}
@@ -240,7 +241,7 @@ func TestRecoveryStopsAfterOneMalformedToolCorrection(t *testing.T) {
 		}
 		return cause
 	})
-	result, err := r.Run(t.Context(), "hello", approve, func(event runrecord.Event) error {
+	result, err := r.Run(t.Context(), "hello", func(event runrecord.Event) error {
 		if event.Kind == "retry" {
 			notices++
 		}

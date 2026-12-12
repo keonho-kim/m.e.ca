@@ -1,7 +1,7 @@
 // Purpose: Limit the Windows clipboard process and PNG buffer before native image conversion grows memory.
 // Pattern: Embedded C# adapter for built-in Windows Job Objects and bounded streams.
 // Usage: The fixed PowerShell script compiles these guards in its ephemeral child process.
-// Related: internal/tui/clipboard/wsl_script.go, docs/images.md.
+// Related: internal/tui/clipboard/wsl_script.go, docs/models.md.
 package clipboard
 
 // Windows PowerShell 5.1 uses the .NET Framework compiler. Keep C# syntax at

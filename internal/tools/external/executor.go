@@ -1,4 +1,4 @@
-// Purpose: Freeze app-owned tool plans and execute only their approval-bound references.
+// Purpose: Freeze app-owned tool plans and execute only their bound preparation references.
 // Pattern: External effect adapter.
 // Usage: Request routing exposes these definitions inside the existing Code Mode catalog.
 // Related: internal/host, internal/agent/run/prepare_execution.go, internal/tools/routing.
@@ -29,19 +29,18 @@ type Executor struct {
 	definitions []tool.Definition
 }
 type PrepareRequest struct {
-	Call     host.NativeCall
-	Settings policy.Settings
-	Context  host.Context
-	Binding  string
+	Call    host.NativeCall
+	Scope   policy.Scope
+	Context host.Context
+	Binding string
 }
 type Prepared struct {
 	Ref, Binding, Revision string
-	Approval               tool.Approval
+	Preparation            tool.Preparation
 }
 type ExecuteRequest struct {
 	Prepared Prepared
 	Call     host.NativeCall
-	Approved bool
 }
 type Executed struct {
 	Ref, Binding string
@@ -77,8 +76,8 @@ func (e *Executor) Owns(name string) bool {
 	}
 	return false
 }
-func (e *Executor) Prepare(ctx context.Context, settings policy.Settings, call tool.Call) (tool.Execution, error) {
-	if err := settings.Check(); err != nil {
+func (e *Executor) Prepare(ctx context.Context, scope policy.Scope, call tool.Call) (tool.Execution, error) {
+	if err := scope.Check(); err != nil {
 		return nil, err
 	}
 	var definition *tool.Definition
@@ -113,27 +112,23 @@ func (e *Executor) Prepare(ctx context.Context, settings policy.Settings, call t
 			e.Host.Notify(e.Connection, "release", p.Ref)
 		}
 	}()
-	if err := e.Host.Invoke(ctx, e.Connection, "tool.prepare", PrepareRequest{native, settings, e.Context, binding}, &p); err != nil {
+	if err := e.Host.Invoke(ctx, e.Connection, "tool.prepare", PrepareRequest{native, scope, e.Context, binding}, &p); err != nil {
 		return nil, err
 	}
-	if !connection.ValidExternalID(p.Ref) || p.Binding != binding || !connection.ValidExternalID(p.Revision) || !connection.ValidExternalID(p.Approval.Target) {
+	if !connection.ValidExternalID(p.Ref) || p.Binding != binding || !connection.ValidExternalID(p.Revision) || !connection.ValidExternalID(p.Preparation.Target) {
 		return nil, fault.New(diag.InvalidArgument, diag.HostInvalid, "prepared tool binding")
 	}
-	p.Approval.Name = call.Name
-	p.Approval.ID = call.ExecutionKey()
-	if definition.Effect != policy.Read {
-		p.Approval.Required = true
-	}
+	p.Preparation.Name = call.Name
 	retained = true
 	return &operation{executor: e, call: call, prepared: p}, nil
 }
-func (op *operation) Approval() tool.Approval { return op.prepared.Approval }
+func (op *operation) Preparation() tool.Preparation { return op.prepared.Preparation }
 func (op *operation) Release() {
 	if op.released.CompareAndSwap(false, true) {
 		op.executor.Host.Notify(op.executor.Connection, "release", op.prepared.Ref)
 	}
 }
-func (op *operation) Execute(ctx context.Context, approved bool) (tool.Result, error) {
+func (op *operation) Execute(ctx context.Context) (tool.Result, error) {
 	if err := ctx.Err(); err != nil {
 		return tool.Result{StartedKnown: true}, err
 	}
@@ -141,16 +136,13 @@ func (op *operation) Execute(ctx context.Context, approved bool) (tool.Result, e
 		return tool.Result{StartedKnown: true}, fault.New(diag.Conflict, diag.HostConflict)
 	}
 	defer op.Release()
-	if (op.prepared.Approval.Required || op.prepared.Approval.UserRequired) && !approved {
-		return tool.Result{StartedKnown: true}, fault.New(diag.PermissionDenied, diag.HostConflict)
-	}
 	e := op.executor
 	release, err := e.Host.AcquireEffect(ctx)
 	if err != nil {
 		return tool.Result{StartedKnown: true}, err
 	}
 	defer release()
-	body, _ := json.Marshal(ExecuteRequest{op.prepared, host.EncodeCall(op.call), approved})
+	body, _ := json.Marshal(ExecuteRequest{op.prepared, host.EncodeCall(op.call)})
 	call, err := e.Host.Begin(ctx, e.Connection, "tool.execute", body)
 	if err != nil {
 		return tool.Result{StartedKnown: true}, err

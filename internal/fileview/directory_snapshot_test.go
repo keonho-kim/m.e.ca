@@ -6,11 +6,12 @@ package fileview
 
 import (
 	"errors"
-	"github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/policy"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func TestDirectorySnapshotRevisionAndCurrentVisibility(t *testing.T) {
@@ -36,7 +37,7 @@ func TestDirectorySnapshotRevisionAndCurrentVisibility(t *testing.T) {
 		relative, err := filepath.Rel(base, path)
 		return Target{Absolute: path, Relative: relative, Root: root}, err
 	}, func(s string) string { return s })
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	first, err := reader.Directory(t.Context(), settings, ".", 0, 1, "")
 	if err != nil || first.Revision == "" || !first.More {
 		t.Fatal(first, err)

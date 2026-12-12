@@ -40,8 +40,8 @@ type barrierCommands struct {
 	member  string
 }
 
-func (l *barrierCommands) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
-	op, err := l.Executor.Prepare(ctx, settings, call)
+func (l *barrierCommands) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
+	op, err := l.Executor.Prepare(ctx, scope, call)
 	if err != nil {
 		return nil, err
 	}
@@ -56,18 +56,18 @@ type barrierCommand struct {
 
 func (op barrierCommand) Release() { toolapi.Release(op.Execution) }
 
-func (op barrierCommand) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
+func (op barrierCommand) Execute(ctx context.Context) (toolapi.Result, error) {
 	op.owner.entered <- op.owner.member + ":" + op.id
 	select {
 	case <-ctx.Done():
 		return toolapi.Result{}, ctx.Err()
 	case <-op.owner.release:
-		return op.Execution.Execute(ctx, approved)
+		return op.Execution.Execute(ctx)
 	}
 }
 
-func (l *barrierCommands) PrepareAdmitted(ctx context.Context, settings policy.Settings, call toolapi.Call, admit func(context.Context) (func(), error)) (toolapi.Execution, error) {
-	op, err := l.Executor.PrepareAdmitted(ctx, settings, call, admit)
+func (l *barrierCommands) PrepareAdmitted(ctx context.Context, scope policy.Scope, call toolapi.Call, admit func(context.Context) (func(), error)) (toolapi.Execution, error) {
+	op, err := l.Executor.PrepareAdmitted(ctx, scope, call, admit)
 	if err != nil {
 		return nil, err
 	}

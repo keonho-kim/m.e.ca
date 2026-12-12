@@ -9,16 +9,17 @@ package serverapi
 import (
 	"context"
 	"errors"
-	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 func TestUIFolderFailureClassification(t *testing.T) {
-	f := newFixture(t, nil, false, 1)
+	f := newFixture(t, nil, 1)
 	transport := nativeTransport(t, f, "sse")
 	if err := transport.enableUI(http.NotFoundHandler()); err != nil {
 		t.Fatal(err)

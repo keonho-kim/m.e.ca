@@ -72,7 +72,7 @@ func TestDefaultModelSavesWithoutConversation(t *testing.T) {
 func TestDefaultModelRefreshesInheritedConversationOnAdmission(t *testing.T) {
 	s := detailFixture(&detailHistory{}, &credentials.Vault{})
 	defer s.Close()
-	c := s.conversation
+	c := s.conversations.conversation
 	c.InheritsModel = true
 	s.options.Config.Model = &config.SavedModel{Provider: connection.Ollama, Name: "before"}
 	s.options.PrepareModel = func(_ context.Context, value connection.Selection, _ string, _ setup.Defaults) (PreparedModel, error) {

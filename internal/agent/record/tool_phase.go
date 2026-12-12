@@ -27,7 +27,7 @@ func (e Event) ToolPhase() ToolPhase {
 		kind = e.Operation.Status
 	}
 	switch kind {
-	case "tool_failed", "denied":
+	case "tool_failed":
 		return ToolFailed
 	case "tool_interrupted":
 		return ToolInterrupted
@@ -35,7 +35,7 @@ func (e Event) ToolPhase() ToolPhase {
 		return ToolSkipped
 	case "tool_started":
 		return ToolRunning
-	case "tool_proposed", "approved", "tool_waiting":
+	case "tool_proposed", "tool_waiting":
 		return ToolPending
 	case "tool_succeeded", "skill_loaded":
 		if e.Operation != nil && e.Operation.Process != nil && tool.CommandActive(e.Operation.Process.Status) {

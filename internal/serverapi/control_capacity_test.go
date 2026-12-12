@@ -6,16 +6,17 @@ package serverapi
 
 import (
 	"context"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"testing"
 )
 
 func TestReservedControlAndReadAdmission(t *testing.T) {
 	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, _ func(model.Event) error) error {
 		<-ctx.Done()
 		return ctx.Err()
-	}), false)
+	}))
 	transport := nativeTransport(t, f, "sse")
 	task, cursor := startNativeTask(t, f, "reserved-control", "hold")
 	for range maxRequests {

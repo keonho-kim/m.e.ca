@@ -13,7 +13,7 @@ import (
 )
 
 func TestUIRevocationCancelsAdmittedObservation(t *testing.T) {
-	f := newFixture(t, nil, false, 1)
+	f := newFixture(t, nil, 1)
 	transport := nativeTransport(t, f, "sse")
 	if err := transport.enableUI(http.NotFoundHandler()); err != nil {
 		t.Fatal(err)

@@ -4,7 +4,14 @@
 // Related: webui/src/shared/api/client.ts, api/meca/v1.
 
 export { requestAccessAllowed, setRequestAccess } from '@/shared/api/access-lifetime';
-export { call, control, imageURL, loadThumbnail, releaseUpload, upload } from '@/shared/api/client';
+export {
+  call,
+  cancelTask,
+  imageURL,
+  loadThumbnail,
+  releaseUpload,
+  upload,
+} from '@/shared/api/client';
 export type {
   EditorDocumentJson,
   FileMutationJson,

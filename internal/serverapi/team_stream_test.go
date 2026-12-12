@@ -6,9 +6,10 @@ package serverapi
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/model"
 	"sync/atomic"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
 )
 
 func TestTeamFullStreamIncludesPeersImagesAndResume(t *testing.T) {
@@ -27,14 +28,14 @@ func TestTeamFullStreamIncludesPeersImagesAndResume(t *testing.T) {
 				}
 				<-ctx.Done()
 				return ctx.Err()
-			}}, false)
+			}})
 			ctx := deadline(t)
 			state, err := f.app.Select(ctx, "", true)
 			if err != nil {
 				t.Fatal(err)
 			}
 			enabled := true
-			if _, err := f.app.Configure(ctx, f.app.State().Session.ID, nil, &enabled); err != nil {
+			if _, err := f.app.Configure(ctx, f.app.State().Session.ID, enabled); err != nil {
 				t.Fatal(err)
 			}
 			transport := nativeTransport(t, f, protocol)

@@ -15,9 +15,9 @@ import (
 )
 
 type Reader interface {
-	Reference(context.Context, policy.Settings, string) (fileview.Reference, error)
-	Directory(context.Context, policy.Settings, string, int, int, string) (fileview.DirectoryPage, error)
-	Preview(context.Context, policy.Settings, string) (fileview.Preview, error)
+	Reference(context.Context, policy.Scope, string) (fileview.Reference, error)
+	Directory(context.Context, policy.Scope, string, int, int, string) (fileview.DirectoryPage, error)
+	Preview(context.Context, policy.Scope, string) (fileview.Preview, error)
 }
 type Sink interface {
 	DeliverFiles(context.Context, Result) error

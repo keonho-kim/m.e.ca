@@ -33,7 +33,7 @@ func TestManualCompaction(t *testing.T) {
 		}
 		decisions <- request
 		return emit(model.Event{Done: true, Delta: "Understood."})
-	}), false, 2)
+	}), 2)
 	ctx := deadline(t)
 	transport := nativeTransport(t, f, "sse")
 	state, err := f.app.Select(ctx, "", true)
@@ -65,7 +65,7 @@ func TestManualCompaction(t *testing.T) {
 	if reply := start("bad-compact", "!compact", "blue.txt"); reply.GetError().GetCode() != "invalid_argument" {
 		t.Fatal("compaction accepted a file reference", reply)
 	}
-	if _, err := f.app.Configure(ctx, session, nil, new(true)); err != nil {
+	if _, err := f.app.Configure(ctx, session, true); err != nil {
 		t.Fatal(err)
 	}
 	awaitSummary := func() model.Request {
@@ -119,7 +119,7 @@ func TestManualCompaction(t *testing.T) {
 	if len(packets) != 0 {
 		t.Fatal("repeated compaction called the model without new history")
 	}
-	if _, err := f.app.Configure(ctx, session, nil, new(false)); err != nil {
+	if _, err := f.app.Configure(ctx, session, false); err != nil {
 		t.Fatal(err)
 	}
 	wait(start("next-request", "Where is the file?"), "completed")

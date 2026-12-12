@@ -1,7 +1,10 @@
-// Purpose: Verify stream-follow controls, chronological recovery and concise approvals in the browser.
+// Purpose: Verify stream-follow controls, chronological recovery and automatic tool effects in the browser.
 // Pattern: Controlled native fixture and explicit snapshot rendering contracts.
 // Usage: Run through the Playwright browser suite.
 // Related: cmd/meca/ui_burst_provider_test.go, webui/src/pages/workspace/model/live-timeline.ts.
+
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { connectBrowser, create, required, rpc, send, test } from '#e2e/fixture';
 
@@ -159,31 +162,25 @@ test('snapshot tool and skill entries stay between their neighboring generations
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
 });
 
-test('approval shows reasons first and fetches the original only on request', async ({
+test('tool effects complete without a review dialog or decision request', async ({
   page,
   server: fixture,
 }) => {
   await connectBrowser(page, fixture);
   await create(page);
-  let reads = 0;
-  await page.route('**/v1/command', async (route) => {
-    if (route.request().postDataJSON().detail?.approvalId) reads++;
-    await route.continue();
+  let decisions = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('/approvals/')) decisions++;
   });
-  await send(page, 'APPROVAL_FIXTURE');
-  const modal = page.getByRole('dialog', { name: '승인 요청', exact: true });
-  await expect(modal).toBeVisible();
-  await expect(modal).toContainText('Mutation outside the project requires approval');
-  await expect(modal).not.toContainText('approved fixture');
-  expect(reads).toBe(0);
-  await modal.getByRole('button', { name: '원문 보기', exact: true }).click();
-  const detail = page.getByRole('dialog', { name: '상세 보기', exact: true });
-  await expect(detail).toContainText('approved fixture');
-  expect(reads).toBeGreaterThan(0);
-  await detail.getByRole('button', { name: '닫기', exact: true }).click();
-  await expect(modal).toBeVisible();
-  await modal.getByRole('button', { name: '거절', exact: true }).click();
-  await expect(modal).toBeHidden();
+  await send(page, 'EFFECT_FIXTURE');
+  await expect(page.locator('[data-testid="history-rows"]')).toContainText(
+    'Completed: EFFECT_FIXTURE'
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await readFile(join(fixture.home, 'automatic-written.txt'), 'utf8')).toBe(
+    'automatic fixture\n'
+  );
+  expect(decisions).toBe(0);
 });
 
 archiveTest(

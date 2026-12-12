@@ -7,7 +7,6 @@ package run
 import (
 	"errors"
 
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -21,9 +20,9 @@ type validatedCall struct {
 func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
 	call := original
 	var definition *toolapi.Definition
-	for i := range s.definitions {
-		if s.definitions[i].Name == call.Name {
-			definition = &s.definitions[i]
+	for i := range s.context.definitions {
+		if s.context.definitions[i].Name == call.Name {
+			definition = &s.context.definitions[i]
 			break
 		}
 	}
@@ -37,7 +36,7 @@ func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
 		return validatedCall{}, faults.Errorf(diagcatalog.RunArgumentsExceedTheConfiguredByteLimitNarrow, s.limits.MaxArgumentBytes)
 	}
 	var err error
-	if validator, ok := s.runner.Tools.(toolapi.CallArgumentValidator); ok && !memory.IsTool(call.Name) {
+	if validator, ok := s.runner.Tools.(toolapi.CallArgumentValidator); ok {
 		err = validator.ValidateCallArguments(call, *definition)
 	} else {
 		_, err = toolapi.ValidateArguments(*definition, call.Arguments)

@@ -1,4 +1,4 @@
-// Purpose: Bind approval and one-shot admission shared by concrete prepared tool operations.
+// Purpose: Bind target metadata and one-shot admission shared by concrete prepared tool operations.
 // Pattern: One-shot operation lifecycle.
 // Usage: Concrete file, directory, command, control and image executions claim their own gate.
 // Related: internal/tools/local/prepare.go, internal/tools/local/textedit/edit.go.
@@ -22,24 +22,21 @@ type operation struct {
 	parentExecutionID string
 	batchID           string
 	executor          *Executor
-	settings          policy.Settings
+	scope             policy.Scope
 	spec              toolcatalog.Specification
 	input             toolcatalog.Arguments
-	approval          toolapi.Approval
+	preparation       toolapi.Preparation
 	executed          atomic.Bool
 }
 
-func (op *operation) Approval() toolapi.Approval { return op.approval }
+func (op *operation) Preparation() toolapi.Preparation { return op.preparation }
 
-func (op *operation) claim(ctx context.Context, approved bool) error {
+func (op *operation) claim(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := op.settings.Check(); err != nil {
+	if err := op.scope.Check(); err != nil {
 		return err
-	}
-	if (op.approval.Required || op.approval.UserRequired) && !approved {
-		return faults.Errorf(diagcatalog.LocalOperationDeniedApprovalRequired)
 	}
 	if !op.executed.CompareAndSwap(false, true) {
 		return faults.Errorf(diagcatalog.LocalPreparedOperationHasAlreadyExecuted)
@@ -55,7 +52,7 @@ func (op *operation) mutable() error {
 }
 
 func (op *operation) currentTarget(original target) (target, error) {
-	current, err := op.executor.resolve(op.settings.Scope, op.input.Path)
+	current, err := op.executor.resolve(op.scope, op.input.Path)
 	if err != nil {
 		return target{}, err
 	}

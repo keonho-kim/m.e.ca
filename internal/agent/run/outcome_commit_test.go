@@ -11,7 +11,6 @@ import (
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 type outcomeJournal struct {
@@ -51,7 +50,7 @@ func TestOutcomeCommitIsAtomic(t *testing.T) {
 		g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "body"}), "done"}}
 		r := fixture(g, &executor{}, j.journal)
 		r.Journal = j
-		_, err := r.Run(context.Background(), "write a", approve, emit)
+		_, err := r.Run(context.Background(), "write a", emit)
 		if (err != nil) != fail {
 			t.Fatalf("failure=%v: %v", fail, err)
 		}
@@ -78,7 +77,7 @@ func TestOutcomeCommitPrecedesDisplay(t *testing.T) {
 	j := &journal{}
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "body"}), "done"}}
 	r := fixture(g, &executor{}, j)
-	_, err := r.Run(context.Background(), "write a", approve, func(event runrecord.Event) error {
+	_, err := r.Run(context.Background(), "write a", func(event runrecord.Event) error {
 		if event.Kind == "tool_succeeded" {
 			if event.Call != nil && event.Call.ParentExecutionID != "" {
 				for _, recorded := range innerOutcomes(j) {
@@ -100,15 +99,5 @@ func TestOutcomeCommitPrecedesDisplay(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestOutcomeCommitDenialPreservesStorageFailure(t *testing.T) {
-	j := &journal{failKind: "tool_failed"}
-	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "body"})}}
-	r := fixture(g, &executor{approval: true}, j)
-	_, err := r.Run(context.Background(), "write a", func(context.Context, toolapi.Approval) (bool, error) { return false, nil }, emit)
-	if !errors.Is(err, errRuntimeRecord) || !errors.Is(err, errApprovalDenied) {
-		t.Fatalf("denial hid a failed outcome commit: %v", err)
 	}
 }

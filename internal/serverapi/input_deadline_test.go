@@ -34,7 +34,7 @@ func (w *deadlineRecorder) FlushError() error {
 }
 
 func TestStreamingInputDeadline(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport := nativeTransport(t, f, "sse")
 	post := httptest.NewRequest("POST", "http://localhost:8787/v1/command", strings.NewReader(`{"state":{}}`))
 	post.Header.Set("Authorization", "Bearer "+testToken)

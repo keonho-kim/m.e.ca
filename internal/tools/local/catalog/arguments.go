@@ -1,7 +1,7 @@
-// Purpose: Parse complete native arguments against the immutable concrete tool schemas.
+// Purpose: Parse complete local arguments under the catalog's execution acceptance rules.
 // Pattern: Native tool input boundary.
 // Usage: Executor preparation and parallel-wave classification call Parse.
-// Related: internal/tools/local/catalog/catalog.go, internal/agent/tool/arguments.go.
+// Related: internal/tools/local/catalog/catalog.go, internal/tools/local/catalog/reason.go, internal/agent/tool/arguments.go.
 package catalog
 
 import (
@@ -52,7 +52,7 @@ func specification(name string) Specification {
 	return Specification{}
 }
 
-// MatchesParameters reports whether local parsing also validates the advertised fields.
+// MatchesParameters reports whether a definition uses this catalog's advertised contract.
 func MatchesParameters(definition toolapi.Definition) bool {
 	spec := specification(definition.Name)
 	return spec.Name != "" && reflect.DeepEqual(spec.fields, definition.Parameters)
@@ -66,7 +66,7 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 	if spec.Name == "" {
 		return spec, Arguments{}, faults.Errorf(diagcatalog.CatalogUnknownTool, call.Name)
 	}
-	if _, err := toolapi.ValidateArguments(toolapi.Definition{Name: spec.Name, Parameters: spec.fields}, call.Arguments); err != nil {
+	if err := validateLocalArguments(spec, call.Arguments); err != nil {
 		return spec, Arguments{}, err
 	}
 	var input Arguments

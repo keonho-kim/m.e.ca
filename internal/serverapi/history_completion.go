@@ -23,8 +23,6 @@ func historyCompletion(event record.Event) *v1.RunCompletion {
 		value.Status = v1.RunCompletion_FAILED
 	case work.Interrupted:
 		value.Status = v1.RunCompletion_INTERRUPTED
-	case work.Denied:
-		value.Status = v1.RunCompletion_DENIED
 	case work.Exhausted:
 		value.Status = v1.RunCompletion_EXHAUSTED
 	}

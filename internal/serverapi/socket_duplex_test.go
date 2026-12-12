@@ -74,7 +74,7 @@ func TestSocketDuplexControlAndUnwatch(t *testing.T) {
 		}
 		<-ctx.Done()
 		return ctx.Err()
-	}), false)
+	}))
 	w := tlsWire(t, "socket", f.api)
 	ctx := deadline(t)
 	conn, _, err := websocket.Dial(ctx, strings.Replace(w.url, "https:", "wss:", 1)+"/v1/socket", &websocket.DialOptions{HTTPClient: w.http})
@@ -97,8 +97,8 @@ func TestSocketDuplexControlAndUnwatch(t *testing.T) {
 	p.send(&v1.SocketFrame{Body: &v1.SocketFrame_Unwatch{Unwatch: &v1.Empty{}}})
 	before := p.command(&v1.Command{Id: "unwatched", Operation: &v1.Command_State{State: &v1.StateRequest{}}}).GetState()
 	p.pending = nil
-	permission := "all_mighty"
-	if _, err := f.app.Configure(ctx, f.app.State().Session.ID, &permission, nil); err != nil {
+	language := "ko"
+	if _, err := f.app.SetLanguage(ctx, language); err != nil {
 		t.Fatal(err)
 	}
 	p.send(&v1.SocketFrame{Body: &v1.SocketFrame_Command{Command: &v1.Command{Id: "quiet", Operation: &v1.Command_State{State: &v1.StateRequest{}}}}})
@@ -110,5 +110,5 @@ func TestSocketDuplexControlAndUnwatch(t *testing.T) {
 	p.command(&v1.Command{Id: "resumed", Operation: &v1.Command_State{State: &v1.StateRequest{}}})
 	p.receive(func(n *v1.Notification) bool { return n.GetEvent().GetKind() == "settings_changed" })
 	p.send(&v1.SocketFrame{Body: &v1.SocketFrame_Watch{Watch: &v1.WatchRequest{}}})
-	p.receive(func(n *v1.Notification) bool { return n.GetSnapshot().GetPermission() == permission })
+	p.receive(func(n *v1.Notification) bool { return n.GetSnapshot().GetLanguage() == language })
 }

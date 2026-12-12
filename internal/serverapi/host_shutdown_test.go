@@ -18,7 +18,7 @@ import (
 )
 
 func TestHostShutdownDrain(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	f.api.Host = host.New()
 	defer f.api.Host.Close()
 	connection, err := f.api.Host.Register(host.Registration{Protocol: host.Protocol, App: "shutdown", Version: "v1"})

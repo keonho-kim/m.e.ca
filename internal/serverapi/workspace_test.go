@@ -13,7 +13,7 @@ import (
 )
 
 func TestWorkspaceSessionIsolationAndDiscovery(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport := nativeTransport(t, f, "sse")
 	first := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState().GetSession().GetId()
 	second := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState().GetSession().GetId()

@@ -20,14 +20,14 @@ func (e *Executor) Skills() *skills.Reader { return e.skills }
 
 type skillOperation struct{ operation }
 
-func (op *skillOperation) Execute(ctx context.Context, approved bool) (result toolapi.Result, resultErr error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *skillOperation) Execute(ctx context.Context) (result toolapi.Result, resultErr error) {
+	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
 	}
 	var value any
 	var err error
 	input := op.input
-	if op.settings.Scope == policy.Directory && (op.spec.Name == "load_skill" && input.Path != "" || strings.HasPrefix(input.SkillID, "path:")) {
+	if op.scope == policy.Directory && (op.spec.Name == "load_skill" && input.Path != "" || strings.HasPrefix(input.SkillID, "path:")) {
 		ctx = skills.WithReadRoot(ctx, op.executor.projectRoot)
 	}
 	switch op.spec.Name {

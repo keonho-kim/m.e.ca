@@ -99,18 +99,12 @@ func TestInvitationReservesFirstModelCallForNewPeer(t *testing.T) {
 			t.Fatal("inviter lost an unreserved model call", err)
 		}
 	}
-	if remaining, available := inviter.ModelCallBudget(); remaining != 1 || available != 0 {
-		t.Fatalf("reserved shared call reported as available: remaining=%d available=%d", remaining, available)
-	}
 	invitee := &Peer{ID: result["member_name"].(string), room: r}
 	if allowed, err := invitee.AdmitModel(t.Context()); !allowed || err != nil {
 		t.Fatal("invitee could not use the reserved call", err)
 	}
 	if allowed, err := inviter.AdmitModel(t.Context()); allowed || err != nil || !r.budgetExhausted || r.reservedModelCalls != 0 || r.modelCalls != 3 {
 		t.Fatal("invitee could not use exactly the reserved call")
-	}
-	if remaining, available := inviter.ModelCallBudget(); remaining != 0 || available != 0 {
-		t.Fatalf("spent shared calls remained visible: remaining=%d available=%d", remaining, available)
 	}
 }
 

@@ -74,7 +74,7 @@ func BenchmarkPayloadCodec(b *testing.B) {
 				}
 				b.ReportAllocs()
 				for b.Loop() {
-					if _, err := codec.decode(body, len(raw)); err != nil {
+					if _, err := codec.decode(body, len(raw), nil); err != nil {
 						b.Fatal(err)
 					}
 				}

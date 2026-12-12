@@ -26,7 +26,7 @@ func TestCommandSuggestions(t *testing.T) {
 		}
 		seen[suggestion.Name] = true
 	}
-	for _, name := range []string{"!new", "!model", "!permission", "!team", "!language", "!dir", "!skills", "!compact", "!quit"} {
+	for _, name := range []string{"!new", "!model", "!team", "!language", "!dir", "!skills", "!compact", "!quit"} {
 		if !seen[name] {
 			t.Fatalf("supported command is not discoverable: %s", name)
 		}
@@ -38,9 +38,10 @@ func TestCommandSuggestions(t *testing.T) {
 	if len(Suggestions("!unknown", describeCommand)) != 0 {
 		t.Fatal("unknown prefix matched a command")
 	}
-	if command, err := Parse("!permission"); err != nil || command.Kind != Permission || len(Suggestions("!permission", describeCommand)) != 1 {
-		t.Fatal("permission command is unavailable")
+	if len(Suggestions("!permission", describeCommand)) != 0 {
+		t.Fatal("removed command is advertised")
 	}
+
 }
 
 func TestCommandSearchMatchesNamesAndDescriptions(t *testing.T) {
@@ -48,14 +49,14 @@ func TestCommandSearchMatchesNamesAndDescriptions(t *testing.T) {
 		query string
 		want  []string
 	}{
-		{"!mo", []string{"!model", "!permission", "!team"}},
+		{"!mo", []string{"!model", "!team"}},
 		{"!odel", []string{"!model"}},
 		{"!model", []string{"!model"}},
 		{"!thinking", []string{"!model"}},
 		{"!lang", []string{"!language"}},
 		{"!interface", []string{"!language"}},
 		{"!new", []string{"!new"}},
-		{"!d", []string{"!dir", "!model", "!permission", "!team", "!skills"}},
+		{"!d", []string{"!dir", "!model", "!team", "!skills"}},
 		{"!unknown", nil},
 		{"model", nil},
 	} {

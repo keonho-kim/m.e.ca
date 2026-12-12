@@ -7,16 +7,16 @@ package detail
 import (
 	"context"
 	"errors"
-	"os"
+
+	"github.com/keonho-kim/meca/internal/storage/content"
 
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/processmemory"
+	"github.com/keonho-kim/meca/internal/storage/history"
 )
-
-const memoryBytes = 64 << 10
 
 type Request struct {
 	File, FileRevision string
@@ -27,22 +27,19 @@ type Request struct {
 	Version            func() int
 	NewMask            func() func(string, bool) string
 	Load               func(func(int) error) (server.DetailOriginal, error)
+	OpenOriginal       func(func(int) error) (history.Original, bool, error)
 }
 
 type documentCache struct {
-	archive *chunkArchive
-	budget  *spoolBudget
-	gate    chan struct{}
-	session string
-	source  server.DetailSource
-	version int
-	loaded  bool
-	memory  []byte
-	file    *os.File
-	size    int64
+	budget   *content.BlockBudget
+	gate     chan struct{}
+	session  string
+	source   server.DetailSource
+	version  int
+	document *content.Document
 }
 
-func newDocumentCache(budget *spoolBudget) *documentCache {
+func newDocumentCache(budget *content.BlockBudget) *documentCache {
 	return &documentCache{budget: budget, gate: make(chan struct{}, 1)}
 }
 
@@ -61,65 +58,65 @@ func (c *documentCache) Read(ctx context.Context, request Request, offset int64,
 			return nil, 0, err
 		}
 		version := request.Version()
-		if c.loaded && c.session == request.Session && c.source == request.Source && c.version == version {
-			break
+		if c.document != nil && c.session == request.Session && c.source == request.Source && c.version == version {
+			page, err := c.document.Page(offset, limit)
+			return page, c.document.Bytes(), err
 		}
 		if err := c.clear(); err != nil {
 			return nil, 0, err
 		}
-		spool := newDocumentSpool(offset, limit)
-		spool.budget = c.budget
+		spool, err := content.NewDocument(offset, limit, c.budget)
+		if err != nil {
+			return nil, 0, err
+		}
 		if err := loadDocument(ctx, spool, request); err != nil {
-			return nil, 0, errors.Join(err, spool.close())
+			return nil, 0, errors.Join(err, spool.Close())
 		}
-		if err := spool.finish(); err != nil {
-			spool.disable(err)
+		if err := spool.Finish(); err != nil {
+			return nil, 0, errors.Join(err, spool.Close())
 		}
-		if spool.failure != nil {
-			diagnostics.Log(ctx, diagcatalog.DetailCacheBypassed, "error_code", faults.Code(spool.failure))
-		}
-		if spool.cleanupErr != nil {
-			return nil, 0, spool.close()
+		if spool.Failure() != nil {
+			diagnostics.Log(ctx, diagcatalog.DetailCacheBypassed, "error_code", faults.Code(spool.Failure()))
 		}
 		if err := ctx.Err(); err != nil {
-			return nil, 0, errors.Join(err, spool.close())
+			return nil, 0, errors.Join(err, spool.Close())
 		}
 		if version != request.Version() {
-			if err := spool.close(); err != nil {
+			if err := spool.Close(); err != nil {
 				return nil, 0, err
 			}
 			continue
 		}
-		if offset > spool.total {
-			return nil, 0, errors.Join(faults.New(diagcatalog.InvalidArgument, diagcatalog.DetailDetailOffsetExceedsOriginal), spool.close())
+		page, err := spool.Page(offset, limit)
+		if err != nil {
+			return nil, 0, errors.Join(err, spool.Close())
 		}
-		if spool.cacheable {
-			c.file, c.archive, c.memory, c.size = spool.file, spool.archive, spool.memory, spool.total
-			spool.file, spool.archive = nil, nil
-			c.session, c.source, c.version, c.loaded = request.Session, request.Source, version, true
+		total := spool.Bytes()
+		if spool.Cached() {
+			c.document = spool
+			c.session, c.source, c.version = request.Session, request.Source, version
+		} else {
+			err = spool.Close()
 		}
-		return spool.page, spool.total, nil
+		return page, total, err
 	}
-	if !c.loaded || c.session != request.Session || c.source != request.Source || c.version != request.Version() {
-		return nil, 0, faults.Errorf(diagcatalog.DetailMaskChanged)
-	}
-	if c.file == nil {
-		return memoryPage(c.memory, offset, limit)
-	}
-	if offset > c.size {
-		return nil, 0, faults.New(diagcatalog.InvalidArgument, diagcatalog.DetailDetailOffsetExceedsOriginal)
-	}
-	end := min(c.size, offset+int64(limit))
-	page := make([]byte, int(end-offset))
-	_, err := c.archive.ReadAt(page, offset)
-	return page, c.size, err
+	return nil, 0, faults.Errorf(diagcatalog.DetailMaskChanged)
 }
 
 // The original is transient. Keep its reservation until the masked document
 // has reached the bounded cache or private spool, then discard all references.
-func loadDocument(ctx context.Context, spool *documentSpool, request Request) error {
+func loadDocument(ctx context.Context, spool *content.Document, request Request) error {
 	memory := processmemory.NewPayloadLease()
 	defer memory.Close()
+	if request.OpenOriginal != nil {
+		original, supported, err := request.OpenOriginal(memory.Resize)
+		if err != nil {
+			return err
+		}
+		if supported {
+			return errors.Join(writeOriginalView(ctx, spool, original, request), original.Close())
+		}
+	}
 	if request.LoadText != nil {
 		text, err := request.LoadText(memory.Resize)
 		if err != nil {
@@ -134,27 +131,15 @@ func loadDocument(ctx context.Context, spool *documentSpool, request Request) er
 	return writeView(ctx, spool, original, request.Source, request.NewMask)
 }
 
-func memoryPage(body []byte, offset int64, limit int) ([]byte, int64, error) {
-	if offset > int64(len(body)) {
-		return nil, 0, faults.New(diagcatalog.InvalidArgument, diagcatalog.DetailDetailOffsetExceedsOriginal)
-	}
-	end := min(int64(len(body)), offset+int64(limit))
-	return append([]byte(nil), body[offset:end]...), int64(len(body)), nil
-}
-
 func (c *documentCache) clear() error {
-	file := c.file
-	if c.archive != nil {
-		c.archive.release()
-		c.archive = nil
-	}
-	c.file, c.memory, c.loaded, c.size, c.session = nil, nil, false, 0, ""
-	if file != nil {
-		return file.Close()
+	document := c.document
+	c.document = nil
+	c.session = ""
+	if document != nil {
+		return document.Close()
 	}
 	return nil
 }
-
 func (c *documentCache) CloseSession(session string) error {
 	c.gate <- struct{}{}
 	defer func() { <-c.gate }()
@@ -163,7 +148,6 @@ func (c *documentCache) CloseSession(session string) error {
 	}
 	return c.clear()
 }
-
 func (c *documentCache) Close() error {
 	c.gate <- struct{}{}
 	defer func() { <-c.gate }()

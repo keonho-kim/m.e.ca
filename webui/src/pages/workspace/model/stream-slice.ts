@@ -21,7 +21,6 @@ type StreamSlice = Pick<
   | 'drafts'
   | 'tasks'
   | 'events'
-  | 'approvals'
   | 'bootstrap'
   | 'receive'
   | 'acknowledgeHistory'
@@ -34,7 +33,6 @@ export const createStreamSlice: StateCreator<WorkspaceState, [], [], StreamSlice
   drafts: {},
   tasks: {},
   events: [],
-  approvals: [],
   bootstrap: (target, snapshot) => {
     if (snapshot.language) setServerLanguage(snapshot.language);
     const previous = get();
@@ -83,7 +81,6 @@ export const createStreamSlice: StateCreator<WorkspaceState, [], [], StreamSlice
       statistics: snapshot.execution?.statistics ?? null,
       tasks,
       events: snapshot.activity ?? [],
-      approvals: target.session ? (snapshot.approvals ?? []) : [],
     });
   },
   receive: (batch) => {

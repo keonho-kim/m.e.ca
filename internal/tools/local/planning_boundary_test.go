@@ -22,7 +22,7 @@ func TestPlanningBoundaryRechecksSymlinksBeforePreparation(t *testing.T) {
 	if err := os.Symlink(ordinary, alias); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	candidate := call("write_file", `{"path":"alias/file","content":"new"}`)
 	if plan, err := e.ParallelBatch(context.Background(), settings, nil, []toolapi.Call{candidate}, 16); err != nil || plan.Count != 1 {
 		t.Fatal(plan, err)
@@ -45,7 +45,7 @@ func TestPlanningBoundaryRechecksSymlinksBeforePreparation(t *testing.T) {
 
 func TestPlanningBoundaryRechecksProjectBeforePreparation(t *testing.T) {
 	e, project := testExecutor(t)
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	candidate := call("create_directory", `{"paths":["new/a","new/b"]}`)
 	if _, err := e.ParallelBatch(context.Background(), settings, nil, []toolapi.Call{candidate}, 16); err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func BenchmarkDirectoryPreparation(b *testing.B) {
 	candidate := call("create_directory", `{"paths":[`+paths+`]}`)
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.System}, candidate); err != nil {
+		if _, err := e.Prepare(context.Background(), policy.System, candidate); err != nil {
 			b.Fatal(err)
 		}
 	}

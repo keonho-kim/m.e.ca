@@ -27,7 +27,8 @@ func (c *selectorCounter) CompareTextTokens(context.Context, string, string, str
 func TestSelectorMemoryAdmissionAndRelease(t *testing.T) {
 	occupied := processmemory.NewContextLease()
 	defer occupied.Close()
-	if err := occupied.Resize(processmemory.ContextBytes); err != nil {
+	working := processmemory.Reserved().Limit - processmemory.Reserved().CompletionHeadroom
+	if err := occupied.Resize(working); err != nil {
 		t.Fatal(err)
 	}
 	g := &selectorCounter{}
@@ -44,7 +45,7 @@ func TestSelectorMemoryAdmissionAndRelease(t *testing.T) {
 	}
 	probe := processmemory.NewContextLease()
 	defer probe.Close()
-	if err := probe.Resize(processmemory.ContextBytes); err != nil {
+	if err := probe.Resize(working); err != nil {
 		t.Fatal("temporary transform reservation leaked", err)
 	}
 }

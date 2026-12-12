@@ -1,7 +1,7 @@
 // Purpose: Size native command waves from actual remaining owned capacity and benchmark shell preparation.
 // Pattern: Real registry admission and fixed-input preparation benchmark.
 // Usage: go test ./internal/tools/local -run TestCommandWave -bench BenchmarkRepeatedCommandPreparation -benchmem.
-// Related: internal/tools/local/parallel.go, internal/tools/local/command_safety.go.
+// Related: internal/tools/local/parallel.go, internal/tools/local/command_capture.go.
 package local
 
 import (
@@ -28,7 +28,7 @@ func TestCommandWaveUsesRemainingCapacity(t *testing.T) {
 	for range process.MaxActive {
 		calls = append(calls, call("execute_command", `{"command":"printf next"}`))
 	}
-	plan, err := e.ParallelBatch(t.Context(), policy.Settings{Scope: policy.System}, nil, calls, 16)
+	plan, err := e.ParallelBatch(t.Context(), policy.System, nil, calls, 16)
 	if err != nil || plan.Count != 1 {
 		t.Fatal("planned more commands than the remaining capacity", plan, err)
 	}
@@ -48,7 +48,7 @@ func BenchmarkRepeatedCommandPreparation(b *testing.B) {
 	input := call("execute_command", `{"command":"`+text+`"}`)
 	b.ReportAllocs()
 	for b.Loop() {
-		op, err := e.Prepare(b.Context(), policy.Settings{Scope: policy.System}, input)
+		op, err := e.Prepare(b.Context(), policy.System, input)
 		if err != nil {
 			b.Fatal(err)
 		}

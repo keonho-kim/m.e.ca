@@ -6,7 +6,6 @@ package catalog
 
 const (
 	AdmissionServerWorkExceedsItsAdmissionBudget                   Message = "server work exceeds its admission budget"
-	AgentrequestApprovalRequiredInNoninteractiveModeNoOperation    Message = "approval required in noninteractive mode; no operation was approved"
 	BootstrapChangedDuringInitialization                           Message = "%s changed during initialization"
 	BootstrapConfigurationMustBeARegularFile                       Message = "configuration must be a regular file"
 	BootstrapMustBeARealDirectory                                  Message = "%s must be a real directory"
@@ -49,7 +48,6 @@ const (
 	ClaudeUnsupportedClaudeContinuationBlock                       Message = "unsupported Claude continuation block"
 	ClaudeUnsupportedClaudeContinuationOriginalHistoryWasPreserved Message = "unsupported Claude continuation; original history was preserved"
 	CommandGlobExpansionDeferred                                   Message = "glob expansion deferred"
-	CommandOperationBlockedPrivilegeEscalationVia                  Message = "operation blocked: privilege escalation via %s"
 	CommandShellAnalysisRequiresAProjectAndTarget                  Message = "shell analysis requires a project and target resolver"
 	CommandsInvalidArgumentsFor                                    Message = "invalid arguments for %s"
 	CommandsInvalidOrOversizedInput                                Message = "invalid or oversized input"

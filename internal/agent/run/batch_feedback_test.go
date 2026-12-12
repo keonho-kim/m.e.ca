@@ -28,7 +28,7 @@ func TestClosedSessionDoesNotSuggestRetryingSkippedSiblings(t *testing.T) {
 			batchCall("after", "write_file", map[string]any{"path": "after", "content": "obsolete"}),
 		})})
 	})
-	result, err := r.Run(context.Background(), "Finish the contribution", approve, emit)
+	result, err := r.Run(context.Background(), "Finish the contribution", emit)
 	if err != nil || !result.Departed || tools.executed != 1 || tools.prepared != 1 {
 		t.Fatal("closed session continued executing", result, err)
 	}
@@ -49,7 +49,7 @@ func TestInstructionGuardRecordsNoFileMutation(t *testing.T) {
 	tools := &executor{outcomes: []tool.Result{{Failed: true, Failure: faults.NewInstructionChanged()}}}
 	j := &journal{}
 	r := fixture(g, tools, j)
-	if _, err := r.Run(context.Background(), "Update file", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Update file", emit); err != nil {
 		t.Fatal(err)
 	}
 	for _, event := range j.events {

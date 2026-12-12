@@ -13,7 +13,7 @@ import (
 )
 
 func TestExitKeyCancelsFromEveryScreen(t *testing.T) {
-	for _, page := range []string{"chat", "files", "model", "language", "approval"} {
+	for _, page := range []string{"chat", "files", "model", "language"} {
 		t.Run(page, func(t *testing.T) {
 			a := screenFixture(t)
 			a.page, a.work.state = page, workerSetup
@@ -29,7 +29,7 @@ func TestExitKeyCancelsFromEveryScreen(t *testing.T) {
 }
 
 func TestExitCommandWorksWhileBusyAndInMenus(t *testing.T) {
-	for _, page := range []string{"chat", "files", "model", "language", "approval"} {
+	for _, page := range []string{"chat", "files", "model", "language"} {
 		t.Run(page, func(t *testing.T) {
 			a := screenFixture(t)
 			a.page, a.work.state = page, workerSetup

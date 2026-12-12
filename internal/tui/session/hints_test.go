@@ -22,7 +22,7 @@ func TestCommandHints(t *testing.T) {
 	a := fixture(t)
 	typeInput(a, "!")
 	a.render()
-	for i, command := range []string{"!model", "!language", "!permission", "!dir", "!new", "!quit", "!team"} {
+	for i, command := range []string{"!model", "!language", "!dir", "!new", "!quit", "!team"} {
 		if !strings.Contains(screenLine(a.screen, a.inputRegion.y-7+i, 80), command) {
 			t.Fatalf("command missing above editor: %s", command)
 		}

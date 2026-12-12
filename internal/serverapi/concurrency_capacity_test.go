@@ -24,7 +24,7 @@ func TestConcurrentTasksAboveEightHonorConfiguredCapacity(t *testing.T) {
 		started <- struct{}{}
 		<-ctx.Done()
 		return ctx.Err()
-	}), false, limit)
+	}), limit)
 	var tasks []server.Task
 	for i := range limit {
 		task, _ := startNativeTask(t, f, fmt.Sprintf("parallel-%d", i), "wait")
@@ -54,7 +54,7 @@ func TestConcurrentTasksAboveEightHonorConfiguredCapacity(t *testing.T) {
 
 func TestConcurrencyStatePreservesNativeIntegerRange(t *testing.T) {
 	limit := int(^uint(0) >> 1)
-	f := newFixture(t, generateFunc(idleGenerator), false, limit)
+	f := newFixture(t, generateFunc(idleGenerator), limit)
 	state := snapshot(f.app.State())
 	if int64(state.GetConcurrency()) != int64(limit) {
 		t.Fatal("state truncated configured concurrency", state.GetConcurrency(), limit)

@@ -46,10 +46,10 @@ func (s *selectionStore) SaveSelection(_ context.Context, _ string, value connec
 
 func detailFixture(h History, vault *credentials.Vault) *Service {
 	s, _ := projectionFixture()
-	s.active = nil
+	s.requests.active = nil
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	s.closeDone = make(chan struct{})
-	s.conversation = &Conversation{Runtime: agentrequest.Runtime{Vault: vault, Session: sessionstate.Session{ID: "session_AAAAAAAAAAAAAAAAAAAAAAAAAA"}}, History: h, Models: &selectionStore{}, Close: func() error { return nil }}
+	s.conversations.conversation = &Conversation{Runtime: agentrequest.Runtime{Vault: vault, Session: sessionstate.Session{ID: "session_AAAAAAAAAAAAAAAAAAAAAAAAAA"}}, History: h, Models: &selectionStore{}, Close: func() error { return nil }}
 	return s
 }
 

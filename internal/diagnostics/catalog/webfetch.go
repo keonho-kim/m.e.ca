@@ -28,5 +28,5 @@ const (
 	WebFetchBrowserStart   Message = "web_fetch could not start its isolated Chromium renderer"
 	WebFetchBrowserPipe    Message = "web_fetch renderer connection ended: %w"
 	WebFetchBrowserCDP     Message = "web_fetch renderer rejected %s"
-	WebFetchNavigation     Message = "web_fetch renderer could not load the approved document"
+	WebFetchNavigation     Message = "web_fetch renderer could not load the requested document"
 )

@@ -81,7 +81,7 @@ func TestCapacityCompactionDoesNotReplayRead(t *testing.T) {
 	r.Generator = g
 	r.Journal = store
 	r.Memory = &compact.Controller{Repository: store, Session: r.Session, Model: r.Model, Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: r.Redact}
-	result, err := r.Run(context.Background(), "Read a", approve, emit)
+	result, err := r.Run(context.Background(), "Read a", emit)
 	if g.activeRequest != "Read a" {
 		t.Fatal("active request missing from compaction input")
 	}

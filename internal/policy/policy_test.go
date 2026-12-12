@@ -12,11 +12,11 @@ import (
 
 func TestScopeSettings(t *testing.T) {
 	for _, scope := range []Scope{Directory, System} {
-		if err := (Settings{Scope: scope}).Check(); err != nil {
+		if err := scope.Check(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := (Settings{Scope: "invalid"}).Check(); err == nil {
+	if err := Scope("invalid").Check(); err == nil {
 		t.Fatal("invalid Scope accepted")
 	}
 }

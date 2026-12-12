@@ -45,7 +45,7 @@ func TestSavedModelReusedWithSessionPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.connect(conn, "", "test-model", true)
-	drainTask(t, a, false)
+	drainTask(t, a)
 	cfg, err := config.Load(a.opts.State)
 	if err != nil || cfg.Model == nil || cfg.Model.Name != "test-model" {
 		t.Fatalf("default was not saved: %+v %v", cfg.Model, err)
@@ -71,7 +71,7 @@ func TestSavedModelReusedWithSessionPrecedence(t *testing.T) {
 			if err := b.restore(); err != nil {
 				t.Fatal(err)
 			}
-			drainTask(t, b, false)
+			drainTask(t, b)
 			want := ownModel
 			if want == "" {
 				want = "test-model"

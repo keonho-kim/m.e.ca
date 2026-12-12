@@ -7,7 +7,6 @@ package catalog
 const (
 	AccessRejectedCode       = "access_rejected"
 	AmbiguousText            = "ambiguous_text"
-	ApprovalRequired         = "approval_required"
 	BatchNotExecuted         = "batch_not_executed"
 	SessionClosed            = "session_closed"
 	HttpHandlerPanic         = "http_handler_panic"
@@ -19,7 +18,6 @@ const (
 	TeamWorkConflict         = "team_work_conflict"
 	TextNotFound             = "text_not_found"
 	TlsHandshakeFailed       = "tls_handshake_failed"
-	CommandBlocked           = "command_blocked"
 	InvalidCommand           = "invalid_command"
 	StaleTarget              = "file_changed"
 	InstructionChanged       = "user_instruction_changed"

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/bootstrap"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
@@ -98,6 +99,9 @@ func Install(ctx context.Context, options Options) (result Installed, err error)
 		return result, err
 	}
 	if err := prompts.Refresh(state); err != nil {
+		return result, err
+	}
+	if err := config.Upgrade(state); err != nil {
 		return result, err
 	}
 	if _, err := bootstrap.Initialize(ctx, options.Home); err != nil {

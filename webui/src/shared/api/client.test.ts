@@ -3,13 +3,13 @@
 // Usage: bun test src/shared/api/client.test.ts.
 // Related: webui/src/shared/api/client.ts, webui/src/shared/lib/errors/index.ts.
 import { expect, spyOn, test } from 'bun:test';
-import { control, releaseUpload, upload } from '@/shared/api/client';
+import { cancelTask, releaseUpload, upload } from '@/shared/api/client';
 
 test('control failures use the safe network catalog and unauthorized bodies are released', async () => {
   const request = spyOn(globalThis, 'fetch');
   try {
     request.mockRejectedValueOnce(new TypeError('private transport detail'));
-    expect(await control('project', 'task', 'cancel').catch((error) => error)).toMatchObject({
+    expect(await cancelTask('project', 'task').catch((error) => error)).toMatchObject({
       code: 'network',
     });
     let cancelled = false;
@@ -23,7 +23,7 @@ test('control failures use the safe network catalog and unauthorized bodies are 
         { status: 401 }
       )
     );
-    expect(await control('project', 'task', 'cancel').catch((error) => error)).toMatchObject({
+    expect(await cancelTask('project', 'task').catch((error) => error)).toMatchObject({
       code: 'unauthorized',
     });
     expect(cancelled).toBe(true);

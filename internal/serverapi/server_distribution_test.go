@@ -14,7 +14,7 @@ import (
 )
 
 func TestServerDistributionRequiresBearerAndHasNoUIRoutes(t *testing.T) {
-	f := newFixture(t, nil, false, 1)
+	f := newFixture(t, nil, 1)
 	transport := nativeTransport(t, f, "sse")
 	for _, target := range []string{"/", "/ui/", "/v1/ui/session", "/v1/ui/login", "/v1/ui/logout", "/v1/ui/events", "/v1/ui/pick-folder", "/v1/ui/thumbnail"} {
 		method := http.MethodGet

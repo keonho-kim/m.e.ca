@@ -34,7 +34,6 @@ export const targetKey = (t: Target) => `${t.workspace}/${t.session}`;
 export const emptyInput = (): Input => ({ text: '', paths: [], files: [], revision: 0 });
 
 export interface WorkspaceState {
-  approvals: NonNullable<EventJson['approval']>[];
   completionThrough: string | null;
   replayCursor: string;
   historyRevision: number;
@@ -45,7 +44,6 @@ export interface WorkspaceState {
   picker: boolean;
   languageMenu: boolean;
   streamStatus: string;
-  reviewTarget: Target | null;
   removedTarget: Target | null;
   settings: null | { tab: 'model' | 'execution'; target: Target };
   inputs: Record<string, Input>;

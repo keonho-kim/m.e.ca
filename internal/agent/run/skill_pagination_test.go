@@ -7,11 +7,12 @@ package run
 import (
 	"context"
 	"encoding/json"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -108,7 +109,7 @@ func TestSkillToolsPageReferences(t *testing.T) {
 		}
 		return emit(modelapi.Event{Done: true, Calls: modeltest.Calls([]toolapi.Call{{ID: "skill_step_" + strconv.Itoa(step), Name: name, Arguments: body}})})
 	})
-	if _, err := r.Run(t.Context(), "Review the available reference guidance", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Review the available reference guidance", emit); err != nil {
 		t.Fatal(err)
 	}
 	if step != 5 {

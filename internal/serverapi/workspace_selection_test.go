@@ -16,7 +16,7 @@ import (
 )
 
 func TestWorkspaceRegistrationIdentity(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	saves := 0
 	workspaces, err := server.NewWorkspaces(t.Context(), server.WorkspaceOptions{
 		Default: f.project, Check: filesystem.Canonical,

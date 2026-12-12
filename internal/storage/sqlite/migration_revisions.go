@@ -26,6 +26,17 @@ var requiredSchemaRevisions = []schemaRevision{{
 	id: "29.visible_timeline", objects: []string{"visible_timeline"},
 	checksum: sha256.Sum256([]byte(visibleTimelineTableV29 + visibleMessageBackfillV29 + visibleEventBackfillV29 + strings.Join(visibleEventKindsV29[:], ","))),
 	apply:    migrateVisibleTimeline,
+}, {
+	id: "29.payload_blocks", objects: []string{"payload_blocks"},
+	checksum: sha256.Sum256([]byte(payloadBlocksTableV29 + "block-format-1")),
+	apply:    migratePayloadBlocks,
+}, {
+	id:       "29.unattended_execution",
+	checksum: sha256.Sum256([]byte("DROP TABLE IF EXISTS context_releases")),
+	apply: func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "DROP TABLE IF EXISTS context_releases")
+		return err
+	},
 }}
 
 type revisionReader interface {

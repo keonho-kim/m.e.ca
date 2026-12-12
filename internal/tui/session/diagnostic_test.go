@@ -35,7 +35,7 @@ func TestExplicitDiagnostic(t *testing.T) {
 	defer a.connection.client.Close()
 	a.connection.selection = connection.Selection{Connection: conn, Model: "arbitrary-alias"}
 	a.diagnoseModel()
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if posts.Load() != 1 || a.work.state.active() || a.connection.selection.Model != "arbitrary-alias" || a.status != "모델 연결 진단을 통과했습니다" {
 		t.Fatalf("posts=%d selection=%+v status=%s", posts.Load(), a.connection.selection, a.status)
 	}

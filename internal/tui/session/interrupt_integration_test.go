@@ -121,7 +121,7 @@ func checkInterruptedContext(t *testing.T, answer bool) {
 		t.Fatal("Esc closed session")
 	}
 	a.startRequest(requestinput.Capture("continue now", a.selectedPaths()))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if !continued.Load() || requests.Load() != 4 {
 		t.Fatalf("context lost or request replayed: %d requests", requests.Load())
 	}

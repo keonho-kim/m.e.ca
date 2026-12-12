@@ -29,7 +29,6 @@ type Event struct {
 	Agent            string               `json:"agent,omitempty"`
 	Final            bool                 `json:"final,omitempty"`
 	Reference        *EventReference      `json:"reference,omitempty"`
-	ApprovalSource   string               `json:"approval_source,omitempty"`
 	Capture          json.RawMessage      `json:"capture,omitempty"`
 	RunID            string               `json:"run_id,omitempty"`
 	Generation       *Generation          `json:"generation,omitempty"`
@@ -44,7 +43,6 @@ type Event struct {
 	Text             string               `json:"text"`
 	Thinking         string               `json:"thinking,omitempty"`
 	CallID           string               `json:"call_id,omitempty"`
-	Approval         *toolapi.Approval    `json:"approval,omitempty"`
 	Checkpoint       *Checkpoint          `json:"checkpoint,omitempty"`
 }
 

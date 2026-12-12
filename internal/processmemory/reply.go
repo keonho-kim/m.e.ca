@@ -32,6 +32,9 @@ func (l *ReplyLease) Resize(bytes int64) error {
 	if l.closed || bytes < 0 || bytes > ReplyBytes || bytes-l.bytes > ReplyBytes-replies.used {
 		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.ReplyMemoryLimit)
 	}
+	if err := processBudget().resize(bytes-l.bytes, true); err != nil {
+		return err
+	}
 	replies.used += bytes - l.bytes
 	l.bytes = bytes
 	return nil
@@ -41,6 +44,7 @@ func (l *ReplyLease) Close() {
 	defer replies.mu.Unlock()
 	if !l.closed {
 		replies.used -= l.bytes
+		_ = processBudget().resize(-l.bytes, true)
 		l.bytes = 0
 		l.closed = true
 	}

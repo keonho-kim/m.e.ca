@@ -4,7 +4,7 @@ Settings, conversations, skills and model credentials live in `~/.meca` and are 
 
 | Path relative to `~/.meca` | Contents |
 | --- | --- |
-| `config.toml` | Language, approval, default model, role inference, loop/compaction budgets and TUI preferences |
+| `config.toml` | Language, default model, role inference, loop/compaction budgets and TUI preferences |
 | `prompts/single/`, `prompts/team/` | Execution-profile instructions |
 | `sessions/` | Project conversations and private team databases |
 | `credentials.db` | Encrypted model API keys |
@@ -16,8 +16,8 @@ Settings, conversations, skills and model credentials live in `~/.meca` and are 
 
 - Saves update only selected fields in the latest configuration file.
 - Supply listen, protocol, TLS, Host and Origin through [startup options](server.md#startup).
-- `server` preserves `[ui]` settings without applying terminal presentation. Use `setModel`/`setSettings` for model, approval, language and conversation team selection.
-- [Diagnostics](diagnostics.md) · [Skills](skills.md) · [Bundled files](builtin-skills.md#distribution-and-initialization).
+- `server` preserves `[ui]` settings without applying terminal presentation. Use `setModel`/`setSettings` for model, language and conversation team selection.
+- [Diagnostics](diagnostics.md) · [Skills](skills.md) · [Bundled files](skills.md#bundled-distribution-and-initialization).
 
 ## Interface language
 
@@ -45,7 +45,8 @@ auto_collapse_thinking = false
 
 - Session selection takes precedence over the global model.
 - Direct-provider `[model]`: `provider`, `endpoint`, `name` (serving ID), `credential_ref`, optional `thinking` and `reasoning_effort`.
-- App-owned selections store `name` and an `external` table containing `app`, `ref` and `version`, plus optional reasoning controls. Provider, endpoint and credential fields must be empty. Live connection IDs and preparation tickets are not persisted; see [external app models](model-connections.md#external-app-models).
+- App-provided models store the serving ID in `[model].name` and the stable `app`, `ref` and catalog `version` in `[model.external]`. Omit direct provider, endpoint and credential fields. MECA stores optional reasoning controls separately from the app’s provider credentials.
+- Start the server with `--external-host` and connect the matching app to use its saved model. The flag, live connection ID and preparation tickets are process state. App tools are selected per request through [`start.hostContext`](host.md#model-selection-and-request-context).
 - API key bodies are stored only in encrypted `credentials.db`.
 - TUI `!model` saves for the current conversation or globally. WebUI model settings save the global default; conversations without overrides adopt it on their next request.
 - Restoring connections rechecks identity, capabilities and effort metadata. Omitted Thinking uses server defaults.
@@ -57,7 +58,7 @@ auto_collapse_thinking = false
 | Unknown outcome | Disconnect and require reconnection |
 | Session commit succeeds, global save fails | Keep the session connection and report global failure |
 
-- [Model connections](model-connections.md).
+- [Model connections](models.md).
 
 ### API key encryption and recovery
 
@@ -86,7 +87,6 @@ auto_collapse_thinking = false
 
 ```toml
 language = "auto"
-permission = "default"
 context_length = 262144
 # thinking = true or false: global preference; omit for the server default.
 
@@ -119,7 +119,8 @@ max_output_tokens = 12800
 - Wire fields: Ollama `options.temperature`; compatible Chat and LM Studio Responses `temperature`; Gemini `generationConfig.temperature`.
 - OpenAI/Claude use provider sampling defaults without a temperature field.
 - `max_output_tokens`: 0–1073741824. Positive values are manual caps; zero uses rounded-down 7% for compaction and 75% for agent/diagnostics.
-- Provider limits and remaining context further constrain output; excess capacity is an error.
+- `context_length` covers model input and output together; `max_output_tokens` caps one generation. Increasing the output cap requires enough context for the selected input and does not require the model to use the full cap.
+- Provider limits and remaining context clamp output. Input that fills or exceeds the effective context triggers context recovery or an error.
 - Agent and compaction accept `thinking="inherit"` or `"off_if_supported"`. Inherit preserves the selected model's Thinking/effort. The off policy disables Thinking and omits effort only when the connection confirms OFF support; it never mutates the saved selection. Diagnostics choose ON/OFF/effort explicitly for their probes and apply their configured temperature/output limits.
 - Diagnostics compare actual ON/OFF/effort behavior through `!model` or `meca --diagnose`.
 - Pre-generation context rejection allows one recovery for HTTP 400/422 token-budget rejection or a context-limit code:
@@ -128,16 +129,9 @@ max_output_tokens = 12800
   3. Rebuild context from the summary and recent messages; resume with the original output setting.
   4. Report repeated rejection or absence of compactable history.
 
-## Automatic approval and execution budgets
+## Execution budgets
 
-| `permission` | Behavior |
-| --- | --- |
-| `"default"` | Ask for approval when required |
-| `"all_mighty"` | Automatically approve eligible calls, including outbound transfer |
-
-- TUI `!permission`, WebUI settings and API `setSettings.permission` affect later requests, new conversations, resumption and non-interactive execution.
-- Active requests retain their starting mode. Records distinguish user and automatic approvals.
-- Shells and children run with host-user permissions. Both modes retain protected-path, credential, argument and file-revision checks. [Approval boundaries](execution-boundary.md).
+Tools and commands execute directly. Request and process budgets retain their own admission and cleanup rules. [Execution boundaries](execution-boundary.md).
 
 ```toml
 [loop]
@@ -153,7 +147,7 @@ max_argument_bytes = 268435456
 | `max_model_calls` | Model attempts and compaction within one request |
 | `max_seconds` | Request deadline; tools receive it, model/compaction completion checks it at the next boundary |
 | `max_model_seconds` | Consecutive receive-idle time, reset on data |
-| Tool calls | Counted in history, no separate count cap |
+| Tool calls | Counted in history. The loop has no separate request-wide tool count cap. Each [Code Mode call](codemode.md#resource-limits) has its own limits. |
 | Teams | Participants share call and deadline budgets |
 
 - Completion, exhaustion, errors and inability to proceed retain actual results and termination reasons. Incomplete answers identify blockers and required user input.
@@ -175,18 +169,19 @@ max_argument_bytes = 268435456
 - Project instructions: root `AGENTS.md`. Development guidance: shared `skills/development/SKILL.md` and references. Collaboration guidance: team system prompt.
 - Tool specifications come from the [Code Mode catalog](codemode.md#code-and-tool-contract).
 - Ordinary startup publishes missing files; each request rereads edited prompts. `install`/`upgrade` refresh bundled prompts/skills regardless of local edits. Keep personal instructions separately.
-- [Lossless JSON representation](model-connections.md#lossless-model-representation) is automatic under its support conditions and has no configuration key. It is distinct from history compaction.
+- [Lossless JSON representation](models.md#lossless-model-representation) is automatic under its support conditions and has no configuration key. It is distinct from history compaction.
 - Automatic compaction starts when the next request reaches 75% of the effective context window: 196608 tokens for a 262144-token window.
-- [Working-context release](memory.md#release-completed-result-bodies) can reduce active input before that threshold. Automatic and manual compaction remain available.
 - Use actual vLLM text tokenization when available; otherwise extend the latest usage/estimate with newly added context estimates.
 - Persist the summary, then reconstruct context from it and post-boundary source history.
 - `keep_recent_tokens` controls retained source; `max_input_bytes`/`max_summary_bytes` control compaction bytes. Generation retains its assigned output budget.
 - `!compact` compacts an idle conversation with the current model, without automatic threshold/recent-retention rules. It reports no new history before calling the model.
 - Manual compaction preserves unread images/observations, their calls, current instructions, actual results, native call/result relationships and the original DB. Team participants manage their own contexts.
 - Use the summary on the next request. Required content exceeding budget or failed compaction preserves originals and reports an error.
-- [Continue observations](tools.md#observations-and-continuation).
+- [Continue observations](codemode.md#tool-observations-and-continuation).
 
 ## Session storage and restoration
+
+Explicit installation and `meca upgrade` remove the retired execution setting and apply supported database revisions. Ordinary startup preserves unsupported configuration and reports an error.
 
 - User databases: `sessions/<project-key>/<session-id>.db`; private team records: `.team/<user-session-id>/` under the same project.
 - Persist conversations, Thinking, results, usage and resumption state. Large originals use compression/references.
@@ -194,8 +189,9 @@ max_argument_bytes = 268435456
 - Deleting a conversation removes its owned team records while preserving project files.
 - Resume from stored state and observed partial effects; never replay effects automatically.
 - Current session compatibility schema is 29. `schema_revisions` records required additions within that version; ordinary opening rejects missing or changed revisions. `meca upgrade` runs registered migrations in the new executable and applies pending revisions even when its release is already installed. Schema 28 advances to 29, including private team databases. Each database change is atomic; rerun `meca upgrade` after resolving a stopped batch.
-- Derived search files have a separate [index lifecycle](memory.md#index-lifecycle-and-team-scope); canonical session migrations preserve the original `.db` as authority.
 - Reject unsupported formats with originals preserved; ordinary startup never silently migrates a session.
+
+- Process reservation policy and `MECA_MEMORY_BUDGET_MIB` belong to the [memory guide](memory.md#resource-ownership); acceptance limits below are separate.
 
 ## Body limits
 
@@ -213,8 +209,8 @@ max_argument_bytes = 268435456
 - The 256MiB limit also covers OpenAI/Claude/Gemini frames and continuation state.
 - Reject image Base64 that alone exceeds the request limit before conversion.
 - Paths, IDs, enums and collection sizes have separate limits.
-- [Server limits](server.md#events-reconnection-and-lifetimes) · [Images](images.md).
+- [Server limits](server.md#events-reconnection-and-lifetimes) · [Images](models.md#image-input).
 
 ## Image capability state
 
-- Connection and reconnection verify vision through metadata or a small image request and retain the evidence in the session model selection. [Formats, state and limits](images.md).
+- Connection and reconnection verify vision through metadata or a small image request and retain the evidence in the session model selection. [Formats, state and limits](models.md#image-input).

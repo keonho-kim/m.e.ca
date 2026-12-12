@@ -6,19 +6,20 @@ package serverapi
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/model"
-	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
+	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 )
 
 func TestApplicationCommandsAndEditor(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	transport := nativeTransport(t, f, "sse")
 	catalog := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_CommandCatalog{CommandCatalog: &v1.Empty{}}}).GetCommandCatalog()
-	if len(catalog.GetItems()) != 7 {
+	if len(catalog.GetItems()) != 6 {
 		t.Fatal(catalog)
 	}
 	for _, text := range []string{"!new", "!quit", ":q"} {
@@ -58,7 +59,7 @@ func TestApplicationLookupNeverRepeatsGeneration(t *testing.T) {
 	f := newFixture(t, generateFunc(func(_ context.Context, _ model.Request, emit func(model.Event) error) error {
 		calls.Add(1)
 		return emit(model.Event{Delta: "done", Done: true, Usage: &model.TokenUsage{Input: 7, Output: 5}})
-	}), false)
+	}))
 	task, cursor := startNativeTask(t, f, "lookup-original-key", "one request")
 	waitNativeTask(t, deadline(t), f.app, task.ID, cursor)
 	batch, err := f.app.Replay(cursor)

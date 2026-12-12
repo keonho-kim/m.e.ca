@@ -93,7 +93,7 @@ func TestStreamingResponseBeforeServerCompletes(t *testing.T) {
 		t.Fatalf("partial not visible or protocol exposed: %s", visible.String())
 	}
 	close(resume)
-	drainTask(t, a, false)
+	drainTask(t, a)
 	var transcript strings.Builder
 	for _, block := range a.chat.output.Blocks {
 		transcript.WriteString(block.Text + "\n")

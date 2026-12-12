@@ -61,12 +61,12 @@ func TestModelFormConfirmedGlobalSettingsSurviveReconnect(t *testing.T) {
 	editModelValue(a, modelsettings.Credential, secret)
 	f.Row = modelsettings.Name
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "ali", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyTab, "", 0))
 	f.Row = modelsettings.Thinking
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if f.Thinking == nil || *f.Thinking || f.Effort != "low" {
 		t.Fatal("declared OFF and strength were not resolved")
 	}

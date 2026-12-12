@@ -45,7 +45,7 @@ func (s *Service) Select(ctx context.Context, id string, create bool) (Snapshot,
 		return s.State(), nil
 	}
 	s.mu.Lock()
-	existing := s.jobs[id]
+	existing := s.conversations.jobs[id]
 	if !create && existing != nil && existing.Runtime.Session.ID == id {
 	} else {
 		existing = nil
@@ -84,10 +84,10 @@ func (s *Service) replaceConversation(change sessionChange, next *Conversation) 
 		s.mu.Lock()
 		busy := s.sessionRequest(change.conversation.Runtime.Session.ID) != nil
 		if busy {
-			if s.jobs == nil {
-				s.jobs = make(map[string]*Conversation)
+			if s.conversations.jobs == nil {
+				s.conversations.jobs = make(map[string]*Conversation)
 			}
-			s.jobs[change.conversation.Runtime.Session.ID] = change.conversation
+			s.conversations.jobs[change.conversation.Runtime.Session.ID] = change.conversation
 		}
 		s.detachConversation()
 		s.mu.Unlock()
@@ -102,8 +102,8 @@ func (s *Service) replaceConversation(change sessionChange, next *Conversation) 
 		s.mu.Unlock()
 		return Snapshot{}, errors.Join(context.Canceled, discard())
 	}
-	delete(s.jobs, next.Runtime.Session.ID)
-	s.conversation = next
+	delete(s.conversations.jobs, next.Runtime.Session.ID)
+	s.conversations.conversation = next
 	s.publish(Event{Record: eventKind("session_opened")})
 	state := s.snapshot()
 	s.mu.Unlock()
@@ -129,18 +129,18 @@ func (s *Service) CloseSession(ctx context.Context, id string) error {
 		return err
 	}
 	s.mu.Lock()
-	if s.conversation == change.conversation {
+	if s.conversations.conversation == change.conversation {
 		s.detachConversation()
 	}
-	delete(s.jobs, id)
+	delete(s.conversations.jobs, id)
 	s.mu.Unlock()
 	return s.closeReadersAndConversation(change.conversation)
 }
 
 // detachConversation requires s.mu. Readers are canceled outside the mutex.
 func (s *Service) detachConversation() {
-	old := s.conversation
-	s.conversation, s.last = nil, nil
+	old := s.conversations.conversation
+	s.conversations.conversation, s.requests.last = nil, nil
 	id := ""
 	if old != nil {
 		id = old.Runtime.Session.ID
@@ -161,14 +161,14 @@ func (s *Service) Close() error {
 	s.mu.Unlock()
 	s.workers.Wait()
 	s.mu.Lock()
-	c := s.conversation
+	c := s.conversations.conversation
 	var jobs []*Conversation
-	for _, job := range s.jobs {
+	for _, job := range s.conversations.jobs {
 		if job != c {
 			jobs = append(jobs, job)
 		}
 	}
-	s.jobs = nil
+	s.conversations.jobs = nil
 	s.detachConversation()
 	s.mu.Unlock()
 	err := s.closeReadersAndConversation(c)

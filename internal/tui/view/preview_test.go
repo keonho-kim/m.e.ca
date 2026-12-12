@@ -1,7 +1,7 @@
 // Purpose: Verify only actual diff change rows retain emphasis through wrapping.
 // Pattern: Presentation contract tests.
 // Usage: go test ./internal/tui/view -run TestPreviewChangeClassification.
-// Related: internal/tui/view/preview.go, internal/tui/session/approval_test.go.
+// Related: internal/tui/view/preview.go, internal/tui/session/preview_layout_test.go.
 package view
 
 import (

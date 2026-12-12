@@ -6,6 +6,7 @@ package local
 
 import (
 	"context"
+
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
@@ -15,7 +16,7 @@ type workspaceExecution struct {
 }
 
 func (e *workspaceExecution) Release() { toolapi.Release(e.Execution); e.release() }
-func (e *workspaceExecution) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
+func (e *workspaceExecution) Execute(ctx context.Context) (toolapi.Result, error) {
 	defer e.Release()
-	return e.Execution.Execute(ctx, approved)
+	return e.Execution.Execute(ctx)
 }

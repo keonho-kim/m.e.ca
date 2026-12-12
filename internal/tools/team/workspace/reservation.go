@@ -1,6 +1,6 @@
 // Purpose: Reject a prepared file operation if path aliases changed after workspace admission.
 // Pattern: Execution-boundary Lease validation.
-// Usage: The cooperative adapter checks the frozen candidate before retaining it for approval.
+// Usage: The cooperative adapter checks the frozen candidate before retaining it for execution.
 // Related: internal/tools/team/workspace/workspace.go, internal/tools/team/executor.go.
 package workspace
 
@@ -9,11 +9,10 @@ import (
 
 	"os"
 
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 )
 
-func (l *Lease) Check(proposal toolapi.Approval) error {
+func (l *Lease) Check(paths []string, directories bool) error {
 	if l == nil {
 		return nil
 	}
@@ -27,14 +26,11 @@ func (l *Lease) Check(proposal toolapi.Approval) error {
 			return changedReservation()
 		}
 	}
-	if proposal.Candidate == nil {
-		return nil
-	}
-	for _, file := range proposal.Candidate.Files {
-		actual := canonical(file.Path)
+	for _, path := range paths {
+		actual := canonical(path)
 		covered := false
 		for _, key := range held {
-			if actual.path == key.path || file.AfterDigest == "directory" && overlap(actual, key) {
+			if actual.path == key.path || directories && overlap(actual, key) {
 				covered = true
 				break
 			}

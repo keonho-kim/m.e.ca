@@ -34,7 +34,7 @@ func TestSanitizedPeerContextDetachesFromItsOriginalSharedBytes(t *testing.T) {
 		}
 		return ContextBatch{}, nil
 	}
-	if _, err := r.Run(context.Background(), "Continue", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Continue", emit); err != nil {
 		t.Fatal(err)
 	}
 	for _, message := range j.messages {
@@ -70,7 +70,7 @@ func TestCooperativeContextDefersToolForNewUserInstruction(t *testing.T) {
 		}
 		return ContextBatch{}, nil
 	}
-	result, err := r.Run(context.Background(), "Create a file", approve, emit)
+	result, err := r.Run(context.Background(), "Create a file", emit)
 	if err != nil || result.Status != runrecord.Answered || tools.executed != 0 || tools.prepared != 0 {
 		t.Fatalf("result=%+v executions=%d error=%v", result, tools.executed, err)
 	}
@@ -124,7 +124,7 @@ func TestCooperativeContextArrivingDuringCompactionReachesFirstCall(t *testing.T
 		}
 		return emit(modelapi.Event{Delta: "done", Done: true})
 	})
-	if _, err := r.Run(context.Background(), "Continue implementation", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Continue implementation", emit); err != nil {
 		t.Fatal(err)
 	}
 	if j.cursor != 9 {
@@ -143,7 +143,7 @@ func TestContextCursorWithoutNewMessagesDoesNotRequestAnotherInference(t *testin
 		}
 		return ContextBatch{}, nil
 	}
-	result, err := r.Run(context.Background(), "Implement a change", approve, emit)
+	result, err := r.Run(context.Background(), "Implement a change", emit)
 	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 1 || j.cursor != 7 {
 		t.Fatal("passive observation forced inference or lost its durable cursor", result, len(g.requests), err)
 	}

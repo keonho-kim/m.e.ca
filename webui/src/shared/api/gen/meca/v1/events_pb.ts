@@ -23,134 +23,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file meca/v1/events.proto.
  */
 export const file_meca_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChRtZWNhL3YxL2V2ZW50cy5wcm90bxIHbWVjYS52MSLEAQoIQXBwcm92YWwSCgoCaWQYASABKAkSDwoHY2FsbF9pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg4KBnRhcmdldBgEIAEoCRIPCgdwcmV2aWV3GAUgASgJEgwKBGRpZmYYBiABKAgSFQoNdXNlcl9yZXF1aXJlZBgHIAEoCBIRCgl0cnVuY2F0ZWQYCCABKAgSDwoHdGFza19pZBgJIAEoCRISCgpleHBpcmVzX2F0GAogASgJEg8KB3JlYXNvbnMYCyADKAkihQIKBFRvb2wSGwoTcGFyZW50X2V4ZWN1dGlvbl9pZBgKIAEoCRIhCgVza2lsbBgJIAEoCzISLm1lY2EudjEuU2tpbGxSZWFkEg8KB3N1bW1hcnkYCCABKAkSIQoFcGhhc2UYByABKA4yEi5tZWNhLnYxLlRvb2xQaGFzZRIUCgxleGVjdXRpb25faWQYBSABKAkSEAoIYmF0Y2hfaWQYBiABKAkSDwoHY2FsbF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhYKDmFyZ3VtZW50c19qc29uGAMgASgMEioKCXJlZmVyZW5jZRgEIAEoCzIXLm1lY2EudjEuRXZlbnRSZWZlcmVuY2UiQgoFVXNhZ2USDQoFaW5wdXQYASABKAMSDgoGb3V0cHV0GAIgASgDEhEKBGNvc3QYAyABKAFIAIgBAUIHCgVfY29zdCKkAQoKU3RhdGlzdGljcxIXCg9jb2RlX2V4ZWN1dGlvbnMYBSABKAMSFwoPdG9vbF9leGVjdXRpb25zGAYgASgDEhIKCmNvbmN1cnJlbnQYASABKAgSFgoOZWxhcHNlZF9taWxsaXMYAiABKAMSGQoRZ2VuZXJhdGlvbl9taWxsaXMYAyABKAMSHQoFdXNhZ2UYBCABKAsyDi5tZWNhLnYxLlVzYWdlInMKFUdlbmVyYXRpb25NZWFzdXJlbWVudBIKCgJpZBgBIAEoCRIMCgRyb2xlGAIgASgJEg8KB2F0dGVtcHQYAyABKAUSFgoOZWxhcHNlZF9taWxsaXMYBCABKAMSFwoPbWVhc3VyZWRfbWlsbGlzGAUgASgDIoUBCgRUZWFtEhAKCHJlcGx5X3RvGAEgASgDEhQKDHJlcGx5X2F1dGhvchgCIAEoCRIQCghtZW50aW9ucxgDIAMoCRIQCghiYXNlZF9vbhgEIAEoAxINCgVwYXRocxgFIAMoCRIQCghjb250cmFjdBgGIAEoCRIQCghyZXZpc2lvbhgHIAEoBCKaAQoRVHJhbnNjcmlwdE1lc3NhZ2USDAoEcm9sZRgBIAEoCRIMCgR0ZXh0GAIgASgJEhAKCHRoaW5raW5nGAMgASgJEhIKCmluY29tcGxldGUYBCABKAgSJgoGaW1hZ2VzGAUgAygLMhYubWVjYS52MS5JbWFnZU1ldGFkYXRhEhsKBHRlYW0YBiABKAsyDS5tZWNhLnYxLlRlYW0iQwoQVGVhbUNvbnRyaWJ1dGlvbhIPCgdzdW1tYXJ5GAEgASgJEh4KB2RldGFpbHMYAiABKAsyDS5tZWNhLnYxLlRlYW0ivAEKBk5vdGljZRIiCgRjb2RlGAEgASgOMhQubWVjYS52MS5Ob3RpY2UuQ29kZRIhCgVza2lsbBgCIAEoCzISLm1lY2EudjEuU2tpbGxSZWFkImsKBENvZGUSFAoQQ09ERV9VTlNQRUNJRklFRBAAEgwKCFJFVFJZSU5HEAESFgoSQ09NUEFDVElPTl9TVEFSVEVEEAISFwoTQ09NUEFDVElPTl9GSU5JU0hFRBADEg4KClNLSUxMX1JFQUQQBCLQAQoNUnVuQ29tcGxldGlvbhItCgZzdGF0dXMYASABKA4yHS5tZWNhLnYxLlJ1bkNvbXBsZXRpb24uU3RhdHVzEicKCnN0YXRpc3RpY3MYAiABKAsyEy5tZWNhLnYxLlN0YXRpc3RpY3MiZwoGU3RhdHVzEhYKElNUQVRVU19VTlNQRUNJRklFRBAAEg0KCUNPTVBMRVRFRBABEgoKBkZBSUxFRBACEg8KC0lOVEVSUlVQVEVEEAMSCgoGREVOSUVEEAQSDQoJRVhIQVVTVEVEEAUiywcKBUV2ZW50EhQKDHByZXNlbnRhdGlvbhgmIAEoCRItCgdtZXNzYWdlGB8gASgLMhoubWVjYS52MS5UcmFuc2NyaXB0TWVzc2FnZUgAEikKBHdvcmsYICABKAsyGS5tZWNhLnYxLlRlYW1Db250cmlidXRpb25IABIhCgZub3RpY2UYISABKAsyDy5tZWNhLnYxLk5vdGljZUgAEh0KBHRvb2wYDyABKAsyDS5tZWNhLnYxLlRvb2xIABIsCgpjb21wbGV0aW9uGCQgASgLMhYubWVjYS52MS5SdW5Db21wbGV0aW9uSAASGAoQaGlzdG9yeV9zZXF1ZW5jZRgjIAEoAxIzChJvcmlnaW5hbF9yZWZlcmVuY2UYJSABKAsyFy5tZWNhLnYxLkV2ZW50UmVmZXJlbmNlEhcKD2hpc3RvcnlfdGhyb3VnaBgiIAEoAxIUCgxtdXRhdGlvbl9rZXkYHiABKAkSFAoMd29ya3NwYWNlX2lkGBwgASgJEiQKB291dGNvbWUYHSABKAsyEy5tZWNhLnYxLlJ1bk91dGNvbWUSDgoGY3Vyc29yGAEgASgJEhIKCnNlc3Npb25faWQYAiABKAkSDwoHdGFza19pZBgDIAEoCRINCgVhZ2VudBgEIAEoCRIOCgZydW5faWQYBSABKAkSEgoKZ2VuZXJhdGlvbhgGIAEoBBIMCgRraW5kGAcgASgJEg0KBXJlc2V0GAogASgIEhEKCXRydW5jYXRlZBgLIAEoCBINCgVmaW5hbBgMIAEoCBIjCghhcHByb3ZhbBgNIAEoCzIRLm1lY2EudjEuQXBwcm92YWwSEwoLYXBwcm92YWxfaWQYDiABKAkSHQoFdXNhZ2UYECABKAsyDi5tZWNhLnYxLlVzYWdlEhcKD2FwcHJvdmFsX3NvdXJjZRgSIAEoCRIOCgZzdGF0dXMYEyABKAkSDQoFZXJyb3IYFCABKAkSJwoKc3RhdGlzdGljcxgVIAEoCzITLm1lY2EudjEuU3RhdGlzdGljcxIzCgttZWFzdXJlbWVudBgWIAEoCzIeLm1lY2EudjEuR2VuZXJhdGlvbk1lYXN1cmVtZW50EhMKC29jY3VycmVkX2F0GBcgASgJEhIKCmVycm9yX2NvZGUYGCABKAkSEAoIc2VxdWVuY2UYGiABKAQSFwoPbWVhc3VyZWRfbWlsbGlzGBsgASgDQgkKB2NvbnRlbnRKBAgIEAlKBAgJEApKBAgREBJKBAgZEBpSBHRleHRSCHRoaW5raW5nUgR0ZWFtUgVza2lsbCq8AQoJVG9vbFBoYXNlEhoKFlRPT0xfUEhBU0VfVU5TUEVDSUZJRUQQABIWChJUT09MX1BIQVNFX1BFTkRJTkcQARIWChJUT09MX1BIQVNFX1JVTk5JTkcQAhIYChRUT09MX1BIQVNFX1NVQ0NFRURFRBADEhUKEVRPT0xfUEhBU0VfRkFJTEVEEAQSGgoWVE9PTF9QSEFTRV9JTlRFUlJVUFRFRBAFEhYKElRPT0xfUEhBU0VfU0tJUFBFRBAGQkFaP2dpdGh1Yi5jb20va2VvbmhvLWtpbS9tZWNhL2ludGVybmFsL3NlcnZlcmFwaS9nZW4vbWVjYXYxO21lY2F2MWIGcHJvdG8z", [file_meca_v1_control, file_meca_v1_skills, file_meca_v1_application, file_meca_v1_workspace]);
-
-/**
- * @generated from message meca.v1.Approval
- */
-export type Approval = Message<"meca.v1.Approval"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string call_id = 2;
-   */
-  callId: string;
-
-  /**
-   * @generated from field: string name = 3;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string target = 4;
-   */
-  target: string;
-
-  /**
-   * @generated from field: string preview = 5;
-   */
-  preview: string;
-
-  /**
-   * @generated from field: bool diff = 6;
-   */
-  diff: boolean;
-
-  /**
-   * @generated from field: bool user_required = 7;
-   */
-  userRequired: boolean;
-
-  /**
-   * @generated from field: bool truncated = 8;
-   */
-  truncated: boolean;
-
-  /**
-   * @generated from field: string task_id = 9;
-   */
-  taskId: string;
-
-  /**
-   * @generated from field: string expires_at = 10;
-   */
-  expiresAt: string;
-
-  /**
-   * @generated from field: repeated string reasons = 11;
-   */
-  reasons: string[];
-};
-
-/**
- * @generated from message meca.v1.Approval
- */
-export type ApprovalJson = {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id?: string;
-
-  /**
-   * @generated from field: string call_id = 2;
-   */
-  callId?: string;
-
-  /**
-   * @generated from field: string name = 3;
-   */
-  name?: string;
-
-  /**
-   * @generated from field: string target = 4;
-   */
-  target?: string;
-
-  /**
-   * @generated from field: string preview = 5;
-   */
-  preview?: string;
-
-  /**
-   * @generated from field: bool diff = 6;
-   */
-  diff?: boolean;
-
-  /**
-   * @generated from field: bool user_required = 7;
-   */
-  userRequired?: boolean;
-
-  /**
-   * @generated from field: bool truncated = 8;
-   */
-  truncated?: boolean;
-
-  /**
-   * @generated from field: string task_id = 9;
-   */
-  taskId?: string;
-
-  /**
-   * @generated from field: string expires_at = 10;
-   */
-  expiresAt?: string;
-
-  /**
-   * @generated from field: repeated string reasons = 11;
-   */
-  reasons?: string[];
-};
-
-/**
- * Describes the message meca.v1.Approval.
- * Use `create(ApprovalSchema)` to create a new message.
- */
-export const ApprovalSchema: GenMessage<Approval, {jsonType: ApprovalJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 0);
+  fileDesc("ChRtZWNhL3YxL2V2ZW50cy5wcm90bxIHbWVjYS52MSKFAgoEVG9vbBIbChNwYXJlbnRfZXhlY3V0aW9uX2lkGAogASgJEiEKBXNraWxsGAkgASgLMhIubWVjYS52MS5Ta2lsbFJlYWQSDwoHc3VtbWFyeRgIIAEoCRIhCgVwaGFzZRgHIAEoDjISLm1lY2EudjEuVG9vbFBoYXNlEhQKDGV4ZWN1dGlvbl9pZBgFIAEoCRIQCghiYXRjaF9pZBgGIAEoCRIPCgdjYWxsX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSFgoOYXJndW1lbnRzX2pzb24YAyABKAwSKgoJcmVmZXJlbmNlGAQgASgLMhcubWVjYS52MS5FdmVudFJlZmVyZW5jZSJCCgVVc2FnZRINCgVpbnB1dBgBIAEoAxIOCgZvdXRwdXQYAiABKAMSEQoEY29zdBgDIAEoAUgAiAEBQgcKBV9jb3N0IqQBCgpTdGF0aXN0aWNzEhcKD2NvZGVfZXhlY3V0aW9ucxgFIAEoAxIXCg90b29sX2V4ZWN1dGlvbnMYBiABKAMSEgoKY29uY3VycmVudBgBIAEoCBIWCg5lbGFwc2VkX21pbGxpcxgCIAEoAxIZChFnZW5lcmF0aW9uX21pbGxpcxgDIAEoAxIdCgV1c2FnZRgEIAEoCzIOLm1lY2EudjEuVXNhZ2UicwoVR2VuZXJhdGlvbk1lYXN1cmVtZW50EgoKAmlkGAEgASgJEgwKBHJvbGUYAiABKAkSDwoHYXR0ZW1wdBgDIAEoBRIWCg5lbGFwc2VkX21pbGxpcxgEIAEoAxIXCg9tZWFzdXJlZF9taWxsaXMYBSABKAMihQEKBFRlYW0SEAoIcmVwbHlfdG8YASABKAMSFAoMcmVwbHlfYXV0aG9yGAIgASgJEhAKCG1lbnRpb25zGAMgAygJEhAKCGJhc2VkX29uGAQgASgDEg0KBXBhdGhzGAUgAygJEhAKCGNvbnRyYWN0GAYgASgJEhAKCHJldmlzaW9uGAcgASgEIpoBChFUcmFuc2NyaXB0TWVzc2FnZRIMCgRyb2xlGAEgASgJEgwKBHRleHQYAiABKAkSEAoIdGhpbmtpbmcYAyABKAkSEgoKaW5jb21wbGV0ZRgEIAEoCBImCgZpbWFnZXMYBSADKAsyFi5tZWNhLnYxLkltYWdlTWV0YWRhdGESGwoEdGVhbRgGIAEoCzINLm1lY2EudjEuVGVhbSJDChBUZWFtQ29udHJpYnV0aW9uEg8KB3N1bW1hcnkYASABKAkSHgoHZGV0YWlscxgCIAEoCzINLm1lY2EudjEuVGVhbSK8AQoGTm90aWNlEiIKBGNvZGUYASABKA4yFC5tZWNhLnYxLk5vdGljZS5Db2RlEiEKBXNraWxsGAIgASgLMhIubWVjYS52MS5Ta2lsbFJlYWQiawoEQ29kZRIUChBDT0RFX1VOU1BFQ0lGSUVEEAASDAoIUkVUUllJTkcQARIWChJDT01QQUNUSU9OX1NUQVJURUQQAhIXChNDT01QQUNUSU9OX0ZJTklTSEVEEAMSDgoKU0tJTExfUkVBRBAEIsoBCg1SdW5Db21wbGV0aW9uEi0KBnN0YXR1cxgBIAEoDjIdLm1lY2EudjEuUnVuQ29tcGxldGlvbi5TdGF0dXMSJwoKc3RhdGlzdGljcxgCIAEoCzITLm1lY2EudjEuU3RhdGlzdGljcyJhCgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASDQoJQ09NUExFVEVEEAESCgoGRkFJTEVEEAISDwoLSU5URVJSVVBURUQQAxINCglFWEhBVVNURUQQBSIECAQQBCKKBwoFRXZlbnQSFAoMcHJlc2VudGF0aW9uGCYgASgJEi0KB21lc3NhZ2UYHyABKAsyGi5tZWNhLnYxLlRyYW5zY3JpcHRNZXNzYWdlSAASKQoEd29yaxggIAEoCzIZLm1lY2EudjEuVGVhbUNvbnRyaWJ1dGlvbkgAEiEKBm5vdGljZRghIAEoCzIPLm1lY2EudjEuTm90aWNlSAASHQoEdG9vbBgPIAEoCzINLm1lY2EudjEuVG9vbEgAEiwKCmNvbXBsZXRpb24YJCABKAsyFi5tZWNhLnYxLlJ1bkNvbXBsZXRpb25IABIYChBoaXN0b3J5X3NlcXVlbmNlGCMgASgDEjMKEm9yaWdpbmFsX3JlZmVyZW5jZRglIAEoCzIXLm1lY2EudjEuRXZlbnRSZWZlcmVuY2USFwoPaGlzdG9yeV90aHJvdWdoGCIgASgDEhQKDG11dGF0aW9uX2tleRgeIAEoCRIUCgx3b3Jrc3BhY2VfaWQYHCABKAkSJAoHb3V0Y29tZRgdIAEoCzITLm1lY2EudjEuUnVuT3V0Y29tZRIOCgZjdXJzb3IYASABKAkSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgd0YXNrX2lkGAMgASgJEg0KBWFnZW50GAQgASgJEg4KBnJ1bl9pZBgFIAEoCRISCgpnZW5lcmF0aW9uGAYgASgEEgwKBGtpbmQYByABKAkSDQoFcmVzZXQYCiABKAgSEQoJdHJ1bmNhdGVkGAsgASgIEg0KBWZpbmFsGAwgASgIEh0KBXVzYWdlGBAgASgLMg4ubWVjYS52MS5Vc2FnZRIOCgZzdGF0dXMYEyABKAkSDQoFZXJyb3IYFCABKAkSJwoKc3RhdGlzdGljcxgVIAEoCzITLm1lY2EudjEuU3RhdGlzdGljcxIzCgttZWFzdXJlbWVudBgWIAEoCzIeLm1lY2EudjEuR2VuZXJhdGlvbk1lYXN1cmVtZW50EhMKC29jY3VycmVkX2F0GBcgASgJEhIKCmVycm9yX2NvZGUYGCABKAkSEAoIc2VxdWVuY2UYGiABKAQSFwoPbWVhc3VyZWRfbWlsbGlzGBsgASgDQgkKB2NvbnRlbnRKBAgNEA5KBAgOEA9KBAgSEBNKBAgIEAlKBAgJEApKBAgREBJKBAgZEBpSBHRleHRSCHRoaW5raW5nUgR0ZWFtUgVza2lsbCq8AQoJVG9vbFBoYXNlEhoKFlRPT0xfUEhBU0VfVU5TUEVDSUZJRUQQABIWChJUT09MX1BIQVNFX1BFTkRJTkcQARIWChJUT09MX1BIQVNFX1JVTk5JTkcQAhIYChRUT09MX1BIQVNFX1NVQ0NFRURFRBADEhUKEVRPT0xfUEhBU0VfRkFJTEVEEAQSGgoWVE9PTF9QSEFTRV9JTlRFUlJVUFRFRBAFEhYKElRPT0xfUEhBU0VfU0tJUFBFRBAGQkFaP2dpdGh1Yi5jb20va2VvbmhvLWtpbS9tZWNhL2ludGVybmFsL3NlcnZlcmFwaS9nZW4vbWVjYXYxO21lY2F2MWIGcHJvdG8z", [file_meca_v1_control, file_meca_v1_skills, file_meca_v1_application, file_meca_v1_workspace]);
 
 /**
  * @generated from message meca.v1.Tool
@@ -275,7 +148,7 @@ export type ToolJson = {
  * Use `create(ToolSchema)` to create a new message.
  */
 export const ToolSchema: GenMessage<Tool, {jsonType: ToolJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 1);
+  messageDesc(file_meca_v1_events, 0);
 
 /**
  * @generated from message meca.v1.Usage
@@ -322,7 +195,7 @@ export type UsageJson = {
  * Use `create(UsageSchema)` to create a new message.
  */
 export const UsageSchema: GenMessage<Usage, {jsonType: UsageJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 2);
+  messageDesc(file_meca_v1_events, 1);
 
 /**
  * @generated from message meca.v1.Statistics
@@ -399,7 +272,7 @@ export type StatisticsJson = {
  * Use `create(StatisticsSchema)` to create a new message.
  */
 export const StatisticsSchema: GenMessage<Statistics, {jsonType: StatisticsJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 3);
+  messageDesc(file_meca_v1_events, 2);
 
 /**
  * @generated from message meca.v1.GenerationMeasurement
@@ -466,7 +339,7 @@ export type GenerationMeasurementJson = {
  * Use `create(GenerationMeasurementSchema)` to create a new message.
  */
 export const GenerationMeasurementSchema: GenMessage<GenerationMeasurement, {jsonType: GenerationMeasurementJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 4);
+  messageDesc(file_meca_v1_events, 3);
 
 /**
  * @generated from message meca.v1.Team
@@ -553,7 +426,7 @@ export type TeamJson = {
  * Use `create(TeamSchema)` to create a new message.
  */
 export const TeamSchema: GenMessage<Team, {jsonType: TeamJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 5);
+  messageDesc(file_meca_v1_events, 4);
 
 /**
  * Rendering bodies are exclusive; control events have no content.
@@ -634,7 +507,7 @@ export type TranscriptMessageJson = {
  * Use `create(TranscriptMessageSchema)` to create a new message.
  */
 export const TranscriptMessageSchema: GenMessage<TranscriptMessage, {jsonType: TranscriptMessageJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 6);
+  messageDesc(file_meca_v1_events, 5);
 
 /**
  * @generated from message meca.v1.TeamContribution
@@ -671,7 +544,7 @@ export type TeamContributionJson = {
  * Use `create(TeamContributionSchema)` to create a new message.
  */
 export const TeamContributionSchema: GenMessage<TeamContribution, {jsonType: TeamContributionJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 7);
+  messageDesc(file_meca_v1_events, 6);
 
 /**
  * @generated from message meca.v1.Notice
@@ -708,7 +581,7 @@ export type NoticeJson = {
  * Use `create(NoticeSchema)` to create a new message.
  */
 export const NoticeSchema: GenMessage<Notice, {jsonType: NoticeJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 8);
+  messageDesc(file_meca_v1_events, 7);
 
 /**
  * @generated from enum meca.v1.Notice.Code
@@ -749,7 +622,7 @@ export type Notice_CodeJson = "CODE_UNSPECIFIED" | "RETRYING" | "COMPACTION_STAR
  * Describes the enum meca.v1.Notice.Code.
  */
 export const Notice_CodeSchema: GenEnum<Notice_Code, Notice_CodeJson> = /*@__PURE__*/
-  enumDesc(file_meca_v1_events, 8, 0);
+  enumDesc(file_meca_v1_events, 7, 0);
 
 /**
  * @generated from message meca.v1.RunCompletion
@@ -786,7 +659,7 @@ export type RunCompletionJson = {
  * Use `create(RunCompletionSchema)` to create a new message.
  */
 export const RunCompletionSchema: GenMessage<RunCompletion, {jsonType: RunCompletionJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 9);
+  messageDesc(file_meca_v1_events, 8);
 
 /**
  * @generated from enum meca.v1.RunCompletion.Status
@@ -813,11 +686,6 @@ export enum RunCompletion_Status {
   INTERRUPTED = 3,
 
   /**
-   * @generated from enum value: DENIED = 4;
-   */
-  DENIED = 4,
-
-  /**
    * @generated from enum value: EXHAUSTED = 5;
    */
   EXHAUSTED = 5,
@@ -826,13 +694,13 @@ export enum RunCompletion_Status {
 /**
  * @generated from enum meca.v1.RunCompletion.Status
  */
-export type RunCompletion_StatusJson = "STATUS_UNSPECIFIED" | "COMPLETED" | "FAILED" | "INTERRUPTED" | "DENIED" | "EXHAUSTED";
+export type RunCompletion_StatusJson = "STATUS_UNSPECIFIED" | "COMPLETED" | "FAILED" | "INTERRUPTED" | "EXHAUSTED";
 
 /**
  * Describes the enum meca.v1.RunCompletion.Status.
  */
 export const RunCompletion_StatusSchema: GenEnum<RunCompletion_Status, RunCompletion_StatusJson> = /*@__PURE__*/
-  enumDesc(file_meca_v1_events, 9, 0);
+  enumDesc(file_meca_v1_events, 8, 0);
 
 /**
  * @generated from message meca.v1.Event
@@ -967,24 +835,9 @@ export type Event = Message<"meca.v1.Event"> & {
   final: boolean;
 
   /**
-   * @generated from field: meca.v1.Approval approval = 13;
-   */
-  approval?: Approval | undefined;
-
-  /**
-   * @generated from field: string approval_id = 14;
-   */
-  approvalId: string;
-
-  /**
    * @generated from field: meca.v1.Usage usage = 16;
    */
   usage?: Usage | undefined;
-
-  /**
-   * @generated from field: string approval_source = 18;
-   */
-  approvalSource: string;
 
   /**
    * @generated from field: string status = 19;
@@ -1150,24 +1003,9 @@ export type EventJson = {
   final?: boolean;
 
   /**
-   * @generated from field: meca.v1.Approval approval = 13;
-   */
-  approval?: ApprovalJson;
-
-  /**
-   * @generated from field: string approval_id = 14;
-   */
-  approvalId?: string;
-
-  /**
    * @generated from field: meca.v1.Usage usage = 16;
    */
   usage?: UsageJson;
-
-  /**
-   * @generated from field: string approval_source = 18;
-   */
-  approvalSource?: string;
 
   /**
    * @generated from field: string status = 19;
@@ -1215,7 +1053,7 @@ export type EventJson = {
  * Use `create(EventSchema)` to create a new message.
  */
 export const EventSchema: GenMessage<Event, {jsonType: EventJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 10);
+  messageDesc(file_meca_v1_events, 9);
 
 /**
  * @generated from enum meca.v1.ToolPhase

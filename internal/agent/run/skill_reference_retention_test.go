@@ -38,8 +38,8 @@ func TestSkillReferenceSurvivesCompactionAndReplacesChangedPages(t *testing.T) {
 	read("one", "old-page-one", 0)
 	read("one", "old-page-two", 64)
 	read("two", "current-reference-canary", 0)
-	s.messages = nil
-	s.memoryContext = "Earlier records were compacted"
+	s.context.messages = nil
+	s.context.memoryContext = "Earlier records were compacted"
 	request, err := s.request(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestSkillReferenceSurvivesCompactionAndReplacesChangedPages(t *testing.T) {
 	for _, m := range request.Messages {
 		context.WriteString(m.Content)
 	}
-	if strings.Contains(context.String(), "old-page-") || strings.Count(context.String(), "current-reference-canary") != 1 || len(s.skillReads) != 1 {
+	if strings.Contains(context.String(), "old-page-") || strings.Count(context.String(), "current-reference-canary") != 1 || len(s.context.skillReads) != 1 {
 		t.Fatal("reference revision lost or stale pages retained")
 	}
 }
@@ -70,7 +70,7 @@ func TestSkillRetentionBudgetIsNotAPersistenceFailure(t *testing.T) {
 	if errors.Is(err, errRuntimeRecord) || faults.Code(err) != diagcatalog.ResourceExhausted || !result.Failed {
 		t.Fatal("capacity misclassified", result, err)
 	}
-	if len(j.events) == 0 || len(s.skillReads) != 1 {
+	if len(j.events) == 0 || len(s.context.skillReads) != 1 {
 		t.Fatal("failure not committed or instructions changed")
 	}
 	for _, event := range j.events {

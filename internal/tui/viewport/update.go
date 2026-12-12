@@ -30,6 +30,7 @@ func (v *View) Update(id int, value Block) bool {
 		block.KeepWithNext = value.KeepWithNext
 		block.SpaceAfter = value.SpaceAfter
 		block.DetailRef = value.DetailRef
+		block.DetailPage, block.DetailPages = value.DetailPage, value.DetailPages
 		if wasStreaming && !value.Streaming {
 			block.finishStream()
 		}
@@ -47,6 +48,7 @@ func (v *View) Update(id int, value Block) bool {
 func (b *Block) samePresentation(value *Block) bool {
 	return b.Text == value.Text && b.Summary == value.Summary && b.Details == value.Details &&
 		b.Changes == value.Changes && b.DetailRef == value.DetailRef &&
+		b.DetailPage == value.DetailPage && b.DetailPages == value.DetailPages &&
 		b.Markdown == value.Markdown && b.Thinking == value.Thinking && b.Centered == value.Centered &&
 		b.Streaming == value.Streaming && b.Reasoning == value.Reasoning && b.KeepWithNext == value.KeepWithNext && b.SpaceAfter == value.SpaceAfter
 }

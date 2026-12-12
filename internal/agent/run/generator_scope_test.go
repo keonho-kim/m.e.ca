@@ -46,7 +46,7 @@ func TestGeneratorScope(t *testing.T) {
 			}
 			r := fixture(g.base, &executor{}, j)
 			r.Generator = g
-			_, err := r.Run(ctx, "request", approve, emit)
+			_, err := r.Run(ctx, "request", emit)
 			if (err == nil) != (outcome == "complete") {
 				t.Fatalf("outcome=%s err=%v", outcome, err)
 			}
@@ -54,7 +54,7 @@ func TestGeneratorScope(t *testing.T) {
 				t.Fatal("request resources were released early, retained or released twice")
 			}
 			if outcome == "complete" {
-				if _, err := r.Run(ctx, "second request", approve, emit); err != nil || g.created != 2 || g.released != 2 {
+				if _, err := r.Run(ctx, "second request", emit); err != nil || g.created != 2 || g.released != 2 {
 					t.Fatalf("next request reused the previous scope: %v", err)
 				}
 			}
@@ -74,7 +74,7 @@ func TestGeneratorScopeSurvivesPublicAnswerBoundary(t *testing.T) {
 		}
 		return answers == 1, nil
 	}
-	result, err := r.Run(context.Background(), "contribute", approve, emit)
+	result, err := r.Run(context.Background(), "contribute", emit)
 	if err != nil || result.Text != "final answer" || answers != 2 || g.created != 1 || g.released != 1 {
 		t.Fatalf("result=%+v answers=%d scopes=%d/%d error=%v", result, answers, g.created, g.released, err)
 	}

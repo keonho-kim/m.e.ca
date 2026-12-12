@@ -196,8 +196,7 @@ func testBrowserCompaction(t *testing.T, otherTool bool) {
 	}
 	defer model.Close()
 	redact := func(s string) string { return s }
-	runner := Runner{Generator: model, Journal: db, Session: id, Model: "fixture", Provider: conn.ID, ProjectRoot: project, Redact: redact, Settings: policy.Settings{Scope: policy.System},
-		Memory: &compact.Controller{Repository: db, Session: id, Model: "fixture", Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: redact}}
+	runner := Runner{Generator: model, Journal: db, Session: id, Model: "fixture", Provider: conn.ID, ProjectRoot: project, Redact: redact, Scope: policy.System, Memory: &compact.Controller{Repository: db, Session: id, Model: "fixture", Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: redact}}
 	wantCalls, wantSteps := 3, 6
 	if otherTool {
 		runner.Memory.Settings.KeepRecentTokens = 1
@@ -232,17 +231,17 @@ func testBrowserCompaction(t *testing.T, otherTool bool) {
 		}
 		defer browser.Close()
 		args, _ := json.Marshal(map[string]string{"action": "open", "url": server.URL})
-		op, err := browser.Prepare(ctx, runner.Settings, toolapi.Call{ID: "open", Name: "browser_action", Arguments: args})
+		op, err := browser.Prepare(ctx, runner.Scope, toolapi.Call{ID: "open", Name: "browser_action", Arguments: args})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := op.Execute(ctx, true); err != nil {
+		if _, err := op.Execute(ctx); err != nil {
 			t.Fatal(err)
 		}
 		runner.Tools = browser
 	}
 	summaries, inspections := 0, 0
-	result, err := runner.Run(ctx, "Read three pages", func(context.Context, toolapi.Approval) (bool, error) { return true, nil }, func(ev runrecord.Event) error {
+	result, err := runner.Run(ctx, "Read three pages", func(ev runrecord.Event) error {
 		switch ev.Kind {
 		case "retry":
 			t.Error("budget retry event")

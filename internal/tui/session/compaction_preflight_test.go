@@ -135,7 +135,7 @@ func TestCompactionUsesPreparedInput(t *testing.T) {
 			a.connection.client = client
 			a.connection.selection = modelconn.Selection{Connection: connection, Model: info.ID, Details: &info}
 			a.startRequest(requestinput.Capture(objective, nil))
-			drainTask(t, a, false)
+			drainTask(t, a)
 			mu.Lock()
 			if !slices.Equal(trace, tc.want) {
 				t.Errorf("provider calls=%v, want %v", trace, tc.want)

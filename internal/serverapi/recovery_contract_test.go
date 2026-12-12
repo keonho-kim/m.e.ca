@@ -7,12 +7,13 @@ package serverapi
 import (
 	"context"
 	"fmt"
+	"strings"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/commands/server"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 	"google.golang.org/protobuf/proto"
-	"strings"
-	"testing"
 )
 
 func TestRegressionConcurrentSnapshotFitsRPC(t *testing.T) {
@@ -32,7 +33,7 @@ func TestRegressionConcurrentSnapshotFitsRPC(t *testing.T) {
 func TestRegressionImageRetryAfterRelease(t *testing.T) {
 	f := newFixture(t, visionGenerate{func(_ context.Context, _ model.Request, emit func(model.Event) error) error {
 		return emit(model.Event{Delta: "done", Done: true})
-	}}, false)
+	}})
 	transport := nativeTransport(t, f, "sse")
 	image := uploadImage(t, transport, nativePNG(t))
 	selected := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState()

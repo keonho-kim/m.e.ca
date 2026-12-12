@@ -1,7 +1,7 @@
 // Purpose: Obtain exact fixture source for file-tool tests.
 // Pattern: Test fixture.
 // Usage: File mutation tests call observedEdit with inclusive line numbers.
-// Related: internal/tools/local/files_test.go, internal/tools/local/approval_candidate_test.go, internal/tools/local/textedit/edit.go.
+// Related: internal/tools/local/files_test.go, internal/tools/local/version.go, internal/tools/local/textedit/edit.go.
 package local
 
 import (

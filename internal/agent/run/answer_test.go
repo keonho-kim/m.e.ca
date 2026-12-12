@@ -30,7 +30,7 @@ func TestDirectAnswer(t *testing.T) {
 				expectedCalls++
 			}
 			e := &executor{}
-			result, err := fixture(g, e, &journal{}).Run(context.Background(), test.request, approve, emit)
+			result, err := fixture(g, e, &journal{}).Run(context.Background(), test.request, emit)
 			if len(g.requests) != expectedCalls || e.prepared != 0 || e.executed != 0 || test.answer != "" && result.Text != test.answer {
 				t.Fatalf("result=%+v requests=%d prepared=%d executed=%d err=%v", result, len(g.requests), e.prepared, e.executed, err)
 			}

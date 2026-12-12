@@ -26,7 +26,7 @@ func TestRepeatedEditsDoNotRequireCheck(t *testing.T) {
 	}
 	replies = append(replies, "Changed a; no tests run")
 	g, e := &generator{replies: replies}, &executor{outcomes: outcomes}
-	result, err := fixture(g, e, &journal{}).Run(context.Background(), "repair a", approve, emit)
+	result, err := fixture(g, e, &journal{}).Run(context.Background(), "repair a", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 4 || len(g.requests) != 5 {
 		t.Fatalf("%+v executions=%d requests=%d %v", result, e.executed, len(g.requests), err)
 	}
@@ -40,7 +40,7 @@ func TestIntentionalContentReversalDoesNotForceStop(t *testing.T) {
 	e := &executor{outcomes: []toolapi.Result{changedFile("first", "second"), {Content: json.RawMessage(`{"content":"second"}`)}, changedFile("second", "first"), {Content: json.RawMessage(`{"ok":true}`), Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: 0}}}}
 	j := &journal{}
 	r := fixture(g, e, j)
-	result, err := r.Run(context.Background(), "repair a", approve, emit)
+	result, err := r.Run(context.Background(), "repair a", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 4 || len(g.requests) != 5 || result.Text != "Done" {
 		t.Fatalf("cycle was lost: %+v %v", result, err)
 	}

@@ -6,9 +6,10 @@ package server
 
 import (
 	"context"
-	requestinput "github.com/keonho-kim/meca/internal/commands/input"
 	"strings"
 	"unicode/utf8"
+
+	requestinput "github.com/keonho-kim/meca/internal/commands/input"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -16,13 +17,13 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func (s *Service) fileSettings() (fileview.Source, policy.Settings, error) {
+func (s *Service) fileSettings() (fileview.Source, policy.Scope, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.options.Files == nil {
-		return nil, policy.Settings{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerWorkspaceUnavailable)
+		return nil, "", faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerWorkspaceUnavailable)
 	}
-	return s.options.Files, policy.Settings{Scope: policy.System, Permission: s.currentConfig().Permission}, nil
+	return s.options.Files, policy.System, nil
 }
 
 func (s *Service) Directory(ctx context.Context, path string, offset, limit int, revision string) (fileview.DirectoryPage, error) {

@@ -1,6 +1,6 @@
 // Purpose: Canonicalize file paths and reject direct file-tool access to protected state.
 // Pattern: Filesystem boundary parser.
-// Usage: Local file adapters resolve targets before approval and version checks.
+// Usage: Local file adapters resolve targets before scope and version checks.
 // Related: internal/tools/local/filesystem/boundary.go.
 package filesystem
 

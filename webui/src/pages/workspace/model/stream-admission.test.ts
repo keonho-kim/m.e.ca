@@ -18,21 +18,19 @@ afterEach(() => useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), 
 
 test('receive returns original accepted controls after committing the same batch', () => {
   const start = { ...identity, kind: 'request_started', cursor: 'epoch:2', status: 'running' };
-  const approval = {
+  const usage = {
     ...identity,
-    kind: 'approval_required',
+    kind: 'usage',
     cursor: 'epoch:3',
-    approvalId: 'a',
-    approval: { id: 'a', taskId: 't' },
+    usage: { input: '1', output: '2' },
   };
-  const stale = { ...identity, kind: 'approval_closed', cursor: 'epoch:2', approvalId: 'a' };
+  const stale = { ...identity, kind: 'usage', cursor: 'epoch:2' };
   const accepted = useWorkspaceStore
     .getState()
-    .receive([start, start, approval, stale, { ...stale, cursor: 'old:99' }]);
-  expect(accepted).toEqual([start, approval]);
-  expect(accepted.at(-1)).toBe(approval);
+    .receive([start, start, usage, stale, { ...stale, cursor: 'old:99' }]);
+  expect(accepted).toEqual([start, usage]);
+  expect(accepted.at(-1)).toBe(usage);
   expect(useWorkspaceStore.getState().replayCursor).toBe('epoch:3');
-  expect(useWorkspaceStore.getState().approvals.map((entry) => entry.id)).toEqual(['a']);
 });
 
 test('rejected batches preserve a snapshot and never notify subscribers', () => {

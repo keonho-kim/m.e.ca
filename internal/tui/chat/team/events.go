@@ -79,7 +79,7 @@ func (s *State) Apply(event runrecord.Event, f transcript.Formatter, output *vie
 		peer.current = modelapi.TokenUsage{}
 	case "tool_started", "tool_waiting":
 		s.startTool(event, f, output)
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "denied", "command_finished":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":
 		s.finishTool(event, f, output)
 	}
 }

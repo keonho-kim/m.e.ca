@@ -76,6 +76,7 @@ func (s *Sessions) DeleteConversation(ctx context.Context, project, id string) (
 			return err
 		}
 	}
+	// Remove disposable indexes left by an older installation with the session.
 	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
 		if err := root.Remove(id + ".db.memory-index" + suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err

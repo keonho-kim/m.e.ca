@@ -30,7 +30,7 @@ func TestInferenceMainParametersStayStable(t *testing.T) {
 	templates := prompt.Defaults()
 	templates.System += "\nMAIN-AGENT-ONLY"
 	r.Prompts = &templates
-	result, err := r.Run(context.Background(), "change and verify", approve, emit)
+	result, err := r.Run(context.Background(), "change and verify", emit)
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("%+v %v", result, err)
 	}
@@ -60,7 +60,7 @@ func TestInferenceMainThinkingPolicyUsesConfirmedSupport(t *testing.T) {
 			settings.Agent.Thinking = test.policy
 			on := true
 			r.Inference, r.Thinking, r.ThinkingSupported, r.ReasoningEffort = &settings, &on, test.supported, "high"
-			if _, err := r.Run(t.Context(), "answer", approve, emit); err != nil {
+			if _, err := r.Run(t.Context(), "answer", emit); err != nil {
 				t.Fatal(err)
 			}
 			request := g.requests[0]

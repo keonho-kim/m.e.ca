@@ -76,12 +76,12 @@ func TestStoredDraftReleasesMemoryAndPagesMatchingHistory(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	s := detailFixture(store, nil)
 	defer s.cancel()
-	s.conversation.Runtime.Session = store.Session()
+	s.conversations.conversation.Runtime.Session = store.Session()
 	r := &request{
-		task: Task{ID: "draft-task", Session: s.conversation.Runtime.Session.ID}, conversation: s.conversation,
+		task: Task{ID: "draft-task", Session: s.conversations.conversation.Runtime.Session.ID}, conversation: s.conversations.conversation,
 		drafts: make(map[string]*draftState), originals: make(map[string]*draftOriginal),
 	}
-	s.active = map[string]*request{r.task.ID: r}
+	s.requests.active = map[string]*request{r.task.ID: r}
 	t.Cleanup(func() { cleanupDraftFixture(t, r) })
 	const agent, presentation = "Hana", "request.00000000000000000001"
 	s.emit(r, record.Event{Kind: "stream", Agent: agent, Presentation: presentation, Text: body})

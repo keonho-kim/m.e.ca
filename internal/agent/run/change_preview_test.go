@@ -20,12 +20,12 @@ type previewExecutor struct {
 	preview string
 }
 
-func (e *previewExecutor) Prepare(ctx context.Context, settings policy.Settings, c toolapi.Call) (toolapi.Execution, error) {
-	_, err := e.executor.Prepare(ctx, settings, c)
+func (e *previewExecutor) Prepare(ctx context.Context, scope policy.Scope, c toolapi.Call) (toolapi.Execution, error) {
+	_, err := e.executor.Prepare(ctx, scope, c)
 	return e, err
 }
-func (e *previewExecutor) Approval() toolapi.Approval {
-	a := e.executor.Approval()
+func (e *previewExecutor) Preparation() toolapi.Preparation {
+	a := e.executor.Preparation()
 	if len(e.calls) > 0 && e.calls[len(e.calls)-1].Name == "write_file" {
 		a.Preview = e.preview
 		a.Diff = true
@@ -40,7 +40,7 @@ func TestChangePreviewUsesExecutedCandidate(t *testing.T) {
 	r := fixture(g, &e.executor, j)
 	r.Tools = e
 
-	_, err := r.Run(context.Background(), "replace text", approve, emit)
+	_, err := r.Run(context.Background(), "replace text", emit)
 	if err != nil {
 		t.Fatal(err)
 	}

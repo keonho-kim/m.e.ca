@@ -22,7 +22,7 @@ type blockedReference struct {
 	started chan string
 }
 
-func (r *blockedReference) Reference(ctx context.Context, _ policy.Settings, path string) (fileview.Reference, error) {
+func (r *blockedReference) Reference(ctx context.Context, _ policy.Scope, path string) (fileview.Reference, error) {
 	r.started <- path
 	<-ctx.Done()
 	return fileview.Reference{}, ctx.Err()

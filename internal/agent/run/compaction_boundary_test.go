@@ -7,9 +7,10 @@ package run
 import (
 	"context"
 	"encoding/json"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	"github.com/keonho-kim/meca/internal/agent/compact"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -63,7 +64,7 @@ func TestPreparedRequestRebuildsAfterSteering(t *testing.T) {
 			}}, nil
 		},
 	}
-	_, err := r.Run(t.Context(), "Original request", approve, emit)
+	_, err := r.Run(t.Context(), "Original request", emit)
 	if err != nil || preparations != 2 || generations != 1 || recordedModelCalls(j) != 1 {
 		t.Fatalf("preparations=%d generations=%d calls=%d err=%v", preparations, generations, recordedModelCalls(j), err)
 	}
@@ -109,7 +110,7 @@ func TestCompactionBoundaryAppliesSteeringBeforeNextGeneration(t *testing.T) {
 		}
 		return emit(modelapi.Event{Delta: "done", Done: true})
 	})
-	result, err := r.Run(context.Background(), "Original request", approve, emit)
+	result, err := r.Run(context.Background(), "Original request", emit)
 	if err != nil || result.Status != runrecord.Answered || calls != 1 {
 		t.Fatalf("calls=%d status=%s error=%v", calls, result.Status, err)
 	}
@@ -146,7 +147,7 @@ func TestCapacityRecoveryResetsAfterSuccessfulResponse(t *testing.T) {
 			}
 			return emit(modelapi.Event{Delta: "done", Done: true})
 		})
-		result, err := r.Run(context.Background(), "Write a", approve, emit)
+		result, err := r.Run(context.Background(), "Write a", emit)
 		if consecutive {
 			if err == nil || calls != 2 || summaries != 1 || tools.executed != 0 {
 				t.Fatalf("consecutive failure retried indefinitely: calls=%d summaries=%d executed=%d error=%v", calls, summaries, tools.executed, err)

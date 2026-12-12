@@ -1,4 +1,4 @@
-// Purpose: Keep independent latest-value stream mailboxes for concurrent peers and serialize approvals.
+// Purpose: Keep independent latest-value stream mailboxes for concurrent peers and serialize completion boundaries.
 // Pattern: Source-keyed delivery adapter with ordered barriers.
 // Usage: startRequest uses single delivery unchanged or the cooperative multiplexed path.
 // Related: internal/tui/session/delivery.go, internal/tui/session/tasks.go.
@@ -20,13 +20,13 @@ type requestDelivery struct {
 }
 
 // emit keeps committed results deliverable after request cancellation while
-// drafts, approvals and new work remain bound to the request lifetime.
+// drafts, ordered completion and new work remain bound to the request lifetime.
 func (d *requestDelivery) emit(ctx, presentation context.Context, queue chan<- notice, event runrecord.Event) error {
 	if event.Kind == "stream" {
 		return d.stream(ctx, queue, event)
 	}
 	switch event.Kind {
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "denied", "command_finished", "usage":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished", "usage":
 		ctx = presentation
 	}
 	if event.HistorySequence > 0 || event.Statistics != nil {
@@ -79,7 +79,7 @@ func (d *requestDelivery) post(ctx context.Context, queue chan<- notice, n notic
 			delete(d.texts, id)
 		}
 	}
-	if n.Approval != nil || n.Done {
+	if n.Done {
 		for _, peer := range d.peers {
 			peer.current, peer.measurement = nil, nil
 		}

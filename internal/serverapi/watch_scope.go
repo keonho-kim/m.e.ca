@@ -6,11 +6,12 @@ package serverapi
 
 import (
 	"context"
+	"net/url"
+
 	"github.com/keonho-kim/meca/internal/commands/server"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
-	"net/url"
 )
 
 type bodyScope struct {
@@ -20,7 +21,7 @@ type bodyScope struct {
 
 func globalEvent(kind string) bool {
 	switch kind {
-	case "file_references_changed", "request_started", "request_finished", "draft_reset", "session_deleted", "session_opened", "session_closed", "settings_changed", "approval_required", "approval_closed", "usage", "usage_progress":
+	case "file_references_changed", "request_started", "request_finished", "draft_reset", "session_deleted", "session_opened", "session_closed", "settings_changed", "usage", "usage_progress":
 		return true
 	default:
 		return false

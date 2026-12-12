@@ -1,6 +1,6 @@
 // Purpose: Plan independent file waves with one access snapshot per call and bounded preparation memory.
 // Pattern: Filesystem scheduling adapter; execution still rechecks policy and versions.
-// Usage: The runtime asks ParallelBatch before preparation and rechecks it after approval.
+// Usage: The runtime asks ParallelBatch before preparation and rechecks it after preparation.
 // Related: internal/tools/local/paths.go, internal/agent/run/batch.go.
 package local
 
@@ -25,13 +25,13 @@ type parallelTarget struct {
 	info os.FileInfo
 }
 
-func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, active, calls []toolapi.Call, maximum int) (toolapi.BatchPlan, error) {
+func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active, calls []toolapi.Call, maximum int) (toolapi.BatchPlan, error) {
 	idle := toolapi.BatchPlan{PreparationConcurrency: 1}
 	if len(calls) == 0 || len(active) >= maximum {
 		return idle, nil
 	}
 	if len(active) == 0 {
-		return e.planBatch(ctx, settings, calls, maximum)
+		return e.planBatch(ctx, scope, calls, maximum)
 	}
 	commands := true
 	for _, call := range active {
@@ -44,7 +44,7 @@ func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, 
 		if calls[0].Name != "execute_command" {
 			return idle, nil
 		}
-		return e.planBatch(ctx, settings, calls, maximum-len(active))
+		return e.planBatch(ctx, scope, calls, maximum-len(active))
 	}
 	for _, call := range active {
 		if call.Name == "execute_command" {
@@ -54,7 +54,7 @@ func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, 
 	combined := make([]toolapi.Call, 0, min(maximum, len(active)+len(calls)))
 	combined = append(combined, active...)
 	combined = append(combined, calls[:min(len(calls), maximum-len(active))]...)
-	plan, err := e.planBatch(ctx, settings, combined, maximum)
+	plan, err := e.planBatch(ctx, scope, combined, maximum)
 	if err != nil {
 		return idle, err
 	}
@@ -63,7 +63,7 @@ func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, 
 	return plan, nil
 }
 
-func (e *Executor) planBatch(ctx context.Context, settings policy.Settings, calls []toolapi.Call, maximum int) (result toolapi.BatchPlan, err error) {
+func (e *Executor) planBatch(ctx context.Context, scope policy.Scope, calls []toolapi.Call, maximum int) (result toolapi.BatchPlan, err error) {
 	var largestTemporary int64
 	prepareFiles := true
 	plan := func(count int, err error) (toolapi.BatchPlan, error) {
@@ -121,7 +121,7 @@ func (e *Executor) planBatch(ctx context.Context, settings policy.Settings, call
 		if err := ctx.Err(); err != nil {
 			return plan(i, err)
 		}
-		effect, paths, err := e.parallelPaths(settings, call)
+		effect, paths, err := e.parallelPaths(scope, call)
 		if err != nil {
 			return plan(i, err)
 		}
@@ -164,7 +164,7 @@ func (e *Executor) planBatch(ctx context.Context, settings policy.Settings, call
 	return plan(end, nil)
 }
 
-func (e *Executor) parallelPaths(settings policy.Settings, call toolapi.Call) (policy.Effect, []target, error) {
+func (e *Executor) parallelPaths(scope policy.Scope, call toolapi.Call) (policy.Effect, []target, error) {
 	spec, input, err := e.parsedCall(call)
 	if err != nil {
 		return 0, nil, err
@@ -179,7 +179,7 @@ func (e *Executor) parallelPaths(settings policy.Settings, call toolapi.Call) (p
 		return policy.Read, nil, nil
 	}
 	if spec.Name == "create_directory" {
-		dirs, requested, err := e.collectDirectories(settings, input.Paths)
+		dirs, requested, err := e.collectDirectories(scope, input.Paths)
 		targets := requested
 		for _, dir := range dirs {
 			if dir.info == nil {
@@ -188,7 +188,7 @@ func (e *Executor) parallelPaths(settings policy.Settings, call toolapi.Call) (p
 		}
 		return spec.Effect, targets, err
 	}
-	resolved, err := e.resolveTarget(settings.Scope, input.Path)
+	resolved, err := e.resolveTarget(scope, input.Path)
 	if err != nil {
 		return 0, nil, err
 	}

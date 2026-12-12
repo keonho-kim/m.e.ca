@@ -5,11 +5,9 @@
 
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Layout, LayoutContent, LayoutPanel, VStack } from '@astryxdesign/core/Layout';
-import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +21,6 @@ import { SettingsNavigation } from '@/pages/workspace/ui/settings/settings-navig
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { captureError, describeError } from '@/shared/lib/errors';
-import { SaveConfirmation } from '@/shared/ui/save-confirmation';
 
 export default function Settings({
   settings,
@@ -35,9 +32,7 @@ export default function Settings({
   const [tab, setTab] = useState(settings.tab),
     [dirty, setDirty] = useState(false),
     [discard, setDiscard] = useState(false);
-  const [busy, setBusy] = useState(false),
-    [permission, setPermission] = useState('default');
-  const [confirmSave, setConfirmSave] = useState(false);
+  const [busy, setBusy] = useState(false);
   const onSaved = useCallback(() => useWorkspaceStore.getState().set({ settings: null }), []);
   const [modelBusy, setModelBusy] = useState(false),
     [error, setError] = useState<Error | string>('');
@@ -47,9 +42,6 @@ export default function Settings({
       enabled: tab === 'execution' && !!target.workspace,
     });
   const onDirty = useCallback((value: boolean) => setDirty(value), []);
-  useEffect(() => {
-    setPermission(state.data?.permission ?? 'default');
-  }, [state.data?.permission]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -63,18 +55,14 @@ export default function Settings({
     if (dirty) setDiscard(true);
     else useWorkspaceStore.getState().set({ settings: null });
   };
-  const configure = async (value: { permission?: string; team?: boolean }, closeAfter = false) => {
+  const configure = async (team: boolean) => {
     setBusy(true);
     setError('');
     try {
       await call(target.workspace, {
-        setSettings: {
-          ...value,
-          ...(value.team === undefined ? {} : { sessionId: target.session }),
-        },
+        setSettings: { team, sessionId: target.session },
       });
       changed(target);
-      if (closeAfter) onSaved();
     } catch (error) {
       setError(captureError(error));
       reportError(error);
@@ -121,28 +109,6 @@ export default function Settings({
               />
               <VStack hidden={tab !== 'execution'} padding={6} gap={5}>
                 <Text type="label" weight="semibold">
-                  {t('permission')} · {t('global')}
-                </Text>
-                <Text color="secondary">{t('permissionHelp')}</Text>
-                <Selector
-                  label={t('permission')}
-                  value={permission}
-                  onChange={setPermission}
-                  isDisabled={busy}
-                  options={[
-                    { value: 'default', label: t('permissionDefault') },
-                    { value: 'all_mighty', label: t('permissionAll') },
-                  ]}
-                />
-                <Button
-                  label={t('save')}
-                  onClick={() => {
-                    setError('');
-                    setConfirmSave(true);
-                  }}
-                  isDisabled={busy}
-                />
-                <Text type="label" weight="semibold">
                   {t('team')} · {t('currentChat')}
                 </Text>
                 <Switch
@@ -151,7 +117,7 @@ export default function Settings({
                   value={!!state.data?.team}
                   isDisabled={busy || !target.session}
                   onChange={(team) => {
-                    void configure({ team });
+                    void configure(team);
                   }}
                 />
               </VStack>
@@ -159,15 +125,6 @@ export default function Settings({
           }
         />
       </Dialog>
-      <SaveConfirmation
-        open={confirmSave}
-        busy={busy}
-        error={describeError(error, t)}
-        close={() => setConfirmSave(false)}
-        save={() => {
-          void configure({ permission }, true);
-        }}
-      />
       {discard && (
         <AlertDialog
           isOpen={discard}

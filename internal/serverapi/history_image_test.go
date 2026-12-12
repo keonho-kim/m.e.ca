@@ -17,7 +17,7 @@ import (
 func TestStoredImageSurvivesSessionSelectionAndUploadExpiry(t *testing.T) {
 	f := newFixture(t, visionGenerate{func(_ context.Context, _ model.Request, emit func(model.Event) error) error {
 		return emit(model.Event{Delta: "observed", Done: true})
-	}}, false)
+	}})
 	transport := nativeTransport(t, f, "sse")
 	pixels := nativePNG(t)
 	upload := uploadImage(t, transport, pixels)

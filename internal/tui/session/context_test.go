@@ -117,7 +117,7 @@ func TestConversationContextIncludesAllBeforeCompaction(t *testing.T) {
 		if a.chat.stream != "" || a.chat.thinking != "" {
 			t.Fatal("previous response retained on new task")
 		}
-		drainTask(t, a, false)
+		drainTask(t, a)
 	}
 	if calls.Load() != 2 {
 		t.Fatalf("requests=%d", calls.Load())

@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	Protocol         = "meca.host.v1"
+	Protocol         = "meca.host.v2"
 	MaxCalls         = 16
 	MaxPayloadBytes  = 64 << 20
 	MaxEventBytes    = 8 << 20

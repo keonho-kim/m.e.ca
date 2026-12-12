@@ -6,8 +6,9 @@ package server
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/config"
 	"sync"
+
+	"github.com/keonho-kim/meca/internal/config"
 
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 
@@ -16,22 +17,16 @@ import (
 )
 
 type Service struct {
+	requests      requestRegistry
+	conversations conversationRegistry
 	fileMutations map[string]chan struct{}
 	workspace     workspacegate.Gate
 	mu            sync.Mutex
 	ctx           context.Context
 	cancel        context.CancelFunc
 	options       Options
-	conversation  *Conversation
-	jobs          map[string]*Conversation
-	retiring      map[string]chan struct{}
 	attachments   map[string]*attachment
-	active        map[string]*request
-	bySession     map[string]*request
-	admissions    chan struct{}
-	last          *Task
 	changing      bool
-	admitting     string
 	closed        bool
 	closeDone     chan struct{}
 	closeErr      error
@@ -56,7 +51,7 @@ func New(ctx context.Context, options Options) (*Service, error) {
 	if feed == nil {
 		feed = newEventLog()
 	}
-	return &Service{ctx: ctx, cancel: cancel, options: options, closeDone: make(chan struct{}), feed: feed, active: make(map[string]*request), jobs: make(map[string]*Conversation), admissions: make(chan struct{}, 1)}, nil
+	return &Service{ctx: ctx, cancel: cancel, options: options, closeDone: make(chan struct{}), feed: feed, requests: requestRegistry{active: make(map[string]*request), admissions: make(chan struct{}, 1)}, conversations: conversationRegistry{jobs: make(map[string]*Conversation)}}, nil
 }
 
 func (s *Service) currentConfig() config.Config {
@@ -69,5 +64,5 @@ func (s *Service) currentConfig() config.Config {
 func (s *Service) Busy() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.changing || len(s.active) > 0 || len(s.attachments) > 0 || s.completionErr != nil || s.executionErr != nil
+	return s.changing || len(s.requests.active) > 0 || len(s.attachments) > 0 || s.completionErr != nil || s.executionErr != nil
 }

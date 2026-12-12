@@ -24,6 +24,7 @@ func (a *app) toggleToolDetails() {
 	}
 	if a.chat.output.Collapsed {
 		a.cancelToolDetail()
+		a.releaseOriginalDocument()
 		a.stopNotice = a.language.Text("Tool results folded · Ctrl+O to expand")
 	} else {
 		a.stopNotice = a.language.Text("Tool results expanded · PgUp/PgDn to scroll")

@@ -35,16 +35,16 @@ func (r *heldReader) read(ctx context.Context, path string) {
 	<-r.release
 }
 
-func (r *heldReader) Reference(_ context.Context, _ policy.Settings, path string) (fileview.Reference, error) {
+func (r *heldReader) Reference(_ context.Context, _ policy.Scope, path string) (fileview.Reference, error) {
 	return fileview.Reference{Path: path, Directory: true}, nil
 }
 
-func (r *heldReader) Directory(ctx context.Context, _ policy.Settings, path string, _, _ int, _ string) (fileview.DirectoryPage, error) {
+func (r *heldReader) Directory(ctx context.Context, _ policy.Scope, path string, _, _ int, _ string) (fileview.DirectoryPage, error) {
 	r.read(ctx, path)
 	return fileview.DirectoryPage{}, nil
 }
 
-func (r *heldReader) Preview(ctx context.Context, _ policy.Settings, path string) (fileview.Preview, error) {
+func (r *heldReader) Preview(ctx context.Context, _ policy.Scope, path string) (fileview.Preview, error) {
 	r.read(ctx, path)
 	return fileview.Preview{Path: path, Content: path}, nil
 }

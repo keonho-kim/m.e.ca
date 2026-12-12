@@ -6,17 +6,18 @@ package serverapi
 
 import (
 	"encoding/json"
+	"strings"
+	"testing"
+	"unicode/utf8"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 	"github.com/keonho-kim/meca/internal/storage/history"
-	"strings"
-	"testing"
-	"unicode/utf8"
 )
 
 func TestDetailTextPagesPreserveUTF8AndByteOffsets(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)

@@ -28,7 +28,7 @@ func TestExecutionIdentityAcrossGenerations(t *testing.T) {
 	r := fixture(g, &executor{}, &journal{})
 	r.Generator = repeatedIDs{g}
 	var started, finished []string
-	_, err := r.Run(t.Context(), "Inspect both files.", approve, func(event record.Event) error {
+	_, err := r.Run(t.Context(), "Inspect both files.", func(event record.Event) error {
 		if event.Call == nil || event.Call.ParentExecutionID == "" {
 			return nil
 		}

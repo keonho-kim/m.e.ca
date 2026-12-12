@@ -40,7 +40,7 @@ func TestHiddenThinkingKeepsSanitizedTraceUsageAndCancellation(t *testing.T) {
 				}
 				return emit(modelapi.Event{Delta: "Done", Streaming: true, Done: true})
 			})
-			_, err := r.Run(ctx, "Inspect the service", approve, func(event runrecord.Event) error {
+			_, err := r.Run(ctx, "Inspect the service", func(event runrecord.Event) error {
 				if event.Kind == "thinking" || event.Thinking != "" {
 					t.Error("hidden thinking reached presentation")
 				}

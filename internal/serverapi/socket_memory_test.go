@@ -13,7 +13,7 @@ import (
 )
 
 func TestSocketReleasesCompletedCommand(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	w := tlsWire(t, "socket", f.api)
 	ctx := deadline(t)
 	conn, _, err := websocket.Dial(ctx, strings.Replace(w.url, "https:", "wss:", 1)+"/v1/socket", &websocket.DialOptions{HTTPClient: w.http})

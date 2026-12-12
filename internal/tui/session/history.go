@@ -6,6 +6,7 @@ package session
 
 import (
 	"context"
+
 	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 	"github.com/keonho-kim/meca/internal/tui/view"
@@ -31,6 +32,7 @@ func readLocalizedHistory(ctx context.Context, store Store, id string, language 
 
 func (a *app) applyHistory(page *historyPage) {
 	a.cancelToolDetail()
+	a.releaseOriginalDocument()
 	a.chat.historyRevision++
 	a.chat.historyLoading = false
 	output := viewport.View{Follow: true, Collapsed: a.chat.output.Collapsed, AutoCollapseThinking: a.chat.output.AutoCollapseThinking}

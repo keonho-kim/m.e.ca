@@ -24,7 +24,7 @@ func TestProtectedContinuationCannotPersistEscapedCredential(t *testing.T) {
 		r.Generator = boundaryModel(func(_ context.Context, _ modelapi.Request, emit func(modelapi.Event) error) error {
 			return emit(modelapi.Event{Delta: "answer", ReasoningState: []byte(state), Done: true})
 		})
-		if _, err := r.Run(t.Context(), "inspect", approve, emit); err == nil {
+		if _, err := r.Run(t.Context(), "inspect", emit); err == nil {
 			t.Fatal("escaped credential was accepted")
 		}
 		for _, m := range journal.messages {

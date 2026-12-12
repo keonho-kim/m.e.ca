@@ -27,8 +27,8 @@ func (op *webFetchOperation) prepare() error {
 	return nil
 }
 
-func (op *webFetchOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *webFetchOperation) Execute(ctx context.Context) (toolapi.Result, error) {
+	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
 	}
 	page, err := op.executor.browser.ReadDocument(ctx, op.request)

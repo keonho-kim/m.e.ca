@@ -51,7 +51,7 @@ type fixture struct {
 	executed atomic.Int32
 }
 
-func newFixture(t *testing.T, g model.Generator, approval bool, concurrency ...int) *fixture {
+func newFixture(t *testing.T, g model.Generator, concurrency ...int) *fixture {
 	t.Helper()
 	home := t.TempDir()
 	project := t.TempDir()
@@ -112,8 +112,8 @@ func newFixture(t *testing.T, g model.Generator, approval bool, concurrency ...i
 	t.Cleanup(func() { _ = files.Close() })
 	f.app, err = server.New(t.Context(), server.Options{
 		Files: files.Files, Mutations: mutations, References: sqlite.ProjectReferences{Sessions: sessions, Project: project},
-		MutateEntry: func(ctx context.Context, settings policy.Settings, change fileview.EntryMutation) (string, error) {
-			return files.Files.MutateEntry(ctx, settings, change, func(string) error { return nil })
+		MutateEntry: func(ctx context.Context, scope policy.Scope, change fileview.EntryMutation) (string, error) {
+			return files.Files.MutateEntry(ctx, scope, change, func(string) error { return nil })
 		},
 		Read: func(ctx context.Context, id string) (*server.Conversation, error) {
 			store, err := sessions.OpenRead(ctx, project, id)
@@ -164,7 +164,7 @@ func newFixture(t *testing.T, g model.Generator, approval bool, concurrency ...i
 				return nil, err
 			}
 			f.store = store
-			tools := &countTools{Executor: executor, count: &f.executed, approval: approval}
+			tools := &countTools{Executor: executor, count: &f.executed}
 			return &server.Conversation{Team: fixtureTeam(store, home, state, vault), Runtime: agentrequest.Runtime{Config: defaults, Selection: selected, Session: store.Session(), Tools: tools, Skills: skillReader, Store: store, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, History: store, Models: store, Close: func() error {
 				return errors.Join(pages.CloseSession(store.Session().ID), executor.Close(), store.Close(), lease.Close())
 			}, Model: conversationruntime.NewModel(g, nil),
@@ -192,35 +192,25 @@ func newFixture(t *testing.T, g model.Generator, approval bool, concurrency ...i
 
 type countTools struct {
 	*local.Executor
-	count    *atomic.Int32
-	approval bool
+	count *atomic.Int32
 }
 
-func (e *countTools) Prepare(ctx context.Context, p policy.Settings, c tool.Call) (tool.Execution, error) {
+func (e *countTools) Prepare(ctx context.Context, p policy.Scope, c tool.Call) (tool.Execution, error) {
 	op, err := e.Executor.Prepare(ctx, p, c)
 	if err != nil {
 		return nil, err
 	}
-	return countExecution{Execution: op, count: e.count, approval: e.approval}, nil
+	return countExecution{Execution: op, count: e.count}, nil
 }
 
 type countExecution struct {
 	tool.Execution
-	count    *atomic.Int32
-	approval bool
+	count *atomic.Int32
 }
 
-func (e countExecution) Approval() tool.Approval {
-	a := e.Execution.Approval()
-	if e.approval {
-		a.Required = true
-		a.UserRequired = true
-	}
-	return a
-}
-func (e countExecution) Execute(ctx context.Context, allow bool) (tool.Result, error) {
+func (e countExecution) Execute(ctx context.Context) (tool.Result, error) {
 	e.count.Add(1)
-	return e.Execution.Execute(ctx, allow)
+	return e.Execution.Execute(ctx)
 }
 func (e countExecution) Release() { tool.Release(e.Execution) }
 

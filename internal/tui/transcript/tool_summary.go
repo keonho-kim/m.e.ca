@@ -46,9 +46,7 @@ func (f Formatter) toolSummaryWithArguments(event runrecord.Event, args tool.Dis
 	case runrecord.ToolSkipped:
 		status = "Interrupted"
 	}
-	if event.Kind == "denied" {
-		status = "Reject"
-	}
+
 	commandStatus, commandSummary := "", ""
 	if event.Call.Name == "execute_command" || event.Call.Name == "wait_command" || event.Call.Name == "cancel_command" {
 		var fields map[string]json.RawMessage

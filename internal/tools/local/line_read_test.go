@@ -20,14 +20,11 @@ func TestLineReadAndEditReportsPositions(t *testing.T) {
 		t.Fatal(err)
 	}
 	call := observedEdit(t, executor, "a", 2, 2, "new\nextra\n")
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, call)
+	op, err := executor.Prepare(context.Background(), policy.Directory, call)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if op.Approval().Required || op.Approval().Candidate.Lines() != 3 {
-		t.Fatal("ordinary edit requires approval or lost its exact candidate")
-	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,11 +48,11 @@ func TestExactEditPreservesCRLF(t *testing.T) {
 		t.Fatal(err)
 	}
 	edit := observedEdit(t, executor, "a", 2, 2, "new\n")
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, edit)
+	op, err := executor.Prepare(context.Background(), policy.Directory, edit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := op.Execute(context.Background(), true); err != nil {
+	if _, err := op.Execute(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	body, err := os.ReadFile(filepath.Join(root, "a"))

@@ -1,7 +1,7 @@
 // Purpose: Exclude shared whole-line prefixes and suffixes before allocating diff state.
 // Pattern: Pure range calculation.
-// Usage: Exact counts omit unchanged lines; previews retain their nearest context lines.
-// Related: internal/tools/local/diff/diff.go, internal/tools/local/diff/count.go.
+// Usage: Preview construction retains nearby context and correct original line positions.
+// Related: internal/tools/local/diff/diff.go, internal/tools/local/diff/match.go.
 package diff
 
 import "bytes"

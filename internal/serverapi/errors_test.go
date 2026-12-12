@@ -15,7 +15,7 @@ import (
 )
 
 func TestCommandErrorClassification(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	ctx := deadline(t)
 	if _, err := f.app.Select(ctx, "", true); err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func TestCommandErrorClassification(t *testing.T) {
 }
 
 func TestCanceledReadReturnsHTTPConflict(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport, err := newTransport(t.Context(), f.api, "sse", testToken, []string{"localhost:8787"}, nil)
 	if err != nil {
 		t.Fatal(err)

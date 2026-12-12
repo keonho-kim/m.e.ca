@@ -7,6 +7,7 @@ package teamrequest
 import (
 	"context"
 	"errors"
+
 	"github.com/keonho-kim/meca/internal/host"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -43,7 +44,7 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	}
 	r.service.track(member.ID, local)
 	defer func() { r.service.track(member.ID, nil); resultErr = errors.Join(resultErr, local.Close()) }()
-	tools := &teamtools.Executor{Local: local, Peer: peer, Workspace: r.access, Refusals: &r.refusals, Project: r.options.Session.ProjectRoot}
+	tools := &teamtools.Executor{Local: local, Peer: peer, Workspace: r.access, Project: r.options.Session.ProjectRoot}
 	cursor, err := child.Store.ContextCursor(ctx, child.Session.ID)
 	if err != nil {
 		return result, err
@@ -90,7 +91,6 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	action.Runner.Resume = true
 	action.Runner.HideThinking = true
 	action.Runner.AdmitModel, action.Runner.Deadline = peer.AdmitModel, peer.Deadline()
-	action.Runner.TeamModelCalls = peer.ModelCallBudget
 	emit := func(event runrecord.Event) error {
 		if op := event.Operation; op != nil && op.Process != nil {
 			copy := *op
@@ -105,8 +105,6 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 		}
 		return peer.Emit(event)
 	}
-	approve := func(ctx context.Context, proposal toolapi.Approval) (bool, error) {
-		return r.approve(ctx, member.ID, proposal)
-	}
-	return agentsession.Execute(ctx, action, approve, emit)
+
+	return agentsession.Execute(ctx, action, emit)
 }

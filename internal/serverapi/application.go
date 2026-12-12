@@ -6,13 +6,14 @@ package serverapi
 
 import (
 	"context"
+	"path/filepath"
+
 	"github.com/keonho-kim/meca/internal/commands"
 	"github.com/keonho-kim/meca/internal/commands/server"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/fileview"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"path/filepath"
 )
 
 func (a *API) scoped(service *server.Service, id string) *API {
@@ -29,7 +30,7 @@ func (a *API) applicationCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, 
 		values, defaultID := a.Workspaces.List()
 		page := &v1.Workspaces{DefaultId: defaultID}
 		for _, v := range values {
-			page.Items = append(page.Items, &v1.Workspace{Id: v.ID, Path: v.Path, Name: v.Name, ActiveTasks: int32(v.Active), PendingApprovals: int32(v.Approvals), Error: v.Error})
+			page.Items = append(page.Items, &v1.Workspace{Id: v.ID, Path: v.Path, Name: v.Name, ActiveTasks: int32(v.Active), Error: v.Error})
 		}
 		reply.Result = &v1.Reply_Workspaces{Workspaces: page}
 	case *v1.Command_AddWorkspace:

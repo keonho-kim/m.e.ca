@@ -1,12 +1,11 @@
-// Purpose: Prepare policy-controlled operations and bind approval previews to original file versions.
-// Pattern: Approval preparation use case.
-// Usage: The task runtime calls Executor.Prepare before requesting approval.
+// Purpose: Prepare native operations and bind execution previews to original file versions.
+// Pattern: Native preparation use case.
+// Usage: The task runtime calls Executor.Prepare before requesting execution.
 // Related: internal/tools/local/operation.go, internal/tools/local/paths.go, internal/tools/local/diff/diff.go.
 package local
 
 import (
 	"context"
-	"crypto/rand"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -16,19 +15,19 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
-func (executor *Executor) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
-	return executor.prepare(ctx, settings, call, nil)
+func (executor *Executor) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
+	return executor.prepare(ctx, scope, call, nil)
 }
 
 // PrepareAdmitted binds command reservations before an executable candidate escapes.
-func (executor *Executor) PrepareAdmitted(ctx context.Context, settings policy.Settings, call toolapi.Call, admit func(context.Context) (func(), error)) (toolapi.Execution, error) {
+func (executor *Executor) PrepareAdmitted(ctx context.Context, scope policy.Scope, call toolapi.Call, admit func(context.Context) (func(), error)) (toolapi.Execution, error) {
 	if call.Name != "execute_command" || admit == nil {
 		return nil, faults.Errorf(diagcatalog.LocalCommandAdmissionRequiresAnExecuteCommandCandidate)
 	}
-	return executor.prepare(ctx, settings, call, admit)
+	return executor.prepare(ctx, scope, call, admit)
 }
 
-func (executor *Executor) prepare(ctx context.Context, settings policy.Settings, call toolapi.Call, admit func(context.Context) (func(), error)) (result toolapi.Execution, resultErr error) {
+func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call toolapi.Call, admit func(context.Context) (func(), error)) (result toolapi.Execution, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -36,7 +35,7 @@ func (executor *Executor) prepare(ctx context.Context, settings policy.Settings,
 	if err != nil {
 		return nil, err
 	}
-	if err := settings.Check(); err != nil {
+	if err := scope.Check(); err != nil {
 		return nil, err
 	}
 	if spec.Name == "execute_command" || spec.Effect == policy.Change {
@@ -62,10 +61,10 @@ func (executor *Executor) prepare(ctx context.Context, settings policy.Settings,
 		}
 	}
 	initialize := func(op *operation) {
-		op.executor, op.settings, op.spec, op.input, op.callID = executor, settings, spec, input, call.ID
+		op.executor, op.scope, op.spec, op.input, op.callID = executor, scope, spec, input, call.ID
 		op.executionID, op.batchID = call.ExecutionID, call.BatchID
 		op.parentExecutionID = call.ParentExecutionID
-		op.approval = toolapi.Approval{ID: "operation_" + rand.Text(), Name: spec.Label}
+		op.preparation = toolapi.Preparation{Name: spec.Label}
 	}
 	if spec.Effect == policy.Change && executor.ActiveCommand() != "" {
 		return nil, faults.Errorf(diagcatalog.LocalCommandsAreStillRunningWaitCommandOr)
@@ -92,46 +91,43 @@ func (executor *Executor) prepare(ctx context.Context, settings policy.Settings,
 	case "execute_command":
 		op := &commandOperation{admit: admit}
 		initialize(&op.operation)
-		if err := op.prepareCommand(ctx); err != nil {
-			return nil, err
-		}
+		op.prepareCommand()
 		return op, nil
 	case "list_command_runs", "wait_command", "cancel_command":
 		op := &commandControlOperation{}
 		initialize(&op.operation)
-		op.approval.Target = input.CommandID
+		op.preparation.Target = input.CommandID
 		return op, nil
 	case "create_directory":
 		op := &directoryOperation{}
 		initialize(&op.operation)
-		if err := op.prepareDirectories(call); err != nil {
+		if err := op.prepareDirectories(); err != nil {
 			return nil, err
 		}
-		return op, op.checkMutationSafety()
+		return op, nil
 	case "view_image":
 		op := &imageOperation{}
 		initialize(&op.operation)
-		op.source, err = executor.resolve(settings.Scope, input.Path)
+		op.source, err = executor.resolve(scope, input.Path)
 		if err != nil {
 			return nil, err
 		}
-		op.approval.Target = op.source.absolute
+		op.preparation.Target = op.source.absolute
+		op.preparation.Paths = []string{op.source.absolute}
 		return op, nil
 	case "write_file", "edit_file":
 		op := &fileOperation{}
 		initialize(&op.operation)
-		op.source, err = executor.resolve(settings.Scope, input.Path)
+		op.source, err = executor.resolve(scope, input.Path)
 		if err != nil {
 			return nil, err
 		}
-		op.approval.Target = op.source.absolute
-		if err := op.checkMutationPath(op.source.absolute); err != nil {
+		op.preparation.Target = op.source.absolute
+		op.preparation.Paths = []string{op.source.absolute}
+		if err := op.prepareChange(); err != nil {
 			return nil, err
 		}
-		if err := op.prepareChange(call); err != nil {
-			return nil, err
-		}
-		return op, op.checkMutationPath(op.source.absolute)
+		return op, nil
 	default:
 		return nil, faults.Errorf(diagcatalog.LocalUnknownPreparedTool)
 	}

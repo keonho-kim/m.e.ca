@@ -36,7 +36,6 @@ func (a *app) adoptConnection(n notice) (adopted bool, err error) {
 	if n.Config != nil {
 		a.opts.Config = *n.Config
 		a.opts.Config.UI.AutoCollapseThinking = a.chat.output.AutoCollapseThinking
-		a.settings.Permission = n.Config.Permission
 	}
 	a.connection.adopt(n.Client, n.Commit.Selection)
 	clear(a.chat.attempts)

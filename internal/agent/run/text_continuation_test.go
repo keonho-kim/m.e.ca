@@ -82,7 +82,7 @@ func TestBoundedTextContinuation(t *testing.T) {
 				settings.Agent.MaxOutputTokens = 12
 				r.Inference = &settings
 			}
-			result, err := r.Run(t.Context(), "Continue.", approve, emit)
+			result, err := r.Run(t.Context(), "Continue.", emit)
 			if m.sends != tc.sends || (err != nil) != tc.incomplete || executor.executed != 0 {
 				t.Fatalf("sends=%d result=%q err=%v executed=%d", m.sends, result.Text, err, executor.executed)
 			}
@@ -129,7 +129,7 @@ func TestNewInstructionSupersedesPreparedContinuation(t *testing.T) {
 			return emit(modelapi.Event{Delta: "Updated answer", Done: true})
 		}}, nil
 	}}
-	result, err := r.Run(t.Context(), "Original request", approve, emit)
+	result, err := r.Run(t.Context(), "Original request", emit)
 	if err != nil || result.Text != "Updated answer" || sends != 2 || preparations != 3 {
 		t.Fatalf("reply=%q error=%v sends=%d preparations=%d", result.Text, err, sends, preparations)
 	}

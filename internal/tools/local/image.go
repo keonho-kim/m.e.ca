@@ -50,7 +50,7 @@ func (op *imageOperation) viewImage(ctx context.Context) (out toolapi.Result, er
 	if err != nil {
 		return out, err
 	}
-	current, err := op.executor.resolve(op.settings.Scope, op.input.Path)
+	current, err := op.executor.resolve(op.scope, op.input.Path)
 	if err != nil {
 		return out, err
 	}

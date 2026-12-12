@@ -8,9 +8,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -58,7 +59,7 @@ func TestProviderContinuationSurvivesToolAndFinalReplies(t *testing.T) {
 			r := fixture(&generator{}, &executor{}, j)
 			r.Generator, r.Provider, r.Model = g, "provider", "model"
 			for _, input := range []string{"inspect files", "continue"} {
-				result, err := r.Run(context.Background(), input, approve, func(event runrecord.Event) error {
+				result, err := r.Run(context.Background(), input, func(event runrecord.Event) error {
 					body, err := json.Marshal(event)
 					if err != nil {
 						return err

@@ -25,24 +25,19 @@ func TestToolReadThenEditIsAutomatic(t *testing.T) {
 	}
 	g := &generator{replies: []string{nativeCall("execute_command", map[string]any{"reason": "Read or update known source", "command": "cat note.txt"}), "missing read result", "Updated the requested second line."}}
 	r.Generator = g
-	approvals := 0
-	result, err := r.Run(context.Background(), "Read note.txt and change only status: pending to status: done.", func(_ context.Context, proposal toolapi.Approval) (bool, error) {
-		approvals++
-		if proposal.Candidate != nil && proposal.Candidate.Lines() != 2 {
-			t.Fatal("approval not bound to actual edit")
-		}
-		return true, nil
-	}, func(e runrecord.Event) error {
-		if e.Kind == "tool_succeeded" && e.Call != nil && e.Call.Name == "execute_command" {
-			var read struct{ Stdout string }
-			if err := json.Unmarshal(e.Output, &read); err != nil {
-				return err
+	result, err := r.Run(context.Background(), "Read note.txt and change only status: pending to status: done.",
+
+		func(e runrecord.Event) error {
+			if e.Kind == "tool_succeeded" && e.Call != nil && e.Call.Name == "execute_command" {
+				var read struct{ Stdout string }
+				if err := json.Unmarshal(e.Output, &read); err != nil {
+					return err
+				}
+				old := strings.SplitAfter(read.Stdout, "\n")[1]
+				g.replies[1] = nativeCall("edit_file", map[string]any{"reason": "Read or update known source", "path": "note.txt", "edits": []map[string]any{{"old_text": old, "new_text": "status: done"}}})
 			}
-			old := strings.SplitAfter(read.Stdout, "\n")[1]
-			g.replies[1] = nativeCall("edit_file", map[string]any{"reason": "Read or update known source", "path": "note.txt", "edits": []map[string]any{{"old_text": old, "new_text": "status: done"}}})
-		}
-		return nil
-	})
+			return nil
+		})
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("result=%+v error=%v", result, err)
 	}
@@ -50,9 +45,7 @@ func TestToolReadThenEditIsAutomatic(t *testing.T) {
 	if err != nil || string(got) != "name: demo\nstatus: done\ncount: 3\n" {
 		t.Fatalf("content=%q error=%v", got, err)
 	}
-	if approvals != 0 {
-		t.Fatalf("ordinary operations requested %d approvals", approvals)
-	}
+
 }
 
 func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
@@ -72,7 +65,7 @@ func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
 	args["reason"] = "Record completed status"
 	g := &generator{replies: []string{missing, nativeCall("edit_file", args), "Status updated."}}
 	r.Generator = g
-	result, err := r.Run(t.Context(), "Update the status.", approve, emit)
+	result, err := r.Run(t.Context(), "Update the status.", emit)
 	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 3 {
 		t.Fatalf("result=%+v requests=%d err=%v", result, len(g.requests), err)
 	}
@@ -98,7 +91,7 @@ func TestRepeatedMissingReasonStopsBeforeEffects(t *testing.T) {
 	invalid := nativeCall("write_file", map[string]any{"path": "unexpected", "content": "x"})
 	g := &generator{replies: []string{invalid, invalid, invalid, "script continued past correction budget"}}
 	r.Generator = g
-	result, err := r.Run(t.Context(), "Create a file.", approve, emit)
+	result, err := r.Run(t.Context(), "Create a file.", emit)
 	if err == nil || !strings.Contains(err.Error(), "after 2 corrections") || len(g.requests) != 3 || result.Status != runrecord.Stopped {
 		t.Fatalf("result=%+v requests=%d err=%v", result, len(g.requests), err)
 	}

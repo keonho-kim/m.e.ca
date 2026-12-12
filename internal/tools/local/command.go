@@ -1,6 +1,6 @@
-// Purpose: Start an approved owned command and return its first timed observation.
+// Purpose: Start an owned command and return its first timed observation.
 // Pattern: Tool Adapter.
-// Usage: Called by the one-shot operation after required safety approval.
+// Usage: Called by the one-shot operation after input and resource admission checks.
 // Related: internal/tools/local/commands.go, internal/tools/local/command_archive.go.
 package local
 

@@ -25,7 +25,7 @@ func excerpt(text string, limit int) string {
 	return text[:end] + "\n[excerpt; full record retained]"
 }
 func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
-	retained := contextMessageBytes(s.messages)
+	retained := contextMessageBytes(s.context.messages)
 	if err := s.reserveContext(retained); err != nil {
 		return modelapi.Request{}, err
 	}
@@ -33,11 +33,11 @@ func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
 	if err != nil {
 		return modelapi.Request{}, err
 	}
-	request := parameters.Apply(modelapi.Request{ModelID: s.runner.Model, Thinking: s.runner.Thinking, ReasoningEffort: s.runner.ReasoningEffort, Tools: []toolapi.Definition{s.codeDefinition}})
+	request := parameters.Apply(modelapi.Request{ModelID: s.runner.Model, Thinking: s.runner.Thinking, ReasoningEffort: s.runner.ReasoningEffort, Tools: []toolapi.Definition{s.context.codeDefinition}})
 	request = parameters.ApplyThinking(request, s.runner.ThinkingSupported)
 	observations := ""
 	if s.runner.ContextObservations != nil {
-		observations = s.runner.ContextObservations(s.messages)
+		observations = s.runner.ContextObservations(s.context.messages)
 	}
 	continuations, err := s.observationContinuations(ctx)
 	if err != nil {
@@ -46,5 +46,5 @@ func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
 	if err := s.reserveContext(retained + int64(len(observations)+len(continuations))); err != nil {
 		return modelapi.Request{}, err
 	}
-	return contextbuild.Build(contextbuild.Input{Request: request, ImageInput: s.runner.ImageInput, System: s.system, ProjectRoot: s.runner.ProjectRoot, Memory: s.memoryContext, Objective: s.checkpoint.Objective, Messages: s.messages, SkillReads: s.skillReads, Observations: observations, ObservationContinuations: continuations, Redact: s.runner.Redact, MaxBytes: s.limits.MaxContextBytes, Projection: &s.projection, RedactionVersion: s.runner.RedactionVersion, RepresentToolResult: s.representToolResult(ctx)})
+	return contextbuild.Build(contextbuild.Input{Request: request, ImageInput: s.runner.ImageInput, System: s.context.system, ProjectRoot: s.runner.ProjectRoot, Memory: s.context.memoryContext, Objective: s.checkpoint.Objective, Messages: s.context.messages, SkillReads: s.context.skillReads, Observations: observations, ObservationContinuations: continuations, Redact: s.runner.Redact, MaxBytes: s.limits.MaxContextBytes, Projection: &s.context.projection, RedactionVersion: s.runner.RedactionVersion, RepresentToolResult: s.representToolResult(ctx)})
 }

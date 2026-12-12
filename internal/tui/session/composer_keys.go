@@ -11,6 +11,16 @@ import (
 )
 
 func (a *app) composerKey(e *tcell.EventKey, focus focusKind) {
+	if e.Modifiers()&tcell.ModCtrl != 0 && (e.Key() == tcell.KeyPgUp || e.Key() == tcell.KeyPgDn) {
+		delta := -1
+		if e.Key() == tcell.KeyPgDn {
+			delta = 1
+		}
+		if a.chat.output.PageDetails(delta) {
+			a.cancelToolDetail()
+			return
+		}
+	}
 	if (e.Key() == tcell.KeyUp || e.Key() == tcell.KeyDown) && (e.Modifiers() == tcell.ModCtrl || e.Modifiers() == tcell.ModMeta) {
 		delta := -1
 		if e.Key() == tcell.KeyDown {

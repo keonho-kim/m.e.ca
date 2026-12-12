@@ -15,7 +15,7 @@ import (
 )
 
 func TestHistoryCompletionExcludesNarrative(t *testing.T) {
-	for _, status := range []work.Status{work.Completed, work.Failed, work.Interrupted, work.Denied, work.Exhausted} {
+	for _, status := range []work.Status{work.Completed, work.Failed, work.Interrupted, work.Exhausted} {
 		t.Run(string(status), func(t *testing.T) {
 			const narrative = "AGENT_NARRATIVE_MUST_STAY_OUT_OF_STATISTICS"
 			value := historyItem(history.Record{Sequence: 7, Kind: "event", Event: record.Event{

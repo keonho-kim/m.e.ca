@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/presentation"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -20,7 +19,6 @@ import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/processmemory"
-	"github.com/keonho-kim/meca/internal/tools/codemode"
 )
 
 func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Event) error, started time.Time) (*execution, func(), error) {
@@ -33,7 +31,7 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 			return nil, nil, err
 		}
 	}
-	if err = r.Settings.Check(); err != nil {
+	if err = r.Scope.Check(); err != nil {
 		return nil, nil, err
 	}
 	if r.Inference != nil {
@@ -67,13 +65,9 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 	}
 	release := r.scopeGenerator()
 	definitions := imageDefinitions(r.Tools.Definitions(), r.ImageInput)
-	if r.MemoryReader != nil {
-		definitions = append(definitions, memory.Definitions()...)
-	}
 	setSkillImageInput(r.Tools, r.ImageInput)
 	s := r.newExecution(ctx, limits, emit, started)
-	s.system, s.definitions = system, definitions
-	s.codeDefinition = codemode.Definition(definitions)
+	s.context.system, s.context.definitions = system, definitions
 	digest := sha256.Sum256([]byte(r.ProjectInstructions))
 	s.checkpoint.Objective = r.Redact(input)
 	s.checkpoint.InstructionsDigest = fmt.Sprintf("%x", digest)
@@ -83,15 +77,15 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 			s.checkpoint.Work.Files = append(s.checkpoint.Work.Files, file)
 		}
 	}
-	s.contextMemory = processmemory.NewContextLease()
+	s.context.contextMemory = processmemory.NewContextLease()
 	s.replyMemory = processmemory.NewReplyLease()
-	if err := s.reserveContext(0); err != nil {
-		s.contextMemory.Close()
+	if err := s.refreshCodeDefinition(); err != nil {
+		s.context.contextMemory.Close()
 		s.replyMemory.Close()
 		release()
 		return nil, nil, err
 	}
-	return s, func() { s.contextMemory.Close(); s.replyMemory.Close(); release() }, nil
+	return s, func() { s.context.contextMemory.Close(); s.replyMemory.Close(); release() }, nil
 }
 
 func (r Runner) newExecution(ctx context.Context, limits Limits, emit func(runrecord.Event) error, started time.Time) *execution {

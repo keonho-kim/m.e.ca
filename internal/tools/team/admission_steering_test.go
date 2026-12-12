@@ -66,7 +66,7 @@ func TestSteeringInterruptsWorkspacePreparationBeforeConflictingCommandEnds(t *t
 		if err == nil {
 			e := &Executor{Peer: p, Local: local, Workspace: w, Project: root}
 			args, _ := json.Marshal(map[string]string{"path": "api.py", "content": "obsolete"})
-			_, err = e.Prepare(ctx, policy.Settings{Scope: policy.System}, tool.Call{ID: "write", Name: "write_file", Arguments: args})
+			_, err = e.Prepare(ctx, policy.System, tool.Call{ID: "write", Name: "write_file", Arguments: args})
 		}
 		result <- err
 		cancel()

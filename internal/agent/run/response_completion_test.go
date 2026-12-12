@@ -52,7 +52,7 @@ func TestResponsesFinal(t *testing.T) {
 					}
 					return protocol.ReadResponse(ctx, &http.Response{Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body.String()))}, kind, emit)
 				})
-				result, err := r.Run(t.Context(), "Answer.", approve, emit)
+				result, err := r.Run(t.Context(), "Answer.", emit)
 				if err != nil || calls != 1 || result.Text != tc.want || len(j.messages) != 2 || j.messages[1].Content != tc.want {
 					t.Fatalf("calls=%d result=%q error=%v journal=%+v", calls, result.Text, err, j.messages)
 				}
@@ -80,7 +80,7 @@ func TestEmptyCompletionRecovery(t *testing.T) {
 			}
 			return emit(modelapi.Event{Thinking: "private thought", Done: true, Streaming: true})
 		})
-		result, err := r.Run(t.Context(), "Answer.", approve, emit)
+		result, err := r.Run(t.Context(), "Answer.", emit)
 		if calls != 2 || tools.executed != 0 || (err == nil) != success {
 			t.Fatalf("calls=%d result=%s err=%v", calls, result.Status, err)
 		}
@@ -107,7 +107,7 @@ func TestFinalizedPartSurvivesMissingTerminal(t *testing.T) {
 		response := &http.Response{Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(frame + "\n\n"))}
 		return protocol.ReadResponse(ctx, response, connection.OpenAI, emit)
 	})
-	_, err := r.Run(t.Context(), "Answer.", approve, emit)
+	_, err := r.Run(t.Context(), "Answer.", emit)
 	if err == nil || len(j.messages) != 2 || !j.messages[1].Incomplete || j.messages[1].Content != "saved draft" {
 		t.Fatalf("lost finalized part after disconnection: err=%v messages=%+v", err, j.messages)
 	}
@@ -135,7 +135,7 @@ func TestThinkingOnlyCompletionCanRecoverWithATool(t *testing.T) {
 			return emit(modelapi.Event{Delta: "File checked.", Done: true})
 		}
 	})
-	result, err := r.Run(t.Context(), "Check a", approve, emit)
+	result, err := r.Run(t.Context(), "Check a", emit)
 	if err != nil || decisions != 3 || executor.executed != 1 || result.Text != "File checked." {
 		t.Fatalf("decisions=%d executed=%d reply=%q err=%v", decisions, executor.executed, result.Text, err)
 	}

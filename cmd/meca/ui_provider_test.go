@@ -107,10 +107,10 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			}
 		}
 		hold := strings.Contains(text, "HOLD_FIXTURE")
-		needsApproval := strings.Contains(text, "APPROVAL_FIXTURE")
+		writeFixture := strings.Contains(text, "EFFECT_FIXTURE")
 		for _, message := range request.Messages {
 			if message.Role == "tool" {
-				needsApproval = false
+				writeFixture = false
 			}
 		}
 		if len(text) > 256 {
@@ -152,8 +152,8 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			sequence.reply(w, r, tools)
 			return
 		}
-		if needsApproval {
-			arguments, _ := json.Marshal(map[string]string{"reason": "Save approved fixture", "path": filepath.Join(home, "approval-written.txt"), "content": "approved fixture\n"})
+		if writeFixture {
+			arguments, _ := json.Marshal(map[string]string{"reason": "Save automatic fixture", "path": filepath.Join(home, "automatic-written.txt"), "content": "automatic fixture\n"})
 			arguments, _ = json.Marshal(map[string]string{"code": "return await tools.write_file(" + string(arguments) + ");"})
 			body, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"tool_calls": []any{map[string]any{"index": 0, "id": "fixture-write", "type": "function", "function": map[string]any{"name": "codemode", "arguments": string(arguments)}}}}, "finish_reason": "tool_calls"}}})
 			fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", body)

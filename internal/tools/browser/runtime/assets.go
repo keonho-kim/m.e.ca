@@ -1,7 +1,7 @@
 // Purpose: Select the pinned helper and construct versioned official Chrome distribution paths.
 // Pattern: Platform distribution manifest.
 // Usage: Ensure selects the helper; Stable discovery selects a Chrome version for its platform.
-// Related: internal/tools/browser/runtime/install.go, docs/browser.md.
+// Related: internal/tools/browser/runtime/install.go, docs/runtime.md.
 package runtime
 
 import (

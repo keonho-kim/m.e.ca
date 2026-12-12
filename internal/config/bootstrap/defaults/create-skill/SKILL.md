@@ -13,7 +13,7 @@ description: Create or revise an Agent Skill with valid SKILL.md metadata, focus
 
 - Inspect relevant installed skills through `tools.list_skills` and `tools.load_skill` inside `codemode` when needed to establish whether a suitable skill already exists. Reuse supplied reads. For an update, read the current SKILL.md and resources before editing them. Keep instructions that still serve the workflow.
 
-- Use the user's requested location. Otherwise create a project skill at `<project_root>/.agents/skills/<name>/SKILL.md`. MECA also discovers personal skills at `~/.meca/skills/` and shared skills at `~/.agents/skills/`. Keep writes within the current tool access and approval policy.
+- Use the user's requested location. Otherwise create a project skill at `<project_root>/.agents/skills/<name>/SKILL.md`. MECA also discovers personal skills at `~/.meca/skills/` and shared skills at `~/.agents/skills/`. Use the available tools to write only the requested skill and its resources.
 
 ## Write a valid SKILL.md
 

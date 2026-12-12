@@ -71,7 +71,7 @@ func (a *app) dispatchFileInput(command commands.Command, reserve bool) {
 }
 
 func (a *app) finishFileSubmission() {
-	if a.page == "approval" || a.files.fileSelectionBusy {
+	if a.files.fileSelectionBusy {
 		return
 	}
 	pending := a.compose.fileSubmission

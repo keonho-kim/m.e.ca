@@ -1,6 +1,6 @@
 // Purpose: Apply disjoint exact-text replacements against one current source and report positions.
 // Pattern: Atomic in-memory batch transformation.
-// Usage: File preparation calls ReplaceMany before candidate freezing and user approval.
+// Usage: File preparation calls ReplaceMany before freezing the replacement bytes.
 // Related: internal/tools/local/textedit/edit.go, internal/tools/local/candidate.go.
 package textedit
 

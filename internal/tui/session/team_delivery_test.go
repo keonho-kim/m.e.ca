@@ -1,4 +1,4 @@
-// Purpose: Verify queued peer streams cannot overwrite each other or cross ordered approval barriers.
+// Purpose: Verify queued peer streams cannot overwrite each other or cross ordered completion barriers.
 // Pattern: Deterministic mailbox behavior tests.
 // Usage: go test -race ./internal/tui/session -run TestTeamDelivery.
 // Related: internal/tui/session/request_delivery.go, internal/tui/session/delivery.go.
@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestTeamDeliveryKeepsLatestSnapshotForEachPeer(t *testing.T) {
@@ -32,24 +31,24 @@ func TestTeamDeliveryKeepsLatestSnapshotForEachPeer(t *testing.T) {
 		t.Fatalf("crossed sources: %v", seen)
 	}
 }
-func TestTeamDeliveryFreezesStreamsBeforeApproval(t *testing.T) {
+func TestTeamDeliveryFreezesStreamsAtCompletion(t *testing.T) {
 	delivery := requestDelivery{team: true}
 	queue := make(chan notice, 8)
 	ctx := context.Background()
 	if err := delivery.stream(ctx, queue, runrecord.Event{Kind: "stream", Agent: "Hana", Text: "before"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := delivery.post(ctx, queue, notice{Approval: &toolapi.Approval{Name: "change"}}); err != nil {
+	if err := delivery.post(ctx, queue, notice{Done: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := delivery.stream(ctx, queue, runrecord.Event{Kind: "stream", Agent: "Hana", Text: "after"}); err != nil {
 		t.Fatal(err)
 	}
 	if event := (<-queue).Stream.take(); event.Text != "before" {
-		t.Fatal("later stream crossed approval")
+		t.Fatal("later stream crossed completion")
 	}
-	if (<-queue).Approval == nil {
-		t.Fatal("approval lost")
+	if !(<-queue).Done {
+		t.Fatal("completion lost")
 	}
 	if event := (<-queue).Stream.take(); event.Text != "after" {
 		t.Fatal("later stream lost")

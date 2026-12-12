@@ -103,13 +103,13 @@ func TestCompactionContext(t *testing.T) {
 	effort := "medium"
 	a.connection.selection = modelconn.Selection{Connection: connection, Model: "Qwen/Qwen3.8-27B", Thinking: &on, ReasoningEffort: &effort}
 	a.startRequest(requestinput.Capture("Continue the earlier goal", a.selectedPaths()))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	memory, err := a.opts.Store.Memory(ctx, a.opts.Session.ID)
 	if err != nil || memory.Revision != 1 || !strings.Contains(memory.Markdown, "src/auth.go") {
 		t.Fatalf("memory: %+v %v", memory, err)
 	}
 	a.startRequest(requestinput.Capture("New goal after compaction", a.selectedPaths()))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	usage, err := a.opts.Store.MemoryWatermark(ctx, a.opts.Session.ID, memory.UsageThrough)
 	if err != nil || usage.Tokens != (20+7) {
 		t.Fatalf("request input and output not counted once: %+v %v", usage, err)
@@ -180,7 +180,7 @@ func TestManualCompactionCommand(t *testing.T) {
 	a.connection.selection = modelconn.Selection{Connection: connection, Model: model.ID, Details: &model}
 	a.compose.editor.Set("!compact")
 	a.submit()
-	drainTask(t, a, false)
+	drainTask(t, a)
 	memory, err := a.opts.Store.Memory(ctx, a.opts.Session.ID)
 	if err != nil || memory.Revision != 1 || memory.Markdown != "Preserve the blue file." {
 		t.Fatalf("memory = %+v, error %v", memory, err)

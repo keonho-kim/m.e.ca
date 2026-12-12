@@ -6,18 +6,17 @@ package session
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/media"
 	"sync"
+
+	"github.com/keonho-kim/meca/internal/agent/media"
 
 	"github.com/gdamore/tcell/v3"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/fileview"
-	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/skills"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/tui/input"
@@ -43,7 +42,6 @@ type Options struct {
 	Vault        *credentials.Vault
 }
 type app struct {
-	approvalPreview             approvalPreviewState
 	skills                      skillBrowserState
 	team                        teamMode
 	files                       fileBrowserState
@@ -56,7 +54,6 @@ type app struct {
 	headerTitle                 string
 	language                    locale.Language
 	languageConfirm             bool
-	permissionConfirm           bool
 	pasted                      pasteInput
 	scrollbar                   scrollbarState
 	inputRegion, selectionInput inputRegion
@@ -73,14 +70,10 @@ type app struct {
 	cancel                      context.CancelFunc
 	workers                     sync.WaitGroup
 	events                      chan notice
-	settings                    policy.Settings
 	page                        string
 	choices                     []string
 	choice                      int
 	menuInput                   input.Editor
-	proposal                    *toolapi.Approval
-	decision                    chan bool
-	approvalReturn              string
 	exit                        bool
 	newSession                  bool
 	paste                       bool

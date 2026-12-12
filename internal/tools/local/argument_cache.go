@@ -52,7 +52,11 @@ func (e *Executor) parsedCall(call toolapi.Call) (toolcatalog.Specification, too
 
 // ValidateCallArguments shares local parsing with planning and preparation.
 func (e *Executor) ValidateCallArguments(call toolapi.Call, definition toolapi.Definition) error {
-	if call.Name == definition.Name && argumentWeight(call) <= argumentCacheBytes && toolcatalog.MatchesParameters(definition) {
+	if call.Name == definition.Name && toolcatalog.MatchesParameters(definition) {
+		if argumentWeight(call) > argumentCacheBytes {
+			_, _, err := toolcatalog.Parse(call)
+			return err
+		}
 		_, err := e.cachedArguments(call)
 		return err
 	}

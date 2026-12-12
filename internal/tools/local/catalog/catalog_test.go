@@ -54,7 +54,6 @@ func TestCatalogAdvertisesSupportedTools(t *testing.T) {
 }
 
 func TestActionReasonContract(t *testing.T) {
-	reason := strings.Repeat("한", 64)
 	for _, tc := range []struct {
 		name, arguments string
 	}{
@@ -63,8 +62,19 @@ func TestActionReasonContract(t *testing.T) {
 		{"edit_file", `"path":"note.txt","edits":[{"old_text":"ready","new_text":"done"}]`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			definition := Definitions(tc.name)[0]
+			if definition.Parameters[0].Name != "reason" || definition.Parameters[0].Max != 64 || !MatchesParameters(definition) {
+				t.Fatal("private acceptance changed the advertised reason contract")
+			}
+			encodedSchema, err := json.Marshal(definition.JSONSchema())
+			var schema struct {
+				Properties map[string]struct{ MaxLength int }
+			}
+			if err != nil || json.Unmarshal(encodedSchema, &schema) != nil || schema.Properties["reason"].MaxLength != 64 {
+				t.Fatalf("provider schema exposed a different reason limit: %s", encodedSchema)
+			}
 			call := toolapi.Call{ID: "call_reason", Name: tc.name}
-			for _, value := range []string{"", `null`, `""`, `"   "`, `"line\nbreak"`, `"line\u2028break"`, `"escape\u001b"`, `"\u200b"`, `"\ud800"`, `"\u202eCheck"`, `"` + strings.Repeat("한", 65) + `"`} {
+			for _, value := range []string{"", `null`, `""`, `"   "`, `"line\nbreak"`, `"line\u2028break"`, `"escape\u001b"`, `"\u200b"`, `"\ud800"`, `"\u202eCheck"`, `"` + strings.Repeat("한", 129) + `"`} {
 				body := tc.arguments
 				if value != "" {
 					body += `,"reason":` + value
@@ -74,9 +84,15 @@ func TestActionReasonContract(t *testing.T) {
 					t.Fatalf("invalid reason %q returned %v", value, err)
 				}
 			}
-			call.Arguments = json.RawMessage("{" + tc.arguments + `,"reason":"` + reason + `"}`)
-			if _, _, err := Parse(call); err != nil {
-				t.Fatalf("rejected valid reason placed last: %v", err)
+			for _, reason := range []string{strings.Repeat("한", 64), strings.Repeat("한", 65), "Fix DB-untouched assertions to treat missing entries table as zero rows", strings.Repeat("한", 128), strings.Repeat("😀", 128)} {
+				encoded, err := json.Marshal(reason)
+				if err != nil {
+					t.Fatal(err)
+				}
+				call.Arguments = json.RawMessage("{" + tc.arguments + `,"reason":` + string(encoded) + "}")
+				if _, input, err := Parse(call); err != nil || input.Reason != reason {
+					t.Fatalf("reason was rejected or changed: %q, %v", input.Reason, err)
+				}
 			}
 		})
 	}

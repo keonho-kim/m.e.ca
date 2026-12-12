@@ -12,7 +12,7 @@ import (
 )
 
 func (s *execution) validateCodeCalls(calls []toolapi.Call) ([]validatedCall, []error) {
-	definition := s.codeDefinition
+	definition := s.context.codeDefinition
 	validated := make([]validatedCall, len(calls))
 	var problems []error
 	for i, call := range calls {

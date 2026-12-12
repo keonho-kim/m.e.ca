@@ -10,19 +10,7 @@ import "meca/v1/skills.proto";
 import "meca/v1/application.proto";
 import "meca/v1/workspace.proto";
 
-message Approval {
-  string id = 1;
-  string call_id = 2;
-  string name = 3;
-  string target = 4;
-  string preview = 5;
-  bool diff = 6;
-  bool user_required = 7;
-  bool truncated = 8;
-  string task_id = 9;
-  string expires_at = 10;
-  repeated string reasons = 11;
-}
+
 message Tool {
   string parent_execution_id = 10;
   SkillRead skill = 9;
@@ -94,17 +82,18 @@ message Notice {
 }
 message RunCompletion {
   enum Status {
+    reserved 4;
     STATUS_UNSPECIFIED = 0;
     COMPLETED = 1;
     FAILED = 2;
     INTERRUPTED = 3;
-    DENIED = 4;
     EXHAUSTED = 5;
   }
   Status status = 1;
   Statistics statistics = 2;
 }
 message Event {
+  reserved 13, 14, 18;
   // Stable request-scoped display identity, independent of delivery and persistence.
   string presentation = 38;
   reserved 8, 9, 17, 25;
@@ -135,10 +124,7 @@ message Event {
   bool reset = 10;
   bool truncated = 11;
   bool final = 12;
-  Approval approval = 13;
-  string approval_id = 14;
   Usage usage = 16;
-  string approval_source = 18;
   string status = 19;
   string error = 20;
   Statistics statistics = 21;

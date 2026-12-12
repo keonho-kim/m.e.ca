@@ -18,7 +18,7 @@ import (
 )
 
 func TextPrefix(body, refs []byte, load func(string, int) (string, bool, error), limit int) (string, bool, error) {
-	raw, reference, err := textSource(body, refs, false)
+	raw, reference, err := textSource(body, refs)
 	if err == nil && reference != "" {
 		return load(reference, limit)
 	}

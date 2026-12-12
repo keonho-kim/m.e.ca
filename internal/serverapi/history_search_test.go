@@ -14,7 +14,7 @@ import (
 )
 
 func TestHistorySearchResumesLargeNarrativesAndMasksBeforeMatching(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)

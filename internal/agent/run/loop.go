@@ -17,7 +17,7 @@ import (
 
 var errEmptyReply = faults.Errorf(diagcatalog.RunEmptyReply)
 
-func (s *execution) drive(ctx context.Context, approve Approver) (resultErr error) {
+func (s *execution) drive(ctx context.Context) (resultErr error) {
 	var err error
 	var draft replyDraft
 	defer func() {
@@ -92,7 +92,7 @@ func (s *execution) drive(ctx context.Context, approve Approver) (resultErr erro
 			compactionAttempted = false
 		}
 		if askErr == nil {
-			s.capacityRecovery = false
+			s.context.capacityRecovery = false
 			correctedReply = false
 		}
 		if askErr != nil {
@@ -129,8 +129,8 @@ func (s *execution) drive(ctx context.Context, approve Approver) (resultErr erro
 				continue
 			}
 			var capacity *modelapi.ContextLimitError
-			if !s.capacityRecovery && errors.As(askErr, &capacity) && !capacity.Partial {
-				s.capacityRecovery = true
+			if !s.context.capacityRecovery && errors.As(askErr, &capacity) && !capacity.Partial {
+				s.context.capacityRecovery = true
 				decision = decisionRequest{}
 				if err = s.compactMemory(ctx, modelapi.InputBudget{}, capacity, nil); err != nil {
 					return errors.Join(askErr, err)
@@ -179,10 +179,10 @@ func (s *execution) drive(ctx context.Context, approve Approver) (resultErr erro
 			}
 			argumentCorrections = 0
 			callCtx := ctx
-			if s.webFetchAllowance >= 0 {
-				callCtx = toolapi.WithWebFetchDecision(ctx, s.webFetchAllowance, s.webFetchUserInput)
+			if s.context.webFetchAllowance >= 0 {
+				callCtx = toolapi.WithWebFetchDecision(ctx, s.context.webFetchAllowance, s.context.webFetchUserInput)
 			}
-			err = s.codeActions(callCtx, reply, calls, decision.supplied, approve)
+			err = s.codeActions(callCtx, reply, calls, decision.supplied)
 			if err != nil {
 				return err
 			}
@@ -213,7 +213,7 @@ func (s *execution) drive(ctx context.Context, approve Approver) (resultErr erro
 			if s.runner.OnAnswer == nil {
 				return nil
 			}
-			s.projection.ReleaseObservations()
+			s.context.projection.ReleaseObservations()
 			decision = decisionRequest{}
 			again, err := s.runner.OnAnswer(ctx, s.result.Text)
 			if err != nil || !again {

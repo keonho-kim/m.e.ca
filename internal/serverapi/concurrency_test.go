@@ -6,10 +6,11 @@ package serverapi
 
 import (
 	"context"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"testing"
 )
 
 func TestConcurrentTasksStayIndependentAndReleaseCapacity(t *testing.T) {
@@ -19,7 +20,7 @@ func TestConcurrentTasksStayIndependentAndReleaseCapacity(t *testing.T) {
 		started <- struct{}{}
 		<-ctx.Done()
 		return ctx.Err()
-	}), false, 2)
+	}), 2)
 	first, cursor := startNativeTask(t, f, "first-task", "first")
 	second, _ := startNativeTask(t, f, "second-task", "second")
 	for range 2 {

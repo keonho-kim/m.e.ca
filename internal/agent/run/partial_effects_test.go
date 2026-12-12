@@ -19,7 +19,7 @@ func TestAppliedEffectSurvivesResultDeliveryFailure(t *testing.T) {
 		r, _, _, _, _ := realBatchRunner(t, nil)
 		r.Generator = &generator{replies: []string{nativeCall("write_file", map[string]any{"reason": "Write fixture file", "path": "a", "content": "written"})}}
 		sentinel := errors.New("display failed")
-		result, err := r.Run(ctx, "write a", approve, func(e runrecord.Event) error {
+		result, err := r.Run(ctx, "write a", func(e runrecord.Event) error {
 			if e.Kind == "tool_succeeded" {
 				if interrupt {
 					cancel()

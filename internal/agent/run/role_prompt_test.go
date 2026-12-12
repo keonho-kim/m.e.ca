@@ -24,7 +24,7 @@ func TestMainAgentPrompt(t *testing.T) {
 	templates.System = "COMMON_RULE"
 	r.Prompts, r.ProjectInstructions = &templates, "PROJECT_RULE"
 	r.ProjectRoot = "/projects/selected directory"
-	if _, err := r.Run(context.Background(), "hello", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "hello", emit); err != nil {
 		t.Fatal(err)
 	}
 	request := g.requests[0]
@@ -59,11 +59,11 @@ func TestBrowserFunctionsFollowToolAvailability(t *testing.T) {
 				r := fixture(g, e, &journal{})
 				profilePrompt := prompt.DefaultsFor(profile)
 				r.Prompts = &profilePrompt
-				r.Settings.Scope = policy.System
+				r.Scope = policy.System
 				if available {
 					r.Tools = browserPromptTools{e}
 				}
-				if _, err := r.Run(t.Context(), "Inspect the project", approve, emit); err != nil {
+				if _, err := r.Run(t.Context(), "Inspect the project", emit); err != nil {
 					t.Fatal(err)
 				}
 				request := g.requests[0]
@@ -82,7 +82,7 @@ func TestBrowserFunctionsFollowToolAvailability(t *testing.T) {
 }
 
 func TestProjectDirectorySurvivesCompaction(t *testing.T) {
-	s := execution{runner: Runner{ProjectRoot: "/projects/new\nquoted\"path", Redact: func(s string) string { return s }}, limits: DefaultLimits(), system: "rules", memoryContext: "Earlier work used /projects/old", checkpoint: runrecord.Checkpoint{Objective: "Continue here"}}
+	s := execution{runner: Runner{ProjectRoot: "/projects/new\nquoted\"path", Redact: func(s string) string { return s }}, limits: DefaultLimits(), checkpoint: runrecord.Checkpoint{Objective: "Continue here"}, context: contextState{system: "rules", memoryContext: "Earlier work used /projects/old"}}
 	request, err := s.request(t.Context())
 	if err != nil {
 		t.Fatal(err)

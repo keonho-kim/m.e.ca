@@ -12,7 +12,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func TestFixedComposerAndStopNotice(t *testing.T) {
@@ -64,25 +63,5 @@ func TestFixedComposerShiftEnter(t *testing.T) {
 	a.render()
 	if strings.TrimSpace(screenLine(a.screen, a.inputRegion.y, 80)) != "> !quit" {
 		t.Fatal("multiline composer did not grow upward")
-	}
-}
-
-func TestFixedSystemScopeOnSessionRestore(t *testing.T) {
-	a := fixture(t)
-	a.settings.Scope = policy.Directory
-	if err := a.restore(); err != nil {
-		t.Fatal(err)
-	}
-	if a.settings.Scope != policy.System {
-		t.Fatal("restoration changed fixed application scope")
-	}
-}
-
-func TestPermissionCommandOpensSettings(t *testing.T) {
-	a := screenFixture(t)
-	typeInput(a, "!permission")
-	a.submit()
-	if a.page != "permission" || a.status != "" || len(a.compose.commandHints) != 0 {
-		t.Fatal("permission settings did not open")
 	}
 }

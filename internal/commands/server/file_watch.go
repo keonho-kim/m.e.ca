@@ -6,6 +6,7 @@ package server
 
 import (
 	"context"
+
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/fileview"
@@ -13,7 +14,7 @@ import (
 )
 
 type fileWatcher interface {
-	Watch(context.Context, policy.Settings, string, func(fileview.FileChange) error) error
+	Watch(context.Context, policy.Scope, string, func(fileview.FileChange) error) error
 }
 
 func (s *Service) WatchFiles(ctx context.Context, path string, notify func(fileview.FileChange) error) error {

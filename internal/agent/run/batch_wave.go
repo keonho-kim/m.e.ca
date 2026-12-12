@@ -12,7 +12,7 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func (s *execution) prepareWave(ctx context.Context, active, calls []validatedCall, preparation int, approve Approver) ([]*readyExecution, error) {
+func (s *execution) prepareWave(ctx context.Context, active, calls []validatedCall, preparation int) ([]*readyExecution, error) {
 	revision := s.instructionRevision
 	ready, index, outcome, err := s.freezeWave(ctx, calls, preparation)
 	if err != nil {
@@ -24,13 +24,6 @@ func (s *execution) prepareWave(ctx context.Context, active, calls []validatedCa
 			releaseReady(ready)
 		}
 	}()
-	for i, prepared := range ready {
-		approved, outcome, err := s.approveExecution(ctx, prepared, approve, s.emit)
-		if err != nil {
-			return nil, errors.Join(s.rejectWave(ctx, calls, i, outcome, err), fatalBatchError(ctx, err))
-		}
-		ready[i] = approved
-	}
 	if err := s.checkSteering(ctx, revision); err != nil {
 		var failure *faults.Failure
 		if errors.As(err, &failure) && failure.Code == diag.InstructionChanged {

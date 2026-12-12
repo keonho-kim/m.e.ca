@@ -14,7 +14,7 @@ test('external model references save through the existing settings screen', asyn
 }, info) => {
   const token = (await readFile(server.tokenFile, 'utf8')).trim();
   const registration = {
-    protocol: 'meca.host.v1',
+    protocol: 'meca.host.v2',
     app: 'browser-app',
     version: 'v1',
     models: [

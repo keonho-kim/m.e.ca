@@ -26,10 +26,10 @@ type coordinationOperation struct {
 	used     atomic.Bool
 }
 
-func (op *coordinationOperation) Approval() toolapi.Approval {
-	return toolapi.Approval{Name: op.call.Name, Target: op.input.Member}
+func (op *coordinationOperation) Preparation() toolapi.Preparation {
+	return toolapi.Preparation{Name: op.call.Name, Target: op.input.Member}
 }
-func (op *coordinationOperation) Execute(ctx context.Context, _ bool) (toolapi.Result, error) {
+func (op *coordinationOperation) Execute(ctx context.Context) (toolapi.Result, error) {
 	if err := ctx.Err(); err != nil {
 		return toolapi.Result{}, err
 	}

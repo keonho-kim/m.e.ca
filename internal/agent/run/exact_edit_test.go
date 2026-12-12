@@ -1,4 +1,4 @@
-// Purpose: Verify shell inspection followed by exact-text editing preserves approval and line positions.
+// Purpose: Verify shell inspection followed by exact-text editing preserves frozen targets and line positions.
 // Pattern: Agent and filesystem integration test.
 // Usage: go test ./internal/agent/run -run TestExactEditDialogue.
 // Related: internal/tools/local/textedit/ranges.go, internal/agent/run/codemode.go.
@@ -26,7 +26,7 @@ func TestExactEditDialogue(t *testing.T) {
 	}}
 	r.Generator = script
 
-	result, err := r.Run(context.Background(), "change the second line", approve, emit)
+	result, err := r.Run(context.Background(), "change the second line", emit)
 	if err != nil || result.Status != runrecord.Answered || len(script.requests) != 4 {
 		t.Fatalf("%+v %v", result, err)
 	}

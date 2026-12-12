@@ -18,7 +18,6 @@ const (
 	Completed   Status = "completed"
 	Failed      Status = "failed"
 	Interrupted Status = diagcatalog.Interrupted
-	Denied      Status = "denied"
 	Exhausted   Status = "exhausted"
 )
 
@@ -29,7 +28,7 @@ type End struct {
 
 func (e End) Check() error {
 	switch e.Status {
-	case Completed, Failed, Interrupted, Denied, Exhausted:
+	case Completed, Failed, Interrupted, Exhausted:
 	default:
 		return faults.Errorf(diagcatalog.WorkInvalidWorkTerminalStatus)
 	}

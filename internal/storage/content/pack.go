@@ -38,7 +38,7 @@ func Pack(body []byte, sharedField string, put func([]byte) (string, error)) ([]
 		if raw[0] == '"' || opaque {
 			payload := []byte(raw)
 			quote := false
-			if raw[0] == '"' {
+			if raw[0] == '"' && embeddedJSONCandidate(raw) {
 				var text string
 				if json.Unmarshal(raw, &text) == nil && json.Valid([]byte(text)) {
 					payload = []byte(text)
@@ -91,6 +91,27 @@ func Pack(body []byte, sharedField string, put func([]byte) (string, error)) ([]
 		return nil, nil, err
 	}
 	return packed, refs, nil
+}
+
+// Ordinary source text cannot contain an embedded JSON value when its first
+// unescaped nonspace byte is not a JSON value prefix. Escapes stay conservative.
+func embeddedJSONCandidate(raw []byte) bool {
+	for _, value := range raw[1:] {
+		if value == '\\' {
+			return true
+		}
+		if jsonSpace(value) {
+			continue
+		}
+		switch value {
+		case '{', '[', '-', 't', 'f', 'n':
+			return true
+		case '"':
+			return false
+		}
+		return value >= '0' && value <= '9'
+	}
+	return false
 }
 
 func appendPath(path []string, key string) []string {

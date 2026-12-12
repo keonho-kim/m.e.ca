@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/team/channel"
 	"github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 
@@ -65,7 +67,7 @@ func Compaction(page []Record) ([]compact.Record, error) {
 						text += "\nOutput: " + output
 					}
 				}
-			} else if event.Kind == "tool_failed" || event.Kind == "denied" || event.Kind == "tool_interrupted" {
+			} else if event.Kind == "tool_failed" || event.Kind == "tool_interrupted" {
 				role, text = "failure", event.Text
 			} else if cp := event.Checkpoint; cp != nil && (cp.Status == "stopped" || cp.Status == diagcatalog.Interrupted) {
 				role, text = "failure", string(cp.Status)+": "+cp.Blocker+" "+cp.Observation
@@ -97,4 +99,22 @@ func toolExcerpt(text string) string {
 		}
 	}
 	return strings.Join(parts, "\n")
+}
+
+func memoryMessage(message model.Message) (string, string) {
+	if channel.IsPeer(message) {
+		return "peer", message.Content
+	}
+	switch message.Role {
+	case "user", "assistant":
+		if message.Incomplete {
+			return "unfinished_assistant_draft", message.Content
+		}
+		return message.Role, message.Content
+	case "tool":
+		if !message.TransientObservation {
+			return "observation", message.Content
+		}
+	}
+	return "", ""
 }

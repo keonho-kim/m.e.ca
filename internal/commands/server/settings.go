@@ -1,4 +1,4 @@
-// Purpose: Commit idle model/permission changes and capture team defaults for the next request.
+// Purpose: Commit idle model changes and conversation team selection.
 // Pattern: Reserved state transition around existing configuration and model I/O use cases.
 // Usage: SetModel and Configure keep network and credential persistence outside the state mutex.
 // Related: internal/commands/modelchange/commit.go, internal/commands/server/operations.go.
@@ -11,73 +11,34 @@ import (
 	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
 	"github.com/keonho-kim/meca/internal/commands/modelchange"
 
-	"github.com/keonho-kim/meca/internal/commands/settings"
 	"github.com/keonho-kim/meca/internal/config"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 )
 
-func (s *Service) Configure(ctx context.Context, session string, permission *string, team *bool) (Snapshot, error) {
-	if (permission == nil) == (team == nil) {
-		return Snapshot{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
-	}
-	var change sessionChange
-	var err error
-	if permission != nil {
-		change, err = s.beginChange(ctx)
-	} else {
-		change, err = s.beginTargetChange(ctx, session)
-	}
+func (s *Service) Configure(ctx context.Context, session string, team bool) (Snapshot, error) {
+	change, err := s.beginTargetChange(ctx, session)
 	if err != nil {
 		return Snapshot{}, err
 	}
 	defer change.finish()
 	c := change.conversation
-
-	if c == nil && team != nil {
+	if c == nil {
 		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerOpenASessionFirst)
 	}
-	next := change.config
-	if permission != nil {
-		s.mu.Lock()
-		busy := len(s.active) > 0 || s.options.Capacity.Active() > 0
-		s.mu.Unlock()
-		if busy {
-			return Snapshot{}, faults.New(diagcatalog.Conflict, diagcatalog.ServerPermissionTaskActive)
-		}
-		var value policy.Permission
-		if err := value.UnmarshalText([]byte(*permission)); err != nil {
-			return Snapshot{}, faults.New(diagcatalog.InvalidArgument, diagcatalog.WrappedCause, err)
-		}
-		next, err = settings.Permission(change.ctx, next, value, s.options.UpdateConfig)
-	} else {
-		if *team && c.Team == nil {
-			return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerTeamServiceIsUnavailable)
-		}
-		err = c.History.SetTeamMode(change.ctx, *team)
+	if team && c.Team == nil {
+		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerTeamServiceIsUnavailable)
 	}
-	if err != nil {
+	if err := c.History.SetTeamMode(change.ctx, team); err != nil {
 		return Snapshot{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.options.Config = next
-	if team != nil {
-		c.TeamEnabled = *team
-	}
-	event := Event{Record: eventKind("settings_changed")}
-	if team != nil {
-		event.Session = c.Runtime.Session.ID
-	}
-	s.publish(event)
-	value := s.snapshot()
-	if c != nil {
-		value = s.sessionSnapshot(c)
-	}
-	return value, nil
+	c.TeamEnabled = team
+	s.publish(Event{Session: c.Runtime.Session.ID, Record: eventKind("settings_changed")})
+	return s.sessionSnapshot(c), nil
 }
 
 func (s *Service) SetModel(ctx context.Context, value ModelSettings) (Snapshot, error) {

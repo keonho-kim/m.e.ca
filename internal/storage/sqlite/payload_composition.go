@@ -54,7 +54,7 @@ func (p *journalEncoder) composeValue(id string, raw []byte) (storedValue, bool,
 			remaining--
 			digest := sha256.Sum256(value)
 			var reference int64
-			err := p.lookup.QueryRowContext(p.ctx, "SELECT id FROM payloads WHERE digest=? AND raw_bytes=? AND codec IN (0,1,2) AND length(body)<=raw_bytes", digest[:], len(value)).Scan(&reference)
+			err := p.lookup.QueryRowContext(p.ctx, "SELECT id FROM payloads WHERE digest=? AND raw_bytes=? AND codec IN (0,1,2,6) AND length(body)<=raw_bytes", digest[:], len(value)).Scan(&reference)
 			if err == nil {
 				regions = append(regions, payloadRegion{offset, offset + len(value), payloadDependency{reference, len(value), digest}})
 				return nil
@@ -126,7 +126,7 @@ func (p *journalEncoder) composeValue(id string, raw []byte) (storedValue, bool,
 func (p *preparedPayload) checkDependencies(ctx context.Context, tx *sql.Tx) error {
 	for _, dependency := range p.dependencies {
 		var id int64
-		err := tx.QueryRowContext(ctx, "SELECT id FROM payloads WHERE id=? AND digest=? AND raw_bytes=? AND codec IN (0,1,2) AND length(body)<=raw_bytes", dependency.reference, dependency.digest[:], dependency.size).Scan(&id)
+		err := tx.QueryRowContext(ctx, "SELECT id FROM payloads WHERE id=? AND digest=? AND raw_bytes=? AND codec IN (0,1,2,6) AND length(body)<=raw_bytes", dependency.reference, dependency.digest[:], dependency.size).Scan(&id)
 		if err != nil {
 			return faults.Errorf(diag.SqlitePreparedImmutablePayloadUnavailable, err)
 		}

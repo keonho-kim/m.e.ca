@@ -59,11 +59,11 @@ func (s *execution) compactMemory(ctx context.Context, budget modelapi.InputBudg
 		return nil
 	}
 	var through int64
-	s.memoryContext, through = memory.Context()
+	s.context.memoryContext, through = memory.Context()
 	if err := s.loadContext(ctx, through); err != nil {
 		return err
 	}
-	s.historyLoaded = true
+	s.context.historyLoaded = true
 	s.beforeCompaction = &before
 	event := runrecord.Event{Kind: "compaction", Text: "Compacted conversation memory; original records retained"}
 	if err := s.record(ctx, event); err != nil {

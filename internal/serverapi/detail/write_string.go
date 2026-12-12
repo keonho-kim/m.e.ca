@@ -13,20 +13,7 @@ import (
 )
 
 func (w *documentWriter) quotedPart(text string) error {
-	if text == "" {
-		return nil
-	}
-	if w.encoder == nil {
-		w.encoder = json.NewEncoder(&w.quoted)
-		w.encoder.SetEscapeHTML(false)
-	}
-	w.quoted.Reset()
-	if err := w.encoder.Encode(text); err != nil {
-		return err
-	}
-	body := w.quoted.Bytes()
-	_, err := w.output.Write(body[1 : len(body)-2])
-	return err
+	return w.quoted.WritePart(w.output, text)
 }
 
 func (w *documentWriter) text(text string) error {

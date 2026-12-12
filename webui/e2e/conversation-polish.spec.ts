@@ -98,14 +98,17 @@ test('references stay in their work area and sent messages show icon tokens', as
   await expect(page.locator('[data-testid="execution-status"]')).not.toContainText('대기 중');
 });
 
-test('save asks for confirmation and closes settings only after successful persistence', async ({
+test('model save asks for confirmation and closes settings only after successful persistence', async ({
+  server: fixture,
   page,
 }) => {
   await page.getByRole('button', { name: '설정', exact: true }).click();
   const modal = page.getByRole('dialog');
   await expect(modal.getByText('파일 탐색 열기', { exact: true })).toHaveCount(0);
   await expect(modal.getByText('스킬 탐색 열기', { exact: true })).toHaveCount(0);
-  await modal.getByRole('button', { name: '실행', exact: true }).click();
+  await modal.getByRole('textbox', { name: /^Base URL/ }).fill(`${fixture.provider}/v1`);
+  await modal.getByRole('combobox', { name: /^모델 ID/ }).click();
+  await page.getByRole('option', { name: 'fixture-model', exact: true }).click();
   await modal.getByRole('button', { name: '저장', exact: true }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('저장하시겠습니까?');

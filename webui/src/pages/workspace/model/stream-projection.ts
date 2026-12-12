@@ -71,7 +71,7 @@ export function applyEvents(
 ): { state: Partial<WorkspaceState>; accepted: readonly EventJson[] } {
   const ordered = orderedEvents(batch, state.replayCursor);
   if (!ordered.events.length) return { state, accepted: ordered.events };
-  let { drafts, tasks, events, approvals, historyRevision, statistics, completionThrough } = state;
+  let { drafts, tasks, events, historyRevision, statistics, completionThrough } = state;
   for (const e of compactDeltas(ordered.events)) {
     if (
       state.removedTarget &&
@@ -100,13 +100,6 @@ export function applyEvents(
     }
     if (e.workspaceId !== state.selection.workspace || e.sessionId !== state.selection.session)
       continue;
-    if (e.kind === 'approval_required' || e.kind === 'approval_closed') {
-      const id = e.approvalId ?? e.approval?.id;
-      approvals = approvals.filter((approval) => approval.id !== id);
-      if (e.kind === 'approval_required' && e.approval) approvals.push(e.approval);
-    }
-    if (e.kind === 'request_finished')
-      approvals = approvals.filter((approval) => approval.taskId !== e.taskId);
     if (e.kind === 'request_started') {
       statistics = null;
       completionThrough = '0';
@@ -216,7 +209,6 @@ export function applyEvents(
     drafts === state.drafts &&
     tasks === state.tasks &&
     events === state.events &&
-    approvals === state.approvals &&
     historyRevision === state.historyRevision &&
     statistics === state.statistics &&
     completionThrough === state.completionThrough &&
@@ -228,7 +220,6 @@ export function applyEvents(
       drafts,
       tasks,
       events,
-      approvals,
       historyRevision,
       statistics,
       completionThrough,

@@ -46,7 +46,7 @@ func TestPublicMetadataDoesNotHydrateBodies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = root.db.Exec("DELETE FROM payloads"); err != nil {
+	if _, err = root.db.Exec("DELETE FROM payload_blocks; DELETE FROM payloads"); err != nil {
 		t.Fatal(err)
 	}
 	meta, err := root.TeamMessageMetadata(ctx, value.Sequence)

@@ -17,14 +17,10 @@ import (
 )
 
 func (s *Store) MemoryRecords(ctx context.Context, session string, after, through int64) (records []compact.Record, cursor int64, err error) {
-	return s.memoryRecords(ctx, session, after, through, history.Compaction)
-}
-
-func (s *Store) memoryRecords(ctx context.Context, session string, after, through int64, project func([]history.Record) ([]compact.Record, error)) (records []compact.Record, cursor int64, err error) {
 	if err := s.checkSession(session); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT t.sequence,t.kind,m.body,m.refs,e.memory_role,CASE WHEN e.memory_bytes>=? THEN '' ELSE e.memory_text END,COALESCE(m.content_bytes,e.memory_bytes,0),COALESCE(e.memory_source,0),t.source_sequence FROM timeline t LEFT JOIN messages m ON t.kind='message' AND m.sequence=t.source_sequence LEFT JOIN tool_events e ON t.kind='event' AND e.sequence=t.source_sequence WHERE t.sequence>? AND t.sequence<=? AND NOT ("+transientObservationSQL+") ORDER BY t.sequence LIMIT 64", largeMemoryTextBytes, after, through)
+	rows, err := s.db.QueryContext(ctx, "SELECT t.sequence,t.kind,m.body,m.refs,e.memory_role,CASE WHEN e.memory_bytes>=? THEN '' ELSE e.memory_text END,COALESCE(m.content_bytes,e.memory_bytes,0),COALESCE(e.memory_source,0),t.source_sequence FROM timeline t LEFT JOIN messages m ON t.kind='message' AND m.sequence=t.source_sequence LEFT JOIN tool_events e ON t.kind='event' AND e.sequence=t.source_sequence WHERE t.sequence>? AND t.sequence<=? AND NOT ("+transientObservationSQL+") ORDER BY t.sequence LIMIT 64", largeObservationBytes, after, through)
 	if err != nil {
 		return nil, after, err
 	}
@@ -52,7 +48,7 @@ func (s *Store) memoryRecords(ctx context.Context, session string, after, throug
 			e.text = *text
 		}
 		if contentBytes < 0 || contentBytes > content.MaxBytes {
-			err = faults.New(diagcatalog.IntegrityFailed, diagcatalog.MemoryPassageSourceInvalid)
+			err = faults.New(diagcatalog.IntegrityFailed, diagcatalog.ContentStoredPayloadIntegrityCheckFailed)
 			break
 		}
 		e.textBytes = contentBytes
@@ -73,21 +69,21 @@ func (s *Store) memoryRecords(ctx context.Context, session string, after, throug
 	}
 	lease := processmemory.NewPayloadLease()
 	defer lease.Close()
-	if bytes >= largeMemoryTextBytes {
+	if bytes >= largeObservationBytes {
 		if err := lease.Resize(bytes*4 + 1<<20); err != nil {
 			return nil, cursor, err
 		}
 	}
 	for i := range page {
 		e := &page[i]
-		if e.record.kind != "event" || e.public > 0 || e.role == "" || e.textBytes < largeMemoryTextBytes {
+		if e.record.kind != "event" || e.public > 0 || e.role == "" || e.textBytes < largeObservationBytes {
 			continue
 		}
 		if err := s.db.QueryRowContext(ctx, "SELECT memory_text FROM tool_events WHERE sequence=?", e.source).Scan(&e.text); err != nil {
 			return nil, cursor, err
 		}
 		if len(e.text) != e.textBytes {
-			return nil, cursor, faults.New(diagcatalog.IntegrityFailed, diagcatalog.MemoryPassageSourceInvalid)
+			return nil, cursor, faults.New(diagcatalog.IntegrityFailed, diagcatalog.ContentStoredPayloadIntegrityCheckFailed)
 		}
 	}
 	var shared map[string]string
@@ -123,7 +119,7 @@ func (s *Store) memoryRecords(ctx context.Context, session string, after, throug
 			if err != nil {
 				return nil, cursor, err
 			}
-			projected, err := project([]history.Record{{Sequence: e.record.sequence, Kind: "message", Message: message}})
+			projected, err := history.Compaction([]history.Record{{Sequence: e.record.sequence, Kind: "message", Message: message}})
 			if err != nil {
 				return nil, cursor, err
 			}

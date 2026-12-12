@@ -1,7 +1,7 @@
 // Purpose: Reject submitted images before task execution when the selected model lacks vision support.
 // Pattern: Deterministic admission policy.
 // Usage: Native admission calls checkImageModel after model preparation.
-// Related: internal/commands/server/tasks.go, internal/commands/server/submission.go.
+// Related: internal/commands/server/tasks.go, internal/commands/server/admission.go.
 package server
 
 import (

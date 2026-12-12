@@ -100,7 +100,7 @@ func TestCodeUndefinedResultDeliversOutputsWithoutRepeatingEffects(t *testing.T)
 		args, _ := json.Marshal(map[string]string{"code": code})
 		return emit(modelapi.Event{Calls: []toolapi.Call{{ID: fmt.Sprintf("code_%d", step), Name: "codemode", Arguments: args}}, Done: true})
 	})
-	result, err := r.Run(t.Context(), "Run the requested effect once and report its output.", approve, func(event runrecord.Event) error {
+	result, err := r.Run(t.Context(), "Run the requested effect once and report its output.", func(event runrecord.Event) error {
 		if event.Kind == "tool_started" && event.Call != nil && event.Call.Name == "execute_command" {
 			commands++
 		}
@@ -122,7 +122,7 @@ func TestCodeDefinedNullRemainsAnIntentionalResult(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`await tools.inspect_fixture({path:"a"}); return null;`), "Done"}}
 	e := &executor{outcomes: []toolapi.Result{{Content: json.RawMessage(`{"private":"unneeded original"}`)}}}
 	r := fixture(g, e, &journal{})
-	if _, err := r.Run(t.Context(), "Perform the requested operation.", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Perform the requested operation.", emit); err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
@@ -165,7 +165,7 @@ func TestCodeUncertainCommitStopsBeforeFallbackDelivery(t *testing.T) {
 		reason:"Perform the requested effect",command:"printf 'once\\n' >> counter.txt"
 	});`)}}
 	r.Generator = g
-	_, err := r.Run(t.Context(), "Run the effect once.", approve, emit)
+	_, err := r.Run(t.Context(), "Run the effect once.", emit)
 	if !errors.Is(err, errRuntimeRecord) || len(g.requests) != 1 {
 		t.Fatalf("uncertain persistence continued model decisions: requests=%d err=%v", len(g.requests), err)
 	}
@@ -202,7 +202,7 @@ func TestCodeFallbackBoundsAndRedactsLargeOutputs(t *testing.T) {
 	e := &executor{outcomes: []toolapi.Result{{Content: original}, {Content: original}}}
 	r := fixture(g, e, &journal{})
 	r.Redact = func(text string) string { return strings.ReplaceAll(text, secret, "[redacted]") }
-	if _, err := r.Run(t.Context(), "Read both requested sources.", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Read both requested sources.", emit); err != nil {
 		t.Fatal(err)
 	}
 	body := latestCodeOutput(g.requests[1])
@@ -244,7 +244,7 @@ func TestCodeFallbackDeliversALargeCompleteResultToTheModel(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`await tools.inspect_fixture({path:"a"});`), "Done"}}
 	e := &executor{outcomes: []toolapi.Result{{Content: original}}}
 	r := fixture(g, e, &journal{})
-	if _, err := r.Run(t.Context(), "Read the requested source.", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Read the requested source.", emit); err != nil {
 		t.Fatal(err)
 	}
 	var response struct {

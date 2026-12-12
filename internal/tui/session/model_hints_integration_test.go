@@ -82,7 +82,7 @@ func TestModelHintsConnection(t *testing.T) {
 				t.Fatal("confirmation was bypassed")
 			}
 			a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "y", 0))
-			drainTask(t, a, false)
+			drainTask(t, a)
 			if a.connection.selection.Model != expected || a.connection.client == nil || a.page != "chat" || posts.Load() != 0 {
 				t.Fatalf("selection=%+v status=%s", a.connection.selection, a.status)
 			}
@@ -114,7 +114,7 @@ func TestModelHintsRefreshOnReentry(t *testing.T) {
 	f.Endpoint.Set(server.URL)
 	f.Row = modelsettings.Name
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if calls.Load() != 1 || len(f.Hints) != 1 || f.Hints[0] != "model-1" {
 		t.Fatalf("initial catalog: calls=%d hints=%v", calls.Load(), f.Hints)
 	}
@@ -124,7 +124,7 @@ func TestModelHintsRefreshOnReentry(t *testing.T) {
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if calls.Load() != 2 || f.Name.String() != "model" || len(f.Hints) != 1 || f.Hints[0] != "model-2" {
 		t.Fatalf("refreshed catalog: calls=%d input=%q hints=%v", calls.Load(), f.Name.String(), f.Hints)
 	}

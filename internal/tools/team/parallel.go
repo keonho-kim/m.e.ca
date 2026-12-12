@@ -11,7 +11,7 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, active, calls []toolapi.Call, maximum int) (toolapi.BatchPlan, error) {
+func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active, calls []toolapi.Call, maximum int) (toolapi.BatchPlan, error) {
 	if len(calls) == 0 {
 		return toolapi.BatchPlan{PreparationConcurrency: 1}, nil
 	}
@@ -30,5 +30,5 @@ func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, 
 			return toolapi.BatchPlan{PreparationConcurrency: 1}, nil
 		}
 	}
-	return e.Local.ParallelBatch(ctx, settings, active, calls[:end], maximum)
+	return e.Local.ParallelBatch(ctx, scope, active, calls[:end], maximum)
 }

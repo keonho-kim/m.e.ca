@@ -7,9 +7,10 @@ package run
 import (
 	"context"
 	"encoding/json"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -32,7 +33,7 @@ func TestNativeBatchRejectsInvalidArgumentsBeforeAnyPreparation(t *testing.T) {
 	g, e, j := &batchGenerator{}, &executor{}, &journal{}
 	r := fixture(&generator{}, e, j)
 	r.Generator = g
-	result, err := r.Run(context.Background(), "create two files", approve, emit)
+	result, err := r.Run(context.Background(), "create two files", emit)
 	if err != nil || e.prepared != 0 || e.executed != 0 || result.Status != runrecord.Answered || !result.HadToolFailure || len(g.requests) != 2 {
 		t.Fatalf("result=%+v prepared=%d executed=%d: %v", result, e.prepared, e.executed, err)
 	}
@@ -49,7 +50,7 @@ func TestRejectedBatchCommitsFeedbackWithItsAssistantCall(t *testing.T) {
 	g, e, j := &batchGenerator{}, &executor{}, &journal{failKind: "tool_failed"}
 	r := fixture(&generator{}, e, j)
 	r.Generator = g
-	if _, err := r.Run(t.Context(), "Create two files.", approve, emit); err == nil || e.prepared != 0 || len(g.requests) != 1 {
+	if _, err := r.Run(t.Context(), "Create two files.", emit); err == nil || e.prepared != 0 || len(g.requests) != 1 {
 		t.Fatalf("failed rejection save did not stop before preparation: requests=%d prepared=%d err=%v", len(g.requests), e.prepared, err)
 	}
 	for _, message := range j.messages {

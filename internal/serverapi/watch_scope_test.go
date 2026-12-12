@@ -7,14 +7,15 @@ package serverapi
 import (
 	"bufio"
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/model"
-	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"google.golang.org/protobuf/encoding/protojson"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
+	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 type scopedFrame struct{ kind, id, data string }
@@ -54,7 +55,7 @@ func TestScopedSSECursorAndSelectedSnapshot(t *testing.T) {
 		case <-release:
 		}
 		return emit(model.Event{Delta: " finished", Done: true})
-	}), false, 2)
+	}), 2)
 	selected, err := f.app.Select(t.Context(), "", true)
 	if err != nil {
 		t.Fatal(err)

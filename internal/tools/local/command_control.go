@@ -16,8 +16,8 @@ import (
 
 type commandControlOperation struct{ operation }
 
-func (op *commandControlOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *commandControlOperation) Execute(ctx context.Context) (toolapi.Result, error) {
+	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
 	}
 	return op.commandControl(ctx)

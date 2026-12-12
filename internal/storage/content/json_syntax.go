@@ -4,6 +4,11 @@
 // Related: internal/storage/content/stream_raw.go, internal/storage/content/json_syntax_test.go.
 package content
 
+import "bytes"
+
+// A single ASCII set recognizes every JSON string terminator, escape and forbidden control.
+const jsonStringStops = "\"\\\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f"
+
 const (
 	jsonRootValue byte = iota
 	jsonRootDone
@@ -33,9 +38,9 @@ type rawJSONSyntax struct {
 func (p *rawJSONSyntax) write(piece []byte) bool {
 	for len(piece) > 0 {
 		if p.quoted && !p.escaped && p.unicodeLeft == 0 {
-			plain := 0
-			for plain < len(piece) && piece[plain] >= 0x20 && piece[plain] != '"' && piece[plain] != '\\' {
-				plain++
+			plain := bytes.IndexAny(piece, jsonStringStops)
+			if plain < 0 {
+				return true
 			}
 			piece = piece[plain:]
 			if len(piece) == 0 {

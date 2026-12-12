@@ -53,7 +53,7 @@ func TestVisionInputAcrossNativeProtocols(t *testing.T) {
 			f := newFixture(t, visionGenerate{func(_ context.Context, r model.Request, emit func(model.Event) error) error {
 				seen <- r
 				return emit(model.Event{Delta: "image received", Done: true})
-			}}, false)
+			}})
 			transport := nativeTransport(t, f, protocol)
 			image := uploadImage(t, transport, pixels)
 			selected := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState()
@@ -86,7 +86,7 @@ func TestVisionInputAcrossNativeProtocols(t *testing.T) {
 	}
 }
 func TestVisionInputRejectsTextOnlyModel(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport := nativeTransport(t, f, "sse")
 	image := uploadImage(t, transport, nativePNG(t))
 	selected := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState()

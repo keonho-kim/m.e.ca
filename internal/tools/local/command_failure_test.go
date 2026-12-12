@@ -41,11 +41,11 @@ func TestArchiveFailureKeepsProcessIdentity(t *testing.T) {
 	actual := e.artifacts
 	e.artifacts = filepath.Join(actual, "missing")
 	defer func() { e.artifacts = actual }()
-	op, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System}, call("execute_command", `{"command":"printf done"}`))
+	op, err := e.Prepare(t.Context(), policy.System, call("execute_command", `{"command":"printf done"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(t.Context(), false)
+	result, err := op.Execute(t.Context())
 	if err == nil || !result.Started || result.Process == nil || result.Process.CommandID == "" || result.Process.Status != "exited" {
 		t.Fatalf("archive error lost the completed process: %+v %v", result, err)
 	}

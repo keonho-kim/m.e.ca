@@ -17,8 +17,6 @@ const (
 	focusFileConfirmation
 	focusModel
 	focusLanguage
-	focusPermission
-	focusApproval
 )
 
 func (a *app) focus() focusKind {
@@ -46,10 +44,6 @@ func (a *app) focus() focusKind {
 		return focusModel
 	case "language":
 		return focusLanguage
-	case "permission":
-		return focusPermission
-	case "approval":
-		return focusApproval
 	}
 	return focusMenu
 }
@@ -68,10 +62,6 @@ func (f focusKind) page() string {
 		return "model"
 	case focusLanguage:
 		return "language"
-	case focusPermission:
-		return "permission"
-	case focusApproval:
-		return "approval"
 	}
 	return "menu"
 }

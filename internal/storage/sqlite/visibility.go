@@ -1,6 +1,6 @@
 // Purpose: Classify committed messages and events for the visible conversation timeline.
 // Pattern: Pure journal projection.
-// Usage: Message/event writers and the schema-29 backfill share one visibility rule.
+// Usage: Message/event writers use current visibility; the schema-29 backfill retains its frozen revision.
 // Related: internal/storage/sqlite/messages.go, internal/storage/sqlite/events.go, internal/storage/sqlite/migration_steps.go.
 package sqlite
 
@@ -26,10 +26,11 @@ func visibleEvent(event *runrecord.Event) bool {
 	if event == nil {
 		return false
 	}
-	for _, kind := range visibleEventKindsV29 {
-		if event.Kind == kind {
-			return true
-		}
+	switch event.Kind {
+	case "thinking", "progress", "skill_loaded", "compaction_finished", "tool_succeeded", "tool_failed",
+		"tool_interrupted", "command_finished", "run_checkpoint", "team_message", "team_progress",
+		"team_work", "team_discussion", "team_notice", "team_reference":
+		return true
 	}
 	return false
 }

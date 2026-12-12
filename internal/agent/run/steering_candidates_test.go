@@ -1,6 +1,6 @@
 // Purpose: Reject stale single-agent candidates while preserving completed effects and native replies.
 // Pattern: Scripted instruction-boundary regression tests.
-// Usage: Runtime tests inject user steering during generation, between waves and during approval.
+// Usage: Runtime tests inject user steering during generation, between waves and during preparation.
 // Related: internal/agent/run/steering.go, internal/agent/run/execute.go, internal/agent/run/batch.go.
 package run
 
@@ -14,6 +14,7 @@ import (
 
 	model "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func TestSingleSteeringDuringGenerationRejectsOldCandidate(t *testing.T) {
@@ -28,7 +29,7 @@ func TestSingleSteeringDuringGenerationRejectsOldCandidate(t *testing.T) {
 		}
 		return nil
 	}
-	if _, err := r.Run(context.Background(), "Continue implementation", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Continue implementation", emit); err != nil {
 		t.Fatal(err)
 	}
 	if tools.prepared != 0 || tools.executed != 0 || len(g.requests) != 2 {
@@ -73,7 +74,7 @@ func TestSingleSteeringBetweenWavesPreservesTheCompletedSibling(t *testing.T) {
 		}
 		return nil
 	}
-	if _, err := r.Run(context.Background(), "Create both files", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Create both files", emit); err != nil {
 		t.Fatal(err)
 	}
 	if !delivered || tools.executed != 1 || tools.prepared != 1 || requests != 2 {
@@ -81,20 +82,30 @@ func TestSingleSteeringBetweenWavesPreservesTheCompletedSibling(t *testing.T) {
 	}
 }
 
-func TestSingleSteeringDuringApprovalRejectsThePreparedCandidate(t *testing.T) {
+type steeringPreparationTools struct {
+	executor
+	afterPreparation func()
+}
+
+func (e *steeringPreparationTools) Prepare(ctx context.Context, scope policy.Scope, call tool.Call) (tool.Execution, error) {
+	op, err := e.executor.Prepare(ctx, scope, call)
+	if err == nil {
+		e.afterPreparation()
+	}
+	return op, err
+}
+func TestSingleSteeringDuringPreparationRejectsThePreparedOperation(t *testing.T) {
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "file", "content": "obsolete"}), "Preserved existing files"}}
-	tools, j := &executor{approval: true}, &journal{}
-	r := fixture(g, tools, j)
+	tools, j := &steeringPreparationTools{}, &journal{}
+	r := fixture(g, &tools.executor, j)
+	r.Tools = tools
 	var pending []string
 	r.PollSteering = func() []string { values := pending; pending = nil; return values }
-	approve := func(context.Context, tool.Approval) (bool, error) {
-		pending = []string{"Do not modify file"}
-		return true, nil
-	}
-	if _, err := r.Run(context.Background(), "Update file", approve, emit); err != nil {
+	tools.afterPreparation = func() { pending = []string{"Keep file unchanged"} }
+	if _, err := r.Run(t.Context(), "Update file", emit); err != nil {
 		t.Fatal(err)
 	}
 	if tools.prepared != 1 || tools.executed != 0 || len(g.requests) != 2 {
-		t.Fatal("approval masked a newer user instruction", tools.prepared, tools.executed, len(g.requests))
+		t.Fatal("newer instruction was lost", tools.prepared, tools.executed, len(g.requests))
 	}
 }

@@ -32,7 +32,7 @@ func TestAttemptMetrics(t *testing.T) {
 				return emit(modelapi.Event{Delta: "b", Done: true, Usage: &modelapi.TokenUsage{Input: 100, Output: 110}})
 			})
 			var end record.Event
-			_, err := r.Run(t.Context(), "hello", approve, func(e record.Event) error {
+			_, err := r.Run(t.Context(), "hello", func(e record.Event) error {
 				if e.Kind == "usage" {
 					end = e
 				}

@@ -29,8 +29,8 @@ func TestWebFetchAcceptsPublicURLWithoutRegistration(t *testing.T) {
 	defer e.Close()
 	for _, definition := range e.Definitions() {
 		if definition.Name == toolapi.WebFetch {
-			op, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System}, call(toolapi.WebFetch, `{"url":"https://example.org/docs"}`))
-			if op == nil || err != nil || op.Approval().Required {
+			op, err := e.Prepare(t.Context(), policy.System, call(toolapi.WebFetch, `{"url":"https://example.org/docs"}`))
+			if op == nil || err != nil {
 				t.Fatalf("public URL required additional setup: %v", err)
 			}
 			return
@@ -53,7 +53,7 @@ func TestWebFetchRequiresInstalledChrome(t *testing.T) {
 			t.Fatal("advertised WebFetch without an installed Chrome")
 		}
 	}
-	op, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System}, call(toolapi.WebFetch, `{"url":"http://127.0.0.1:8080"}`))
+	op, err := e.Prepare(t.Context(), policy.System, call(toolapi.WebFetch, `{"url":"http://127.0.0.1:8080"}`))
 	if op != nil || err == nil {
 		t.Fatal("prepared WebFetch without an installed Chrome")
 	}
@@ -66,8 +66,8 @@ func TestWebFetchUnavailableWithoutDocumentReader(t *testing.T) {
 			t.Fatal("advertised WebFetch without a document reader")
 		}
 	}
-	operation, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System, Permission: policy.PermissionAllMighty}, call(toolapi.WebFetch, `{"url":"http://127.0.0.1:8080"}`))
+	operation, err := e.Prepare(t.Context(), policy.System, call(toolapi.WebFetch, `{"url":"http://127.0.0.1:8080"}`))
 	if operation != nil || err == nil {
-		t.Fatal("unavailable WebFetch was prepared under All Mighty")
+		t.Fatal("unavailable WebFetch was prepared")
 	}
 }

@@ -16,7 +16,6 @@ import (
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/tools/local"
 )
@@ -36,11 +35,10 @@ func TestCommandFailureReachesModel(t *testing.T) {
 	j := &journal{}
 	r := fixture(g, &executor{}, j)
 	r.Tools = tools
-	r.Settings.Scope = policy.System
-	approvals := 0
-	result, err := r.Run(context.Background(), "run check", func(context.Context, toolapi.Approval) (bool, error) { approvals++; return true, nil }, emit)
-	if err != nil || result.Status != runrecord.Answered || approvals != 0 || len(g.requests) != 2 {
-		t.Fatalf("result=%+v err=%v approvals=%d requests=%d", result, err, approvals, len(g.requests))
+	r.Scope = policy.System
+	result, err := r.Run(context.Background(), "run check", emit)
+	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 2 {
+		t.Fatalf("result=%+v err=%v requests=%d", result, err, len(g.requests))
 	}
 	found := false
 	for _, message := range j.messages {
@@ -84,7 +82,7 @@ func TestNoMatchSearchFinishesWithoutCorrectionOrRetry(t *testing.T) {
 	}
 	g := &generator{replies: []string{nativeCall("execute_command", map[string]any{"reason": "Verify command outcome", "command": "grep TODO app.txt"}), "No TODO matches were found; grep exited with code 1."}}
 	r.Generator = g
-	result, err := r.Run(context.Background(), "Search app.txt for TODO and report whether it occurs", approve, emit)
+	result, err := r.Run(context.Background(), "Search app.txt for TODO and report whether it occurs", emit)
 	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 2 {
 		t.Fatalf("unnecessary recovery: %+v %v calls=%d", result, err, len(g.requests))
 	}

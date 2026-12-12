@@ -16,7 +16,8 @@ message HostContext {
   bool external_only = 6;
 }
 message HostRegistration {
-  // UTF-8 JSON described by meca.host.v1; no provider credentials are accepted.
+  // UTF-8 registration JSON for the protocol advertised by HostSupport.protocol.
+  // Provider credentials stay with the external app.
   bytes registration_json = 1;
 }
 message HostConnection {

@@ -1,4 +1,4 @@
-// Purpose: Index approval and skill previews sparsely and materialize only visible rows.
+// Purpose: Index execution and skill previews sparsely and materialize only visible rows.
 // Pattern: Immutable-source layout with bounded viewport projection.
 // Usage: Workers build Preview; terminal renderers request Window after Count.
 // Related: internal/tui/textlayout/wrap.go, internal/tui/session/skills.go, internal/tui/session/render_menu.go.

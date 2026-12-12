@@ -25,19 +25,32 @@ func TestFrameRejectsExcessTruncationAndTrailingBytes(t *testing.T) {
 	if err := writeFrame(&good, native.Image{Data: fixturePNG(t)}); err != nil {
 		t.Fatal(err)
 	}
-	value, err := readFrame(bytes.NewReader(good.Bytes()))
+	value, err := readFrame(bytes.NewReader(good.Bytes()), nil)
 	if err != nil || !bytes.Equal(value.Data, fixturePNG(t)) {
 		t.Fatal(value, err)
 	}
 	large := make([]byte, 9)
 	binary.BigEndian.PutUint64(large[1:], media.MaxBytes+1)
-	if _, err := readFrame(bytes.NewReader(large)); !errors.Is(err, native.ErrImageLimit) {
+	if _, err := readFrame(bytes.NewReader(large), nil); !errors.Is(err, native.ErrImageLimit) {
 		t.Fatal(err)
 	}
 	for _, data := range [][]byte{good.Bytes()[:len(good.Bytes())-1], append(bytes.Clone(good.Bytes()), 'x')} {
-		if _, err := readFrame(bytes.NewReader(data)); err == nil {
+		if _, err := readFrame(bytes.NewReader(data), nil); err == nil {
 			t.Fatal("invalid frame admitted")
 		}
+	}
+}
+
+func TestFrameReservesDeclaredBytesBeforeReading(t *testing.T) {
+	var frame bytes.Buffer
+	if err := writeFrame(&frame, native.Image{Data: []byte("pixels")}); err != nil {
+		t.Fatal(err)
+	}
+	denied := errors.New("capacity unavailable")
+	reserved := 0
+	_, err := readFrame(&frame, func(bytes int) error { reserved = bytes; return denied })
+	if !errors.Is(err, denied) || reserved != 6 || frame.Len() != 6 {
+		t.Fatal("frame read its body before admission or reserved the maximum", reserved, frame.Len(), err)
 	}
 }
 

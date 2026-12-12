@@ -1,4 +1,4 @@
-// Purpose: Verify format metadata and frozen approval content match the bytes written.
+// Purpose: Verify format metadata and frozen file previews match the bytes written.
 // Pattern: File tool integration contract tests.
 // Usage: go test ./internal/tools/local -run TestFormat.
 // Related: internal/tools/local/candidate.go, internal/tools/local/textedit/edit.go.
@@ -14,22 +14,18 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func TestFormatLastLineIsPreservedBeforeApproval(t *testing.T) {
+func TestFormatLastLineIsPreservedBeforeExecution(t *testing.T) {
 	executor, root := testExecutor(t)
 	path := filepath.Join(root, "a")
 	if err := os.WriteFile(path, []byte("old\r\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	edit := observedEdit(t, executor, "a", 1, 1, "new")
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, edit)
+	op, err := executor.Prepare(context.Background(), policy.Directory, edit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	delta := op.Approval().Candidate.Files[0]
-	if !delta.BeforeFinalNewline || !delta.AfterFinalNewline {
-		t.Fatalf("%+v", delta)
-	}
-	if _, err := op.Execute(context.Background(), true); err != nil {
+	if _, err := op.Execute(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(path)
@@ -43,7 +39,7 @@ func TestFormatLiteralChangeRequiresExplicitArgument(t *testing.T) {
 	if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	if _, err := executor.Prepare(context.Background(), settings, call("write_file", `{"path":"a","content":"new\n"}`)); err == nil {
 		t.Fatal("implicit format change accepted")
 	}
@@ -51,13 +47,10 @@ func TestFormatLiteralChangeRequiresExplicitArgument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(op.Approval().Preview, "final newline: false -> true") {
-		t.Fatal("format change missing from approval")
+	if !strings.Contains(op.Preparation().Preview, "final newline: false -> true") {
+		t.Fatal("format change missing from preview")
 	}
-	if !op.Approval().Candidate.Files[0].AfterFinalNewline {
-		t.Fatal("candidate lost explicit EOF change")
-	}
-	if _, err := op.Execute(context.Background(), true); err != nil {
+	if _, err := op.Execute(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(path)

@@ -1,4 +1,4 @@
-// Purpose: Verify streamed-before-final output, approvals, replay and identical tool effects across transports.
+// Purpose: Verify streamed-before-final output, replay and identical automatic tool effects across transports.
 // Pattern: Shared observable protocol contract tests.
 // Usage: go test ./internal/serverapi -run TestTransport.
 // Related: internal/serverapi/wire_test.go, internal/serverapi/fixture_test.go.
@@ -22,7 +22,7 @@ import (
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 )
 
-func TestTransportStreamingApprovalAndReconnect(t *testing.T) {
+func TestTransportStreamingEffectsAndReconnect(t *testing.T) {
 	var baseline []string
 	for _, kind := range []string{"sse", "socket", "grpc", "grpc-web", "connect"} {
 		t.Run(kind, func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestTransportStreamingApprovalAndReconnect(t *testing.T) {
 				case <-release:
 				}
 				return emit(model.Event{Calls: modeltest.Calls([]tool.Call{{ID: "write", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Save transport fixture","path":"transport.txt","content":"same result"}`)}}), Done: true})
-			}), true)
+			}))
 			w := tlsWire(t, kind, f.api)
 			state := call(t, ctx, w, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState()
 			watch, err := w.watch(ctx, "")
@@ -77,19 +77,6 @@ func TestTransportStreamingApprovalAndReconnect(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer watch.close()
-			approval := ""
-			for approval == "" {
-				n := next(t, watch)
-				if n.GetSnapshot() != nil {
-					for _, p := range n.GetSnapshot().Approvals {
-						approval = p.Id
-					}
-				}
-				if n.GetEvent().GetKind() == "approval_required" {
-					approval = n.GetEvent().ApprovalId
-				}
-			}
-			call(t, ctx, w, &v1.Command{Operation: &v1.Command_Approve{Approve: &v1.ApprovalDecision{TaskId: started.Id, ApprovalId: approval, Allow: true}}})
 			for {
 				n := next(t, watch)
 				if n.GetEvent().GetKind() == "request_finished" {
@@ -114,10 +101,7 @@ func TestTransportStreamingApprovalAndReconnect(t *testing.T) {
 			} else if !reflect.DeepEqual(baseline, journal) {
 				t.Fatal("transport changed ordered durable execution", journal, baseline)
 			}
-			stale, err := w.call(ctx, &v1.Command{Operation: &v1.Command_Approve{Approve: &v1.ApprovalDecision{TaskId: started.Id, ApprovalId: approval, Allow: true}}})
-			if err != nil || stale.GetError().GetCode() != "conflict" {
-				t.Fatal(stale, err)
-			}
+
 		})
 	}
 }
@@ -168,7 +152,7 @@ func TestTransportCancel(t *testing.T) {
 				close(started)
 				<-ctx.Done()
 				return ctx.Err()
-			}), false)
+			}))
 			w := tlsWire(t, kind, f.api)
 			state := call(t, ctx, w, &v1.Command{Operation: &v1.Command_SelectSession{SelectSession: &v1.SelectSession{Create: true}}}).GetState()
 			task := call(t, ctx, w, &v1.Command{Operation: &v1.Command_Start{Start: &v1.StartRequest{SessionId: state.Session.Id, Key: "request-cancel", Text: "wait"}}}).GetTask()

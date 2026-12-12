@@ -17,11 +17,11 @@ type Reference struct {
 	Directory bool
 }
 
-func (e *Reader) Reference(ctx context.Context, settings policy.Settings, path string) (Reference, error) {
+func (e *Reader) Reference(ctx context.Context, scope policy.Scope, path string) (Reference, error) {
 	if err := ctx.Err(); err != nil {
 		return Reference{}, err
 	}
-	t, err := e.resolve(settings.Scope, path)
+	t, err := e.resolve(scope, path)
 	if err != nil {
 		return Reference{}, err
 	}

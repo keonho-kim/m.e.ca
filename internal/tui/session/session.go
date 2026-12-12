@@ -22,7 +22,6 @@ func (a *app) restore() error {
 	if err != nil {
 		return err
 	}
-	a.settings = policy.Settings{Scope: policy.System, Permission: a.opts.Config.Permission}
 	a.compose.inputs, err = a.opts.Store.RecentInputs(ctx, a.opts.Session.ID, 200)
 	if err != nil {
 		return err
@@ -59,7 +58,7 @@ func (a *app) restore() error {
 	}
 	a.files.browser.Selected = map[string]bool{}
 	for _, path := range paths {
-		if _, err := a.opts.Files.Reference(a.ctx, a.settings, path); err == nil {
+		if _, err := a.opts.Files.Reference(a.ctx, policy.System, path); err == nil {
 			a.files.browser.Selected[path] = true
 		}
 	}

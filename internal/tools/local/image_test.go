@@ -27,14 +27,14 @@ func TestViewImageSnapshotAndPathPolicy(t *testing.T) {
 	if err := os.WriteFile(path, data.Bytes(), 0600); err != nil {
 		t.Fatal(err)
 	}
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, call("view_image", `{"path":"shot.bin"}`))
+	op, err := executor.Prepare(context.Background(), policy.Directory, call("view_image", `{"path":"shot.bin"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if op.Approval().Required || op.Approval().Diff {
-		t.Fatal("read requested mutation approval")
+	if op.Preparation().Diff {
+		t.Fatal("image read carried a change preview")
 	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil || result.Started || len(result.Changes) > 0 || len(result.Images) != 1 || result.Images[0].Width != 12 {
 		t.Fatalf("result=%+v err=%v", result, err)
 	}
@@ -52,9 +52,9 @@ func TestViewImageSnapshotAndPathPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{".", "../outside", "script.sh"} {
-		op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, call("view_image", `{"path":"`+path+`"}`))
+		op, err := executor.Prepare(context.Background(), policy.Directory, call("view_image", `{"path":"`+path+`"}`))
 		if err == nil {
-			_, err = op.Execute(context.Background(), true)
+			_, err = op.Execute(context.Background())
 		}
 		if err == nil {
 			t.Fatalf("invalid target accepted: %s", path)

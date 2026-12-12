@@ -10,6 +10,5 @@ const (
 	ServerTaskCapacity      Message = "all server task slots are occupied"
 	ServerSessionTaskActive Message = "this session already owns an active task"
 	ServerInvalidTaskFilter Message = "task_id must contain at most 128 bytes"
-	ServerApprovalDecision  Message = "provide one JSON boolean named allow"
 	DetailSpoolBudget       Message = "detail cache exceeds its temporary-storage budget; paging continues without a spool"
 )

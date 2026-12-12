@@ -17,7 +17,7 @@ func TestBatchFailureHasOneEventPerCall(t *testing.T) {
 		batchCall("other", "write_file", map[string]any{"reason": "Exercise batch outcome handling", "path": "other", "content": "new"}),
 	}
 	r, _, _, j, _ := realBatchRunner(t, calls)
-	if _, err := r.Run(context.Background(), "inspect files", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "inspect files", emit); err != nil {
 		t.Fatal(err)
 	}
 	counts := map[string]int{}

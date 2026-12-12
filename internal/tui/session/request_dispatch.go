@@ -1,7 +1,7 @@
 // Purpose: Admit a prepared request without changing the user's foreground browser or draft.
 // Pattern: Request dispatch use case.
 // Usage: Chat submissions and FIFO completion share connection checks and transcript admission.
-// Related: internal/tui/composer/request.go, internal/tui/session/tasks.go, internal/tui/session/pending.go.
+// Related: internal/tui/composer/queue/projection.go, internal/tui/session/tasks.go, internal/tui/session/pending.go.
 package session
 
 import (

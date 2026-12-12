@@ -103,12 +103,12 @@ func (s *Store) compositionLeaf(ctx context.Context, id int64, maximum int) ([]b
 	}
 	// Only independent immutable leaf codecs are allowed. A corrupted reference
 	// cannot form a cycle, restore another session or inflate beyond its parent.
-	if codec < 0 || codec > 2 || size < 1 || size > maximum || stored < 1 || stored > size {
+	if codec < 0 || codec > 2 && codec != blockedPayloadCodec || size < 1 || size > maximum || stored < 1 || stored > size {
 		return nil, faults.Errorf(diag.ContentStoredPayloadIntegrityCheckFailed)
 	}
 	err = s.db.QueryRowContext(ctx, "SELECT body FROM payloads WHERE id=? AND codec=? AND raw_bytes=? AND length(body)=? AND digest=?", strconv.FormatInt(id, 10), codec, size, stored, digest).Scan(&body)
 	if err != nil {
 		return nil, err
 	}
-	return s.codec.Restore(codec, size, hex.EncodeToString(digest), body)
+	return s.restorePayload(ctx, codec, size, digest, body)
 }

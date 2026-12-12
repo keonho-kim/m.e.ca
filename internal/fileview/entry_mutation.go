@@ -27,23 +27,23 @@ func validEntryName(name string) bool {
 		name != "." && name != ".." && !strings.ContainsAny(name, "/\\\x00\r\n")
 }
 
-func (e *Reader) MutateEntry(ctx context.Context, settings policy.Settings, change EntryMutation, protect func(string) error) (updated string, resultErr error) {
+func (e *Reader) MutateEntry(ctx context.Context, scope policy.Scope, change EntryMutation, protect func(string) error) (updated string, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := settings.Check(); err != nil {
+	if err := scope.Check(); err != nil {
 		return "", err
 	}
 	name := filepath.Base(filepath.Clean(change.Path))
-	if settings.Scope != policy.Directory || protect == nil || !validEntryName(name) || len(change.Revision) != 64 {
+	if scope != policy.Directory || protect == nil || !validEntryName(name) || len(change.Revision) != 64 {
 		return "", fault.New(diag.InvalidArgument, diag.UIFileMutationInvalid)
 	}
-	parent, err := e.resolve(settings.Scope, filepath.Dir(change.Path))
+	parent, err := e.resolve(scope, filepath.Dir(change.Path))
 	if err != nil {
 		return "", err
 	}
 	absolute := filepath.Join(parent.Absolute, name)
-	if err := e.checkMutationPath(settings.Scope, absolute, protect); err != nil {
+	if err := e.checkMutationPath(scope, absolute, protect); err != nil {
 		return "", err
 	}
 	source, err := parent.Root.OpenRoot(parent.Relative)
@@ -59,7 +59,7 @@ func (e *Reader) MutateEntry(ctx context.Context, settings policy.Settings, chan
 		return "", fault.New(diag.InvalidArgument, diag.UIFileMutationInvalid)
 	}
 	if change.Remove {
-		if err := e.checkMutationDirectory(ctx, settings.Scope, parent, source, change.Revision); err != nil {
+		if err := e.checkMutationDirectory(ctx, scope, parent, source, change.Revision); err != nil {
 			return "", err
 		}
 		if info.IsDir() {
@@ -74,7 +74,7 @@ func (e *Reader) MutateEntry(ctx context.Context, settings policy.Settings, chan
 	if change.Name != "" && validEntryName(change.Name) {
 		nextName = change.Name
 	} else if change.Folder != "" && change.Name == "" {
-		destination, err = e.resolve(settings.Scope, change.Folder)
+		destination, err = e.resolve(scope, change.Folder)
 		if err != nil {
 			return "", err
 		}
@@ -85,7 +85,7 @@ func (e *Reader) MutateEntry(ctx context.Context, settings policy.Settings, chan
 	if relative, err := filepath.Rel(absolute, destination.Absolute); err == nil && info.IsDir() && filepath.IsLocal(relative) {
 		return "", fault.New(diag.InvalidArgument, diag.UIFileMutationInvalid)
 	}
-	if err := e.checkMutationPath(settings.Scope, next, protect); err != nil {
+	if err := e.checkMutationPath(scope, next, protect); err != nil {
 		return "", err
 	}
 	dest := source
@@ -95,11 +95,11 @@ func (e *Reader) MutateEntry(ctx context.Context, settings policy.Settings, chan
 			return "", err
 		}
 		defer func() { resultErr = errors.Join(resultErr, dest.Close()) }()
-		if err := e.checkMutationDirectory(ctx, settings.Scope, destination, dest, ""); err != nil {
+		if err := e.checkMutationDirectory(ctx, scope, destination, dest, ""); err != nil {
 			return "", err
 		}
 	}
-	if err := e.checkMutationDirectory(ctx, settings.Scope, parent, source, change.Revision); err != nil {
+	if err := e.checkMutationDirectory(ctx, scope, parent, source, change.Revision); err != nil {
 		return "", err
 	}
 	if absolute == next {

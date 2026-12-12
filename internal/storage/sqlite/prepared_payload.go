@@ -22,6 +22,7 @@ type storedValue struct {
 	id           string
 	codec, size  int
 	body         []byte
+	blocks       [][]byte
 	dependencies []payloadDependency
 }
 type preparedPayload struct {
@@ -73,7 +74,7 @@ func (p *journalEncoder) payload(raw []byte, nested bool) (string, error) {
 				encoded, composed, err = p.composeValue(id, raw)
 			}
 			if err == nil && !composed {
-				encoded, err = p.store.encodeValue(id, raw)
+				encoded, err = p.store.encodePayloadValue(id, raw, value.digest)
 			}
 			if err != nil {
 				return "", err
@@ -86,6 +87,9 @@ func (p *journalEncoder) payload(raw []byte, nested bool) (string, error) {
 		p.payloads[id] = value
 		// Include conservative allocation overhead for the value and its map slot.
 		p.retained += 256 + len(id) + len(value.body) + 64*len(value.dependencies)
+		for _, block := range value.blocks {
+			p.retained += len(block) + 24
+		}
 	}
 	p.referenced = append(p.referenced, value)
 	return strconv.Itoa(len(p.referenced) - 1), nil
@@ -119,6 +123,9 @@ func (p *preparedPayload) write(ctx context.Context, tx *sql.Tx) error {
 			if err != nil {
 				return err
 			}
+			if err := writePayloadBlocks(ctx, tx, p.local, p.blocks); err != nil {
+				return err
+			}
 		}
 	}
 	if p.known || p.local == 0 {
@@ -128,6 +135,7 @@ func (p *preparedPayload) write(ctx context.Context, tx *sql.Tx) error {
 	}
 	p.written, p.body = true, nil
 	p.dependencies = nil
+	p.blocks = nil
 	return nil
 }
 

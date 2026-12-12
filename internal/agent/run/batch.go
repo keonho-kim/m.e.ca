@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -19,27 +18,13 @@ const maxParallelTools = 16
 
 // An executor opts in only when it can resolve aliases and actual accesses.
 type parallelExecutor interface {
-	ParallelBatch(context.Context, policy.Settings, []toolapi.Call, []toolapi.Call, int) (toolapi.BatchPlan, error)
+	ParallelBatch(context.Context, policy.Scope, []toolapi.Call, []toolapi.Call, int) (toolapi.BatchPlan, error)
 }
 
 func (s *execution) planWave(ctx context.Context, active, calls []validatedCall) (toolapi.BatchPlan, error) {
 	idle := toolapi.BatchPlan{PreparationConcurrency: 1}
 	if len(calls) == 0 || len(active) >= maxParallelTools {
 		return idle, nil
-	}
-	// Memory queries use the journal and may not be passed to a local or
-	// external executor's target planner.
-	if memory.IsTool(calls[0].call.Name) {
-		if len(active) != 0 {
-			return idle, nil
-		}
-		return toolapi.BatchPlan{Count: 1, PreparationConcurrency: 1}, nil
-	}
-	for i := 1; i < len(calls); i++ {
-		if memory.IsTool(calls[i].call.Name) {
-			calls = calls[:i]
-			break
-		}
 	}
 	planner, ok := s.runner.Tools.(parallelExecutor)
 	if !ok {
@@ -56,7 +41,7 @@ func (s *execution) planWave(ctx context.Context, active, calls []validatedCall)
 	for i := range active {
 		running[i] = active[i].call
 	}
-	plan, err := planner.ParallelBatch(ctx, s.runner.Settings, running[:len(active)], batch[:count], maxParallelTools)
+	plan, err := planner.ParallelBatch(ctx, s.runner.Scope, running[:len(active)], batch[:count], maxParallelTools)
 	if err != nil {
 		return plan, err
 	}
@@ -74,7 +59,7 @@ func fatalBatchError(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	if errors.Is(err, errApprovalDenied) || errors.Is(err, errRuntimeRecord) || faults.IsPanic(err) {
+	if errors.Is(err, errRuntimeRecord) || faults.IsPanic(err) {
 		return err
 	}
 	return nil

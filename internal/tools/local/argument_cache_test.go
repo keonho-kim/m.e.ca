@@ -6,6 +6,7 @@ package local
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,6 +31,28 @@ func TestArgumentAdmissionSharesOnlyMatchingCatalogValidation(t *testing.T) {
 	definition.Parameters[0].Max = 5
 	if err := e.ValidateCallArguments(call, definition); err == nil {
 		t.Fatal("cached local arguments bypassed the advertised reason limit")
+	}
+}
+
+func TestReasonToleranceBeyondArgumentCache(t *testing.T) {
+	e := &Executor{}
+	definition := toolcatalog.Definitions("write_file")[0]
+	body, err := json.Marshal(map[string]string{
+		"reason": strings.Repeat("r", 65), "path": "note.txt",
+		"content": strings.Repeat("x", toolapi.MaxArgumentsBytes-200),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := toolapi.Call{ID: "large_call", Name: "write_file", Arguments: body}
+	if argumentWeight(call) <= argumentCacheBytes || len(body) > toolapi.MaxArgumentsBytes {
+		t.Fatal("fixture must fit the input budget and exceed cache admission")
+	}
+	if err := e.ValidateCallArguments(call, definition); err != nil {
+		t.Fatal("uncached admission lost private reason tolerance:", err)
+	}
+	if len(e.arguments.values) != 0 {
+		t.Fatal("oversized call was retained in the argument cache")
 	}
 }
 

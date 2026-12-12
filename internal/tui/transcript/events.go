@@ -35,9 +35,9 @@ func (f Formatter) Event(event runrecord.Event) []viewport.Block {
 		return []viewport.Block{Answer(f.Redact(event.Text))}
 	}
 	switch event.Kind {
-	case "generation_started", "compaction", "compaction_started", "compaction_finished", "tool_proposed", "tool_started", "approved":
+	case "generation_started", "compaction", "compaction_started", "compaction_finished", "tool_proposed", "tool_started":
 		return nil
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "denied", "command_finished":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":
 		if event.Call != nil && event.Reference != nil {
 			summary := f.toolSummary(event)
 			return []viewport.Block{{Text: summary, Summary: summary, DetailRef: event.Reference}}

@@ -17,9 +17,9 @@ type Target struct {
 }
 
 type Source interface {
-	Reference(context.Context, policy.Settings, string) (Reference, error)
-	Directory(context.Context, policy.Settings, string, int, int, string) (DirectoryPage, error)
-	Preview(context.Context, policy.Settings, string) (Preview, error)
+	Reference(context.Context, policy.Scope, string) (Reference, error)
+	Directory(context.Context, policy.Scope, string, int, int, string) (DirectoryPage, error)
+	Preview(context.Context, policy.Scope, string) (Preview, error)
 }
 
 type Reader struct {

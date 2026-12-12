@@ -7,7 +7,7 @@ package serverapi
 import "testing"
 
 func TestInputBudgetRejectsBeforeTaskAdmission(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	transport := nativeTransport(t, f, "sse")
 	release, ok := transport.inputs.Try(32 << 20)
 	if !ok {

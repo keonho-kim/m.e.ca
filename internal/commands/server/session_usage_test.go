@@ -6,8 +6,9 @@ package server
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/model"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
 )
 
 type usageHistory struct{ detailHistory }
@@ -23,7 +24,7 @@ func TestSessionUsageReusesOwnedHistory(t *testing.T) {
 		t.Error("reopened an already owned conversation")
 		return model.TokenUsage{}, nil
 	}
-	value, err := s.SessionUsage(t.Context(), s.conversation.Runtime.Session.ID)
+	value, err := s.SessionUsage(t.Context(), s.conversations.conversation.Runtime.Session.ID)
 	if err != nil || value.Input != 17 || value.Output != 9 {
 		t.Fatal(value, err)
 	}

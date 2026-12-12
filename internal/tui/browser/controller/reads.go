@@ -14,7 +14,7 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/preview"
 )
 
-func (c *Controller) ReadDirectory(parent context.Context, sink Sink, reader Reader, settings policy.Settings, page DirectoryPage) {
+func (c *Controller) ReadDirectory(parent context.Context, sink Sink, reader Reader, scope policy.Scope, page DirectoryPage) {
 	owner := c.begin(parent, sink)
 	if owner == nil {
 		return
@@ -24,7 +24,7 @@ func (c *Controller) ReadDirectory(parent context.Context, sink Sink, reader Rea
 	c.workers.Go(func() {
 		defer cancel()
 		if page.Mode == "open" {
-			ref, err := reader.Reference(ctx, settings, page.Path)
+			ref, err := reader.Reference(ctx, scope, page.Path)
 			page.Err = err
 			if err == nil && !ref.Directory {
 				page.Err = faults.Errorf(diagcatalog.ControllerNotADirectory, page.Path)
@@ -32,7 +32,7 @@ func (c *Controller) ReadDirectory(parent context.Context, sink Sink, reader Rea
 			page.Path = ref.Path
 		}
 		if page.Err == nil && ctx.Err() == nil {
-			value, err := reader.Directory(ctx, settings, page.Path, page.Offset, 1000, "")
+			value, err := reader.Directory(ctx, scope, page.Path, page.Offset, 1000, "")
 			page.Entries, page.More, page.Err = value.Entries, value.More, err
 		}
 		if ctx.Err() != nil {
@@ -41,7 +41,7 @@ func (c *Controller) ReadDirectory(parent context.Context, sink Sink, reader Rea
 		c.sink.DeliverFiles(owner, Result{Directory: &page})
 	})
 }
-func (c *Controller) ReadPreview(parent context.Context, sink Sink, reader Reader, settings policy.Settings, request PreviewRequest) {
+func (c *Controller) ReadPreview(parent context.Context, sink Sink, reader Reader, scope policy.Scope, request PreviewRequest) {
 	owner := c.begin(parent, sink)
 	if owner == nil {
 		return
@@ -50,7 +50,7 @@ func (c *Controller) ReadPreview(parent context.Context, sink Sink, reader Reade
 	c.Preview.Begin(request.Revision, cancel)
 	c.workers.Go(func() {
 		defer cancel()
-		value, err := reader.Preview(ctx, settings, request.Path)
+		value, err := reader.Preview(ctx, scope, request.Path)
 		if ctx.Err() != nil {
 			value = fileview.Preview{}
 			err = ctx.Err()

@@ -20,11 +20,11 @@ import (
 
 func TestCommandFailurePreservesOutput(t *testing.T) {
 	executor, _ := testExecutor(t)
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("execute_command", `{"command":"printf output; exit 3"}`))
+	op, err := executor.Prepare(context.Background(), policy.System, call("execute_command", `{"command":"printf output; exit 3"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil || !result.Failed {
 		t.Fatalf("failure state: %+v %v", result, err)
 	}
@@ -42,13 +42,13 @@ func TestCommandFailurePreservesOutput(t *testing.T) {
 
 func TestCommandTaskDeadlinePreservesPartialOutput(t *testing.T) {
 	executor, _ := testExecutor(t)
-	op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("execute_command", `{"command":"printf partial; sleep 30"}`))
+	op, err := executor.Prepare(context.Background(), policy.System, call("execute_command", `{"command":"printf partial; sleep 30"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	result, err := op.Execute(ctx, true)
+	result, err := op.Execute(ctx)
 	if !errors.Is(err, context.DeadlineExceeded) || !result.Failed || result.Failure == nil || result.Failure.Code != diagcatalog.Timeout {
 		t.Fatalf("timeout=%+v %v", result, err)
 	}

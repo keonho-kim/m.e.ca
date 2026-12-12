@@ -17,7 +17,7 @@ import (
 
 func TestFilePreviewRead(t *testing.T) {
 	e, root := testExecutor(t)
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	e.redact = func(s string) string { return strings.ReplaceAll(s, "secret", "[redacted]") }
 	file := filepath.Join(root, "a")
 	if err := os.WriteFile(file, []byte("secret\n"), 0600); err != nil {

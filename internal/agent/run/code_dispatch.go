@@ -29,16 +29,15 @@ type codeCompletion struct {
 type codeDispatcher struct {
 	execution                 *execution
 	ctx                       context.Context
-	approve                   Approver
 	pending, active, feedback []*codeTask
 	completed                 chan codeCompletion
 	workers                   sync.WaitGroup
 }
 
-func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, approve Approver, deliver codemode.Deliver) (err error) {
-	ctx = instruction.WithExplicitReads(ctx, s.explicitSkills)
+func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, deliver codemode.Deliver) (err error) {
+	ctx = instruction.WithExplicitReads(ctx, s.context.explicitSkills)
 	ctx, cancel := context.WithCancel(ctx)
-	d := &codeDispatcher{execution: s, ctx: ctx, approve: approve, completed: make(chan codeCompletion, maxParallelTools)}
+	d := &codeDispatcher{execution: s, ctx: ctx, completed: make(chan codeCompletion, maxParallelTools)}
 	defer func() {
 		cancel()
 		// Effects already started must be joined and committed even after JS fails.

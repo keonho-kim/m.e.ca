@@ -1,12 +1,11 @@
 // Purpose: Serialize only public detail DTOs incrementally without a full JSON document buffer.
 // Pattern: Private streaming writer over the explicit detail schema.
 // Usage: The cache writes documentValue directly into its bounded memory or private spool.
-// Related: internal/serverapi/detail/document.go, internal/serverapi/detail/write_string.go, internal/serverapi/detail/spool.go.
+// Related: internal/serverapi/detail/document.go, internal/serverapi/detail/write_string.go, internal/storage/content/document.go.
 package detail
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -18,14 +17,14 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/server"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/storage/content"
 )
 
 type documentWriter struct {
 	ctx     context.Context
 	output  io.Writer
 	newMask func() func(string, bool) string
-	quoted  bytes.Buffer
-	encoder *json.Encoder
+	quoted  content.QuotedText
 }
 
 func writeDocument(ctx context.Context, output io.Writer, original server.DetailOriginal, newMask func() func(string, bool) string) error {

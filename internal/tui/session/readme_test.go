@@ -1,4 +1,4 @@
-// Purpose: Verify a file request receives its project root and reaches approved execution without AGENTS.md.
+// Purpose: Verify a file request receives its project root and reaches automatic execution without AGENTS.md.
 // Pattern: HTTP, filesystem and session integration test.
 // Usage: go test ./internal/tui/session -run TestReadmeRequest.
 // Related: internal/tui/session/tasks.go, internal/agent/context/request.go, internal/tools/local/instructions.go.
@@ -20,7 +20,6 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
-	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
 )
@@ -28,7 +27,7 @@ import (
 func TestReadmeRequestWithoutProjectInstructions(t *testing.T) {
 	a := fixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	a.ctx, a.settings.Scope = ctx, policy.System
+	a.ctx = ctx
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Messages []modelapi.Message
@@ -77,7 +76,7 @@ func TestReadmeRequestWithoutProjectInstructions(t *testing.T) {
 	t.Cleanup(func() { cancel(); a.workers.Wait() })
 	a.connection.selection = connection.Selection{Connection: conn, Model: "test-model"}
 	a.startRequest(requestinput.Capture("Create README.md in the current directory", a.selectedPaths()))
-	drainTask(t, a, true)
+	drainTask(t, a)
 	expandVisibleDetails(t, a)
 	content, err := os.ReadFile(filepath.Join(a.opts.Session.ProjectRoot, "README.md"))
 	if err != nil || string(content) != "# Project\n" || a.status != "" {

@@ -21,14 +21,11 @@ type fileOperation struct {
 	editSpans   []toolapi.LineChange
 }
 
-func (op *fileOperation) Execute(ctx context.Context, approved bool) (toolapi.Result, error) {
-	if err := op.claim(ctx, approved); err != nil {
+func (op *fileOperation) Execute(ctx context.Context) (toolapi.Result, error) {
+	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
 	}
 	if err := op.mutable(); err != nil {
-		return toolapi.Result{}, err
-	}
-	if err := op.checkMutationPath(op.source.absolute); err != nil {
 		return toolapi.Result{}, err
 	}
 	current, err := op.currentTarget(op.source)

@@ -11,11 +11,10 @@ import (
 )
 
 type document struct {
-	Kind     string    `json:"kind"`
-	Sequence int64     `json:"sequence,string,omitempty"`
-	Message  *message  `json:"message,omitempty"`
-	Event    *event    `json:"event,omitempty"`
-	Approval *approval `json:"approval,omitempty"`
+	Kind     string   `json:"kind"`
+	Sequence int64    `json:"sequence,string,omitempty"`
+	Message  *message `json:"message,omitempty"`
+	Event    *event   `json:"event,omitempty"`
 }
 
 type message struct {
@@ -23,22 +22,6 @@ type message struct {
 	Role       string `json:"role"`
 	Content    string `json:"content"`
 	Incomplete bool   `json:"incomplete,omitempty"`
-}
-
-type approval struct {
-	Preview string   `json:"preview"`
-	Command *command `json:"command,omitempty"`
-}
-
-type command struct {
-	Directory string    `json:"directory"`
-	Findings  []finding `json:"findings"`
-}
-
-type finding struct {
-	Command string   `json:"command"`
-	Reasons []string `json:"reasons"`
-	Targets []string `json:"targets"`
 }
 
 func documentValue(original server.DetailOriginal) (document, error) {
@@ -54,16 +37,6 @@ func documentValue(original server.DetailOriginal) (document, error) {
 			value.Message = &message{m.ID, m.Role, m.Content, m.Incomplete}
 		} else {
 			value.Event = publicEvent(h.Event)
-		}
-	case original.Approval != nil:
-		a := original.Approval
-		value.Kind, value.Approval = "approval", &approval{Preview: a.Preview}
-		if a.Command != nil {
-			c := &command{Directory: a.Command.Directory}
-			for _, f := range a.Command.Findings {
-				c.Findings = append(c.Findings, finding{f.Command, f.Reasons, f.Targets})
-			}
-			value.Approval.Command = c
 		}
 	default:
 		return document{}, faults.Errorf(diagcatalog.DetailDetailHasNoVisibleOriginal)

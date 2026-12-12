@@ -98,7 +98,4 @@ func (a *app) finishWorker(n notice) {
 			a.saveModelForm()
 		}
 	}
-	if a.proposal != nil {
-		a.closeApproval()
-	}
 }

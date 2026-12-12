@@ -16,24 +16,25 @@ import (
 const sourceMemoryBudget = 16 * 1024 * 1024
 
 type Block struct {
-	Summary, Details string
-	DetailRef        *runrecord.EventReference
-	Changes          *Changes
-	stream           markdown.Stream
-	layout           blockLayout
-	foldLayout       *blockLayout // Inactive summary/full height index, without parsing resources.
-	visible          bool
-	live             bool
-	deferred         bool
-	Markdown         bool
-	Streaming        bool
-	Centered         bool
-	ID               int
-	Text             string
-	Thinking         bool
-	Reasoning        bool  // Model reasoning, distinct from dimmed status and completion statistics.
-	KeepWithNext     bool  // Retain an attribution header together with its following body.
-	SpaceAfter       uint8 // Exact trailing blank rows when positive, capped by the chat boundary budget.
+	Summary, Details        string
+	DetailRef               *runrecord.EventReference
+	DetailPage, DetailPages int
+	Changes                 *Changes
+	stream                  markdown.Stream
+	layout                  blockLayout
+	foldLayout              *blockLayout // Inactive summary/full height index, without parsing resources.
+	visible                 bool
+	live                    bool
+	deferred                bool
+	Markdown                bool
+	Streaming               bool
+	Centered                bool
+	ID                      int
+	Text                    string
+	Thinking                bool
+	Reasoning               bool  // Model reasoning, distinct from dimmed status and completion statistics.
+	KeepWithNext            bool  // Retain an attribution header together with its following body.
+	SpaceAfter              uint8 // Exact trailing blank rows when positive, capped by the chat boundary budget.
 }
 type Line struct {
 	Copy     textlayout.Fragment

@@ -6,9 +6,10 @@ package serverapi
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/host"
 	"sync"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/host"
 
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/diagnostics"
@@ -120,8 +121,8 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		items.NextCursor = next
 		err = cause
 		for _, value := range values {
-			taskID, pending := a.Service.SessionActivity(value.ID)
-			items.Items = append(items.Items, &v1.Session{Id: value.ID, ProjectRoot: value.ProjectRoot, DisplayRoot: value.DisplayRoot, Summary: value.Summary, Updated: value.Updated, Unavailable: value.Unavailable, RunningTaskId: taskID, PendingApprovals: int32(pending)})
+			taskID := a.Service.SessionActivity(value.ID)
+			items.Items = append(items.Items, &v1.Session{Id: value.ID, ProjectRoot: value.ProjectRoot, DisplayRoot: value.DisplayRoot, Summary: value.Summary, Updated: value.Updated, Unavailable: value.Unavailable, RunningTaskId: taskID})
 		}
 		reply.Result = &v1.Reply_Sessions{Sessions: &items}
 	case *v1.Command_SelectSession:
@@ -173,12 +174,12 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		r := op.SetSettings
 		var value server.Snapshot
 		var cause error
-		if r.Language != nil && r.Permission == nil && r.Team == nil {
+		if r.Language != nil && r.Team == nil {
 			value, cause = a.Service.SetLanguage(ctx, r.GetLanguage())
-		} else if r.Language != nil {
+		} else if r.Language != nil || r.Team == nil {
 			cause = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
 		} else {
-			value, cause = a.Service.Configure(ctx, r.GetSessionId(), r.Permission, r.Team)
+			value, cause = a.Service.Configure(ctx, r.GetSessionId(), r.GetTeam())
 		}
 		err = cause
 		reply.Result = &v1.Reply_State{State: snapshot(value)}
@@ -200,9 +201,6 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		reply.Result = &v1.Reply_Task{Task: task(value)}
 	case *v1.Command_Cancel:
 		err = a.Service.Cancel(op.Cancel.GetTaskId())
-	case *v1.Command_Approve:
-		r := op.Approve
-		err = a.Service.Approve(r.GetTaskId(), r.GetApprovalId(), r.GetAllow())
 	case *v1.Command_Steer:
 		r := op.Steer
 		err = a.Service.SteerPaths(ctx, r.GetTaskId(), r.GetText(), r.GetPaths())

@@ -28,7 +28,7 @@ func TestPeerAttentionControlsContinuationWithoutChangingUserObjective(t *testin
 				}
 				return ContextBatch{}, nil
 			}
-			result, err := r.Run(context.Background(), "Implement the authentication endpoint", approve, emit)
+			result, err := r.Run(context.Background(), "Implement the authentication endpoint", emit)
 			want := 1
 			if reconsider {
 				want = 2

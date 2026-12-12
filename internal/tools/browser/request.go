@@ -5,7 +5,6 @@
 package browser
 
 import (
-	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -160,13 +159,4 @@ func (r Request) Interaction() bool {
 		return true
 	}
 	return false
-}
-func External(address string) bool {
-	u, err := url.Parse(address)
-	if err != nil {
-		return true
-	}
-	host := u.Hostname()
-	ip := net.ParseIP(host)
-	return host != "localhost" && (ip == nil || !ip.IsLoopback())
 }

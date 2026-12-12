@@ -70,7 +70,7 @@ func TestSkillToolDelivery(t *testing.T) {
 	g := &generator{replies: []string{"Done"}}
 	r := fixture(g, &executor{}, &journal{})
 	r.Tools, r.ProjectRoot = tools, project
-	if _, err := r.Run(t.Context(), "Inspect this project", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Inspect this project", emit); err != nil {
 		t.Fatal(err)
 	}
 	if len(g.requests) != 1 {

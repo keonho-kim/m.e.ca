@@ -45,7 +45,7 @@ func (c *Codec) Encode(raw []byte) ([]byte, error) {
 	return compressed, nil
 }
 
-func (c *Codec) decode(body []byte, size int) ([]byte, error) {
+func (c *Codec) decode(body []byte, size int, output []byte) ([]byte, error) {
 	if err := checkFrameLength(body, size); err != nil {
 		return nil, err
 	}
@@ -55,7 +55,10 @@ func (c *Codec) decode(body []byte, size int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return decoder.DecodeAll(body, make([]byte, 0, size))
+	if cap(output) < size {
+		output = make([]byte, 0, size)
+	}
+	return decoder.DecodeAll(body, output[:0])
 }
 
 // decoderLocked requires the codec mutex; bulk and streaming reads share one resource owner.

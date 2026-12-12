@@ -16,7 +16,7 @@ func Semantic(code string) string {
 		return IntegrityFailed
 	case StorageIO:
 		return PersistenceFailed
-	case CommandBlocked, AccessRejectedCode:
+	case AccessRejectedCode:
 		return PermissionDenied
 	case InvalidCommand:
 		return InvalidArgument
@@ -30,7 +30,7 @@ func Semantic(code string) string {
 		return OperationFailed
 	case PathNotFound:
 		return NotFound
-	case TeamCommandPending, TeamContributionRequired, TeamFeedbackPending, ApprovalRequired, SessionClosed:
+	case TeamCommandPending, TeamContributionRequired, TeamFeedbackPending, SessionClosed:
 		return FailedPrecondition
 	case OutputTruncated, DiagnosticRecordLimitCode:
 		return ResourceExhausted

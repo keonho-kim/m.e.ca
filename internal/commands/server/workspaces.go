@@ -18,7 +18,6 @@ import (
 )
 
 type Workspace struct {
-	Approvals             int
 	ID, Path, Name, Error string
 	Active                int
 }
@@ -102,7 +101,7 @@ func (w *Workspaces) List() ([]Workspace, string) {
 		e := w.entries[id]
 		value := e.value
 		if e.runtime.Service != nil {
-			value.Active, value.Approvals = e.runtime.Service.workspaceActivity()
+			value.Active = e.runtime.Service.workspaceActivity()
 		}
 		values = append(values, value)
 	}
@@ -214,20 +213,16 @@ func (w *Workspaces) Acquire(ctx context.Context, id string) (*Service, func(), 
 
 func (w *Workspaces) ResolvePath(path string) (string, error) { return w.options.Check(path) }
 
-func (s *Service) workspaceActivity() (int, int) {
+func (s *Service) workspaceActivity() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	n := 0
-	for _, r := range s.active {
-		n += len(r.approvals)
-	}
-	return len(s.active), n
+	return len(s.requests.active)
 }
-func (s *Service) SessionActivity(id string) (string, int) {
+func (s *Service) SessionActivity(id string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r := s.sessionRequest(id); r != nil {
-		return r.task.ID, len(r.approvals)
+		return r.task.ID
 	}
-	return "", 0
+	return ""
 }

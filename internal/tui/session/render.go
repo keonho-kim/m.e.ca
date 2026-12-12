@@ -16,6 +16,7 @@ func (a *app) render() {
 	w, h := a.screen.Size()
 	if page != "chat" || w < 12 || h < 4 {
 		a.cancelToolDetail()
+		a.releaseOriginalDocument()
 		a.chat.chatVisible = nil
 		if a.chat.chatProjection.layout.Count() > 0 {
 			a.chat.output.ReleaseDisplay()
@@ -57,8 +58,6 @@ func (a *app) render() {
 		a.renderModel(w, body)
 	case "language":
 		a.renderLanguage(w, body)
-	case "permission":
-		a.renderPermission(w, body)
 	default:
 		a.renderMenu(w, body)
 	}

@@ -24,15 +24,15 @@ type Entry struct {
 	Directory bool   `json:"directory"`
 }
 
-func (executor *Reader) Directory(ctx context.Context, settings policy.Settings, path string, offset, limit int, revision string) (DirectoryPage, error) {
+func (executor *Reader) Directory(ctx context.Context, scope policy.Scope, path string, offset, limit int, revision string) (DirectoryPage, error) {
 	if offset < 0 || offset > 100000 || limit < 1 || limit > 1000 || len(revision) > 64 {
 		return DirectoryPage{}, faults.Errorf(diagcatalog.FileviewInvalidDirectoryPage)
 	}
-	resolved, err := executor.resolve(settings.Scope, path)
+	resolved, err := executor.resolve(scope, path)
 	if err != nil {
 		return DirectoryPage{}, err
 	}
-	if err := settings.Check(); err != nil {
+	if err := scope.Check(); err != nil {
 		return DirectoryPage{}, err
 	}
 	all, version, err := executor.directories.load(ctx, resolved, revision)
@@ -45,7 +45,7 @@ func (executor *Reader) Directory(ctx context.Context, settings policy.Settings,
 	entries := all[offset:min(len(all), offset+limit)]
 	visible := make([]Entry, 0, len(entries))
 	for _, entry := range entries {
-		target, resolveErr := executor.resolve(settings.Scope, filepath.Join(resolved.Absolute, entry.Name))
+		target, resolveErr := executor.resolve(scope, filepath.Join(resolved.Absolute, entry.Name))
 		if resolveErr == nil {
 			info, statErr := target.Root.Stat(target.Relative)
 			if statErr == nil {

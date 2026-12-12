@@ -7,9 +7,7 @@ package server
 import (
 	"context"
 	"sort"
-	"time"
 
-	"github.com/keonho-kim/meca/internal/agent/record"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
@@ -29,37 +27,29 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 	value := s.baseSnapshot()
 	var ids []string
 	if taskID != "" {
-		if r := s.active[taskID]; r != nil && taskID > after {
+		if r := s.requests.active[taskID]; r != nil && taskID > after {
 			ids = []string{taskID}
 		}
 	} else {
-		ids = make([]string, 0, len(s.active))
-		for id := range s.active {
+		ids = make([]string, 0, len(s.requests.active))
+		for id := range s.requests.active {
 			if id > after {
 				ids = append(ids, id)
 			}
 		}
 		sort.Strings(ids)
 	}
-	value.TotalTasks = len(s.active)
+	value.TotalTasks = len(s.requests.active)
 	if len(ids) > limit {
 		value.NextTask = ids[limit-1]
 		ids = ids[:limit]
 	}
 	draftBudget, activityBudget := 512<<10, 256<<10
 	for _, id := range ids {
-		r := s.active[id]
+		r := s.requests.active[id]
 		value.Tasks = append(value.Tasks, r.task)
 		if c := r.conversation; c != nil {
 			value.Executions = append(value.Executions, ExecutionState{Task: r.task.ID, Session: c.Runtime.Session, Selection: c.Runtime.Selection, Team: r.teamEnabled, StartedAt: r.started, Statistics: r.statistics()})
-		}
-		for id, pending := range r.approvals {
-			e := ProjectEvent(Event{Record: record.Event{Approval: &pending.value}})
-			var expires time.Time
-			if pending.ctx != nil {
-				expires, _ = pending.ctx.Deadline()
-			}
-			value.Approvals = append(value.Approvals, Approval{ID: id, Task: r.task.ID, Value: e.Record, Truncated: e.Truncated, ExpiresAt: expires})
 		}
 		for _, draft := range r.drafts {
 			d := draft.Draft
@@ -81,11 +71,11 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 		}
 	}
 	sort.Slice(value.Tasks, func(i, j int) bool { return value.Tasks[i].ID < value.Tasks[j].ID })
-	if c := s.conversation; c != nil {
+	if c := s.conversations.conversation; c != nil {
 		value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
 	}
-	if s.last != nil {
-		task := *s.last
+	if s.requests.last != nil {
+		task := *s.requests.last
 		value.Task = &task
 	}
 	var r *request
@@ -93,11 +83,11 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 		r = s.displayRequest()
 	}
 	if taskID != "" {
-		r = s.active[taskID]
+		r = s.requests.active[taskID]
 		value.Task, value.Execution = nil, nil
 		value.Session, value.Selection, value.Team = sessionstate.Session{}, connection.Selection{}, false
-		if s.last != nil && s.last.ID == taskID {
-			copy := *s.last
+		if s.requests.last != nil && s.requests.last.ID == taskID {
+			copy := *s.requests.last
 			value.Task = &copy
 		}
 	}
@@ -111,7 +101,6 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 		task := r.task
 		value.Task = &task
 	}
-	sort.Slice(value.Approvals, func(i, j int) bool { return value.Approvals[i].ID < value.Approvals[j].ID })
 	sort.Slice(value.Drafts, func(i, j int) bool {
 		if value.Drafts[i].Task != value.Drafts[j].Task {
 			return value.Drafts[i].Task < value.Drafts[j].Task

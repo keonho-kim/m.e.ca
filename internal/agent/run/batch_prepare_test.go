@@ -28,7 +28,7 @@ type preparingTools struct {
 	fail            bool
 }
 
-func (e *preparingTools) Prepare(ctx context.Context, settings policy.Settings, call toolapi.Call) (toolapi.Execution, error) {
+func (e *preparingTools) Prepare(ctx context.Context, scope policy.Scope, call toolapi.Call) (toolapi.Execution, error) {
 	active := e.active.Add(1)
 	defer e.active.Add(-1)
 	for old := e.maximum.Load(); active > old; old = e.maximum.Load() {
@@ -46,7 +46,7 @@ func (e *preparingTools) Prepare(ctx context.Context, settings policy.Settings, 
 	if e.fail && (path == "file1" || path == "file3") {
 		return nil, fmt.Errorf("invalid candidate %s", path)
 	}
-	return e.Executor.Prepare(ctx, settings, call)
+	return e.Executor.Prepare(ctx, scope, call)
 }
 
 func TestParallelPreparationBoundsFailureAndCancellation(t *testing.T) {
@@ -62,7 +62,7 @@ func TestParallelPreparationBoundsFailureAndCancellation(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			done := make(chan struct{})
 			var runErr error
-			go func() { defer close(done); _, runErr = r.Run(ctx, "create files", approve, emit) }()
+			go func() { defer close(done); _, runErr = r.Run(ctx, "create files", emit) }()
 			t.Cleanup(func() { cancel(); <-done })
 			for range 4 {
 				select {

@@ -1,7 +1,7 @@
-// Purpose: Format complete file changes as bounded line-level unified approval previews.
+// Purpose: Format complete file changes as line-level unified previews with bounded matching work.
 // Pattern: Pure Function (bounded Myers line matching).
 // Usage: Tool preparation supplies the exact original and frozen replacement bytes.
-// Related: internal/tools/local/diff/match.go, internal/tools/local/diff/region.go, internal/tools/local/candidate.go.
+// Related: internal/tools/local/diff/match.go, internal/tools/local/diff/region.go, internal/tools/local/change_preview.go.
 package diff
 
 import (
@@ -19,17 +19,8 @@ type line struct {
 	text string
 }
 
-// Analyze shares exact line matching between the preview and approval metadata.
-func Analyze(path string, before, after []byte, existed, exists bool) (string, int, int, error) {
-	preview, added, deleted, exact := preview(path, before, after, existed, exists)
-	if exact {
-		return preview, added, deleted, nil
-	}
-	added, deleted, err := Count(before, after)
-	return preview, added, deleted, err
-}
-
-func preview(path string, before, after []byte, existed, exists bool) (string, int, int, bool) {
+// Preview preserves every changed line and omits distant unchanged context.
+func Preview(path string, before, after []byte, existed, exists bool) string {
 	oldPath, newPath := path, path
 	if !existed {
 		oldPath = "/dev/null"
@@ -41,11 +32,11 @@ func preview(path string, before, after []byte, existed, exists bool) (string, i
 	fmt.Fprintf(&out, "--- %s\n+++ %s\n", oldPath, newPath)
 	if bytes.Equal(before, after) {
 		out.WriteString("No content changes.\n")
-		return out.String(), 0, 0, true
+		return out.String()
 	}
 	if !utf8.Valid(before) || !utf8.Valid(after) || bytes.IndexByte(before, 0) >= 0 || bytes.IndexByte(after, 0) >= 0 {
 		fmt.Fprintf(&out, "Binary content changed: %d bytes (%x) -> %d bytes (%x)\n", len(before), sha256.Sum256(before), len(after), sha256.Sum256(after))
-		return out.String(), 0, 0, false
+		return out.String()
 	}
 	before, after, skipped := contextRegion(before, after)
 	n, m := lineCount(before), lineCount(after)
@@ -55,17 +46,9 @@ func preview(path string, before, after []byte, existed, exists bool) (string, i
 		fmt.Fprintf(&out, "@@ -%s +%s @@\n", span(skipped+1, n), span(skipped+1, m))
 		writeWhole(&out, '-', string(before))
 		writeWhole(&out, '+', string(after))
-		return out.String(), m, n, n == 0 || m == 0
+		return out.String()
 	}
-	ops, exact := match(split(string(before)), split(string(after)))
-	added, deleted := 0, 0
-	for _, op := range ops {
-		if op.kind == '+' {
-			added++
-		} else if op.kind == '-' {
-			deleted++
-		}
-	}
+	ops := match(split(string(before)), split(string(after)))
 	oldLine, newLine := skipped+1, skipped+1
 	for cursor := 0; cursor < len(ops); {
 		change := cursor
@@ -112,7 +95,7 @@ func preview(path string, before, after []byte, existed, exists bool) (string, i
 		newLine += newCount
 		cursor = end
 	}
-	return out.String(), added, deleted, exact
+	return out.String()
 }
 func split(text string) []string {
 	if text == "" {

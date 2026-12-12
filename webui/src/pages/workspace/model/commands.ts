@@ -47,9 +47,6 @@ export async function command(
     case 'language':
       useWorkspaceStore.getState().set({ languageMenu: true });
       break;
-    case 'permission':
-      settings('execution', target);
-      break;
     case 'dir':
       return view('files', parsed.argument || '.') ? target : false;
     case 'skills':

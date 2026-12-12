@@ -32,9 +32,6 @@ func (a *app) screenShortcuts() []view.Shortcut {
 	if focus == focusLanguage {
 		return a.languageShortcuts()
 	}
-	if focus == focusPermission {
-		return a.permissionShortcuts()
-	}
 	if focus == focusQueue {
 		return a.pendingEditShortcuts()
 	}
@@ -107,8 +104,6 @@ func (a *app) screenShortcuts() []view.Shortcut {
 				controls = append(controls, view.Shortcut{Key: "PgUp", Label: "Previous page"})
 			}
 		}
-	case focusApproval:
-		controls = []view.Shortcut{{Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Confirm"}, {Key: "PgUp/PgDn", Label: "Diff"}, {Key: "Esc", Label: "Reject"}}
 	default:
 		controls = []view.Shortcut{{Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Confirm"}, {Key: "Esc", Label: "Close"}}
 		if a.page == "skills" && a.skills.document != nil {

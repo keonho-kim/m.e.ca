@@ -15,15 +15,15 @@ import (
 )
 
 type fileEffectPaths interface {
-	EffectPaths(context.Context, policy.Settings, ...string) ([]string, error)
+	EffectPaths(context.Context, policy.Scope, ...string) ([]string, error)
 }
 
-func (s *Service) beginFileEffect(ctx context.Context, settings policy.Settings, paths ...string) (context.Context, func(), error) {
+func (s *Service) beginFileEffect(ctx context.Context, scope policy.Scope, paths ...string) (context.Context, func(), error) {
 	resolver, scoped := s.options.Files.(fileEffectPaths)
 	var resolved []string
 	var err error
 	if scoped {
-		resolved, err = resolver.EffectPaths(ctx, settings, paths...)
+		resolved, err = resolver.EffectPaths(ctx, scope, paths...)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -40,7 +40,7 @@ func (s *Service) beginFileEffect(ctx context.Context, settings policy.Settings,
 	}
 	done := func() { release(); end() }
 	if scoped {
-		current, err := resolver.EffectPaths(ctx, settings, paths...)
+		current, err := resolver.EffectPaths(ctx, scope, paths...)
 		if err != nil {
 			done()
 			return nil, nil, err

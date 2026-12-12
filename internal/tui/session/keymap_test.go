@@ -9,19 +9,16 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
-
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestKeymapMatchesFocusedScreen(t *testing.T) {
 	for _, test := range []struct{ page, want string }{
-		{"chat", "전송"}, {"model", "다음 값"}, {"language", "다음 값"}, {"approval", "PgUp/PgDn"}, {"files", "입력"},
+		{"chat", "전송"}, {"model", "다음 값"}, {"language", "다음 값"}, {"files", "입력"},
 	} {
 		t.Run(test.page, func(t *testing.T) {
 			a := fixture(t)
 			a.page = test.page
 			a.choices = []string{"one", "two"}
-			a.proposal = &toolapi.Approval{Name: "Editing", Target: "file", Preview: "change"}
 			if test.page == "files" {
 				a.openFiles(".")
 				finishBrowserIO(t, a)

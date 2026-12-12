@@ -64,22 +64,10 @@ export async function call<C extends CommandJson>(
   if (!response.ok) throw failure('network');
   return reply;
 }
-export async function control(
-  workspace: string,
-  task: string,
-  operation: 'cancel' | 'approve',
-  allow?: boolean,
-  approvalId?: string
-) {
-  const action =
-    operation === 'approve' ? `approvals/${encodeURIComponent(approvalId ?? '')}` : operation;
+export async function cancelTask(workspace: string, task: string) {
   const { response, body } = await nativeJSON(
-    `/v1/workspaces/${encodeURIComponent(workspace)}/tasks/${encodeURIComponent(task)}/${action}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      ...(operation === 'approve' ? { json: { allow } } : {}),
-    }
+    `/v1/workspaces/${encodeURIComponent(workspace)}/tasks/${encodeURIComponent(task)}/cancel`,
+    { method: 'POST' }
   );
   const reply = parseReply(body, 'ok', workspace);
   if (!response.ok) throw failure('network');

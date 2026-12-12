@@ -52,7 +52,7 @@ func TestToolRecordLiveMatchesRestored(t *testing.T) {
 func TestToolFailureAndDenialHaveDetails(t *testing.T) {
 	a := screenFixture(t)
 	a.opts.Vault.Remember(`secret"key`)
-	for _, kind := range []string{"tool_failed", "denied", "tool_interrupted"} {
+	for _, kind := range []string{"tool_failed", "tool_interrupted"} {
 		event := runrecord.Event{Kind: kind, CallID: "call", Text: "operation stopped", Call: &toolapi.Call{ID: "call", Name: "execute_command", Arguments: json.RawMessage(`{"command":"echo secret\"key"}`)}}
 		text := (transcript.Formatter{Redact: a.opts.Vault.Redact}).Tool(event)
 		if !strings.Contains(text, "결과\n    operation stopped") || strings.Contains(text, `secret"key`) || !strings.Contains(text, "[redacted]") {

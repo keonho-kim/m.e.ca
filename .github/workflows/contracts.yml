@@ -44,6 +44,19 @@ jobs:
           python3 -B scripts/test/documentation.py
           python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
 
+      - name: Check all shared Go source contracts
+        env:
+          GOFLAGS: -tags=godbus_no_tcp,server
+        run: |
+          go test -short ./...
+          go vet ./...
+          go tool -modfile=devtools/go.mod staticcheck ./...
+
+      - name: Check reachable dependency vulnerabilities
+        env:
+          GOFLAGS: -tags=godbus_no_tcp,server
+        run: go tool -modfile=devtools/go.mod govulncheck ./...
+
       - name: Check concurrent ownership and resource release
         run: |
           go test -race -short -tags=godbus_no_tcp,server -timeout=5m \

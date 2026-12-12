@@ -6,8 +6,9 @@ package run
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
@@ -30,7 +31,7 @@ func TestToolTransitionKeepsThinking(t *testing.T) {
 	visible := ""
 	generation := 0
 	seen, toolStarted := false, false
-	result, err := r.Run(t.Context(), "Inspect and report", approve, func(event record.Event) error {
+	result, err := r.Run(t.Context(), "Inspect and report", func(event record.Event) error {
 		if event.Kind == "generation_started" {
 			generation++
 		}

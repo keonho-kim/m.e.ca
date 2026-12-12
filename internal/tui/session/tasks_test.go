@@ -1,4 +1,4 @@
-// Purpose: Drive task workers and approvals through the terminal test harness.
+// Purpose: Drive task workers and ordered results through the terminal test harness.
 // Pattern: Integration behavior tests.
 // Usage: go test ./internal/tui/session.
 // Related: internal/tui/session/tasks.go, internal/provider/protocol/request.go, internal/storage/sqlite/events.go.
@@ -8,18 +8,12 @@ import (
 	"testing"
 )
 
-func drainTask(t *testing.T, a *app, approve bool) {
+func drainTask(t *testing.T, a *app) {
 	t.Helper()
 	for a.work.state.active() {
 		select {
 		case n := <-a.events:
 			a.receive(n)
-			if n.Approval != nil {
-				if !approve {
-					t.Fatal("unexpected mutation approval")
-				}
-				a.decide(true)
-			}
 			if n.Done && n.Err != nil {
 				t.Fatal(n.Err)
 			}

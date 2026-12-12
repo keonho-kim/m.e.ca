@@ -11,7 +11,7 @@ Report vulnerabilities privately. Keep exploit details, credentials and private 
 
 ## Security boundaries
 
-- MECA runs commands with the host user's permissions. Project folders and server authentication do not sandbox execution. See [execution and approval](docs/execution-boundary.md) and [server authentication](docs/server.md#authentication-and-network).
-- Each `tools.*` call inside `codemode` checks policy and the current target. Successful execution returning `undefined` can automatically forward bounded, redacted tool output to the model; select an explicit return value to control that output. See [Code Mode](docs/codemode.md).
-- External execution hosts are trusted Bearer-authenticated integrations. The app owns provider credentials and target permissions; MECA binds calls to the approved arguments and records observed effects. [Host boundary](docs/host.md#ownership-and-authentication).
+- MECA executes available commands directly with the host user's permissions. There is no human approval queue or command-policy filter. Project folders and server authentication do not sandbox execution. See [execution boundaries](docs/execution-boundary.md) and [server authentication](docs/server.md#authentication-and-network).
+- Each `tools.*` call inside `codemode` checks arguments, current instructions/targets and resource admission. Successful execution returning `undefined` can automatically forward bounded, redacted tool output to the model; select an explicit return value to control that output. See [Code Mode](docs/codemode.md).
+- External execution hosts are trusted Bearer-authenticated apps that provide model or tool execution to MECA. The app owns provider credentials and target access; MECA binds prepared calls to frozen arguments, request context and connection identity, then records observed effects. Preparation does not request user consent. [Host boundary](docs/host.md#ownership-and-authentication).
 - The [configuration guide](docs/configuration.md#api-key-encryption-and-recovery) owns credential storage, backup and deletion requirements. Keep secrets out of Git and public reports.

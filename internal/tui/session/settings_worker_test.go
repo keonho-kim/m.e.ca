@@ -1,7 +1,7 @@
 // Purpose: Keep keyboard handling responsive while global settings wait for persistence.
 // Pattern: Controlled I/O boundary tests with virtual scheduling.
 // Usage: go test ./internal/tui/session -run TestSettingsSave.
-// Related: internal/tui/session/settings_save.go, internal/tui/session/language.go, internal/tui/session/permission.go.
+// Related: internal/tui/session/settings_save.go, internal/tui/session/language.go.
 package session
 
 import (
@@ -59,7 +59,7 @@ func TestSettingsSaveDoesNotStealForegroundAfterNavigation(t *testing.T) {
 }
 
 func TestSettingsSaveDoesNotBlockInput(t *testing.T) {
-	for _, page := range []string{"language", "permission"} {
+	for _, page := range []string{"language"} {
 		t.Run(page, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				a := screenFixture(t)
@@ -82,11 +82,7 @@ func TestSettingsSaveDoesNotBlockInput(t *testing.T) {
 				}
 				returned := make(chan struct{})
 				go func() {
-					if page == "language" {
-						a.saveLanguage()
-					} else {
-						a.savePermission()
-					}
+					a.saveLanguage()
 					close(returned)
 				}()
 				synctest.Wait()

@@ -8,7 +8,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +17,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	"github.com/keonho-kim/meca/internal/agent/compact"
 	"github.com/keonho-kim/meca/internal/agent/inference"
@@ -153,11 +154,9 @@ func TestWebFetchCompactionPreservesPendingPage(t *testing.T) {
 	inferenceSettings.Agent.MaxOutputTokens = 8192
 	r := Runner{
 		Generator: script, Tools: tools, Journal: db, Session: id, Model: "fixture", ProjectRoot: project, Redact: redact,
-		Inference: &inferenceSettings,
-		Settings:  policy.Settings{Scope: policy.System},
-		Memory:    &compact.Controller{ContextWindow: 65536, Repository: db, Session: id, Model: "fixture", Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: redact},
+		Inference: &inferenceSettings, Scope: policy.System, Memory: &compact.Controller{ContextWindow: 65536, Repository: db, Session: id, Model: "fixture", Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: redact},
 	}
-	result, err := r.Run(ctx, "Read the internal document at "+httpServer.URL, approve, func(event runrecord.Event) error {
+	result, err := r.Run(ctx, "Read the internal document at "+httpServer.URL, func(event runrecord.Event) error {
 		if event.Kind == "compaction" {
 			compactions++
 		}

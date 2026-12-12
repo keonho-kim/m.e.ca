@@ -1,4 +1,4 @@
-// Purpose: Preserve remembered model defaults across later permission changes and partial save failures.
+// Purpose: Preserve remembered model defaults across later language changes and partial save failures.
 // Pattern: Configuration ownership contract tests.
 // Usage: go test ./internal/commands/server -run TestRememberedModel.
 // Related: internal/commands/server/service.go, internal/config/settings.go.
@@ -15,7 +15,7 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/setup"
 )
 
-func TestRememberedModelSurvivesPermissionChanges(t *testing.T) {
+func TestRememberedModelSurvivesLanguageChanges(t *testing.T) {
 	s := detailFixture(&detailHistory{}, &credentials.Vault{})
 	defer s.Close()
 	conn, err := connection.New(connection.Ollama, "")
@@ -40,12 +40,12 @@ func TestRememberedModelSurvivesPermissionChanges(t *testing.T) {
 	if _, err := s.SetModel(t.Context(), ModelSettings{Session: s.State().Session.ID, Provider: "ollama", Name: "fixture", Remember: true}); err != nil {
 		t.Fatal(err)
 	}
-	permission := "all_mighty"
-	if _, err := s.Configure(t.Context(), s.State().Session.ID, &permission, nil); err != nil {
+	language := "ko"
+	if _, err := s.SetLanguage(t.Context(), language); err != nil {
 		t.Fatal(err)
 	}
 	if saved.Model == nil || saved.Model.Name != "first" {
-		t.Fatal("permission change discarded remembered model", saved.Model)
+		t.Fatal("language change discarded remembered model", saved.Model)
 	}
 	fail = true
 	selected.Model = "second"
@@ -56,8 +56,8 @@ func TestRememberedModelSurvivesPermissionChanges(t *testing.T) {
 		t.Fatal("committed session model was discarded")
 	}
 	fail = false
-	permission = "default"
-	if _, err := s.Configure(t.Context(), s.State().Session.ID, &permission, nil); err != nil {
+	language = "en"
+	if _, err := s.SetLanguage(t.Context(), language); err != nil {
 		t.Fatal(err)
 	}
 	if saved.Model.Name != "first" {

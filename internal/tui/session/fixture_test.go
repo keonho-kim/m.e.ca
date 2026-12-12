@@ -16,7 +16,6 @@ import (
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/credentials/credentialtest"
-	"github.com/keonho-kim/meca/internal/policy"
 	storagesession "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/local"
@@ -92,7 +91,7 @@ func terminalFixture(t testing.TB, opts Options) *app {
 	ctx, cancel := context.WithCancel(context.Background())
 	a := &app{
 		opts: opts, ctx: ctx, cancel: cancel, screen: screen, page: "chat",
-		settings: policy.Settings{Scope: policy.System}, chat: chatState{output: viewport.View{Follow: true, Collapsed: true}}, events: make(chan notice, 32),
+		chat: chatState{output: viewport.View{Follow: true, Collapsed: true}}, events: make(chan notice, 32),
 	}
 	a.chat.output.AutoCollapseThinking = opts.Config.UI.AutoCollapseThinking
 	t.Cleanup(a.shutdown)

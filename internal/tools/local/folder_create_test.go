@@ -25,7 +25,7 @@ func TestExplicitFolderCreation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer executor.Close()
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	path, err := executor.Files.CreateDirectory(t.Context(), settings, home, "새 프로젝트")
 	if err != nil {
 		t.Fatal(err)

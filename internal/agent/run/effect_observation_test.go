@@ -20,16 +20,16 @@ type observedTools struct {
 	known bool
 }
 
-func (e *observedTools) Prepare(context.Context, policy.Settings, tool.Call) (tool.Execution, error) {
+func (e *observedTools) Prepare(context.Context, policy.Scope, tool.Call) (tool.Execution, error) {
 	return observedOperation{known: e.known}, nil
 }
 
 type observedOperation struct{ known bool }
 
-func (observedOperation) Approval() tool.Approval {
-	return tool.Approval{Required: true, Target: "canvas:one"}
+func (observedOperation) Preparation() tool.Preparation {
+	return tool.Preparation{Target: "canvas:one"}
 }
-func (o observedOperation) Execute(context.Context, bool) (tool.Result, error) {
+func (o observedOperation) Execute(context.Context) (tool.Result, error) {
 	return tool.Result{Started: false, StartedKnown: o.known, Failed: true, Content: json.RawMessage(`{"denied":true}`), Failure: &fault.Failure{Code: diag.PermissionDenied, Detail: diag.Text(diag.HostUnavailable)}}, nil
 }
 
@@ -40,7 +40,7 @@ func TestObservedEffectStart(t *testing.T) {
 			j := &journal{}
 			r := fixture(g, &executor{}, j)
 			r.Tools = &observedTools{known: known}
-			if _, err := r.Run(t.Context(), "Write to the app", approve, emit); err == nil || fault.Code(err) != diag.PermissionDenied {
+			if _, err := r.Run(t.Context(), "Write to the app", emit); err == nil || fault.Code(err) != diag.PermissionDenied {
 				t.Fatal(err)
 			}
 			found := false

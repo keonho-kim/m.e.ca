@@ -1,4 +1,4 @@
-// Purpose: Verify line-level approval previews preserve actual changes and omit distant unchanged content.
+// Purpose: Verify line-level file previews preserve actual changes and omit distant unchanged content.
 // Pattern: Behavioral tests.
 // Usage: go test ./internal/tools/local/diff.
 // Related: internal/tools/local/diff/diff.go, internal/tools/local/executor.go.
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestPreview(t *testing.T) {
@@ -25,7 +26,7 @@ func TestPreview(t *testing.T) {
 		{"binary", "\x00old", "new", true, true, []string{"Binary content changed:", "4 bytes", "3 bytes"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			preview := previewText("file", []byte(test.before), []byte(test.after), test.old, test.next)
+			preview := Preview("file", []byte(test.before), []byte(test.after), test.old, test.next)
 			for _, want := range test.want {
 				if !strings.Contains(preview, want) {
 					t.Fatalf("missing %q in %q", want, preview)
@@ -35,7 +36,7 @@ func TestPreview(t *testing.T) {
 	}
 }
 func TestLargePreviewDoesNotDropChanges(t *testing.T) {
-	preview := previewText("file", []byte(strings.Repeat("old\n", 65537)), []byte("new\n"), true, true)
+	preview := Preview("file", []byte(strings.Repeat("old\n", 65537)), []byte("new\n"), true, true)
 	if strings.Count(preview, "\n-old") != 65537 || !strings.Contains(preview, "@@ -1,65537 +1,1 @@") || !strings.Contains(preview, "+new\n") {
 		t.Fatal("large-file fallback omitted changed lines")
 	}
@@ -47,7 +48,7 @@ func TestPreviewSeparateHunks(t *testing.T) {
 	}
 	before := strings.Join(lines, "")
 	lines[2], lines[21] = "changed 3\n", "changed 22\n"
-	preview := previewText("file", []byte(before), []byte(strings.Join(lines, "")), true, true)
+	preview := Preview("file", []byte(before), []byte(strings.Join(lines, "")), true, true)
 	if strings.Count(preview, "\n@@ ") != 2 || strings.Contains(preview, "line 12") {
 		t.Fatalf("unchanged middle was not omitted: %s", preview)
 	}
@@ -57,6 +58,14 @@ func TestPreviewSeparateHunks(t *testing.T) {
 		}
 	}
 }
+func TestPreviewOmitsDistantUnchangedLines(t *testing.T) {
+	prefix, suffix := strings.Repeat("before\n", 70000), strings.Repeat("after\n", 70000)
+	preview := Preview("file", []byte(prefix+"old\n"+suffix), []byte(prefix+"new\n"+suffix), true, true)
+	if !strings.Contains(preview, "@@ -69998,7 +69998,7 @@") || strings.Count(preview, "before\n") != 3 || strings.Count(preview, "after\n") != 3 {
+		t.Fatalf("wrong trimmed context or line numbers: %q", preview)
+	}
+}
+
 func TestMatchingPreservesBothVersions(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"a\nb\na\nc\n", "b\na\na\nd\n"},
@@ -64,23 +73,34 @@ func TestMatchingPreservesBothVersions(t *testing.T) {
 		{"a\nb\n", "x\na\nb\ny"},
 		{strings.Repeat("old\n", 300), strings.Repeat("new\n", 300)},
 	} {
-		var old, next strings.Builder
-		ops, _ := match(split(pair[0]), split(pair[1]))
-		for _, op := range ops {
-			if op.kind != '+' {
-				old.WriteString(op.text)
-			}
-			if op.kind != '-' {
-				next.WriteString(op.text)
-			}
-		}
-		if old.String() != pair[0] || next.String() != pair[1] {
-			t.Fatal("diff did not preserve both complete file versions")
-		}
+		checkVersions(t, pair[0], pair[1])
 	}
 }
 
-func previewText(path string, before, after []byte, existed, exists bool) string {
-	text, _, _, _ := preview(path, before, after, existed, exists)
-	return text
+func FuzzMatchingPreservesVersions(f *testing.F) {
+	f.Add("a\nb\na\nc\n", "b\na\na\nd\n")
+	f.Add(strings.Repeat("before\n", 700)+"old\n", strings.Repeat("before\n", 700)+"new\n")
+	f.Add("x\r\n", "x\n")
+	f.Fuzz(func(t *testing.T, before, after string) {
+		if len(before)+len(after) > 16*1024 || !utf8.ValidString(before) || !utf8.ValidString(after) {
+			t.Skip()
+		}
+		checkVersions(t, before, after)
+	})
+}
+
+func checkVersions(t *testing.T, before, after string) {
+	t.Helper()
+	var old, next strings.Builder
+	for _, op := range match(split(before), split(after)) {
+		if op.kind != '+' {
+			old.WriteString(op.text)
+		}
+		if op.kind != '-' {
+			next.WriteString(op.text)
+		}
+	}
+	if old.String() != before || next.String() != after {
+		t.Fatal("diff did not preserve both complete file versions")
+	}
 }

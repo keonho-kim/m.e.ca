@@ -31,6 +31,9 @@ func (l *ContextLease) Resize(bytes int64) error {
 	if l.closed || bytes < 0 || bytes > ContextBytes || bytes-l.bytes > ContextBytes-contextBytes.used {
 		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.ContextMemoryLimit)
 	}
+	if err := processBudget().resize(bytes-l.bytes, true); err != nil {
+		return err
+	}
 	contextBytes.used += bytes - l.bytes
 	l.bytes = bytes
 	return nil
@@ -43,6 +46,7 @@ func (l *ContextLease) Close() {
 		return
 	}
 	contextBytes.used -= l.bytes
+	_ = processBudget().resize(-l.bytes, true)
 	l.bytes = 0
 	l.closed = true
 }

@@ -21,7 +21,7 @@ func TestReferences(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "src/auth.go"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	for _, path := range []string{"src/auth.go", "src"} {
 		ref, err := e.Files.Reference(context.Background(), settings, path)
 		if err != nil || ref.Directory != (path == "src") {

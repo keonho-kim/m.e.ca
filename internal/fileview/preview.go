@@ -24,14 +24,14 @@ type Preview struct {
 	Truncated     bool
 }
 
-func (e *Reader) Preview(ctx context.Context, settings policy.Settings, path string) (result Preview, err error) {
+func (e *Reader) Preview(ctx context.Context, scope policy.Scope, path string) (result Preview, err error) {
 	if err = ctx.Err(); err != nil {
 		return result, err
 	}
-	if err = settings.Check(); err != nil {
+	if err = scope.Check(); err != nil {
 		return result, err
 	}
-	target, err := e.resolve(settings.Scope, path)
+	target, err := e.resolve(scope, path)
 	if err != nil {
 		return result, err
 	}
@@ -68,7 +68,7 @@ func (e *Reader) Preview(ctx context.Context, settings policy.Settings, path str
 	if !utf8.Valid(body) || strings.IndexByte(string(body), 0) >= 0 {
 		return result, faults.Errorf(diagcatalog.FileviewUTF)
 	}
-	current, err := e.resolve(settings.Scope, path)
+	current, err := e.resolve(scope, path)
 	if err != nil {
 		return result, err
 	}

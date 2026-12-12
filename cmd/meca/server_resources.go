@@ -9,8 +9,9 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/host"
 	"path/filepath"
+
+	"github.com/keonho-kim/meca/internal/host"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
@@ -124,8 +125,8 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 		Usage: func(ctx context.Context, id string) (model.TokenUsage, error) {
 			return sessions.TokenUsage(ctx, mode.Project, id)
 		},
-		MutateEntry: func(ctx context.Context, settings policy.Settings, change fileview.EntryMutation) (string, error) {
-			return files.Files.MutateEntry(ctx, settings, change, skillBoundary.CheckEntryMutation)
+		MutateEntry: func(ctx context.Context, scope policy.Scope, change fileview.EntryMutation) (string, error) {
+			return files.Files.MutateEntry(ctx, scope, change, skillBoundary.CheckEntryMutation)
 		},
 		Read: func(ctx context.Context, id string) (*server.Conversation, error) {
 			store, err := sessions.OpenRead(ctx, mode.Project, id)

@@ -1,6 +1,6 @@
 //go:build linux || darwin
 
-// Purpose: Verify approved host commands retain cache access and accept existing hardlinks.
+// Purpose: Verify host commands retain cache access and accept existing hardlinks.
 // Pattern: Native execution regression tests.
 // Usage: go test ./internal/tools/local -run TestHostShell.
 // Related: internal/tools/local/command.go, internal/tools/local/process/run_unix.go.
@@ -39,14 +39,11 @@ func TestHostShellCacheAndHardlinks(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		op, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.System}, call("execute_command", `{"command":"mkdir -p \"$HOME/.cache/tool\" && printf ready > \"$HOME/.cache/tool/lock\" && ls . && cat \"$HOME/.cache/tool/lock\""}`))
+		op, err := executor.Prepare(context.Background(), policy.System, call("execute_command", `{"command":"mkdir -p \"$HOME/.cache/tool\" && printf ready > \"$HOME/.cache/tool/lock\" && ls . && cat \"$HOME/.cache/tool/lock\""}`))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := op.Execute(context.Background(), false); err == nil {
-			t.Fatal("unapproved host command ran")
-		}
-		result, err := op.Execute(context.Background(), true)
+		result, err := op.Execute(context.Background())
 		if err != nil || result.Failed || !result.Started || result.Process.ExitCode != 0 {
 			t.Fatalf("linked=%t result=%+v err=%v", linked, result, err)
 		}

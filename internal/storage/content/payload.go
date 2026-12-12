@@ -40,7 +40,7 @@ func (c *Codec) DecodeVerified(codec, size int, id string, body []byte) ([]byte,
 		}
 		body = decoded
 	case 2:
-		decoded, err := c.decode(body, size)
+		decoded, err := c.decode(body, size, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -52,6 +52,29 @@ func (c *Codec) DecodeVerified(codec, size int, id string, body []byte) ([]byte,
 		return nil, faults.Errorf(diagcatalog.ContentStoredPayloadIntegrityCheckFailed)
 	}
 	return body, nil
+}
+
+// DecodeBlock reuses caller-owned scratch whose lifetime is limited to one serial original reader.
+func (c *Codec) DecodeBlock(codec, size int, id string, body, output []byte) ([]byte, error) {
+	if size < 1 || size > BlockBytes {
+		return nil, faults.Errorf(diagcatalog.ContentInvalidStoredPayloadLength)
+	}
+	var err error
+	switch codec {
+	case 0:
+		output = append(output[:0], body...)
+	case 2:
+		output, err = c.decode(body, size, output)
+	default:
+		return nil, faults.Errorf(diagcatalog.ContentUnsupportedPayloadCodec, codec)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(output) != size || ID(output) != id {
+		return nil, faults.Errorf(diagcatalog.ContentStoredPayloadIntegrityCheckFailed)
+	}
+	return output, nil
 }
 
 func (c *Codec) Restore(codec, size int, id string, body []byte) (json.RawMessage, error) {

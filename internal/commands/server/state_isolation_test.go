@@ -6,22 +6,23 @@ package server
 
 import (
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/record"
-	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/record"
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 func TestMismatchedSessionTaskState(t *testing.T) {
 	s := detailFixture(&detailHistory{}, nil)
 	defer s.Close()
-	first := s.conversation
+	first := s.conversations.conversation
 	second := &Conversation{History: &detailHistory{}, Close: func() error { return nil }}
 	second.Runtime.Session.ID = "session_BBBBBBBBBBBBBBBBBBBBBBBBBB"
-	s.jobs = map[string]*Conversation{second.Runtime.Session.ID: second}
-	s.active = map[string]*request{"task_b": {task: Task{ID: "task_b", Session: second.Runtime.Session.ID, Status: "running"}, conversation: second}}
+	s.conversations.jobs = map[string]*Conversation{second.Runtime.Session.ID: second}
+	s.requests.active = map[string]*request{"task_b": {task: Task{ID: "task_b", Session: second.Runtime.Session.ID, Status: "running"}, conversation: second}}
 	state, err := s.StatePage(t.Context(), first.Runtime.Session.ID, "task_b", "", 32)
 	if faults.Code(err) != diagcatalog.InvalidArgument {
 		t.Fatalf("mismatched session and task accepted: %+v, %v", state, err)
@@ -32,10 +33,10 @@ func BenchmarkFilteredState(b *testing.B) {
 	for _, count := range []int{1, 128, 4096} {
 		b.Run(fmt.Sprint(count), func(b *testing.B) {
 			s, _ := projectionFixture()
-			s.active = make(map[string]*request, count)
+			s.requests.active = make(map[string]*request, count)
 			for i := range count {
 				id := fmt.Sprintf("task-%05d", i)
-				s.active[id] = &request{task: Task{ID: id}}
+				s.requests.active[id] = &request{task: Task{ID: id}}
 			}
 			b.ReportAllocs()
 			b.ResetTimer()
@@ -65,14 +66,14 @@ func TestRejoinedAgentRejectsOldDraftGeneration(t *testing.T) {
 func TestTargetedSettingEventSession(t *testing.T) {
 	s := detailFixture(&detailHistory{}, nil)
 	defer s.Close()
-	first := s.conversation
+	first := s.conversations.conversation
 	second := &Conversation{History: &detailHistory{}, Close: func() error { return nil }}
 	second.Runtime.Session.ID = "session_BBBBBBBBBBBBBBBBBBBBBBBBBB"
-	s.conversation = second
-	s.jobs = map[string]*Conversation{first.Runtime.Session.ID: first}
+	s.conversations.conversation = second
+	s.conversations.jobs = map[string]*Conversation{first.Runtime.Session.ID: first}
 	cursor := s.State().Cursor
 	enabled := false
-	if _, err := s.Configure(t.Context(), first.Runtime.Session.ID, nil, &enabled); err != nil {
+	if _, err := s.Configure(t.Context(), first.Runtime.Session.ID, enabled); err != nil {
 		t.Fatal(err)
 	}
 	batch, err := s.Replay(cursor)

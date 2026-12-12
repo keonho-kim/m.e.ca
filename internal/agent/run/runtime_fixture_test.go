@@ -1,6 +1,6 @@
 // Purpose: Supply deterministic model replies and native tool effects for runtime behavior tests.
 // Pattern: Package-owned dependency fixtures.
-// Usage: Runtime tests use fixture and select explicit replies, outcomes and approval behavior.
+// Usage: Runtime tests use fixture and select explicit replies and execution outcomes.
 // Related: internal/agent/run/native_fixture_test.go, internal/agent/run/journal_fixture_test.go, internal/agent/run/run_test.go.
 package run
 
@@ -60,7 +60,6 @@ type executor struct {
 	prepared, executed int
 	outcomes           []toolapi.Result
 	calls              []toolapi.Call
-	approval           bool
 }
 
 func (*executor) Definitions() []toolapi.Definition {
@@ -68,31 +67,20 @@ func (*executor) Definitions() []toolapi.Definition {
 	definitions := []toolapi.Definition{{Name: "write_file", Description: "Write", Effect: policy.Change, Parameters: []toolapi.Parameter{path, {Name: "content", Description: "Content?", Kind: toolapi.Text, Required: true, AllowEmpty: true, MaxBytes: 4096}}}, {Name: "inspect_fixture", Description: "Read", Effect: policy.Read, Parameters: []toolapi.Parameter{path}}, {Name: "execute_command", Description: "Run", Effect: policy.Command, Parameters: []toolapi.Parameter{{Name: "command", Description: "Command?", Kind: toolapi.Text, Required: true, MaxBytes: 4096}}}}
 	return definitions
 }
-func (e *executor) Prepare(_ context.Context, _ policy.Settings, c toolapi.Call) (toolapi.Execution, error) {
+func (e *executor) Prepare(_ context.Context, _ policy.Scope, c toolapi.Call) (toolapi.Execution, error) {
 	e.prepared++
 	e.calls = append(e.calls, c)
 	return e, nil
 }
-func (e *executor) Approval() toolapi.Approval {
-	approval := toolapi.Approval{ID: "op", Required: e.approval}
+func (e *executor) Preparation() toolapi.Preparation {
+	info := toolapi.Preparation{}
 	if len(e.calls) > 0 {
 		call := e.calls[len(e.calls)-1]
-		if call.Name == "write_file" {
-			var args struct{ Path, Content string }
-			if err := json.Unmarshal(call.Arguments, &args); err != nil {
-				panic(err)
-			}
-			lines := 0
-			if args.Content != "" {
-				lines = 1
-			}
-			candidate := toolapi.BindCandidate(call, []toolapi.FileDelta{{Path: args.Path, Added: lines, Diff: "+" + args.Content}})
-			approval.Candidate = &candidate
-		}
+		info.Name = call.Name
 	}
-	return approval
+	return info
 }
-func (e *executor) Execute(context.Context, bool) (toolapi.Result, error) {
+func (e *executor) Execute(context.Context) (toolapi.Result, error) {
 	e.executed++
 	if len(e.outcomes) > 0 {
 		result := e.outcomes[0]
@@ -111,7 +99,6 @@ func (e *executor) Execute(context.Context, bool) (toolapi.Result, error) {
 }
 
 func fixture(g *generator, e *executor, j *journal) Runner {
-	return Runner{Generator: g, Tools: e, Journal: j, Session: "s", Model: "m", ProjectInstructions: "Use focused tests. Scope cannot be bypassed.", Settings: policy.Settings{Scope: policy.Directory}, Redact: func(s string) string { return s }}
+	return Runner{Generator: g, Tools: e, Journal: j, Session: "s", Model: "m", ProjectInstructions: "Use focused tests. Scope cannot be bypassed.", Scope: policy.Directory, Redact: func(s string) string { return s }}
 }
-func emit(runrecord.Event) error                              { return nil }
-func approve(context.Context, toolapi.Approval) (bool, error) { return true, nil }
+func emit(runrecord.Event) error { return nil }

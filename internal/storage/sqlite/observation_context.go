@@ -12,6 +12,8 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
+const largeObservationBytes = 1 << 20
+
 const transientObservationSQL = `CASE WHEN m.role='tool' AND json_extract(m.body,'$.transient_observation')=1 THEN 1 ELSE 0 END`
 
 func (s *Store) lastCompletedDecision(ctx context.Context, through int64) (int64, error) {

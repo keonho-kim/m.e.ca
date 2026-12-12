@@ -6,16 +6,17 @@ package run
 
 import (
 	"context"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"strings"
 	"testing"
+
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 type panicOperation struct{}
 
-func (panicOperation) Approval() toolapi.Approval { return toolapi.Approval{} }
-func (panicOperation) Execute(context.Context, bool) (toolapi.Result, error) {
+func (panicOperation) Preparation() toolapi.Preparation { return toolapi.Preparation{} }
+func (panicOperation) Execute(context.Context) (toolapi.Result, error) {
 	panic("private-panic-value")
 }
 

@@ -1,6 +1,6 @@
-// Purpose: Apply approved recursive directory creation and preserve partial execution facts.
+// Purpose: Apply prepared recursive directory creation and preserve partial execution facts.
 // Pattern: Filesystem mutation adapter.
-// Usage: Prepared directory operations invoke createDirectories after policy and approval checks.
+// Usage: Prepared directory operations invoke createDirectories after scope and current-target checks.
 // Related: internal/tools/local/directories.go, internal/tools/local/operation.go.
 package local
 
@@ -18,7 +18,7 @@ import (
 )
 
 func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Result, error) {
-	current, err := op.executor.directoryTargets(op.settings, op.input.Paths)
+	current, err := op.executor.directoryTargets(op.scope, op.input.Paths)
 	if err != nil {
 		return toolapi.Result{}, err
 	}
@@ -64,7 +64,7 @@ func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Re
 		// Open the parent itself so a concurrent path substitution cannot redirect
 		// Mkdir through a newly introduced symlink.
 		parentPath := filepath.Dir(dir.target.absolute)
-		parentTarget, err := op.executor.resolve(op.settings.Scope, parentPath)
+		parentTarget, err := op.executor.resolve(op.scope, parentPath)
 		if err != nil {
 			return finish(err)
 		}

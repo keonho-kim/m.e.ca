@@ -1,4 +1,4 @@
-// Purpose: Own task worker lifecycle and exchange runtime results and approval decisions.
+// Purpose: Own task worker lifecycle and exchange runtime results and terminal outcomes.
 // Pattern: Cancellable worker lifecycle.
 // Usage: Started by local chat submission or chat input; joined by Run.
 // Related: internal/agent/session/request.go, internal/agent/run/run.go, internal/tui/session/events.go.
@@ -9,9 +9,9 @@ import (
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	tasksession "github.com/keonho-kim/meca/internal/agent/session"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func (a *app) startRequest(input requestinput.Request) {
@@ -40,7 +40,6 @@ func (a *app) startRequest(input requestinput.Request) {
 	a.work.cancel = cancel
 	var steering chan requestinput.Request
 	if !input.CompactOnly {
-		a.decision = make(chan bool, 1)
 		steering = make(chan requestinput.Request, 16)
 	}
 	a.compose.steering = steering
@@ -49,7 +48,7 @@ func (a *app) startRequest(input requestinput.Request) {
 		steeringReady = make(chan struct{}, 1)
 	}
 	a.compose.steeringReady = steeringReady
-	reader, settings := a.opts.Files, a.settings
+	reader, settings := a.opts.Files, policy.System
 	exists := func(ctx context.Context, path string) bool {
 		_, err := reader.Reference(ctx, settings, path)
 		return err == nil
@@ -69,7 +68,6 @@ func (a *app) startRequest(input requestinput.Request) {
 			}
 		}, Generator: a.connection.client,
 	}
-	decisions := a.decision
 	a.workers.Add(1)
 	go func() {
 		defer a.workers.Done()
@@ -80,24 +78,13 @@ func (a *app) startRequest(input requestinput.Request) {
 		emit := func(event runrecord.Event) error {
 			return delivery.emit(ctx, a.ctx, a.events, event)
 		}
-		approve := func(ctx context.Context, request toolapi.Approval) (bool, error) {
-			if err := delivery.post(ctx, a.events, notice{Approval: &request}); err != nil {
-				return false, err
-			}
-			select {
-			case value := <-decisions:
-				return value, nil
-			case <-ctx.Done():
-				return false, ctx.Err()
-			}
-		}
 		if teamMode {
-			result, err := a.opts.Team.Run(ctx, options, approve, emit)
+			result, err := a.opts.Team.Run(ctx, options, emit)
 			delivery.post(a.ctx, a.events, notice{Done: true, Err: err, RunStatus: result.Status})
 			return
 		}
 		request := agentrequest.New(options)
-		result, err := tasksession.Execute(ctx, request, approve, emit)
+		result, err := tasksession.Execute(ctx, request, emit)
 		delivery.post(a.ctx, a.events, notice{Done: true, CompactOnly: input.CompactOnly, Err: err, RunStatus: result.Status})
 	}()
 }

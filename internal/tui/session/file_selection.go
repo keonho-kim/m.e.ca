@@ -6,6 +6,8 @@ package session
 
 import (
 	"maps"
+
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 type fileSelectionResult struct {
@@ -19,7 +21,7 @@ func (a *app) selectFile(path string) {
 		return
 	}
 	selections := maps.Clone(a.files.browser.Selected)
-	executor, settings, store, id, ctx := a.opts.Files, a.settings, a.opts.Store, a.opts.Session.ID, a.ctx
+	executor, settings, store, id, ctx := a.opts.Files, policy.System, a.opts.Store, a.opts.Session.ID, a.ctx
 	a.workers.Add(1)
 	go func() {
 		defer a.workers.Done()

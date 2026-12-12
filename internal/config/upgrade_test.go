@@ -1,0 +1,73 @@
+// Purpose: Verify explicit upgrade removes the retired setting without changing other configuration values.
+// Pattern: Temporary private-state migration tests.
+// Usage: go test ./internal/config -run TestUpgrade.
+// Related: internal/config/upgrade.go, internal/config/config.go.
+package config
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestUpgradeRemovesRetiredExecutionSetting(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, Filename)
+	if err := os.WriteFile(path, []byte("permission = \"all_mighty\"\nlanguage = \"ko\"\ncontext_length = 131072\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if _, err := Load(directory); err == nil {
+		t.Fatal("ordinary startup accepted a retired setting")
+	}
+	if err := Upgrade(root); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(directory)
+	if err != nil || string(cfg.Language) != "ko" || cfg.ContextLength != 131072 {
+		t.Fatal(cfg.Language, cfg.ContextLength, err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(before, []byte("permission")) {
+		t.Fatal("retired setting remains")
+	}
+	if err := Upgrade(root); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(path)
+	if err != nil || !info.ModTime().Equal(after.ModTime()) {
+		t.Fatal("completed upgrade rewrote the configuration", err)
+	}
+}
+func TestUpgradePreservesUnsupportedConfiguration(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, Filename)
+	body := []byte("permission = \"default\"\nunknown_current_setting = true\n")
+	if err := os.WriteFile(path, body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if err := Upgrade(root); err == nil {
+		t.Fatal("unsupported configuration was rewritten")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, body) {
+		t.Fatal("failed upgrade altered the original", err)
+	}
+}

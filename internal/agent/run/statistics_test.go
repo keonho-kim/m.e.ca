@@ -49,7 +49,7 @@ func TestRunStatisticsAttemptsAndRequests(t *testing.T) {
 			if i == 1 {
 				r.Generator = throughputGenerator{}
 			}
-			_, err := r.Run(context.Background(), "hello", approve, func(event runrecord.Event) error {
+			_, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
 				if event.Statistics != nil {
 					summaries = append(summaries, event)
 				}
@@ -101,7 +101,7 @@ func TestRunStatisticsMissingZeroAndInterruptedUsage(t *testing.T) {
 					return test.err
 				})
 				var summary *runrecord.Statistics
-				_, err := r.Run(context.Background(), "hello", approve, func(event runrecord.Event) error {
+				_, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
 					if event.Statistics != nil {
 						summary = event.Statistics
 					}

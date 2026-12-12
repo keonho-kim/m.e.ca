@@ -82,7 +82,7 @@ func checkDevelopAgentCommand(t *testing.T, home string) {
 		}
 	})
 	executor.BeginCommands(t.Context(), time.Now().Add(time.Minute))
-	settings := policy.Settings{Scope: policy.System, Permission: policy.PermissionDefault}
+	settings := policy.System
 	execute := func(name string, args map[string]any) toolapi.Result {
 		t.Helper()
 		body, err := json.Marshal(args)
@@ -94,10 +94,7 @@ func checkDevelopAgentCommand(t *testing.T, home string) {
 			t.Fatal(err)
 		}
 		defer toolapi.Release(operation)
-		if proposal := operation.Approval(); proposal.Required || proposal.UserRequired {
-			t.Fatalf("guide search requested additional approval: %+v", proposal)
-		}
-		result, err := operation.Execute(t.Context(), false)
+		result, err := operation.Execute(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -41,7 +41,7 @@ func TestSkillReadContractsAcrossTransports(t *testing.T) {
 					t.Errorf("skill instructions missing or duplicated: %s", text)
 				}
 				return emit(model.Event{Delta: "Done", Done: true})
-			}), false)
+			}))
 			serverSkill(t, f.project)
 			ctx, w := deadline(t), tlsWire(t, kind, f.api)
 			suggestions := call(t, ctx, w, &v1.Command{Operation: &v1.Command_SuggestSkills{SuggestSkills: &v1.SkillPrefix{Prefix: "rev"}}}).GetSkills()

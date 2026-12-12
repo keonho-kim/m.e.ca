@@ -13,9 +13,8 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/local"
 )
 
-func TestPermissionSnapshot(t *testing.T) {
+func TestSystemScopeAndSkillReaderSnapshot(t *testing.T) {
 	configuration := config.Defaults()
-	configuration.Permission = policy.PermissionAllMighty
 	home := t.TempDir()
 	tools, err := local.NewExecutor(t.TempDir(), home, home+"/.meca", func(text string) string { return text }, local.Options{})
 	if err != nil {
@@ -26,8 +25,7 @@ func TestPermissionSnapshot(t *testing.T) {
 	if request.Runner.Skills != nil {
 		t.Fatal("absent filesystem reader became a non-nil skill interface")
 	}
-	configuration.Permission = policy.PermissionDefault
-	if request.Runner.Settings.Permission != policy.PermissionAllMighty || request.Runner.Settings.Scope != policy.System {
+	if request.Runner.Scope != policy.System {
 		t.Fatal("request did not retain the selected execution policy")
 	}
 }

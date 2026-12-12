@@ -5,6 +5,7 @@
 package session
 
 import (
+	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/tui/browser/controller"
 )
 
@@ -16,7 +17,7 @@ func (a *app) requestDirectory(mode, path string, offset int) {
 }
 
 func (a *app) startDirectoryRead(page controller.DirectoryPage) {
-	a.files.reads.ReadDirectory(a.ctx, a, a.opts.Files, a.settings, page)
+	a.files.reads.ReadDirectory(a.ctx, a, a.opts.Files, policy.System, page)
 }
 
 func (a *app) receiveDirectory(page *controller.DirectoryPage) {

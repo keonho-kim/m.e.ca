@@ -12,7 +12,6 @@ done <<'TARGETS'
 ./internal/agent/context/representation FuzzRepresentation
 ./internal/agent/context/representation FuzzJSONStrings
 ./internal/media/imagefile FuzzDecode
-./internal/policy/command FuzzAnalyze
 ./internal/provider/protocol FuzzEncoderRequest
 ./internal/provider/protocol FuzzWireJSONEncode
 ./internal/provider/protocol FuzzCloudResponse
@@ -21,7 +20,7 @@ done <<'TARGETS'
 ./internal/storage/content FuzzRawJSONSyntax
 ./internal/storage/content FuzzStoredJSON
 ./internal/storage/content FuzzTextPrefix
-./internal/tools/local/diff FuzzAnalysisCounts
+./internal/tools/local/diff FuzzMatchingPreservesVersions
 ./internal/tui/input FuzzBoundaryEdits
 ./internal/tui/markdown FuzzPlan
 ./internal/tui/markdown FuzzStream

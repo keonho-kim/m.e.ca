@@ -6,9 +6,10 @@ package host
 
 import (
 	"fmt"
+	"testing"
+
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/provider/connection"
-	"testing"
 )
 
 func catalogFixture(t testing.TB) (*Registry, Connection) {
@@ -22,7 +23,7 @@ func catalogFixture(t testing.TB) (*Registry, Connection) {
 	}
 	for i := range 64 {
 		value.Tools = append(value.Tools, tool.Definition{Name: fmt.Sprintf("tool_%d", i), Description: "Read app data", Parameters: []tool.Parameter{
-			{Name: "items", Kind: tool.ObjectList, Fields: []tool.Parameter{{Name: "name", Kind: tool.Text, Values: []string{"a", "b"}}}},
+			{Name: "items", Kind: tool.ObjectList, Max: 64, Fields: []tool.Parameter{{Name: "name", Kind: tool.Text, MaxBytes: 32, Values: []string{"a", "b"}}}},
 		}})
 	}
 	r := New()

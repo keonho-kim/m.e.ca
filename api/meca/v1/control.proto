@@ -12,6 +12,7 @@ import "meca/v1/application.proto";
 
 message Empty {}
 message Command {
+  reserved 21;
   // Correlates replies on a socket. It is separate from StartRequest.key.
   string id = 1;
   string workspace_id = 2;
@@ -27,7 +28,6 @@ message Command {
     StartRequest start = 18;
     TaskRequest task_status = 19;
     TaskRequest cancel = 20;
-    ApprovalDecision approve = 21;
     SteeringRequest steer = 22;
     SkillListRequest list_skills = 23;
     SkillRequest get_skill = 24;
@@ -69,6 +69,7 @@ message HistoryRequest { int64 before = 1; int32 limit = 2; string session_id = 
 message HistorySearch { string session_id = 1; string query = 2; string cursor = 3; }
 message EventReference { string session_id = 1; int64 sequence = 2; }
 message DetailRequest {
+  reserved 2;
   enum View {
     DOCUMENT = 0;
     TOOL_REQUEST = 1;
@@ -79,7 +80,6 @@ message DetailRequest {
   View view = 8;
   oneof source {
     EventReference tool = 1;
-    string approval_id = 2;
     int64 history_sequence = 3;
   }
   int64 offset = 4;
@@ -103,7 +103,7 @@ message ModelRequest {
   // Explicitly updates the global default. Mutually exclusive with session_id.
   bool default_model = 9;
 }
-message SettingsRequest { optional string permission = 1; optional bool team = 2; string session_id = 3; optional string language = 4; }
+message SettingsRequest { reserved 1; optional bool team = 2; string session_id = 3; optional string language = 4; }
 message StartRequest {
   HostContext host_context = 6;
   string session_id = 1;
@@ -114,7 +114,7 @@ message StartRequest {
   repeated string paths = 5;
 }
 message TaskRequest { string task_id = 1; }
-message ApprovalDecision { string task_id = 1; string approval_id = 2; bool allow = 3; }
+
 message SteeringRequest { string task_id = 1; string text = 2; repeated string paths = 3; }
 message WatchRequest { string cursor = 1; string task_id = 2; }
 

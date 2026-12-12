@@ -34,12 +34,12 @@ func (s *Service) DeleteSession(ctx context.Context, id string) error {
 		s.mu.Unlock()
 		return fault.New(diag.Conflict, diag.UIDeleteActive)
 	}
-	if s.conversation == c && c != nil {
+	if s.conversations.conversation == c && c != nil {
 		s.detachConversation()
 	}
-	delete(s.jobs, id)
-	if s.last != nil && s.last.Session == id {
-		s.last = nil
+	delete(s.conversations.jobs, id)
+	if s.requests.last != nil && s.requests.last.Session == id {
+		s.requests.last = nil
 	}
 	s.mu.Unlock()
 	if err := s.closeReadersAndConversation(c); err != nil {

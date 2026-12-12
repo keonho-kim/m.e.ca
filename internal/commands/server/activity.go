@@ -61,7 +61,7 @@ func (r *request) observe(value record.Event) {
 			id = value.Call.ExecutionKey()
 		}
 		key = value.Agent + "/tool/" + id
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "denied":
+	case "tool_succeeded", "tool_failed", "tool_interrupted":
 		id := value.CallID
 		if value.Call != nil {
 			id = value.Call.ExecutionKey()

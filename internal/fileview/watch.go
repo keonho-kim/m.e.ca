@@ -7,11 +7,12 @@ package fileview
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
-	"os"
-	"path/filepath"
 )
 
 type FileChange struct {
@@ -19,8 +20,8 @@ type FileChange struct {
 	Names           []string
 }
 
-func (e *Reader) Watch(ctx context.Context, settings policy.Settings, path string, notify func(FileChange) error) error {
-	target, err := e.resolve(settings.Scope, path)
+func (e *Reader) Watch(ctx context.Context, scope policy.Scope, path string, notify func(FileChange) error) error {
+	target, err := e.resolve(scope, path)
 	if err != nil {
 		return err
 	}
@@ -43,7 +44,7 @@ func (e *Reader) Watch(ctx context.Context, settings policy.Settings, path strin
 			return ctx.Err()
 		case change := <-updates:
 			if change.Refresh {
-				current, err := e.resolve(settings.Scope, path)
+				current, err := e.resolve(scope, path)
 				if err != nil {
 					return err
 				}
@@ -53,7 +54,7 @@ func (e *Reader) Watch(ctx context.Context, settings policy.Settings, path strin
 				filtered := FileChange{Refresh: true, Rescan: change.Rescan}
 				for _, name := range change.Names {
 					absolute := filepath.Join(target.Absolute, name)
-					if _, err := e.resolve(settings.Scope, absolute); (err == nil || errors.Is(err, os.ErrNotExist)) && e.redact(absolute) == absolute {
+					if _, err := e.resolve(scope, absolute); (err == nil || errors.Is(err, os.ErrNotExist)) && e.redact(absolute) == absolute {
 						filtered.Names = append(filtered.Names, name)
 					}
 				}

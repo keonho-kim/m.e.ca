@@ -1,4 +1,4 @@
-// Purpose: Render one approved main document and capture its live HTML with a hard lifetime.
+// Purpose: Render one requested main document and capture its live HTML with a hard lifetime.
 // Pattern: Single-page DevTools controller over a private Chromium process.
 // Usage: WebFetch supplies pre-validated document bytes and a bounded resource loader.
 // Related: internal/tools/browser/chromium/resources.go, internal/tools/browser/webfetch/document.go.

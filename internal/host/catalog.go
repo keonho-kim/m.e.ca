@@ -66,6 +66,15 @@ func checkParameters(fields []tool.Parameter, depth int) error {
 		if !slices.Contains([]tool.ParameterKind{tool.Text, tool.SingleLineText, tool.TextList, tool.LiteralPath, tool.ObjectList, tool.Integer}, p.Kind) {
 			return fault.New(diag.InvalidArgument, diag.HostInvalid, "parameter kind")
 		}
+		for _, value := range p.Values {
+			body, err := json.Marshal(map[string]string{p.Name: value})
+			if err != nil {
+				return err
+			}
+			if _, err := tool.ValidateArguments(tool.Definition{Parameters: []tool.Parameter{p}}, body); err != nil {
+				return fault.New(diag.InvalidArgument, diag.HostInvalid, "unusable parameter enum")
+			}
+		}
 		if err := checkParameters(p.Fields, depth+1); err != nil {
 			return err
 		}

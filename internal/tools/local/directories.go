@@ -1,4 +1,4 @@
-// Purpose: Freeze recursive directory targets and their existing identities before approval.
+// Purpose: Freeze recursive directory targets and their existing identities before execution.
 // Pattern: Filesystem preparation adapter.
 // Usage: Prepare and parallel scheduling share directoryTargets.
 // Related: internal/tools/local/directory_execution.go, internal/tools/local/paths.go.
@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
@@ -24,22 +23,22 @@ type directoryTarget struct {
 
 // Include existing ancestors for identity checks; missing ancestors also define
 // the write footprint, preventing parallel calls from racing to create a parent.
-func (e *Executor) directoryTargets(settings policy.Settings, paths []string) ([]directoryTarget, error) {
-	dirs, _, err := e.planDirectories(settings, paths)
+func (e *Executor) directoryTargets(scope policy.Scope, paths []string) ([]directoryTarget, error) {
+	dirs, _, err := e.planDirectories(scope, paths)
 	return dirs, err
 }
 
-func (e *Executor) planDirectories(settings policy.Settings, paths []string) (dirs []directoryTarget, requested []target, err error) {
+func (e *Executor) planDirectories(scope policy.Scope, paths []string) (dirs []directoryTarget, requested []target, err error) {
 	if err := e.boundary.Check(); err != nil {
 		return nil, nil, err
 	}
 	defer func() { err = errors.Join(err, e.boundary.Check()) }()
-	return e.collectDirectories(settings, paths)
+	return e.collectDirectories(scope, paths)
 }
 
 // The planning owner checks the project at both ends. Each individual path is
 // still canonicalized so aliases and private paths never use a cached decision.
-func (e *Executor) collectDirectories(settings policy.Settings, paths []string) ([]directoryTarget, []target, error) {
+func (e *Executor) collectDirectories(scope policy.Scope, paths []string) ([]directoryTarget, []target, error) {
 	var dirs []directoryTarget
 	var requested []target
 	seen := map[string]bool{}
@@ -56,7 +55,7 @@ func (e *Executor) collectDirectories(settings policy.Settings, paths []string) 
 			return faults.Errorf(diagcatalog.LocalDirectoryPathIsAFile, t.absolute)
 		}
 		if info == nil {
-			parent, err := e.resolveTarget(settings.Scope, filepath.Dir(t.absolute))
+			parent, err := e.resolveTarget(scope, filepath.Dir(t.absolute))
 			if err != nil {
 				return err
 			}
@@ -75,7 +74,7 @@ func (e *Executor) collectDirectories(settings policy.Settings, paths []string) 
 		if strings.TrimSpace(path) == "" || strings.ContainsAny(path, "\r\n") {
 			return nil, nil, faults.Errorf(diagcatalog.LocalEachDirectoryPathMustBeOneNonempty)
 		}
-		t, err := e.resolveTarget(settings.Scope, path)
+		t, err := e.resolveTarget(scope, path)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -87,8 +86,8 @@ func (e *Executor) collectDirectories(settings policy.Settings, paths []string) 
 	return dirs, requested, nil
 }
 
-func (op *directoryOperation) prepareDirectories(call toolapi.Call) error {
-	dirs, requested, err := op.executor.planDirectories(op.settings, op.input.Paths)
+func (op *directoryOperation) prepareDirectories() error {
+	dirs, requested, err := op.executor.planDirectories(op.scope, op.input.Paths)
 	if err != nil {
 		return err
 	}
@@ -97,20 +96,17 @@ func (op *directoryOperation) prepareDirectories(call toolapi.Call) error {
 		op.directoryPaths = append(op.directoryPaths, target.absolute)
 	}
 	var names []string
-	var files []toolapi.FileDelta
 	for _, dir := range dirs {
 		if dir.info != nil {
 			continue
 		}
 		names = append(names, dir.target.absolute)
-		files = append(files, toolapi.FileDelta{Path: dir.target.absolute, BeforeDigest: "missing", AfterDigest: "directory"})
 	}
-	op.approval.Target = strings.Join(op.input.Paths, ", ")
-	op.approval.Preview = "Create directories (including missing parents):\n" + strings.Join(names, "\n")
+	op.preparation.Target = strings.Join(op.input.Paths, ", ")
+	op.preparation.Preview = "Create directories (including missing parents):\n" + strings.Join(names, "\n")
 	if len(names) == 0 {
-		op.approval.Preview = "All requested directories already exist."
+		op.preparation.Preview = "All requested directories already exist."
 	}
-	candidate := toolapi.BindCandidate(call, files)
-	op.approval.Candidate = &candidate
+	op.preparation.Paths = names
 	return nil
 }

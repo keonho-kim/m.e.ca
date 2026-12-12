@@ -52,7 +52,7 @@ func (s *Service) beginChange(ctx context.Context) (sessionChange, error) {
 	}
 	s.changing = true
 	ctx, done := s.trackLocked(ctx)
-	return sessionChange{ctx: ctx, conversation: s.conversation, config: s.currentConfig(), finish: func() {
+	return sessionChange{ctx: ctx, conversation: s.conversations.conversation, config: s.currentConfig(), finish: func() {
 		s.endChange()
 		done()
 	}}, nil
@@ -62,8 +62,8 @@ func (s *Service) beginChange(ctx context.Context) (sessionChange, error) {
 func (s *Service) endChange() {
 	s.mu.Lock()
 	var keep *Conversation
-	if s.last != nil {
-		keep = s.jobs[s.last.Session]
+	if s.requests.last != nil {
+		keep = s.conversations.jobs[s.requests.last.Session]
 	}
 	retired := s.idleJobs(keep)
 	s.mu.Unlock()
@@ -73,7 +73,7 @@ func (s *Service) endChange() {
 	}
 	s.mu.Lock()
 	s.closeErr = errors.Join(s.closeErr, closeErr)
-	s.changing, s.admitting = false, ""
+	s.changing, s.requests.admitting = false, ""
 	s.feed.wake()
 	s.mu.Unlock()
 }
@@ -90,7 +90,7 @@ func (s *Service) beginRead(ctx context.Context) (*Conversation, context.Context
 	if s.changing {
 		return nil, nil, nil, faults.New(diagcatalog.Conflict, diagcatalog.ServerSessionConfigurationIsChanging)
 	}
-	return s.borrowReadLocked(ctx, s.conversation)
+	return s.borrowReadLocked(ctx, s.conversations.conversation)
 }
 
 // borrowReadLocked registers the reader before a close can start waiting.

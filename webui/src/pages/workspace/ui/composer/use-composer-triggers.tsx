@@ -21,7 +21,6 @@ import { referenceToken } from '@/shared/ui/reference-token';
 const commandDescriptions: Partial<Record<string, CopyKey>> = {
   '!model': 'commandModel',
   '!language': 'commandLanguage',
-  '!permission': 'commandPermission',
   '!dir': 'commandFiles',
   '!team': 'commandTeam',
   '!skills': 'commandSkills',

@@ -118,7 +118,7 @@ func TestPendingRunsAfterCurrentAnswer(t *testing.T) {
 	retained := a.compose.queued.Messages
 	a.compose.editor.Set("unsent draft")
 	close(release)
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if requests.Load() != int32(len(sequence)) || a.compose.queued.Messages != nil || a.compose.editor.String() != "unsent draft" {
 		t.Fatal("deferred input order or draft lost")
 	}

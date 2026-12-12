@@ -12,7 +12,7 @@ func (a *app) renderHeader() {
 		return
 	}
 	switch a.focus() {
-	case focusModel, focusLanguage, focusPermission:
+	case focusModel, focusLanguage:
 		if h-a.footerRows < view.SettingsMinHeight {
 			return
 		}

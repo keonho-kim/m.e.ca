@@ -1,4 +1,4 @@
-// Purpose: Route execution approval and exit confirmation choices.
+// Purpose: Route exit confirmation and skill choices.
 // Pattern: Presentation command routing.
 // Usage: Generic menu keys call choose after the highlighted choice is confirmed.
 // Related: internal/tui/session/menu_keys.go, internal/tui/session/commands.go.
@@ -14,7 +14,5 @@ func (a *app) choose() {
 		} else {
 			a.page = "chat"
 		}
-	case "approval":
-		a.decide(a.choice == 0)
 	}
 }

@@ -18,16 +18,16 @@ func TestPayloadCodecBoundsAndCleanup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := codec.decode(compressed, len(raw))
+	got, err := codec.decode(compressed, len(raw), nil)
 	if err != nil || !bytes.Equal(got, raw) {
 		t.Fatal("round trip failed", err)
 	}
 	for _, size := range []int{0, len(raw) - 1, len(raw) + 1, MaxBytes + 1} {
-		if _, err := codec.decode(compressed, size); err == nil {
+		if _, err := codec.decode(compressed, size, nil); err == nil {
 			t.Fatalf("accepted incorrect size %d", size)
 		}
 	}
-	if _, err := codec.decode(compressed[:len(compressed)-1], len(raw)); err == nil {
+	if _, err := codec.decode(compressed[:len(compressed)-1], len(raw), nil); err == nil {
 		t.Fatal("truncated payload accepted")
 	}
 	if err := codec.Close(); err != nil || codec.encoder != nil || codec.decoder != nil || codec.buffer != nil {
@@ -36,7 +36,7 @@ func TestPayloadCodecBoundsAndCleanup(t *testing.T) {
 	if _, err := codec.Encode(raw); err == nil {
 		t.Fatal("closed codec accepted a write")
 	}
-	if _, err := codec.decode(compressed, len(raw)); err == nil {
+	if _, err := codec.decode(compressed, len(raw), nil); err == nil {
 		t.Fatal("closed codec accepted a read")
 	}
 	if err := codec.Close(); err != nil {
@@ -56,7 +56,7 @@ func TestPayloadCodecConcurrentUse(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			got, err := codec.decode(compressed, len(raw))
+			got, err := codec.decode(compressed, len(raw), nil)
 			if err != nil || !bytes.Equal(got, raw) {
 				t.Error("concurrent round trip failed", err)
 			}

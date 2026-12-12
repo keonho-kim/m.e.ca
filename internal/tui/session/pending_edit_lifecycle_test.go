@@ -1,6 +1,6 @@
-// Purpose: Verify failure, foreground approval and shutdown respect queued-editor ownership.
+// Purpose: Verify failure and shutdown respect queued-editor ownership.
 // Pattern: Event-loop lifecycle contract tests.
-// Usage: go test ./internal/tui/session -run 'TestPendingEditFailure|TestPendingEditApproval|TestPendingEditExit'.
+// Usage: go test ./internal/tui/session -run 'TestPendingEditFailure|TestPendingEditExit'.
 // Related: internal/tui/session/pending_edit.go, internal/tui/session/steering.go, internal/tui/session/app.go.
 package session
 
@@ -11,7 +11,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestPendingEditFailurePreservesChangesAndUndeliveredSteering(t *testing.T) {
@@ -36,30 +35,6 @@ func TestPendingEditFailurePreservesChangesAndUndeliveredSteering(t *testing.T) 
 		if a.work.state.active() || a.compose.queued.Edit != nil || a.compose.queued.Messages != nil || a.compose.editor.String() != want {
 			t.Fatalf("failed task resumed or lost input: %q; want %q", a.compose.editor.String(), want)
 		}
-	}
-}
-
-func TestPendingEditApprovalKeepsForegroundKeys(t *testing.T) {
-	a := screenFixture(t)
-	a.work.state = workerAgent
-	a.compose.queued.Messages = queuedRequests("queued")
-	a.decision = make(chan bool, 1)
-	pendingArrow(a, tcell.KeyLeft)
-	a.receive(notice{Approval: &toolapi.Approval{Name: "protected operation"}})
-	if labels := keymapLabels(t, a); labels["Esc"] != "거부" || labels["Ctrl+Backspace"] != "" {
-		t.Fatal(labels)
-	}
-	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
-	if a.page != "chat" || a.compose.queued.Edit == nil || a.compose.editor.String() != "queued" {
-		t.Fatal("approval confirmation replaced queued editing")
-	}
-	select {
-	case approved := <-a.decision:
-		if !approved {
-			t.Fatal("foreground approval was rejected")
-		}
-	default:
-		t.Fatal("Enter saved the queued edit instead of answering approval")
 	}
 }
 

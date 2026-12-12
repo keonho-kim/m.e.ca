@@ -26,7 +26,4 @@ func TestRequestBoundaries(t *testing.T) {
 	if !reflect.DeepEqual(fill.args(), []string{"fill", "#input", "--", "--profile /private"}) {
 		t.Fatal("fill can inject helper flags", fill.args())
 	}
-	if External("http://127.0.0.1:3000") || External("http://[::1]/") || !External("https://example.com") {
-		t.Fatal("incorrect external interaction boundary")
-	}
 }

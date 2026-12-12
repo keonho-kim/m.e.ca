@@ -5,11 +5,12 @@
 package fileview
 
 import (
-	"github.com/keonho-kim/meca/internal/policy"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func probeReader(tb testing.TB, body string) (*Reader, string) {
@@ -36,7 +37,7 @@ func probeReader(tb testing.TB, body string) (*Reader, string) {
 func TestEditorProbeVersions(t *testing.T) {
 	reader, base := probeReader(t, "before")
 	ctx := t.Context()
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	doc, err := reader.Edit(ctx, settings, "source.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +74,7 @@ func TestEditorProbeVersions(t *testing.T) {
 }
 func BenchmarkEditorProbe(b *testing.B) {
 	reader, _ := probeReader(b, strings.Repeat("x", EditorBytes))
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	doc, err := reader.Edit(b.Context(), settings, "source.txt")
 	if err != nil {
 		b.Fatal(err)

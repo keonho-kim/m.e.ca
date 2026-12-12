@@ -36,7 +36,7 @@ func TestBrowserPageDeliveredOnce(t *testing.T) {
 	r := fixture(g, e, j)
 	r.Tools = pageTools{e}
 	r.RedactionVersion = func() int { return 0 }
-	if _, err := r.Run(t.Context(), "Inspect", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Inspect", emit); err != nil {
 		t.Fatal(err)
 	}
 	if len(g.requests) != 3 || !containsPage(g.requests[1].Messages, "first body") || containsPage(g.requests[2].Messages, "first body") || !containsPage(g.requests[2].Messages, "second body") {
@@ -46,7 +46,7 @@ func TestBrowserPageDeliveredOnce(t *testing.T) {
 		t.Fatal("original evidence lost")
 	}
 	g.replies = append(g.replies, "done again")
-	if _, err := r.Run(t.Context(), "Continue", approve, emit); err != nil {
+	if _, err := r.Run(t.Context(), "Continue", emit); err != nil {
 		t.Fatal(err)
 	}
 	restored := g.requests[len(g.requests)-1]
@@ -56,28 +56,28 @@ func TestBrowserPageDeliveredOnce(t *testing.T) {
 }
 
 func TestBrowserPageUnacknowledgedOnIncompleteReply(t *testing.T) {
-	s := &execution{messages: []modelapi.Message{
+	s := &execution{context: contextState{messages: []modelapi.Message{
 		{Role: "tool", ToolName: toolapi.BrowserInspect, Content: `{"result_id":"id","text":"pending page"}`, TransientObservation: true},
 		{Role: "assistant", Incomplete: true, Content: "partial"},
-	}}
+	}}}
 	s.restoreObservationReads()
-	if !containsPage(s.messages, "pending page") {
+	if !containsPage(s.context.messages, "pending page") {
 		t.Fatal("interrupted generation consumed unread page")
 	}
 }
 
 func TestBrowserScreenshotDeliveredOnce(t *testing.T) {
 	images := []media.Image{{Data: []byte("pixels")}}
-	s := &execution{messages: []modelapi.Message{
+	s := &execution{context: contextState{messages: []modelapi.Message{
 		{Role: "user", Images: images},
 		{Role: "tool", ToolName: "view_image", Images: images},
 		{Role: "tool", ToolName: toolapi.BrowserInspect, Content: "screenshot", Images: images, TransientObservation: true},
-	}}
-	s.acknowledgeObservations(len(s.messages))
-	if m := s.messages[2]; len(m.Images) != 0 || m.TransientObservation || m.Content != toolapi.ObservationRead {
+	}}}
+	s.acknowledgeObservations(len(s.context.messages))
+	if m := s.context.messages[2]; len(m.Images) != 0 || m.TransientObservation || m.Content != toolapi.ObservationRead {
 		t.Fatal("delivered browser screenshot still occupies model context")
 	}
-	if len(s.messages[0].Images) != 1 || len(s.messages[1].Images) != 1 {
+	if len(s.context.messages[0].Images) != 1 || len(s.context.messages[1].Images) != 1 {
 		t.Fatal("browser acknowledgement affected other vision inputs")
 	}
 }

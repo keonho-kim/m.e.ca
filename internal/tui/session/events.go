@@ -12,7 +12,6 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/browser/controller"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/fileview"
 	modelconn "github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
@@ -21,7 +20,6 @@ import (
 type notice struct {
 	Settings        *settingsResult
 	ImagePaste      *imagePasteNotice
-	ApprovalPreview *approvalPreviewNotice
 	Skills          *skillNotice
 	Commit          *modelchange.Committed
 	Config          *config.Config
@@ -44,7 +42,6 @@ type notice struct {
 	RememberModel   bool
 	credential      string
 	Event           *runrecord.Event
-	Approval        *toolapi.Approval
 	Done            bool
 	Err             error
 	Client          *httpclient.Client
@@ -90,10 +87,7 @@ func (a *app) receive(n notice) {
 		a.receiveImagePaste(n.ImagePaste)
 		return
 	}
-	if n.ApprovalPreview != nil {
-		a.receiveApprovalPreview(n.ApprovalPreview)
-		return
-	}
+
 	if n.Skills != nil {
 		a.receiveSkills(n.Skills)
 		return
@@ -144,13 +138,7 @@ func (a *app) receive(n notice) {
 		a.receiveFilePreview(n)
 		return
 	}
-	if n.Approval != nil {
-		if a.work.state.stopping() {
-			return
-		}
-		a.openApproval(n.Approval)
-		return
-	}
+
 	if n.Event != nil {
 		a.receiveRuntime(n.Event)
 		return

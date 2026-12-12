@@ -1,4 +1,4 @@
-// Purpose: Define per-request file Scope, approval settings and tool effect classifications.
+// Purpose: Define per-request file Scope and tool effect classifications.
 // Pattern: Pure Function.
 // Usage: File adapters and agent execution use Scope and Effect contracts.
 // Related: internal/policy/path.go, internal/policy/policy_test.go, SYSTEM.md.
@@ -17,11 +17,6 @@ const (
 	System    Scope = "system"
 )
 
-type Settings struct {
-	Scope      Scope      `json:"scope"`
-	Permission Permission `json:"permission,omitempty"`
-}
-
 func ParseScope(value string) (Scope, error) {
 	switch Scope(value) {
 	case Directory, System:
@@ -31,11 +26,9 @@ func ParseScope(value string) (Scope, error) {
 	}
 }
 
-func (settings Settings) Check() error {
-	if _, err := ParseScope(string(settings.Scope)); err != nil {
-		return err
-	}
-	return settings.Permission.Check()
+func (scope Scope) Check() error {
+	_, err := ParseScope(string(scope))
+	return err
 }
 
 type Effect uint8

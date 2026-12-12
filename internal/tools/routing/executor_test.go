@@ -31,7 +31,7 @@ func routingFixture(t testing.TB, name string, only bool) (*Executor, error) {
 	r := host.New()
 	t.Cleanup(r.Close)
 	_, err = r.Register(host.Registration{Protocol: host.Protocol, App: "app", Version: "v1", Tools: []tool.Definition{{
-		Name: name, Description: "Read canvas", Parameters: []tool.Parameter{{Name: "name", Kind: tool.Text, Values: []string{"one"}}},
+		Name: name, Description: "Read canvas", Parameters: []tool.Parameter{{Name: "name", Kind: tool.Text, MaxBytes: 32, Values: []string{"one"}}},
 	}}})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestRoutingCatalogAndSchemaOwnership(t *testing.T) {
 				}
 			}
 			if only {
-				_, err := e.Prepare(t.Context(), policy.Settings{Scope: policy.System}, tool.Call{ID: "local", Name: "write_file", Arguments: json.RawMessage(`{}`)})
+				_, err := e.Prepare(t.Context(), policy.System, tool.Call{ID: "local", Name: "write_file", Arguments: json.RawMessage(`{}`)})
 				if err == nil {
 					t.Fatal("external-only routing implicitly selected a local effect")
 				}
@@ -78,7 +78,7 @@ func TestRoutingCatalogAndSchemaOwnership(t *testing.T) {
 }
 
 func TestRoutingRejectsReservedAndCollidingNames(t *testing.T) {
-	for _, name := range []string{"write_file", "set_work", "search_memory", "read_memory", "context_status", "release_context"} {
+	for _, name := range []string{"write_file", "set_work"} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := routingFixture(t, name, false); err == nil {
 				t.Fatal("ambiguous tool ownership was accepted")
@@ -94,7 +94,7 @@ func TestExternalEffectsWaitForActiveLocalWork(t *testing.T) {
 	}
 	calls := []tool.Call{{ID: "external", Name: "canvas"}}
 	for _, active := range [][]tool.Call{nil, {{ID: "local", Name: "write_file"}}, {{ID: "other", Name: "canvas"}}} {
-		plan, err := e.ParallelBatch(t.Context(), policy.Settings{Scope: policy.System}, active, calls, 8)
+		plan, err := e.ParallelBatch(t.Context(), policy.System, active, calls, 8)
 		want := 0
 		if len(active) == 0 {
 			want = 1
@@ -114,7 +114,7 @@ func BenchmarkExternalBatchAdmission(b *testing.B) {
 	calls := []tool.Call{{ID: "external", Name: "canvas"}}
 	b.ReportAllocs()
 	for b.Loop() {
-		plan, err := e.ParallelBatch(b.Context(), policy.Settings{Scope: policy.System}, active, calls, 8)
+		plan, err := e.ParallelBatch(b.Context(), policy.System, active, calls, 8)
 		if err != nil || plan.Count != 0 {
 			b.Fatal(plan, err)
 		}

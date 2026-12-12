@@ -53,7 +53,7 @@ func TestStreamingAnswerArrivesBeforeDone(t *testing.T) {
 		}
 	}
 	r.Generator = g
-	result, err := r.Run(context.Background(), "hello", approve, func(event runrecord.Event) error {
+	result, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
 		if event.Kind == "stream" {
 			partial = event.Text
 		}
@@ -74,7 +74,7 @@ func TestStreamingCancellationPreservesOnlyMaskedBody(t *testing.T) {
 	r.Redact, r.NewStreamMask = vault.Redact, vault.NewStreamMask
 	r.Generator = &chunkGenerator{chunks: []string{"hello provider-", "secret"}, cancel: cancel}
 	var partial string
-	_, err := r.Run(ctx, "hello", approve, func(event runrecord.Event) error {
+	_, err := r.Run(ctx, "hello", func(event runrecord.Event) error {
 		if event.Kind == "stream" {
 			partial = event.Text
 			if strings.Contains(partial, "provider-") || strings.Contains(partial, "DONE") {
@@ -106,7 +106,7 @@ func TestStreamingOutputLimitKeepsOnePartialReply(t *testing.T) {
 		}
 		return limit
 	})
-	result, err := r.Run(t.Context(), "answer", approve, emit)
+	result, err := r.Run(t.Context(), "answer", emit)
 	if !errors.Is(err, limit) || result.Status != runrecord.Stopped || calls != 1 {
 		t.Fatalf("calls=%d result=%s error=%v", calls, result.Status, err)
 	}

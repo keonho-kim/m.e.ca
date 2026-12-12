@@ -25,7 +25,6 @@ const (
 	Exit
 	NewSession
 	Language
-	Permission
 	Team
 	Skills
 	Compact

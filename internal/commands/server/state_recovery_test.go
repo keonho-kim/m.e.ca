@@ -6,19 +6,20 @@ package server
 
 import (
 	"fmt"
+	"strings"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	"strings"
-	"testing"
 )
 
 func TestStatePagesTraverseEveryActiveTask(t *testing.T) {
 	s, _ := projectionFixture()
-	s.active = make(map[string]*request)
+	s.requests.active = make(map[string]*request)
 	for i := range 150 {
 		id := fmt.Sprintf("task-%03d", i)
-		s.active[id] = &request{task: Task{ID: id}}
+		s.requests.active[id] = &request{task: Task{ID: id}}
 	}
 	seen := map[string]bool{}
 	after := ""

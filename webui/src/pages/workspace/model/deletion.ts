@@ -22,18 +22,12 @@ export function forgetConversation(target: Target) {
   delete pausedQueues[key];
   const selected =
     state.selection.workspace === target.workspace && state.selection.session === target.session;
-  const reviewTarget =
-    state.reviewTarget?.workspace === target.workspace &&
-    state.reviewTarget.session === target.session
-      ? null
-      : state.reviewTarget;
   state.set({
     inputs,
     queues,
     pausedQueues,
-    reviewTarget,
     removedTarget: target,
-    ...(selected ? { drafts: {}, events: [], approvals: [], statistics: null } : {}),
+    ...(selected ? { drafts: {}, events: [], statistics: null } : {}),
     tasks: Object.fromEntries(
       Object.entries(state.tasks).filter(
         ([, task]) => task.workspace !== target.workspace || task.session !== target.session

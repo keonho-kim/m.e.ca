@@ -69,7 +69,7 @@ func TestCommandCaptureFailureImmediateOutcomeRemainsDurable(t *testing.T) {
 	calls := []tool.Call{batchCall("missing", "execute_command", map[string]any{"reason": "Capture command result", "command": "printf harmless"})}
 	r, tools, _, journal, _ := realBatchRunner(t, calls)
 	r.Tools = &missingCaptureExecutor{tools}
-	_, err := r.Run(t.Context(), "Inspect output", approve, emit)
+	_, err := r.Run(t.Context(), "Inspect output", emit)
 	if err == nil || tools.HasCommands() {
 		t.Fatal("capture failure was hidden or retained the completed process", err)
 	}

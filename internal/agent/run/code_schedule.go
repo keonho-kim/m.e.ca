@@ -1,6 +1,6 @@
 // Purpose: Start bounded tool groups without overlapping active conflicting operations.
-// Pattern: Native planning and approval on the serial dispatcher owner.
-// Usage: Code dispatch starts workers only after admission, approval and durable intent.
+// Pattern: Native planning and completion on the serial dispatcher owner.
+// Usage: Code dispatch starts workers only after admission, execution and durable intent.
 // Related: internal/agent/run/batch.go, internal/agent/run/batch_wave.go.
 package run
 
@@ -45,7 +45,7 @@ func (d *codeDispatcher) start() (bool, error) {
 			tasks[i].call = calls[i]
 		}
 	}
-	ready, err := s.prepareWave(d.ctx, active, calls, plan.PreparationConcurrency, d.approve)
+	ready, err := s.prepareWave(d.ctx, active, calls, plan.PreparationConcurrency)
 	if err != nil {
 		return false, err
 	}
@@ -59,8 +59,8 @@ func (d *codeDispatcher) start() (bool, error) {
 			releaseReady(ready)
 		}
 	}()
-	// Approval can wait while earlier workers finish. Commit their outcomes
-	// before admitting additional effects, including any terminal refusal.
+	// Preparation can overlap earlier workers. Commit their outcomes
+	// before admitting additional effects, including any terminal failure.
 	failed, err := d.drain()
 	if err == nil {
 		err = d.checkInstructions()

@@ -8,7 +8,6 @@ import (
 	"context"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/run"
@@ -71,14 +70,11 @@ func New(options Options) agentsession.Request {
 		Generator:  options.Generator, Tools: options.Tools, Journal: options.Store,
 		Session: options.Session.ID, ProjectRoot: options.Session.ProjectRoot,
 		Model: selected.Model, Provider: selected.Connection.ID,
-		Thinking: thinking, ThinkingSupported: selected.ThinkingSupported, ReasoningEffort: selected.Effort(),
-		Settings: policy.Settings{Scope: policy.System, Permission: options.Config.Permission}, Limits: options.Config.Loop, Inference: &parameters,
-		Redact: options.Vault.Redact, RedactRange: options.Vault.RedactRange, RedactionVersion: options.Vault.RedactionVersion,
+		Thinking: thinking, ThinkingSupported: selected.ThinkingSupported, ReasoningEffort: selected.Effort(), Scope: policy.System, Limits: options.Config.Loop, Inference: &parameters,
+		Redact: options.Vault.Redact, RedactionVersion: options.Vault.RedactionVersion,
 		NewStreamMask: options.Vault.NewStreamMask, PollSteering: options.PollSteering,
 	}
-	if reader, ok := options.Store.(memory.Reader); ok {
-		runner.MemoryReader = reader
-	}
+
 	if options.Skills != nil {
 		runner.Skills = options.Skills
 	}

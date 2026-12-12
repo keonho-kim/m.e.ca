@@ -34,7 +34,6 @@ const toolKinds = [
   'tool_interrupted',
   'tool_skipped',
   'command_finished',
-  'denied',
   'skill_loaded',
 ];
 const bodies = ['message', 'work', 'notice', 'tool', 'completion'] as const;

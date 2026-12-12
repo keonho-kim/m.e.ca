@@ -50,7 +50,7 @@ func TestThroughputMeasuredPerAttempt(t *testing.T) {
 			r.Generator = throughputGenerator{retry: retry}
 			var progress, final []runrecord.Throughput
 			starts := 0
-			_, err := r.Run(context.Background(), "hello", approve, func(e runrecord.Event) error {
+			_, err := r.Run(context.Background(), "hello", func(e runrecord.Event) error {
 				if e.Kind == "generation_started" {
 					starts++
 				}
@@ -107,7 +107,7 @@ func TestThroughputDuplicateUsageKeepsItsMeasuredInterval(t *testing.T) {
 		})
 		var measured []time.Duration
 		var summary *runrecord.Statistics
-		_, err := r.Run(context.Background(), "hello", approve, func(event runrecord.Event) error {
+		_, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
 			if event.Usage != nil {
 				measured = append(measured, event.MeasuredDuration)
 			}

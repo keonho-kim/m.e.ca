@@ -15,7 +15,7 @@ import (
 func TestNativeArgumentCorrectionReturnsPairedFailure(t *testing.T) {
 	g := &generator{replies: []string{nativeCall("inspect_fixture", map[string]any{"path": 12}), nativeCall("inspect_fixture", map[string]any{"path": "file.txt"}), "Inspected"}}
 	e, j := &executor{}, &journal{}
-	result, err := fixture(g, e, j).Run(context.Background(), "Read file.txt", approve, emit)
+	result, err := fixture(g, e, j).Run(context.Background(), "Read file.txt", emit)
 	if err != nil || result.Status != runrecord.Answered || e.prepared != 1 || len(g.requests) != 3 {
 		t.Fatalf("result=%+v prepared=%d err=%v", result, e.prepared, err)
 	}
@@ -33,7 +33,7 @@ func TestNativeArgumentCorrectionReturnsPairedFailure(t *testing.T) {
 func TestNativeArgumentFailureNeverPreparesATool(t *testing.T) {
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "file"}), "Need the file content"}}
 	e, j := &executor{}, &journal{}
-	result, err := fixture(g, e, j).Run(context.Background(), "Create file", approve, emit)
+	result, err := fixture(g, e, j).Run(context.Background(), "Create file", emit)
 	if err != nil || e.prepared != 0 || len(g.requests) != 2 || result.Status != runrecord.Answered || !result.HadToolFailure {
 		t.Fatalf("result=%+v prepared=%d err=%v", result, e.prepared, err)
 	}
@@ -45,7 +45,7 @@ func TestNativeArgumentsHonorConfiguredBudget(t *testing.T) {
 	r := fixture(g, e, &journal{})
 	r.Limits = DefaultLimits()
 	r.Limits.MaxArgumentBytes = 1024
-	result, err := r.Run(context.Background(), "create a", approve, emit)
+	result, err := r.Run(context.Background(), "create a", emit)
 	if err != nil || e.prepared != 0 || len(g.requests) != 2 || result.Status != runrecord.Answered || !result.HadToolFailure {
 		t.Fatalf("prepared=%d result=%+v: %v", e.prepared, result, err)
 	}

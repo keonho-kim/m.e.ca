@@ -21,7 +21,7 @@ type previewReader struct {
 	calls            atomic.Int64
 }
 
-func (r *previewReader) Preview(ctx context.Context, _ policy.Settings, path string) (fileview.Preview, error) {
+func (r *previewReader) Preview(ctx context.Context, _ policy.Scope, path string) (fileview.Preview, error) {
 	r.calls.Add(1)
 	if r.entered != nil {
 		close(r.entered)
@@ -47,7 +47,7 @@ func TestCancelledReadKeepsSlotUntilActualReturn(t *testing.T) {
 	release := sync.OnceFunc(func() { close(reader.release) })
 	t.Cleanup(func() { release(); c.Close() })
 	sink := resultSink{values: make(chan Result, 1)}
-	c.ReadPreview(context.Background(), sink, reader, policy.Settings{}, PreviewRequest{Path: "first", Revision: 1})
+	c.ReadPreview(context.Background(), sink, reader, "", PreviewRequest{Path: "first", Revision: 1})
 	<-reader.entered
 	for _, revision := range []int{2, 3} {
 		if c.Preview.Submit(PreviewRequest{Path: "latest", Revision: revision}) {
@@ -78,7 +78,7 @@ func TestCloseCancelsAndJoinsBlockedDelivery(t *testing.T) {
 	var c Controller
 	reader := &previewReader{}
 	sink := blockedSink{entered: make(chan struct{}), joined: make(chan struct{})}
-	c.ReadPreview(context.Background(), sink, reader, policy.Settings{}, PreviewRequest{Path: "file", Revision: 1})
+	c.ReadPreview(context.Background(), sink, reader, "", PreviewRequest{Path: "file", Revision: 1})
 	<-sink.entered
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestCloseCancelsAndJoinsBlockedDelivery(t *testing.T) {
 	if c.Preview.Running() || c.sink != nil || c.ctx != nil {
 		t.Fatal("closed controller retained execution references")
 	}
-	c.ReadPreview(context.Background(), sink, reader, policy.Settings{}, PreviewRequest{Path: "again", Revision: 2})
+	c.ReadPreview(context.Background(), sink, reader, "", PreviewRequest{Path: "again", Revision: 2})
 	if reader.calls.Load() != 1 {
 		t.Fatal("closed controller restarted I/O")
 	}

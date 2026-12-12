@@ -1,4 +1,4 @@
-// Purpose: Verify guarded file writes, skill mentions, global model setup and task approvals.
+// Purpose: Verify guarded file writes, skill mentions, global model setup and automatic tool execution.
 // Pattern: Browser-to-Go behavior contracts with isolated model fixtures.
 // Usage: Run through the Playwright browser suite.
 // Related: webui/e2e/fixture.ts, cmd/meca/ui_browser_test.go.
@@ -69,7 +69,7 @@ test('files use complete revision-bound saves and skills insert canonical mentio
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('folder registration, authenticated images and task-bound approval are operational', async ({
+test('folder registration, authenticated images and automatic tool effects are operational', async ({
   server: fixture,
   page,
 }) => {
@@ -99,16 +99,13 @@ test('folder registration, authenticated images and task-bound approval are oper
     .toBe(16);
   await modal.getByRole('button', { name: '닫기', exact: true }).click();
   await create(page);
-  await send(page, 'APPROVAL_FIXTURE');
-  modal = page.getByRole('dialog', { name: '승인 요청', exact: true });
-  await expect(modal).toBeVisible();
-  await modal.getByRole('button', { name: '승인', exact: true }).click();
-  await expect(modal).toBeHidden();
+  await send(page, 'EFFECT_FIXTURE');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('[data-testid="history-rows"]')).toContainText(
-    'Completed: APPROVAL_FIXTURE'
+    'Completed: EFFECT_FIXTURE'
   );
-  expect(await readFile(join(fixture.home, 'approval-written.txt'), 'utf8')).toBe(
-    'approved fixture\n'
+  expect(await readFile(join(fixture.home, 'automatic-written.txt'), 'utf8')).toBe(
+    'automatic fixture\n'
   );
 });
 

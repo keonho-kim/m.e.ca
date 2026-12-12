@@ -109,7 +109,7 @@ func TestFileComposerEnterSendsAfterPendingSelections(t *testing.T) {
 	}
 	release()
 	finishBrowserIO(t, a)
-	drainTask(t, a, false)
+	drainTask(t, a)
 	select {
 	case request := <-requests:
 		for _, want := range []string{"review selected folders", "first/", "second/"} {

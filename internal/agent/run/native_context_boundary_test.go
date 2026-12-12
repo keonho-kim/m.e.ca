@@ -26,7 +26,7 @@ func TestPeerObservationDuringPreparationPreservesNativePairing(t *testing.T) {
 		}
 		return ContextBatch{}, nil
 	}
-	if _, err := r.Run(context.Background(), "Inspect a", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Inspect a", emit); err != nil {
 		t.Fatal(err)
 	}
 	paired, note := false, false
@@ -53,7 +53,7 @@ func TestPeerObservationBetweenWavesPreservesTheWholeNativeGroup(t *testing.T) {
 		}
 		return ContextBatch{}, nil
 	}
-	if _, err := r.Run(context.Background(), "Inspect both files", approve, emit); err != nil {
+	if _, err := r.Run(context.Background(), "Inspect both files", emit); err != nil {
 		t.Fatal(err)
 	}
 	paired, note := 0, false

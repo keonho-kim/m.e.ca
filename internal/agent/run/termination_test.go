@@ -8,8 +8,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -26,7 +27,7 @@ func TestToolSequenceAllowsModelReportAfter128Calls(t *testing.T) {
 			g.replies = append(g.replies, nativeCall("inspect_fixture", map[string]any{"path": fmt.Sprintf("file-%d", index)}))
 		}
 		g.replies = append(g.replies, final)
-		result, err := fixture(g, e, j).Run(context.Background(), "Inspect the required files", approve, emit)
+		result, err := fixture(g, e, j).Run(context.Background(), "Inspect the required files", emit)
 		if err != nil || result.Status != runrecord.Answered || result.Text != final || e.executed != 130 || len(g.requests) != 131 {
 			t.Fatalf("result=%+v tools=%d model_calls=%d err=%v", result, e.executed, len(g.requests), err)
 		}
@@ -58,7 +59,7 @@ func TestToolSequenceBatchCanCross128Calls(t *testing.T) {
 	g, e, j := &pairedSequence{}, &executor{}, &journal{}
 	r := fixture(&generator{}, e, j)
 	r.Generator = g
-	result, err := r.Run(context.Background(), "Inspect the required pairs", approve, emit)
+	result, err := r.Run(context.Background(), "Inspect the required pairs", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 130 || g.rounds != 66 {
 		t.Fatalf("result=%+v tools=%d model_calls=%d err=%v", result, e.executed, g.rounds, err)
 	}

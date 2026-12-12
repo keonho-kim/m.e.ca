@@ -1,6 +1,6 @@
 // Purpose: Execute prepared operations and persist start intent before worker launch.
 // Pattern: Tool execution use case.
-// Usage: Code scheduling starts approved groups; workers return outcomes to the serial owner.
+// Usage: Code scheduling starts prepared groups; workers return outcomes to the serial owner.
 // Related: internal/agent/run/prepare_execution.go, internal/agent/run/execution_result.go.
 package run
 
@@ -19,7 +19,7 @@ var errRuntimeRecord = faults.Errorf(diagcatalog.RunRuntimeObservationCouldNotBe
 func executePrepared(ctx context.Context, ready *readyExecution) (outcome toolapi.Result, err error) {
 	err = faults.Guard(func() error {
 		var cause error
-		outcome, cause = ready.operation.Execute(ctx, ready.approved)
+		outcome, cause = ready.operation.Execute(ctx)
 		return cause
 	})
 	if faults.IsPanic(err) {

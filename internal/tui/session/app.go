@@ -49,8 +49,8 @@ func (a *app) fail(err error) {
 }
 
 func (a *app) requestExit() {
+	a.releaseOriginalDocument()
 	a.closeSkills()
-	a.releaseApprovalPreview()
 	a.stopFileWatch()
 	a.compose.fileSubmission = nil
 	a.files.fileSelectionQueue = nil

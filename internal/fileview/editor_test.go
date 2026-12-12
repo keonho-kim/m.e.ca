@@ -5,11 +5,12 @@
 package fileview
 
 import (
-	"github.com/keonho-kim/meca/internal/policy"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func BenchmarkEditorOpen(b *testing.B) {
@@ -33,7 +34,7 @@ func BenchmarkEditorOpen(b *testing.B) {
 			}, func(value string) string { return value })
 			b.ReportAllocs()
 			for b.Loop() {
-				result, err := reader.Edit(b.Context(), policy.Settings{Scope: policy.System}, path)
+				result, err := reader.Edit(b.Context(), policy.System, path)
 				if err != nil || result.Editable != (sample.size <= EditorBytes) {
 					b.Fatal(err)
 				}
@@ -56,7 +57,7 @@ func TestEditorRevisionAndRedaction(t *testing.T) {
 	reader := New(base, func(_ policy.Scope, p string) (Target, error) {
 		return Target{Absolute: path, Relative: "source.txt", Root: root}, nil
 	}, func(v string) string { return strings.ReplaceAll(v, "SECRET", "[redacted]") })
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	doc, err := reader.Edit(t.Context(), settings, "source.txt")
 	if err != nil || !doc.Editable {
 		t.Fatal(doc, err)

@@ -27,7 +27,7 @@ func TestEditorTwoMiB(t *testing.T) {
 	reader := New(base, func(policy.Scope, string) (Target, error) {
 		return Target{Absolute: path, Relative: "document.txt", Root: root}, nil
 	}, func(value string) string { return value })
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	doc, err := reader.Edit(t.Context(), settings, "document.txt")
 	if err != nil {
 		t.Fatal(err)

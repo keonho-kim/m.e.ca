@@ -15,7 +15,7 @@ import (
 
 func TestCreationReceipt(t *testing.T) {
 	e, _ := testExecutor(t)
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	for _, tc := range []struct {
 		name, args, want string
 		size             bool
@@ -27,7 +27,7 @@ func TestCreationReceipt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		result, err := op.Execute(context.Background(), true)
+		result, err := op.Execute(context.Background())
 		if err != nil || result.Failed || !strings.Contains(result.Summary, tc.want) {
 			t.Fatalf("%+v %v", result, err)
 		}

@@ -60,17 +60,17 @@ func eventKind(kind string) record.Event { return record.Event{Kind: kind} }
 // publish requires s.mu. The log owns immutable, bounded projections only.
 func (s *Service) publish(value Event) {
 	if value.Session == "" {
-		if r := s.active[value.Task]; r != nil {
+		if r := s.requests.active[value.Task]; r != nil {
 			value.Session = r.task.Session
-		} else if s.conversation != nil {
-			value.Session = s.conversation.Runtime.Session.ID
+		} else if s.conversations.conversation != nil {
+			value.Session = s.conversations.conversation.Runtime.Session.ID
 		}
 	}
 	if value.Record.OccurredAt == "" {
 		value.Record.OccurredAt = time.Now().UTC().Format(time.RFC3339Nano)
 	}
 	value = ProjectEvent(value)
-	if r := s.active[value.Task]; r != nil {
+	if r := s.requests.active[value.Task]; r != nil {
 		r.sequence++
 		value.Sequence = r.sequence
 	}

@@ -24,7 +24,7 @@ license: Apache-2.0. Bundled materials retain their notices in LICENSE.txt and N
 
 ## Read the guidance the decision needs
 
-- When a decision needs a reference that is not already supplied, search with `meca develop` or use the topic map below. The command runs the bundled [search script](scripts/search.sh). Choose two to five concrete English keywords describing the operation or symptom. In MECA, pass this function body to `codemode`:
+- When a decision needs a reference, use the topic map below or search with `meca develop`. If the local shell is unavailable, navigate the map with `tools.read_skill_file` using the loaded skill ID. With `tools.execute_command` available, use two to five concrete English keywords to run the bundled [search script](scripts/search.sh) through `codemode`.
 
 ```javascript
 return await tools.execute_command({

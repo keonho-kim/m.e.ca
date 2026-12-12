@@ -9,8 +9,6 @@ import (
 	"flag"
 
 	"io"
-	"os"
-	"path/filepath"
 	"strings"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -149,32 +147,10 @@ func Parse(args []string, cwd string) (Mode, error) {
 	if mode.Diagnose && mode.Prompt != "" {
 		return Mode{}, faults.Errorf(diagcatalog.StartupDiagnoseDoesNotAcceptAPrompt)
 	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(cwd, path)
-	}
-	absolute, err := filepath.Abs(path)
+	project, display, err := ResolveProject(path, cwd)
 	if err != nil {
 		return Mode{}, err
 	}
-	real, err := filepath.EvalSymlinks(absolute)
-	if err != nil {
-		return Mode{}, faults.Errorf(diagcatalog.StartupProjectDirectory, err)
-	}
-	file, err := os.Open(real)
-	if err != nil {
-		return Mode{}, err
-	}
-	info, statErr := file.Stat()
-	closeErr := file.Close()
-	if statErr != nil {
-		return Mode{}, statErr
-	}
-	if closeErr != nil {
-		return Mode{}, closeErr
-	}
-	if !info.IsDir() {
-		return Mode{}, faults.Errorf(diagcatalog.StartupProjectPathMustBeADirectory)
-	}
-	mode.Project, mode.Display = real, absolute
+	mode.Project, mode.Display = project, display
 	return mode, nil
 }

@@ -11,7 +11,6 @@ export function chatPresentationBlocked() {
     state.mode !== 'chat' ||
     !!state.settings ||
     state.picker ||
-    !!state.reviewTarget ||
     (typeof document !== 'undefined' &&
       (document.hidden || !!document.querySelector('dialog[open]')))
   );
@@ -62,8 +61,7 @@ function watchPresentation(listener: () => void) {
     if (
       state.mode !== before.mode ||
       state.settings !== before.settings ||
-      state.picker !== before.picker ||
-      state.reviewTarget !== before.reviewTarget
+      state.picker !== before.picker
     )
       update();
   });

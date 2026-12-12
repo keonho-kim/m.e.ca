@@ -1,4 +1,4 @@
-// Purpose: Apply authoritative task and approval facts before scheduling scoped metadata refreshes.
+// Purpose: Apply authoritative task facts before scheduling scoped metadata refreshes.
 // Pattern: Event-to-query projection.
 // Usage: The ordered event observer projects each batch after the workspace reducer.
 // Related: webui/src/pages/workspace/api/events.ts, webui/src/pages/workspace/api/cache-refresh.ts.
@@ -29,11 +29,10 @@ export function projectEventCache(events: EventJson[]) {
       if (state.inputs[targetKey(target)] || targetKey(state.selection) === targetKey(target))
         references.set(targetKey(target), target);
     }
-    const approval = event.kind === 'approval_required' || event.kind === 'approval_closed';
     const lifecycle = ['session_opened', 'session_closed', 'session_deleted'].includes(
       event.kind ?? ''
     );
-    if (started || finished || approval) {
+    if (started || finished) {
       queries.setQueryData<SnapshotJson>(stateOptions(target).queryKey, (old) => {
         if (!old) return old;
         const task = {
@@ -44,16 +43,8 @@ export function projectEventCache(events: EventJson[]) {
           historyThrough: event.historyThrough,
           code: event.errorCode,
         };
-        const id = event.approvalId ?? event.approval?.id;
-        const approvals = approval
-          ? [
-              ...(old.approvals ?? []).filter((value) => value.id !== id),
-              ...(event.kind === 'approval_required' && event.approval ? [event.approval] : []),
-            ]
-          : old.approvals;
         return {
           ...old,
-          approvals,
           ...(started || finished
             ? {
                 task,
@@ -75,7 +66,7 @@ export function projectEventCache(events: EventJson[]) {
         };
       });
     }
-    if (started || finished || approval || lifecycle) {
+    if (started || finished || lifecycle) {
       sessions.add(workspace);
       workspaces = true;
     }

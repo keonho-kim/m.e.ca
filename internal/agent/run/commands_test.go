@@ -121,7 +121,7 @@ func TestCommandLifecycleRechecksResultsBeforeFinalAnswer(t *testing.T) {
 		}
 		return send(modelapi.Event{Delta: "verified final response", Done: true})
 	})
-	result, err := r.Run(context.Background(), "run the command", approve, emit)
+	result, err := r.Run(context.Background(), "run the command", emit)
 	if err != nil || result.Text != "verified final response" || calls != 2 || !e.stopped {
 		t.Fatalf("result %+v calls=%d: %v", result, calls, err)
 	}
@@ -162,7 +162,7 @@ func TestCommandLifecycleCancellationStillCommitsCompletion(t *testing.T) {
 		cancel()
 		return ctx.Err()
 	})
-	_, err := r.Run(ctx, "run command", approve, func(runrecord.Event) error {
+	_, err := r.Run(ctx, "run command", func(runrecord.Event) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -192,7 +192,7 @@ func TestCommandLifecycleIndependentCommandsStartTogether(t *testing.T) {
 	r, _, _, j, _ := realBatchRunner(t, calls)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	result, err := r.Run(ctx, "run both independent commands", approve, emit)
+	result, err := r.Run(ctx, "run both independent commands", emit)
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("commands did not overlap: %+v %v", result, err)
 	}
@@ -229,7 +229,7 @@ func TestCommandLifecycleCollectsDuringQuietGeneration(t *testing.T) {
 			}
 			return send(modelapi.Event{Delta: "final response", Done: true})
 		})
-		result, err := r.Run(context.Background(), "wait for the command", approve, func(event runrecord.Event) error {
+		result, err := r.Run(context.Background(), "wait for the command", func(event runrecord.Event) error {
 			if event.Kind == "command_finished" {
 				observed.Store(true)
 			}

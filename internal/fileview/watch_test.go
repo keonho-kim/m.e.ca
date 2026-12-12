@@ -7,12 +7,13 @@ package fileview
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/policy"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/policy"
 )
 
 func TestWatchRefreshAndCancellation(t *testing.T) {
@@ -30,7 +31,7 @@ func TestWatchRefreshAndCancellation(t *testing.T) {
 	notifications := make(chan FileChange, 2)
 	done := make(chan error, 1)
 	go func() {
-		done <- reader.Watch(ctx, policy.Settings{Scope: policy.System}, ".", func(change FileChange) error {
+		done <- reader.Watch(ctx, policy.System, ".", func(change FileChange) error {
 			if change.Refresh {
 				notifications <- change
 			}

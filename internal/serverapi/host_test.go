@@ -17,7 +17,7 @@ import (
 )
 
 func TestHostSecurityAndReservedResponses(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	r := host.New()
 	defer r.Close()
 	f.api.Host = r
@@ -85,7 +85,7 @@ func TestHostSecurityAndReservedResponses(t *testing.T) {
 }
 
 func TestHostDisabledAndInvalidProtocol(t *testing.T) {
-	f := newFixture(t, nil, false)
+	f := newFixture(t, nil)
 	if _, err := f.api.RegisterHost(t.Context(), &v1.HostRegistration{}); err == nil {
 		t.Fatal("disabled host accepted")
 	}

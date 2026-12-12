@@ -8,7 +8,6 @@ import (
 	"context"
 	"slices"
 
-	"github.com/keonho-kim/meca/internal/agent/memory"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -33,7 +32,7 @@ func New(base *local.Executor, registry *host.Registry, context host.Context) (*
 	}
 	definitions := remote.Definitions()
 	for _, d := range definitions {
-		if teamcatalog.IsTool(d.Name) || memory.IsTool(d.Name) {
+		if teamcatalog.IsTool(d.Name) {
 			return nil, fault.New(diag.Conflict, diag.HostInvalid, "reserved agent tool name")
 		}
 	}
@@ -57,13 +56,13 @@ func (e *Executor) Definitions() []tool.Definition {
 	return values
 }
 func (e *Executor) ExternalTool(name string) bool { return e.External.Owns(name) }
-func (e *Executor) Prepare(ctx context.Context, settings policy.Settings, call tool.Call) (tool.Execution, error) {
+func (e *Executor) Prepare(ctx context.Context, scope policy.Scope, call tool.Call) (tool.Execution, error) {
 	if e.External.Owns(call.Name) {
-		return e.External.Prepare(ctx, settings, call)
+		return e.External.Prepare(ctx, scope, call)
 	}
 	for _, d := range e.definitions {
 		if d.Name == call.Name {
-			return e.Executor.Prepare(ctx, settings, call)
+			return e.Executor.Prepare(ctx, scope, call)
 		}
 	}
 	return nil, fault.New(diag.InvalidArgument, diag.HostInvalid, "tool is not routed")
@@ -75,7 +74,7 @@ func (e *Executor) ValidateCallArguments(call tool.Call, definition tool.Definit
 	}
 	return e.Executor.ValidateCallArguments(call, definition)
 }
-func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, active, calls []tool.Call, max int) (tool.BatchPlan, error) {
+func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active, calls []tool.Call, max int) (tool.BatchPlan, error) {
 	for _, batch := range [][]tool.Call{active, calls} {
 		for _, c := range batch {
 			if e.External.Owns(c.Name) {
@@ -87,5 +86,5 @@ func (e *Executor) ParallelBatch(ctx context.Context, settings policy.Settings, 
 			}
 		}
 	}
-	return e.Executor.ParallelBatch(ctx, settings, active, calls, max)
+	return e.Executor.ParallelBatch(ctx, scope, active, calls, max)
 }

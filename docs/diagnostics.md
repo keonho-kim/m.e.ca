@@ -13,7 +13,7 @@ Events represent execution history; operational logs diagnose failures. Correlat
 - Team speech/contributions contain authored text. Retries, summaries and skill reads use fixed notices; control and completion statistics have separate formats.
 - `tool.parentExecutionId` links host calls to their Code Mode parent. Count code and host executions separately.
 - `return_status:undefined` means no explicit return; inspect bounded `fallback.outputs` and truncation markers after normal completion. Failure uses `status:error`.
-- [Cursors](server.md#events-reconnection-and-lifetimes) · [WebUI observer](webui-api.md#embedded-observer-and-recovery) · [Public history](server.md#public-history-and-presentation-events) · [Code Mode results](codemode.md#returns-and-execution-records).
+- [Cursors](server.md#events-reconnection-and-lifetimes) · [WebUI observer](server.md#browser-observers-and-recovery) · [Public history](server.md#public-history-and-presentation-events) · [Code Mode results](codemode.md#returns-and-execution-records).
 
 ## Operational logs
 
@@ -28,7 +28,7 @@ Events represent execution history; operational logs diagnose failures. Correlat
 
 - Non-interactive `tui`/`full` reserves stdout for final answers, events or exports. Server startup prints the token once after readiness; task results use API connections.
 - `server_listening` records listen/protocol; it never logs the token.
-- Debug covers tool, persistence, control, stream completion, tasks, skills, approvals, slow calls, failures and retries.
+- Debug covers tool, persistence, control, stream completion, tasks, skills, slow calls, failures and retries.
 - Exclude auth headers, keys, request/response bodies, Thinking, shell output and skill bodies. Allowlist/redact/bound metadata; retain bodies in session storage.
 - `error_code` is classification, not raw provider/OS/SQL errors, HTTP TLS text or panic values.
 
@@ -44,7 +44,7 @@ Events represent execution history; operational logs diagnose failures. Correlat
 | `context_represented` | Debug comparison result, adopted/original status and preparation time; no original body |
 
 - For adopted `context_represented`, `input_tokens` is candidate body tokens, `input_source` is `tokenizer`, `count` is saved body tokens and `bytes` is candidate size. These are separate from request usage/cost and never added to UI totals.
-- Skipped transformations/measurements emit no comparison event. [Conditions](model-connections.md#lossless-model-representation).
+- Skipped transformations/measurements emit no comparison event. [Conditions](models.md#lossless-model-representation).
 
 | `usage` / `generation_finished` field | Meaning |
 | --- | --- |
@@ -96,4 +96,4 @@ Events represent execution history; operational logs diagnose failures. Correlat
 - Priority draining may reorder logs; correlate by time/task ID. Execution-event order remains intact.
 - Retention removes only completed MECA-only directories. Preserve active/unknown files and check available space.
 - Logs are separate from durable execution/admission records; logging failure never reruns tasks.
-- [Queue/writer ownership](optimization-strategies.md#operational-logs).
+- [Queue/writer ownership](diagnostics.md#operational-logs).

@@ -134,7 +134,7 @@ export function LiveOutput({
 }
 
 // Keep one immutable projection while covered. The canonical store continues
-// processing approvals, completion and queues; no copied transcript is retained.
+// processing completion and queues; no copied transcript is retained.
 function useVisibleOutput(blocked: boolean) {
   const [owner] = useState(() => {
     const initial = useWorkspaceStore.getState();

@@ -6,11 +6,12 @@ package serverapi
 
 import (
 	"context"
+	"strings"
+	"testing"
+
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"strings"
-	"testing"
 )
 
 func TestDraftPagesRecoverBeyondSnapshotWithoutStoppingTask(t *testing.T) {
@@ -28,7 +29,7 @@ func TestDraftPagesRecoverBeyondSnapshotWithoutStoppingTask(t *testing.T) {
 		case <-ctx.Done():
 			return ctx.Err()
 		}
-	}), false)
+	}))
 	transport := nativeTransport(t, f, "sse")
 	started, cursor := startNativeTask(t, f, "paged-live-draft", "stream")
 	<-emitted
@@ -73,7 +74,7 @@ func TestDraftPagesMaskCredentialsAcrossPageBoundaries(t *testing.T) {
 		close(emitted)
 		<-ctx.Done()
 		return ctx.Err()
-	}), false)
+	}))
 	vault := &credentials.Vault{}
 	if err := vault.Remember("private-test-key"); err != nil {
 		t.Fatal(err)

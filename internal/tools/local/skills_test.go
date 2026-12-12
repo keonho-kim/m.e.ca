@@ -35,11 +35,11 @@ func TestSkillImageUsesExistingDecoderOnlyForVision(t *testing.T) {
 	}
 	for _, vision := range []bool{false, true} {
 		e.SetSkillImageInput(vision)
-		op, err := e.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, call("read_skill_file", `{"id":"project:picture","path":"image.png"}`))
+		op, err := e.Prepare(context.Background(), policy.Directory, call("read_skill_file", `{"id":"project:picture","path":"image.png"}`))
 		if err != nil {
 			t.Fatal(err)
 		}
-		result, err := op.Execute(context.Background(), true)
+		result, err := op.Execute(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -63,9 +63,9 @@ func TestSkillPathHonorsDirectoryScope(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		op, err := e.Prepare(context.Background(), policy.Settings{Scope: scope}, call("load_skill", string(body)))
+		op, err := e.Prepare(context.Background(), scope, call("load_skill", string(body)))
 		if err == nil {
-			_, err = op.Execute(context.Background(), true)
+			_, err = op.Execute(context.Background())
 		}
 		if scope == policy.Directory && err == nil || scope == policy.System && err != nil {
 			t.Fatalf("scope=%v err=%v", scope, err)

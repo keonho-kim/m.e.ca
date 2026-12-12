@@ -151,8 +151,8 @@ func TestServerExecutable(t *testing.T) {
 		return &reply
 	}
 	control(&v1.Command{Operation: &v1.Command_SetModel{SetModel: &v1.ModelRequest{SessionId: session, Provider: "openrouter", Endpoint: provider.URL, Model: "unknown-serving-alias", Remember: true}}})
-	permission := "all_mighty"
-	control(&v1.Command{Operation: &v1.Command_SetSettings{SetSettings: &v1.SettingsRequest{SessionId: session, Permission: &permission}}})
+	language := "ko"
+	control(&v1.Command{Operation: &v1.Command_SetSettings{SetSettings: &v1.SettingsRequest{SessionId: session, Language: &language}}})
 	saved, err := config.Load(filepath.Join(home, ".meca"))
 	if err != nil || saved.Model == nil || saved.Model.Name != "unknown-serving-alias" {
 		t.Fatal(saved.Model, err)

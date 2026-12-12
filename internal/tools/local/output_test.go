@@ -41,12 +41,12 @@ func TestCommandOutputArchiveAndCleanup(t *testing.T) {
 
 func TestCommandCaptureIsSanitizedAndReReadable(t *testing.T) {
 	e, _ := testExecutor(t)
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	op, err := e.Prepare(context.Background(), settings, call("execute_command", `{"command":"i=0; while [ \"$i\" -lt 10000 ]; do printf '%s%s row\\n' provider- secret; i=$((i+1)); done"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := op.Execute(context.Background(), true)
+	result, err := op.Execute(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestCommandCaptureIsSanitizedAndReReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	observed, err := read.Execute(context.Background(), true)
+	observed, err := read.Execute(context.Background())
 	if err != nil || !strings.Contains(string(observed.Content), "[redacted] row") {
 		t.Fatalf("capture cannot be reread: %s %v", observed.Content, err)
 	}

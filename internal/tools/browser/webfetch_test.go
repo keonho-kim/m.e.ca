@@ -79,7 +79,7 @@ fetch("/data").then(r => r.json()).then(data => {
 	session := New(state, artifacts, func(value string) string { return value }, nil, client)
 	defer session.Close(t.Context())
 	if _, documents := session.AvailableTools(); !documents {
-		t.Fatal("installed Chromium with approved origins was not advertised")
+		t.Fatal("installed Chromium with allowed origins was not advertised")
 	}
 	prepared, err := session.PrepareDocument(webfetch.Input{URL: server.URL + "/manual"})
 	if err != nil {

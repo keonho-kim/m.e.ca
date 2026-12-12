@@ -5,21 +5,22 @@
 package serverapi
 
 import (
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"context"
 	"encoding/json"
+	"net/http"
+	"testing"
+
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/keonho-kim/meca/internal/host"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 	"github.com/keonho-kim/meca/internal/serverapi/gen/mecav1/mecav1connect"
-	"net/http"
-	"testing"
 )
 
 func TestHostRPC(t *testing.T) {
 	for _, kind := range []string{"connect", "grpc", "grpc-web"} {
 		t.Run(kind, func(t *testing.T) {
-			f := newFixture(t, nil, false)
+			f := newFixture(t, nil)
 			f.api.Host = host.New()
 			defer f.api.Host.Close()
 			wire := tlsWire(t, kind, f.api)

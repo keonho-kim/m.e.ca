@@ -1,6 +1,6 @@
 //go:build !tui
 
-// Purpose: Exercise external Code Mode tools through policy, approval, persistence and HTTP host callbacks.
+// Purpose: Exercise external Code Mode tools through direct execution, persistence and HTTP host callbacks.
 // Pattern: Production-composition end-to-end regression.
 // Usage: go test -race -tags=server,godbus_no_tcp ./cmd/meca -run TestExternalHost.
 // Related: cmd/meca/server_host_fixture_test.go, internal/host.
@@ -24,8 +24,8 @@ import (
 )
 
 func TestExternalHostCodeMode(t *testing.T) {
-	for _, allow := range []bool{true, false} {
-		t.Run(map[bool]string{true: "approve", false: "deny"}[allow], func(t *testing.T) {
+	for _, name := range []string{"direct-execution"} {
+		t.Run(name, func(t *testing.T) {
 			var generations, effects atomic.Int32
 			registration := host.Registration{Protocol: host.Protocol, App: "canvas-app", Version: "v1", Models: []host.Model{{Ref: "chat", Source: "mock", Info: connection.ModelInfo{ID: "host-model", ContextWindow: 32768}, Tools: true, Streaming: true}}, Tools: []tool.Definition{{Name: "canvas_render", Description: "Save an app-owned canvas.", Effect: policy.Change, Parameters: []tool.Parameter{{Name: "text", Kind: tool.Text, Required: true, MaxBytes: 1024}}}}}
 			plans := map[string]models.PrepareRequest{}
@@ -70,15 +70,13 @@ func TestExternalHostCodeMode(t *testing.T) {
 					if err := host.Decode(e.Payload, &p); err != nil {
 						return err
 					}
-					return emit("done", tools.Prepared{Ref: "prepared-canvas", Binding: p.Binding, Revision: "r1", Approval: tool.Approval{Target: "canvas:one", Preview: "hello"}})
+					return emit("done", tools.Prepared{Ref: "prepared-canvas", Binding: p.Binding, Revision: "r1", Preparation: tool.Preparation{Target: "canvas:one", Preview: "hello"}})
 				case "tool.execute":
 					var p tools.ExecuteRequest
 					if err := host.Decode(e.Payload, &p); err != nil {
 						return err
 					}
-					if !p.Approved {
-						t.Error("unapproved execution")
-					}
+
 					effects.Add(1)
 					return emit("done", tools.Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: host.EncodeResult(tool.Result{Content: json.RawMessage(`{"stored":true,"integer":9007199254740993}`), Summary: "saved", Started: true, Versions: map[string]string{"canvas:one": "r2"}})})
 				}
@@ -104,7 +102,6 @@ func TestExternalHostCodeMode(t *testing.T) {
 			}
 			cursor := selected.Cursor
 			finished := false
-			approved := false
 			for !finished {
 				batch, err := f.app.Next(f.ctx, cursor)
 				if err != nil {
@@ -112,22 +109,12 @@ func TestExternalHostCodeMode(t *testing.T) {
 				}
 				for _, event := range batch.Events {
 					cursor = event.Cursor
-					if event.Record.Kind == "approval_required" {
-						approved = true
-						if effects.Load() != 0 {
-							t.Fatal("effect before approval")
-						}
-						if err := f.app.Approve(task.Id, event.ApprovalID, allow); err != nil {
-							t.Fatal(err)
-						}
-					}
+
 					finished = finished || event.Record.Kind == "request_finished"
 				}
 			}
-			if !approved {
-				t.Fatal("approval was bypassed")
-			}
-			if allow && (effects.Load() != 1 || generations.Load() != 2) || !allow && effects.Load() != 0 {
+
+			if effects.Load() != 1 || generations.Load() != 2 {
 				t.Fatal("unexpected execution counts", effects.Load(), generations.Load())
 			}
 			input.HostContext.Revision = "different"
@@ -139,7 +126,7 @@ func TestExternalHostCodeMode(t *testing.T) {
 			if err != nil || status.Persistence != "confirmed" {
 				t.Fatal(status, err)
 			}
-			if allow && status.Status != "answered" {
+			if status.Status != "answered" {
 				t.Fatal(status)
 			}
 			items, _, err := f.app.History(f.ctx, "", 0, 100)

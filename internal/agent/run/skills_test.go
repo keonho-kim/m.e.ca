@@ -35,7 +35,7 @@ func TestSkillMentionReadBeforeFirstModelRequest(t *testing.T) {
 	j := &journal{}
 	r, g := skillRunner(t, j)
 	var reads int
-	_, err := r.Run(context.Background(), "Use #review", approve, func(e runrecord.Event) error {
+	_, err := r.Run(context.Background(), "Use #review", func(e runrecord.Event) error {
 		if e.Skill != nil {
 			reads++
 			if len(j.messages) < 2 || len(j.events) == 0 {
@@ -60,7 +60,7 @@ func TestSkillFailedCommitDoesNotPublishRead(t *testing.T) {
 	j := &journal{failKind: "skill_loaded"}
 	r, g := skillRunner(t, j)
 	reads := 0
-	_, err := r.Run(context.Background(), "#review", approve, func(e runrecord.Event) error {
+	_, err := r.Run(context.Background(), "#review", func(e runrecord.Event) error {
 		if e.Skill != nil {
 			reads++
 		}

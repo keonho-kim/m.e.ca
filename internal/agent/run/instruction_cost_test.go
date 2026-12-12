@@ -23,7 +23,7 @@ func TestAutomaticBatchInstructionChecksDoNotScaleWithFileCount(t *testing.T) {
 		r, _, _, _, _ := realBatchRunner(t, calls)
 		polls := 0
 		r.PollSteering = func() []string { polls++; return nil }
-		if _, err := r.Run(context.Background(), "Create independent files", approve, emit); err != nil {
+		if _, err := r.Run(context.Background(), "Create independent files", emit); err != nil {
 			t.Fatal(err)
 		}
 		counts = append(counts, polls)

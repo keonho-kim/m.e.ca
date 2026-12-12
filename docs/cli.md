@@ -13,7 +13,7 @@
 | `--print`, `--mode json`, `--export`, `--diagnose` | Non-interactive | Unavailable | Non-interactive |
 | `meca [path] --server` | Unavailable | API | API |
 | `--server --ui` | Unavailable | Unavailable | Embedded WebUI |
-| `--server --external-host` | Unavailable | App-owned execution | App-owned execution |
+| `--server --external-host` | Unavailable | App models and tools | App models and tools |
 | `--help`, `develop`, `install`, `upgrade`, `uninstall` | Available | Available | Available |
 
 - The first help line identifies the distribution.
@@ -34,7 +34,7 @@ meca /path/to/project --session SESSION_ID
 - Ordinary startup lists the project's saved conversations; `resume` lists all projects.
 - `--session` restores a specific conversation in the selected project.
 - Select models in TUI `!model` or WebUI settings. Non-interactive work uses the session selection or global default.
-- [Connections](model-connections.md) · [Persistence](configuration.md#session-storage-and-restoration).
+- [Connections](models.md) · [Persistence](configuration.md#session-storage-and-restoration).
 
 ## Non-interactive execution
 
@@ -49,7 +49,7 @@ git diff | meca --print "Review the supplied diff"
 - `--mode json`: write ordered execution events as JSONL to stdout.
 - `--session ID`: restore conversation and model selection.
 - Request input combines trailing text and piped stdin. Conversation and tool results persist in the session DB.
-- Saved approval policy applies; calls requiring interactive confirmation are blocked. [Approval](execution-boundary.md#automatic-approval-and-file-tools).
+- Host tools and commands execute directly. [Execution](execution-boundary.md).
 
 ### Conversation export
 
@@ -69,7 +69,7 @@ meca /path/to/project --session SESSION_ID --diagnose
 ```
 
 - Exercise the actual connection, answer, Thinking and reasoning effort.
-- Reject simultaneous request text. [Connection defaults](model-connections.md#connection-and-defaults).
+- Reject simultaneous request text. [Connection defaults](models.md#connection-and-defaults).
 
 ## Development reference search
 
@@ -100,8 +100,8 @@ references/algorithms/scheduling-and-streams.md:5: Delayed tasks and expiring en
 | Project or shared skill | `sh <skill-root>/scripts/search.sh "keywords"` |
 
 - A shared lock prevents installation/removal during search. Cancellation joins the process group and releases the lock.
-- Agent workflow: `tools.load_skill`, then `tools.execute_command` in a later code call, then `tools.read_skill_file` with the same skill ID. Commands retain current approval policy.
-- [Development skill](builtin-skills.md#development-guidance-and-references) · [Shell contract](tools.md#shell-and-file-operations).
+- In Code Mode, load the skill first. If `tools.execute_command` is available, run `meca develop` in a later call. Otherwise use the skill’s topic map. Read references with `tools.read_skill_file` and the same skill ID.
+- [Development skill](skills.md#bundled-development-guidance-and-references) · [Shell contract](codemode.md#tool-shell-and-file-operations).
 
 ## Installation, upgrade and removal
 
@@ -122,7 +122,7 @@ references/algorithms/scheduling-and-streams.md:5: Delayed tasks and expiring en
 - `--no-shell` suppresses the login shell; `--ext browser` prepares browser tools after base installation.
 - Interactive `tui`/`full` installation opens a login shell when PATH needs applying. `server` prints the installed path and startup command without opening a shell.
 - For automation, use a new terminal or `exec "$SHELL" -l`. Extension failure reports the completed base installation separately.
-- [Browser setup](tools.md#installation-and-updates) · [Prompts](configuration.md#prompts-and-compaction) · [Bundled skills](builtin-skills.md#distribution-and-initialization).
+- [Browser setup](codemode.md#tool-installation-and-updates) · [Prompts](configuration.md#prompts-and-compaction) · [Bundled skills](skills.md#bundled-distribution-and-initialization).
 
 ### Upgrade
 
@@ -166,11 +166,13 @@ meca /path/to/project --server --ui           # full
 meca /path/to/project --server --protocol sse # server or full
 meca /path/to/project --server --protocol socket
 meca /path/to/project --server --protocol grpc
+meca /path/to/project --server --external-host  # Enable app registration
 ```
 
 - Configure `--listen`, `--token-file`, TLS certificate/key, Host/Origin allowlists and `--concurrency`.
-- `--external-host` enables the [private execution host API](host.md) for app-owned model calls and tools.
-- [Server options](server.md#startup) · [WebUI access](webui-design.md#getting-started).
+- Use `--server` for clients that submit tasks to MECA. Direct connections to LM Studio, OpenAI and other providers use [model settings](models.md#connection-and-defaults).
+- Add `--external-host` when an app will handle model or tool calls from MECA. The flag enables registration. Select the registered model and tools separately. [Connection sequence](host.md#connection-and-request-sequence).
+- [Server options](server.md#startup) · [WebUI access](usage.md#webui-getting-started).
 
 ## Exit status
 

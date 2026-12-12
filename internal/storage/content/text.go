@@ -11,16 +11,12 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func textSource(body, refsBody []byte, skipIncomplete bool) (json.RawMessage, string, error) {
+func textSource(body, refsBody []byte) (json.RawMessage, string, error) {
 	var message struct {
-		Content    json.RawMessage `json:"content"`
-		Incomplete bool            `json:"incomplete"`
+		Content json.RawMessage `json:"content"`
 	}
 	if err := json.Unmarshal(body, &message); err != nil {
 		return nil, "", err
-	}
-	if skipIncomplete && message.Incomplete {
-		return nil, "", nil
 	}
 	var refs map[string]string
 	if err := json.Unmarshal(refsBody, &refs); err != nil {
@@ -41,9 +37,4 @@ func textSource(body, refsBody []byte, skipIncomplete bool) (json.RawMessage, st
 		reference = id
 	}
 	return message.Content, reference, nil
-}
-
-// TextSource returns the stored content field and its optional authenticated reference.
-func TextSource(body, refsBody []byte) (json.RawMessage, string, error) {
-	return textSource(body, refsBody, false)
 }

@@ -20,14 +20,12 @@ import (
 	agentsession "github.com/keonho-kim/meca/internal/agent/session"
 	room "github.com/keonho-kim/meca/internal/agent/team"
 	"github.com/keonho-kim/meca/internal/agent/team/identity"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/local"
-	"github.com/keonho-kim/meca/internal/tools/team/approval"
 	"github.com/keonho-kim/meca/internal/tools/team/workspace"
 )
 
@@ -73,14 +71,14 @@ func TestTeamCommandsOverlapAcrossPeersAndNativeBatch(t *testing.T) {
 		if _, err := peer.SetWork("Inspect independent command output", nil, "", 0); err != nil {
 			return run.Result{}, err
 		}
-		tools := &Executor{Local: &barrierCommands{Executor: native, entered: entered, release: release, member: member.ID}, Peer: peer, Workspace: access, Refusals: &approval.Ledger{}, Project: root}
+		tools := &Executor{Local: &barrierCommands{Executor: native, entered: entered, release: release, member: member.ID}, Peer: peer, Workspace: access, Project: root}
 		model := &commandBatchModel{}
 		action := agentrequest.New(agentrequest.Options{Runtime: agentrequest.Runtime{Config: config.Defaults(), Tools: tools,
 			Session: child.Session(), Store: child, Vault: &credentials.Vault{State: filepath.Join(home, ".meca")},
 			Selection:   connection.Selection{Model: "fixture"},
 			LoadPrompts: func() (prompt.Templates, error) { return prompt.DefaultsFor(prompt.Team), nil }}, Text: "Inspect sixteen independent commands", Generator: model})
 		var ordered []string
-		result, err := agentsession.Execute(ctx, action, func(context.Context, toolapi.Approval) (bool, error) { return true, nil }, func(event runrecord.Event) error {
+		result, err := agentsession.Execute(ctx, action, func(event runrecord.Event) error {
 			if event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "execute_command" {
 				var result struct{ Stdout string }
 				if err := json.Unmarshal(event.Output, &result); err != nil {

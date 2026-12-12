@@ -37,7 +37,7 @@ func TestSkillToolReadReachesNextDecisionWithoutBodyNotifications(t *testing.T) 
 	r := fixture(g, &executor{}, &journal{})
 	r.Tools = tools
 	reads := 0
-	_, err = r.Run(context.Background(), "Review the source", approve, func(e runrecord.Event) error {
+	_, err = r.Run(context.Background(), "Review the source", func(e runrecord.Event) error {
 		if e.Skill != nil {
 			reads++
 			if strings.Contains(e.Text, "Autonomous-read-instruction") {

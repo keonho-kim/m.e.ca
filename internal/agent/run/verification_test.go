@@ -23,8 +23,8 @@ func TestCompletionRetainsFailedCommandHistory(t *testing.T) {
 	e := &executor{outcomes: []toolapi.Result{{Content: []byte(`{"ExitCode":1}`), Failed: true, Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: 1}}, {Content: []byte(`{"ExitCode":0}`), Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: 0}}}}
 	j := &journal{}
 	r := fixture(g, e, j)
-	r.Settings.Scope = policy.System
-	result, err := r.Run(context.Background(), "verify both checks", approve, emit)
+	r.Scope = policy.System
+	result, err := r.Run(context.Background(), "verify both checks", emit)
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("premature completion: %+v %v", result, err)
 	}
@@ -45,8 +45,8 @@ func TestStaleGuardAllowsFreshPreparationOfSameEdit(t *testing.T) {
 		{Content: []byte(`{"ExitCode":0}`), Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: 0}},
 	}}
 	r := fixture(g, e, &journal{})
-	r.Settings.Scope = policy.System
-	result, err := r.Run(context.Background(), "update a", approve, emit)
+	r.Scope = policy.System
+	result, err := r.Run(context.Background(), "update a", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 3 {
 		t.Fatalf("safe reprepare blocked: %+v executions=%d err=%v", result, e.executed, err)
 	}

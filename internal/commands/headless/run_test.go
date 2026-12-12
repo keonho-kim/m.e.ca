@@ -1,4 +1,4 @@
-// Purpose: Verify print and JSON modes execute the shared loop and preserve approval boundaries.
+// Purpose: Verify print and JSON modes execute the shared loop and preserve execution ordering.
 // Pattern: Native tool integration tests with a scripted generator.
 // Usage: go test ./internal/commands/headless.
 // Related: internal/commands/headless/run.go, internal/agent/session/request.go.
@@ -45,12 +45,11 @@ func (g *script) Generate(_ context.Context, _ modelapi.Request, emit func(model
 	return emit(modelapi.Event{Streaming: true, Delta: "hello.txt", Done: true})
 }
 
-func TestSharedLoopPrintJSONAndApproval(t *testing.T) {
+func TestSharedLoopPrintJSONExecutesDirectly(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
-		json, approve bool
-		allMighty     bool
-	}{{"print", false, false, false}, {"json", true, false, false}, {"approval", true, true, false}, {"all_mighty", true, true, true}} {
+		json, outside bool
+	}{{"print", false, false}, {"json", true, false}, {"outside", true, true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			home := t.TempDir()
@@ -72,42 +71,27 @@ func TestSharedLoopPrintJSONAndApproval(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { executor.Close() })
-			settings := policy.Settings{Scope: policy.System}
-			if tc.allMighty {
-				settings.Permission = policy.PermissionAllMighty
-			}
+			settings := policy.System
 			cfg := config.Defaults()
 			path := filepath.Join(project, "hello.txt")
-			if tc.approve {
+			if tc.outside {
 				path = filepath.Join(home, "hello.txt")
 			}
 			g := &script{path: path}
-			runner := run.Runner{Generator: g, Journal: store, Tools: executor, Session: store.Session().ID, Model: "fixture", Settings: settings, Redact: func(s string) string { return s }}
+			runner := run.Runner{Generator: g, Journal: store, Tools: executor, Session: store.Session().ID, Model: "fixture", Scope: settings, Redact: func(s string) string { return s }}
 			var output bytes.Buffer
 			err = Run(ctx, sessionrun.Request{Runner: runner, Store: store, Text: "Create hello.txt", Compaction: cfg.Compaction.Settings, ProjectInstructions: executor.ProjectInstructions, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, &output, tc.json)
-			if tc.approve && !tc.allMighty {
-				if err == nil {
-					t.Fatal("noninteractive approval was bypassed")
-				}
-				if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
-					t.Fatal("unapproved file exists")
-				}
-			} else {
-				if err != nil {
-					t.Fatal(err)
-				}
-				body, err := os.ReadFile(path)
-				if err != nil || string(body) != "hello\n" {
-					t.Fatalf("file=%q %v", body, err)
-				}
-				if !tc.json && output.String() != "Created hello.txt\n" {
-					t.Fatalf("unexpected print %q", output.String())
-				}
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, err := os.ReadFile(path)
+			if err != nil || string(body) != "hello\n" {
+				t.Fatal(string(body), err)
+			}
+			if !tc.json && output.String() != "Created hello.txt\n" {
+				t.Fatal(output.String())
 			}
 			if tc.json {
-				if tc.allMighty && !strings.Contains(output.String(), `"approval_source":"all_mighty"`) {
-					t.Fatal("automatic approval missing from execution log")
-				}
 				for _, line := range strings.Split(strings.TrimSpace(output.String()), "\n") {
 					if !json.Valid([]byte(line)) {
 						t.Fatalf("non-JSON stdout %q", line)

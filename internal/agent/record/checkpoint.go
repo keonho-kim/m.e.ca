@@ -67,7 +67,7 @@ func (c Checkpoint) Check() error {
 		return faults.Errorf(diagcatalog.RecordInvalidExecutionStatus)
 	}
 	switch c.Phase {
-	case "decision", "approval", "execution", "observation", "reporting", "finished":
+	case "decision", "execution", "observation", "reporting", "finished":
 	default:
 		return faults.Errorf(diagcatalog.RecordInvalidExecutionPhase)
 	}

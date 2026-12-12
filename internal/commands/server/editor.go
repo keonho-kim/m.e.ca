@@ -14,8 +14,8 @@ import (
 )
 
 type editor interface {
-	Edit(context.Context, policy.Settings, string) (fileview.Document, error)
-	Save(context.Context, policy.Settings, string, string, string) (fileview.Document, error)
+	Edit(context.Context, policy.Scope, string) (fileview.Document, error)
+	Save(context.Context, policy.Scope, string, string, string) (fileview.Document, error)
 }
 
 func (s *Service) Editor(ctx context.Context, path, text, revision string, save bool) (fileview.Document, error) {
@@ -24,10 +24,7 @@ func (s *Service) Editor(ctx context.Context, path, text, revision string, save 
 		return fileview.Document{}, err
 	}
 	defer done()
-	s.mu.Lock()
-	cfg := s.currentConfig()
-	s.mu.Unlock()
-	settings := policy.Settings{Scope: policy.System, Permission: cfg.Permission}
+	settings := policy.System
 	err = settings.Check()
 	if err != nil {
 		return fileview.Document{}, err

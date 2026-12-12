@@ -1,4 +1,4 @@
-// Purpose: Define approval-bound tool execution and observed outcomes.
+// Purpose: Define prepared tool execution and observed outcomes.
 // Pattern: Consumer-owned execution contract.
 // Usage: Local adapters satisfy Executor and Execution; the task loop consumes them.
 // Related: internal/tools/local/executor.go, internal/agent/run/execute.go, internal/skills/instruction/document.go.
@@ -16,29 +16,11 @@ import (
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
-type Approval struct {
-	Reasons   []string
-	Candidate *Candidate
-	Command   *CommandApproval
-	ID        string
-	Name      string
-	Target    string
-	Preview   string
-	Diff      bool
-	Required  bool
-	// UserRequired marks operations for explicit user review in Default mode.
-	UserRequired bool
-}
-
-type CommandApproval struct {
-	MutationTargets []string `json:"-"`
-	Directory       string
-	Findings        []CommandFinding
-}
-
-type CommandFinding struct {
-	Command          string
-	Reasons, Targets []string
+// Preparation describes the frozen target and presentation of one operation.
+type Preparation struct {
+	Name, Target, Preview string
+	Diff                  bool
+	Paths                 []string
 }
 
 type LineChange struct {
@@ -75,13 +57,13 @@ type Result struct {
 }
 
 type Execution interface {
-	Approval() Approval
-	Execute(context.Context, bool) (Result, error)
+	Preparation() Preparation
+	Execute(context.Context) (Result, error)
 }
 
 type Executor interface {
 	Definitions() []Definition
-	Prepare(context.Context, policy.Settings, Call) (Execution, error)
+	Prepare(context.Context, policy.Scope, Call) (Execution, error)
 }
 
 // CallArgumentValidator can reuse decoding during argument-only admission.

@@ -58,7 +58,7 @@ import { Queue } from '@/pages/workspace/ui/composer/queue';
 import { ComposerSendHint } from '@/pages/workspace/ui/composer/send-hint';
 import { useComposerTriggers } from '@/pages/workspace/ui/composer/use-composer-triggers';
 import { SkillPicker } from '@/pages/workspace/ui/skills/skill-picker';
-import { control } from '@/shared/api';
+import { cancelTask } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { failure } from '@/shared/lib/errors';
 import { ReferenceToken, referenceToken } from '@/shared/ui/reference-token';
@@ -245,7 +245,7 @@ export function Composer({
               onStop={() => {
                 if (!task || busy) return;
                 setBusy(true);
-                void control(target.workspace, task.id, 'cancel')
+                void cancelTask(target.workspace, task.id)
                   .catch(reportError)
                   .finally(() => setBusy(false));
               }}

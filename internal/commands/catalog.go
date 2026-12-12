@@ -18,7 +18,6 @@ var catalog = []struct {
 }{
 	{"!model", "Select model · Thinking settings", Model},
 	{"!language", "Interface language", Language},
-	{"!permission", "Permission mode", Permission},
 	{"!dir", "Browse files", Directory},
 	{"!new", "New session", NewSession},
 	{"!quit", "Exit application", Exit},

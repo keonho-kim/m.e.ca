@@ -123,5 +123,32 @@ func (v *View) UpdateDetails(id int, reference runrecord.EventReference, detail 
 		return false
 	}
 	block.Details, block.Changes = detail.Text, detail.Changes
+	block.DetailPage, block.DetailPages = detail.DetailPage, detail.DetailPages
 	return v.Update(id, block)
+}
+
+// PageDetails changes the visible original's page while keeping its durable source identity.
+func (v *View) PageDetails(delta int) bool {
+	if v.Collapsed {
+		return false
+	}
+	for i := len(v.Blocks) - 1; i >= 0; i-- {
+		block := &v.Blocks[i]
+		if !block.visible || block.DetailPages < 2 || block.DetailRef == nil {
+			continue
+		}
+		next := min(block.DetailPages-1, max(0, block.DetailPage+delta))
+		if next == block.DetailPage {
+			return false
+		}
+		before := block.bytes()
+		block.DetailPage = next
+		block.releaseDetails()
+		v.sourceBytes += block.bytes() - before
+		v.layoutRevision++
+		v.Follow = false
+		v.AnchorID, v.AnchorRow = block.ID, 0
+		return true
+	}
+	return false
 }

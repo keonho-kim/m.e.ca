@@ -1,7 +1,7 @@
 // Purpose: Retain independently paged originals for concurrent views under one total cache budget.
 // Pattern: Four-entry LRU with pinned readers and shared compressed storage admission.
 // Usage: API owns one Cache; session cleanup invalidates matching documents without touching other views.
-// Related: internal/serverapi/detail/cache.go, internal/serverapi/detail/chunks.go.
+// Related: internal/serverapi/detail/cache.go, internal/storage/content/document.go.
 package detail
 
 import (
@@ -11,10 +11,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"sync"
+
 	"github.com/keonho-kim/meca/internal/commands/server"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"sync"
+	"github.com/keonho-kim/meca/internal/storage/content"
 )
 
 type cacheKey struct {
@@ -34,10 +36,12 @@ type Cache struct {
 	mu     sync.Mutex
 	slots  []*cacheSlot
 	clock  uint64
-	budget spoolBudget
+	budget *content.BlockBudget
 }
 
-func NewCache() *Cache { return &Cache{epoch: rand.Text()} }
+func NewCache() *Cache {
+	return &Cache{epoch: rand.Text(), budget: content.NewBlockBudget(content.DocumentStorageBytes)}
+}
 
 func (c *Cache) borrow(request Request) (*cacheSlot, error) {
 	c.mu.Lock()
@@ -59,7 +63,7 @@ func (c *Cache) borrow(request Request) (*cacheSlot, error) {
 		}
 	}
 	if len(c.slots) < 4 {
-		candidate = &cacheSlot{value: newDocumentCache(&c.budget)}
+		candidate = &cacheSlot{value: newDocumentCache(c.budget)}
 		c.slots = append(c.slots, candidate)
 	} else if candidate == nil {
 		return nil, faults.New(diagcatalog.ResourceExhausted, diagcatalog.DetailSpoolBudget)

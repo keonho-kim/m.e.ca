@@ -2,7 +2,7 @@
 
 The TUI provides project conversations, model configuration, file references and team work in `tui`/`full`. Use `meca --help` for startup options; `server` uses the [API](server.md#startup).
 
-- [CLI](cli.md) · [Configuration](configuration.md) · [Connections](model-connections.md) · [WebUI](webui-design.md).
+- [CLI](cli.md) · [Configuration](configuration.md) · [Connections](models.md) · [WebUI](usage.md#web-interface).
 - Key names are capitalized; Shift appears only when required. In Y / Shift+N confirmations, y/Y accepts, uppercase N cancels and lowercase n is ignored.
 - Control is the default on macOS too; Cmd works only when forwarded by the terminal. Modified arrows, Ctrl+Backspace and Shift+Enter require distinguishable terminal events.
 
@@ -45,7 +45,7 @@ The TUI provides project conversations, model configuration, file references and
 - Right expands identity evidence, controls and limits; PgUp/PgDn reads them. Requests retain serving IDs.
 - Keys are masked; unauthenticated local servers use empty keys. Connection checks vision; connection diagnostics/--diagnose exercise actual answers/Thinking. Tools separately require native calling/parsers.
 - Input/cancellation stays available during saves; confirmed/uncertain results follow the [commit contract](configuration.md#reusing-model-connections).
-- [Endpoints](model-connections.md#connection-and-defaults) · [Images](images.md) · [Credential backup](configuration.md#api-key-encryption-and-recovery).
+- [Endpoints](models.md#connection-and-defaults) · [Images](models.md#image-input) · [Credential backup](configuration.md#api-key-encryption-and-recovery).
 
 ## Thinking
 
@@ -66,7 +66,6 @@ The TUI provides project conversations, model configuration, file references and
 | --- | --- |
 | !model | Connection/model/reasoning settings |
 | !language | Confirm global interface language |
-| !permission | Confirm global default/All Mighty policy |
 | !dir [path] | File browsing/reference selection |
 | !team | Toggle current conversation; active changes apply next request |
 | !skills | Catalog/source/errors; Enter previews, PgUp/PgDn reads |
@@ -126,7 +125,7 @@ The TUI provides project conversations, model configuration, file references and
 - Missing cost is an em dash; reported free calls show $0. Display up to six decimals, with positive values below that as <$0.000001.
 - Show wait duration before first output; answer/Thinking/tool arguments start speed observation. A single final usage sample cannot establish TPS.
 - Retries/new calls start new measurements; teams show the newest active participant's rate.
-- Completion/stop/failure stores a summary with the checkpoint after partial output: wall time includes approval/tools/compaction, usage/cost uses actual reports, average TPS uses measured output/summed sampled call times, excluding tool/approval/post-completion waits and unknown samples.
+- Completion/stop/failure stores a summary with the checkpoint after partial output: wall time includes tools/compaction, usage/cost uses actual reports, average TPS uses measured output/summed sampled call times, excluding tool/post-completion waits and unknown samples.
 - Unknown usage shows an em dash and no TPS; reported zero stays zero. Centered summary is excluded from model/compaction context; alignment spaces are excluded from copy.
 
 ## Stopping and follow-ups
@@ -144,8 +143,8 @@ The TUI provides project conversations, model configuration, file references and
 - Stop notices clear on input/navigation.
 - Queue editing changes only text, preserving order/images/references and the original draft/cursor. Scroll to and highlight the selected item; reject empty body saves and require explicit deletion.
 - Save/cancel unsaved queue edits before moving. Enter saves queue content without executing local commands; Ctrl+up/down history is disabled.
-- Current work continues while next automatic request waits for editing to finish. Successful completion resumes; stop/failure restores drafts. Approval temporarily takes keymap priority. Automatic queue start does not close the file view.
-- Esc closes selection, suggestions, send confirmation, preview and queue editing before stopping. In files it returns to chat; while selection saves it cancels only send. In approvals it denies; during diagnostics it cancels diagnostics.
+- Current work continues while next automatic request waits for editing to finish. Successful completion resumes; stop/failure restores drafts. Automatic queue start does not close the file view.
+- Esc closes selection, suggestions, send confirmation, preview and queue editing before stopping. In files it returns to chat; while selection saves it cancels only send. During diagnostics it cancels diagnostics.
 - !new/!quit/unselected Ctrl+C join work, processes, connections and databases. !new preserves old conversations/global model connection.
 
 ## File browsing and references
@@ -169,18 +168,19 @@ The TUI provides project conversations, model configuration, file references and
 - Read up to the first 16MiB of UTF-8 with explicit omission/binary/failure feedback.
 - .md/.markdown defaults to Markdown; Mermaid remains code. Other files/Raw show numbered originals.
 - Initial layout, resize and mode change run in background; close stays available. Switching modes never rereads files.
-- Previews do not become model tools/history; closing preserves work/draft/references. Approvals temporarily replace the view, then restore it.
+- Previews do not become model tools/history; closing preserves work/draft/references.
 - Coalesce directory notifications for 150ms; refresh list/preview while preserving draft, focus, selection and scroll. Rescan missed events; show watch failures and retry on reopening. Navigation/close/exit releases watches.
 
-## Execution scope and approval
+## Host execution
 
-- !permission: arrows, Enter, Y to save / Shift+N to cancel / Esc to edit; applies to later requests.
-- Tool approval: arrows choose, Enter confirms, Esc denies.
-- File diffs include three context lines, green additions/red deletions, +/- markers, line numbers, EOF/CRLF; exceeded comparison budgets fall back to full remove/add.
-- Command approval shows complete command, directory, relevant subcommands, targets and reasons. Moves identify source/destination; shell deletion identifies command/targets.
-- [Policy](execution-boundary.md#automatic-approval-and-file-tools) · [File tools](tools.md#shell-and-file-operations).
+- Available tools and host commands run directly through the shared engine.
+- File diffs include context lines, additions/deletions, line numbers and EOF/CRLF notes. Comparison limits can fall back to a full remove/add diff.
+- Task cancellation remains available while commands execute. Completed results and saved originals remain readable after cancellation or folding.
+- [Execution boundaries](execution-boundary.md) · [File tools](codemode.md#tool-shell-and-file-operations).
 
 ## Tool results and Markdown
+
+Large tool originals expand into bounded pages. Use `Ctrl+PgDn` / `Ctrl+PgUp` to move between pages, and `Ctrl+O` to fold or expand. The page header shows position; folding releases its derived document while preserving saved originals.
 
 - Nest host tools under Code Mode. Undefined return is distinct from execution failure.
 - Preserve stdout/stderr/errors and localize status. Collapsed failure still shows diagnostic summary; originals retain exit code/full output with explicit display omissions.
@@ -190,7 +190,7 @@ The TUI provides project conversations, model configuration, file references and
 - Users, tools, Raw, queue and statistics remain literal. Strike syntax/tilde ranges stay literal.
 - Preserve code whitespace and graphemes; parser-limit fallback is plain source. Tables wrap cells, or use header-labeled entries on narrow screens.
 - Layout never changes stored/model originals.
-- [Results](codemode.md#returns-and-execution-records) · [Browser](tools.md#browser-integration) · [Rendering](optimization-strategies.md#tui-input-and-presentation).
+- [Results](codemode.md#returns-and-execution-records) · [Browser](codemode.md#tool-browser-integration) · [Rendering](usage.md#tool-results-and-markdown).
 
 ## Selection and copy
 
@@ -204,7 +204,7 @@ The TUI provides project conversations, model configuration, file references and
 - Refresh elapsed/last stdout/stderr times each second; show status without output.
 - Independent calls may run concurrently; results in a batch display in call order.
 - Updates preserve folding; Ctrl+O works before the first result. Esc stops when no foreground UI owns it.
-- [Command lifetime](tools.md#shell-and-file-operations) · [Follow-ups](#stopping-and-follow-ups).
+- [Command lifetime](codemode.md#tool-shell-and-file-operations) · [Follow-ups](#stopping-and-follow-ups).
 
 ## Model retry presentation
 
@@ -213,11 +213,105 @@ The TUI provides project conversations, model configuration, file references and
 ## Long output
 
 - Tools default collapsed; Ctrl+O toggles all while retaining names/targets/status/error/change summaries.
-- Expanded detail restores at most 1MiB per read; retain source references/omission guidance beyond that. Folding/leaving cancels reads and rejects late cancelled results.
+- Small expanded details restore within a 1MiB read budget. Large supported originals stream into masked paged documents, showing at most 32KiB per page. Folding/leaving cancels reads, rejects obsolete results and closes derived documents.
 - Model stdout/stderr each use 32KiB head/tail excerpts plus retrievable logs, accessible through cat/sed. Executor shutdown removes logs; collected originals remain in DB/export.
 - Capture max 16MiB per stream with explicit truncation. Output persistence failure is separate from exit code and stops the request.
 - Export with `meca --session ID --export`. [CLI](cli.md#non-interactive-execution).
 
 ## Server execution and integration
 
-- API requires server/full; embedded WebUI requires full. [CLI](cli.md#server-and-embedded-webui) · [Startup](server.md#startup) · [WebUI](webui-design.md).
+- API requires server/full; embedded WebUI requires full. [CLI](cli.md#server-and-embedded-webui) · [Startup](server.md#startup) · [WebUI](usage.md#web-interface).
+
+
+## Web interface
+
+The embedded WebUI ships in `full` and requires no Bun, Node or separate frontend server at runtime. `server` exposes bearer-authenticated APIs without UI assets, cookies or UI-only routes.
+
+- [Server startup](server.md) · [Integration API](server.md#browser-integration).
+
+### WebUI getting started
+
+```sh
+meca /path/to/project --server --ui
+```
+
+1. Open `http://127.0.0.1:8787/ui/`.
+2. Enter the terminal's `Server token: …`, separate from provider keys.
+3. Configure a model in bottom-left settings.
+
+- [Address, TLS and authentication](server.md#startup).
+
+### WebUI navigation
+
+- Left workspace/conversation list supports selection, creation and deletion. First send creates a conversation for the selected workspace.
+- Header tabs select chat/files/skills. Sidebar collapse is above; settings/theme below. Conversation links open in new tabs.
+- Local workspace addition uses the OS folder picker; remote access uses a server folder modal supporting creation/selection.
+- Conversation search covers saved messages/Thinking and navigates original positions, excluding tool originals.
+- Workspaces run independently; accepted tasks continue after navigation. Leaving unsaved files asks for confirmation.
+
+### WebUI commands and settings
+
+| Command | UI |
+| --- | --- |
+| !model | Settings → Model |
+| !team | Composer team toggle / Execution settings |
+| !language | Header language menu |
+| !dir [path] | Files tab |
+| !skills | Skills tab / plus menu |
+| !compact | Idle-conversation compaction |
+
+- Model settings save the global default; direct-provider discovery follows the current endpoint.
+- Model IDs support direct typing and filtered catalog selection. Selecting a match retains its ID when the search query clears; explicit clearing leaves a required empty field. Save requires confirmation and preserves edits on rejection.
+- Closing edited model settings asks whether to discard the draft; canceling a save does not discard those edits.
+- For direct providers such as LM Studio, choose the provider in **Settings → Model**.
+- To use a model supplied by a separate app, start `meca --server --ui --external-host` with `full`. After the app registers, select **External app** and enter its App ID, Model reference and Catalog version. The app keeps the provider credentials. If it disconnects, its saved reference stays visible until it reconnects or you change the selection.
+- Model settings select the model only. A server client can request app tools separately through [`start.hostContext`](host.md#model-selection-and-request-context).
+- Team selection belongs to the current conversation. Confirm saves; retain input on failure. Use UI actions for conversation creation/deletion.
+- The language menu offers system selection, English, Korean, Simplified Chinese, Japanese, French, German, Spanish and Brazilian Portuguese. Save the choice globally; drafts, editors and active work retain their state.
+- Command names and syntax stay the same in every language; command descriptions follow the selected language.
+- App copy, Astryx controls, plural forms, numeric metrics, USD amounts  share the active locale. User/model text, code, paths and server originals remain literal.
+
+| Input | Action |
+| --- | --- |
+| Enter | Send / steer active work |
+| Shift+Enter | New line |
+| Ctrl/Cmd+Enter | Queue follow-up |
+| Send button with empty input | Stop active work |
+
+- Open suggestions take precedence; IME Enter never submits during composition.
+- Reopen an open command or skill menu after resizing the viewport to refresh its position.
+- Attach through plus/drop/paste; remove with thumbnail X. Explicit clipboard shortcuts: Alt+V, macOS Ctrl+V. Use file selection when clipboard permissions/security context prevent reading.
+- Select skills from plus to insert mentions. [Images](models.md#image-input) · [Skills](skills.md).
+
+### WebUI task state and output
+
+- Accepted server tasks continue after the browser closes. Unsent drafts/follow-ups belong to the open page.
+
+- The transcript separates answers, Thinking, tools and completion statistics. Current usage appears under the composer; task metrics follow output.
+- Tool names expand results; the request disclosure reads arguments lazily. Large results page by field/range from stored originals, independent of model-only JSON representation.
+- Code Mode groups nested tools with indentation. Tool disclosures expose the command, request, output or diff.
+- Saved history follows live publication order. Long conversations load in pages and render a visible window while retaining focused rows and reading position.
+- The jump-to-bottom button appears while reading earlier content and stays hidden during automatic following. Transcript focus pauses following; composer focus leaves it active.
+- A missing selected team member resets the filter to all members. Completed output remains visible until saved history confirms it, including same-server reconnects.
+- Answers appear after Thinking character presentation/Markdown completion. Whitespace-only deltas do not start an answer.
+- Thinking can be folded while work continues. Reduced motion and stored history display text immediately.
+- [Stream restoration](server.md#browser-state-and-stream-restoration).
+
+### WebUI connection and recovery
+
+- Reconnect with a fresh token after restart/expiry. Expiry clears sensitive forms/caches while protecting drafts.
+- Refreshing or closing the page may lose browser drafts. If the UI cannot load, recovery offers unsaved-file download or explicit discard and reload.
+- Reconnection never resubmits accepted work.
+
+### WebUI file and content safety
+
+- Selecting files opens editing; Markdown Preview/Raw reads the draft, and ordinary preview clicks return to Raw.
+- Files remain unchanged until save. Editing accepts complete UTF-8 documents up to 2MiB and checks external revisions.
+- Binary, oversized or redacted files are read-only. Entry menus support reference, rename, move and deletion; folder drop moves files.
+- Remote Markdown images remain links rather than auto-loading. Attachment previews are derived images separate from originals.
+- [Paging, revisions and mutations](server.md#browser-integration).
+
+### WebUI visual system
+
+- Light by default; dark/system choices persist. Monochrome surfaces use semantic status colors; modals/menus/lists stay opaque.
+- Long answers, code and tables wrap within the content area. Controls support narrow layouts, keyboard input and reduced motion.

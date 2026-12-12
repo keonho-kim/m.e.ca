@@ -163,7 +163,7 @@ func TestFileBrowserDuringAgentWork(t *testing.T) {
 	}
 	a.compose.editor.Set("unsent draft")
 	releaseTask()
-	drainTask(t, a, false)
+	drainTask(t, a)
 	if requests.Load() != 3 || len(a.compose.queued.Messages) != 0 || a.compose.editor.String() != "unsent draft" {
 		t.Fatal("steering, queued follow-up or unsent input was lost")
 	}

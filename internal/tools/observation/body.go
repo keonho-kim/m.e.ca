@@ -1,7 +1,7 @@
 // Purpose: Store unread UTF-8 observation bytes and reclaim each consumed block.
 // Pattern: Forward-only artifact owned by one serialized tool session.
 // Usage: Browser inspection and WebFetch keep their cursor identity and policy outside Body.
-// Related: internal/tools/browser/paging.go, internal/tools/browser/webfetch/session.go.
+// Related: internal/tools/browser/paging.go, internal/tools/browser/webfetch/documents.go.
 package observation
 
 import (

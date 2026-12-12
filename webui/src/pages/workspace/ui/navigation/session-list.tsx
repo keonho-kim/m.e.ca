@@ -3,8 +3,6 @@
 // Usage: WorkspaceSessions supplies one bounded cursor window and scoped navigation callbacks.
 // Related: webui/src/pages/workspace/ui/navigation/workspace-sessions.tsx.
 
-import { Badge } from '@astryxdesign/core/Badge';
-import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
@@ -14,7 +12,7 @@ import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { MessageSquare, Trash2 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
+import type { Target } from '@/pages/workspace/model/store';
 import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
 import type { SessionJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
@@ -145,19 +143,6 @@ function SessionRow({
         }
         actions={
           <HStack gap={1}>
-            {!!session.pendingApprovals && (
-              <Button
-                label={t('approval')}
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  useWorkspaceStore
-                    .getState()
-                    .set({ reviewTarget: { workspace, session: session.id ?? '' } })
-                }
-                endContent={<Badge label={session.pendingApprovals} />}
-              />
-            )}
             <IconButton
               label={t('deleteChat')}
               size="sm"

@@ -11,7 +11,7 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/locale"
 )
 
-func TestLocalizedStatusOmitsFixedApprovalPolicy(t *testing.T) {
+func TestLocalizedStatusShowsModel(t *testing.T) {
 	for _, lang := range []locale.Language{locale.Korean, locale.English} {
 		a := screenFixture(t)
 		a.language = lang

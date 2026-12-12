@@ -36,7 +36,7 @@ func TestCodeDoesNotRetryUncertainSkippedResult(t *testing.T) {
 	j := &uncertainSkipJournal{journal: &journal{}}
 	r := fixture(g, e, j.journal)
 	r.Journal = j
-	_, err := r.Run(t.Context(), "stop on failed read", approve, emit)
+	_, err := r.Run(t.Context(), "stop on failed read", emit)
 	if !errors.Is(err, errRuntimeRecord) || j.attempts != 1 || e.executed != 1 {
 		t.Fatalf("commit attempts=%d effects=%d error=%v", j.attempts, e.executed, err)
 	}

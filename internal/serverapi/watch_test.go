@@ -13,14 +13,13 @@ import (
 )
 
 func TestWatchCancellationStopsRetainedBatch(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	state, err := f.app.Select(deadline(t), "", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	permission := state.Permission
-	for range 3 {
-		if _, err := f.app.Configure(deadline(t), f.app.State().Session.ID, &permission, nil); err != nil {
+	for _, language := range []string{"ko", "en", "ja"} {
+		if _, err := f.app.SetLanguage(deadline(t), language); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -38,7 +37,7 @@ func TestWatchCancellationStopsRetainedBatch(t *testing.T) {
 }
 
 func TestWatchCancellationPrecedesSnapshot(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator), false)
+	f := newFixture(t, generateFunc(idleGenerator))
 	ctx, cancel := context.WithCancel(deadline(t))
 	cancel()
 	sent := 0

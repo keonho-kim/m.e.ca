@@ -1,4 +1,4 @@
-// Purpose: Verify scoped file tools, approval binding and stale-change rejection.
+// Purpose: Verify scoped file tools, one-shot execution and stale-change rejection.
 // Pattern: Filesystem behavior tests.
 // Usage: go test ./internal/tools/local.
 // Related: internal/tools/local/executor.go, internal/tools/local/textedit/edit.go, internal/policy/policy.go.
@@ -48,49 +48,42 @@ func call(name, arguments string) toolapi.Call {
 	return toolapi.Call{ID: "call_1", Name: name, Arguments: json.RawMessage(arguments)}
 }
 
-func TestExternalWriteRequiresApprovalAndPreservesReject(t *testing.T) {
+func TestExternalWriteExecutesDirectlyAndCannotReplay(t *testing.T) {
 	executor, _ := testExecutor(t)
 	path := filepath.Join(t.TempDir(), "auth.go")
-	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.System}
 	body, err := json.Marshal(map[string]string{"path": path, "content": "new"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	operation, err := executor.Prepare(context.Background(), settings, call("write_file", string(body)))
+	op, err := executor.Prepare(t.Context(), policy.System, call("write_file", string(body)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !operation.Approval().Required || !strings.Contains(operation.Approval().Preview, "new") {
-		t.Fatalf("missing preview: %+v", operation.Approval())
+	defer toolapi.Release(op)
+	if !strings.Contains(op.Preparation().Preview, "new") {
+		t.Fatal("change preview missing")
 	}
-	if _, err := operation.Execute(context.Background(), false); err == nil {
-		t.Fatal("unapproved write ran")
-	}
-	content, err := os.ReadFile(path)
-	if err != nil || string(content) != "old" {
-		t.Fatalf("rejected write changed file: %q, %v", content, err)
-	}
-	if _, err := operation.Execute(context.Background(), true); err != nil {
+	if _, err := op.Execute(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	content, err = os.ReadFile(path)
-	if err != nil || string(content) != "new" {
-		t.Fatalf("approved write: %q, %v", content, err)
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != "new" {
+		t.Fatal(string(got), err)
 	}
-	if _, err := operation.Execute(context.Background(), true); err == nil {
-		t.Fatal("replayed a prepared mutation")
+	if _, err := op.Execute(t.Context()); err == nil {
+		t.Fatal("prepared effect replayed")
 	}
 }
-func TestApprovalUsesLineDiff(t *testing.T) {
+func TestPreparationUsesLineDiff(t *testing.T) {
 	executor, project := testExecutor(t)
 	path := filepath.Join(project, "file.txt")
 	if err := os.WriteFile(path, []byte("unchanged\nold\nend\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	for _, invocation := range []toolapi.Call{
 		call("write_file", `{"path":"file.txt","content":"unchanged\nnew\nend\n"}`),
 		observedEdit(t, executor, "file.txt", 2, 2, "new\n"),
@@ -99,34 +92,34 @@ func TestApprovalUsesLineDiff(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		preview := op.Approval().Preview
-		if !op.Approval().Diff || !strings.Contains(preview, "@@ -") || !strings.Contains(preview, "-old\n") {
+		preview := op.Preparation().Preview
+		if !op.Preparation().Diff || !strings.Contains(preview, "@@ -") || !strings.Contains(preview, "-old\n") {
 			t.Fatalf("missing diff for %s: %s", invocation.Name, preview)
 		}
 		if !strings.Contains(preview, "+new\n") {
-			t.Fatal("replacement omitted from approval")
+			t.Fatal("replacement omitted from preview")
 		}
 	}
 	content, err := os.ReadFile(path)
 	if err != nil || string(content) != "unchanged\nold\nend\n" {
-		t.Fatal("generating an approval preview changed the file")
+		t.Fatal("generating a preview changed the file")
 	}
 }
 
-func TestApprovedEditRejectsChangedOriginal(t *testing.T) {
+func TestPreparedEditRejectsChangedOriginal(t *testing.T) {
 	executor, project := testExecutor(t)
 	path := filepath.Join(project, "auth.go")
 	if err := os.WriteFile(path, []byte("original"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	operation, err := executor.Prepare(context.Background(), policy.Settings{Scope: policy.Directory}, observedEdit(t, executor, "auth.go", 1, 1, "fixed"))
+	operation, err := executor.Prepare(context.Background(), policy.Directory, observedEdit(t, executor, "auth.go", 1, 1, "fixed"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("external change"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := operation.Execute(context.Background(), true); err == nil {
+	if _, err := operation.Execute(context.Background()); err == nil {
 		t.Fatal("overwrote a stale version")
 	}
 	content, err := os.ReadFile(path)
@@ -144,7 +137,7 @@ func TestFileToolsRejectEscapesSecretsAndInvalidArguments(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(project, "linked")); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	for _, invocation := range []toolapi.Call{
 		call("write_file", `{"path":"../outside","content":"unsafe"}`),
 		call("write_file", `{"path":"linked","content":"unsafe"}`),
@@ -167,7 +160,7 @@ func TestShellReadDirectorySearchAndMove(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(project, "src/auth.go"), []byte("func authenticate() {}\nprovider-secret"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	settings := policy.Settings{Scope: policy.System}
+	settings := policy.System
 	for _, invocation := range []toolapi.Call{
 		call("execute_command", `{"command":"cat src/auth.go"}`),
 		call("execute_command", `{"command":"ls src"}`),
@@ -178,7 +171,7 @@ func TestShellReadDirectorySearchAndMove(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		result, err := operation.Execute(context.Background(), false)
+		result, err := operation.Execute(context.Background())
 		if err != nil || !json.Valid(result.Content) || strings.Contains(string(result.Content), "provider-secret") {
 			t.Fatalf("tool result: %s, %v", result.Content, err)
 		}
@@ -187,7 +180,7 @@ func TestShellReadDirectorySearchAndMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := operation.Execute(context.Background(), false); err != nil {
+	if _, err := operation.Execute(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(project, "src/session.go")); err != nil {

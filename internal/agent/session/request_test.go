@@ -68,7 +68,7 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 	})
 	templates := prompt.Defaults()
 	templates.System += "\nCUSTOM_SYSTEM_RULE"
-	step, approvals := 0, 0
+	step := 0
 	g := generation(func(_ context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
 		if len(request.Tools) != 1 || request.Tools[0].Name != "codemode" {
 			t.Fatalf("missing code tool: %+v", request.Tools)
@@ -119,17 +119,16 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 		if request.ContextWindow != 131072 || request.Runner.ProjectRoot != store.Session().ProjectRoot {
 			t.Fatal("shared request factory lost serving limits or the selected session root")
 		}
-		result, err := session.Execute(ctx, request, func(context.Context, toolapi.Approval) (bool, error) {
-			approvals++
-			return true, nil
-		}, func(runrecord.Event) error { return nil })
+		result, err := session.Execute(ctx, request,
+
+			func(runrecord.Event) error { return nil })
 		if err != nil || result.Status != runrecord.Answered {
 			t.Fatalf("direct execution failed: %+v %v", result, err)
 		}
 	}
 	content, err := os.ReadFile(filepath.Join(project, "note.txt"))
-	if err != nil || string(content) != "two\n" || approvals != 0 || step != 4 {
-		t.Fatalf("content=%q approvals=%d calls=%d error=%v", content, approvals, step, err)
+	if err != nil || string(content) != "two\n" || step != 4 {
+		t.Fatalf("content=%q calls=%d error=%v", content, step, err)
 	}
 	messages, err := store.ContextMessages(ctx, store.Session().ID, 0, 16*1024*1024, true, nil)
 	if err != nil || len(messages) != 8 {

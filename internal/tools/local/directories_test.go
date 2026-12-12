@@ -17,14 +17,14 @@ import (
 func TestDirectories(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	c := call("create_directory", `{"paths":["a/b/c","a/d","a/b/c"]}`)
 	for round := 0; round < 2; round++ {
 		op, err := e.Prepare(ctx, settings, c)
 		if err != nil {
 			t.Fatal(err)
 		}
-		result, err := op.Execute(ctx, true)
+		result, err := op.Execute(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -60,7 +60,7 @@ func TestDirectories(t *testing.T) {
 func TestDirectoriesStaleParent(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	op, err := e.Prepare(ctx, settings, call("create_directory", `{"paths":["a/b"]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestDirectoriesStaleParent(t *testing.T) {
 	if err := os.Symlink("other", filepath.Join(root, "a")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := op.Execute(ctx, true); err == nil {
+	if _, err := op.Execute(ctx); err == nil {
 		t.Fatal("accepted replaced parent")
 	}
 	if _, err := os.Stat(filepath.Join(root, "other/b")); !os.IsNotExist(err) {
@@ -82,7 +82,7 @@ func TestDirectoriesStaleParent(t *testing.T) {
 func TestDirectoriesRejectWholeInvalidRequest(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
-	settings := policy.Settings{Scope: policy.Directory}
+	settings := policy.Directory
 	for _, args := range []string{
 		`{"paths":["valid","../outside"]}`,
 		`{"paths":["valid","bad\npath"]}`,

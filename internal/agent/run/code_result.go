@@ -7,7 +7,6 @@ package run
 import (
 	"crypto/rand"
 	"encoding/json"
-	"errors"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -62,9 +61,6 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 				return err
 			}
 			state.lastFailure = &codeObservation{Tool: v.call.Name, Value: body, Source: outcome.Source}
-		}
-		if errors.Is(cause, errApprovalDenied) {
-			state.terminal = cause
 		}
 		code := faults.Code(cause)
 		if outcome.Failure != nil && diag.Priority(outcome.Failure.Code) >= diag.Priority(code) {

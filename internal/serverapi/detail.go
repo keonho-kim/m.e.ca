@@ -27,12 +27,12 @@ func (a *API) readDetail(ctx context.Context, r *v1.DetailRequest) (*v1.DetailPa
 	if r.GetView() < v1.DetailRequest_DOCUMENT || r.GetView() > v1.DetailRequest_THINKING {
 		return nil, faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChooseExactlyOneValidDetailReference)
 	}
-	read, err := a.Service.OpenDetail(ctx, server.DetailSource{View: server.DetailView(r.GetView()), Session: r.GetSessionId(), Tool: record.EventReference{Session: r.GetTool().GetSessionId(), Sequence: r.GetTool().GetSequence()}, ApprovalID: r.GetApprovalId(), HistorySequence: r.GetHistorySequence(), Field: r.GetField(), ListFields: r.GetListFields()})
+	read, err := a.Service.OpenDetail(ctx, server.DetailSource{View: server.DetailView(r.GetView()), Session: r.GetSessionId(), Tool: record.EventReference{Session: r.GetTool().GetSessionId(), Sequence: r.GetTool().GetSequence()}, HistorySequence: r.GetHistorySequence(), Field: r.GetField(), ListFields: r.GetListFields()})
 	if err != nil {
 		return nil, err
 	}
 	defer read.Release()
-	data, total, revision, err := a.Details.Read(read.Context, detail.Request{Expected: r.GetRevision(), Session: read.Session, Source: read.Source, Version: a.RedactionVersion, NewMask: a.NewMask, Load: read.Load}, r.GetOffset(), limit)
+	data, total, revision, err := a.Details.Read(read.Context, detail.Request{Expected: r.GetRevision(), Session: read.Session, Source: read.Source, Version: a.RedactionVersion, NewMask: a.NewMask, Load: read.Load, OpenOriginal: read.OpenOriginal}, r.GetOffset(), limit)
 	if err != nil {
 		return nil, err
 	}

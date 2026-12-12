@@ -37,7 +37,7 @@ func TestRepeatedObjectiveDoesNotHideInterveningUserRestriction(t *testing.T) {
 		}
 		return ContextBatch{}, nil
 	}
-	_, err := r.Run(context.Background(), "Continue implementation", approve, emit)
+	_, err := r.Run(context.Background(), "Continue implementation", emit)
 	if err != nil || tools.prepared != 0 || tools.executed != 0 {
 		t.Fatal("new user-message identity did not invalidate the old candidate", tools.executed, err)
 	}
@@ -77,7 +77,7 @@ func TestUserInstructionBetweenWavesPreservesOnlyCompletedEffects(t *testing.T) 
 		}
 		return ContextBatch{}, nil
 	}
-	_, err := r.Run(context.Background(), "Build files", approve, emit)
+	_, err := r.Run(context.Background(), "Build files", emit)
 	if err != nil || tools.prepared != 1 || tools.executed != 1 || requests != 2 {
 		t.Fatal("a later wave ignored steering or replayed the completed operation", tools.executed, err)
 	}

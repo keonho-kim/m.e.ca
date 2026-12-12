@@ -33,8 +33,8 @@ func TestRepeatedSkillRevisionRetainedOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s.messages = nil
-	s.memoryContext = "Older history was compacted"
+	s.context.messages = nil
+	s.context.memoryContext = "Older history was compacted"
 	request, err := s.request(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +44,6 @@ func TestRepeatedSkillRevisionRetainedOnce(t *testing.T) {
 		copies += strings.Count(m.Content, document.Body)
 	}
 	if copies != 1 {
-		t.Fatalf("same revision retained %d times after original history left context; retained reads=%d", copies, len(s.skillReads))
+		t.Fatalf("same revision retained %d times after original history left context; retained reads=%d", copies, len(s.context.skillReads))
 	}
 }
