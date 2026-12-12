@@ -168,14 +168,3 @@ func TestThrownMessagesAreBounded(t *testing.T) {
 		t.Fatalf("unbounded thrown message: %d bytes", len(err.Error()))
 	}
 }
-
-func BenchmarkCodeComposition(b *testing.B) {
-	for b.Loop() {
-		_, err := Run(b.Context(), `const r = await tools.read({}); return r.value + 1;`, []string{"read"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
-			return []Reply{{Value: json.RawMessage(`{"value":41}`)}}, nil
-		}))
-		if err != nil {
-			b.Fatal(err)
-		}
-	}
-}

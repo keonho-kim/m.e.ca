@@ -152,22 +152,3 @@ func sameDecodedJSON(a, b string) bool {
 	y.UseNumber()
 	return x.Decode(&left) == nil && y.Decode(&right) == nil && reflect.DeepEqual(left, right)
 }
-
-func BenchmarkRepresentation(b *testing.B) {
-	escaped, _ := json.Marshal(map[string]any{"status": "completed", "result": map[string]any{"Stdout": strings.Repeat("<Panel a={x && y}>text</Panel>\n", 10000)}})
-	for name, source := range map[string]string{
-		"table":              tableFixture(),
-		"large_escaped_text": string(escaped),
-		"source_passthrough": `{"status":"completed","result":"` + strings.Repeat(`source\n`, 30000) + `"}`,
-		"dense_numeric":      `{"status":"completed","result":[` + strings.Repeat("0,", 32760) + `"\u003c"]}`,
-		"dense_strings":      `{"status":"completed","result":[` + strings.TrimSuffix(strings.Repeat(`"\u003c",`, 16000), ",") + `]}`,
-	} {
-		b.Run(name, func(b *testing.B) {
-			b.ReportAllocs()
-			b.SetBytes(int64(len(source)))
-			for b.Loop() {
-				Encode(source)
-			}
-		})
-	}
-}

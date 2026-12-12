@@ -1,12 +1,11 @@
 // Purpose: Preserve bounded prefix reuse and exact provider semantics across oversized history.
 // Pattern: Differential protocol and resource regression tests.
-// Usage: go test ./internal/provider/protocol -run TestPartial -bench BenchmarkPartialHistory.
+// Usage: go test ./internal/provider/protocol.
 // Related: internal/provider/protocol/encoded_history.go, internal/provider/protocol/source_history.go.
 package protocol
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"reflect"
 	"strings"
@@ -69,39 +68,6 @@ func TestPartialHistoryKeepsPrefixAcrossOversizedNativeSuffix(t *testing.T) {
 			if got, err := io.ReadAll(first.Reader()); err != nil || len(got) != first.Len() {
 				t.Fatal("old overflow body lost replay ownership", err)
 			}
-		})
-	}
-}
-
-func BenchmarkPartialHistory(b *testing.B) {
-	for _, size := range []int{1 << 20, 2 << 20, 4 << 20} {
-		b.Run(fmt.Sprint(size), func(b *testing.B) {
-			source := make([]modelapi.Message, 32)
-			for i := range source {
-				source[i] = modelapi.Message{Role: "user", Content: strings.Repeat("text ", size/32/5)}.SealHistory()
-			}
-			e := NewEncoder(2 << 20)
-			defer e.Clear()
-			request := modelapi.Request{ModelID: "model", MaxOutput: 128}
-			encode := func() {
-				messages, err := e.Messages(connection.OpenRouter, "model", source)
-				if err != nil {
-					b.Fatal(err)
-				}
-				_, body, err := e.Encode(connection.OpenRouter, "https://model", nil, request, messages, Controls{})
-				if err != nil || body.Len() == 0 {
-					b.Fatal(err)
-				}
-			}
-			encode()
-			encode()
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				encode()
-			}
-			b.StopTimer()
-			b.ReportMetric(float64(e.retained), "retained-B")
 		})
 	}
 }

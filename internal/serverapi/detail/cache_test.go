@@ -186,24 +186,3 @@ func TestCacheWaitingReaderCanCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-
-func BenchmarkDetailPages(b *testing.B) {
-	c, request, loads, _ := cacheFixture(b, &record.Event{Text: strings.Repeat("x", 1<<20)})
-	b.ReportAllocs()
-	b.SetBytes(1 << 20)
-	for b.Loop() {
-		request.Source.Tool.Sequence++
-		var offset int64
-		for {
-			page, total, _, err := c.Read(b.Context(), request, offset, 64<<10)
-			if err != nil {
-				b.Fatal(err)
-			}
-			offset += int64(len(page))
-			if offset == total {
-				break
-			}
-		}
-	}
-	b.ReportMetric(float64(loads.Load())/float64(b.N), "loads/op")
-}

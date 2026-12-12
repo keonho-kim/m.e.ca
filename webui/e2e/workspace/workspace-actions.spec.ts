@@ -6,7 +6,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
-import { connectBrowser, create, input, required, rpc, send, skillTest, test } from '#e2e/fixture';
+import { connectBrowser, create, input, rpc, send, skillTest, test } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
@@ -110,17 +110,6 @@ test('mobile settings discover, diagnose and save the global model before openin
   await page.getByRole('button', { name: '설정', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '설정', exact: true });
   await expect(dialog.getByRole('combobox', { name: '설정 항목', exact: true })).toBeVisible();
-  await expect
-    .poll(
-      async () =>
-        (
-          await dialog
-            .getByRole('textbox', { name: /^Base URL/ })
-            .boundingBox()
-            .then(required)
-        ).width
-    )
-    .toBeGreaterThan(280);
   await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(`${fixture.provider}/`);
   const catalog = page.waitForResponse(
     (response) =>

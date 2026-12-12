@@ -1,7 +1,7 @@
-// Purpose: Verify one empty conversation surface and opaque settings selections.
+// Purpose: Verify draft handling during workspace selection and conversation creation.
 // Pattern: Browser behavior regression against the isolated server.
 // Usage: Run through the Playwright browser suite.
-// Related: webui/src/pages/workspace/ui/workspace-page.tsx, webui/src/app/styles/theme.ts.
+// Related: webui/src/pages/workspace/ui/workspace-page.tsx.
 import { expect } from '@playwright/test';
 import { connectBrowser, create, input, rpc, send, test, workspaceButton } from '#e2e/fixture';
 
@@ -23,7 +23,6 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await workspaceButton(page, 'alpha').click();
   await expect(input(page)).toHaveAttribute('contenteditable', 'true');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
-  const landing = await page.locator('[data-testid="composer"]').boundingBox();
   await page.locator('input[type=file]').setInputFiles({
     name: 'first-image.png',
     mimeType: 'image/png',
@@ -41,47 +40,7 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await create(page);
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
-  await expect
-    .poll(async () => {
-      const created = await page.locator('[data-testid="composer"]').boundingBox();
-      return Math.abs((created?.y ?? -1000) - (landing?.y ?? 0));
-    })
-    .toBeLessThan(2);
 });
-
-for (const theme of ['light', 'dark']) {
-  test(`settings selections are opaque in ${theme}`, async ({ page, server: fixture }, info) => {
-    await connectBrowser(page, fixture);
-    if (theme === 'dark')
-      await page.getByRole('button', { name: '화면 테마', exact: true }).click();
-    await page.getByRole('button', { name: '설정', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: '설정', exact: true });
-    const provider = dialog.getByRole('combobox', { name: 'Provider', exact: true });
-    await provider.click();
-    const surface = page.locator('.astryx-popover:visible').last();
-    const opaque = async () => {
-      await expect(surface).toBeVisible();
-      const fill = await surface.evaluate((node) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw Error('Canvas unavailable');
-        ctx.fillStyle = getComputedStyle(node).backgroundColor;
-        ctx.fillRect(0, 0, 1, 1);
-        return ctx.getImageData(0, 0, 1, 1).data[3];
-      });
-      expect(fill).toBe(255);
-      expect(await surface.evaluate((node) => getComputedStyle(node).backdropFilter)).toBe('none');
-    };
-    await opaque();
-    await page.keyboard.press('Escape');
-    await expect(provider).toBeFocused();
-    await dialog.getByRole('button', { name: '선택 해제', exact: true }).click();
-    await dialog.getByRole('combobox', { name: /^모델 ID/ }).click();
-    await opaque();
-    await page.screenshot({ path: info.outputPath(`settings-${theme}.png`) });
-  });
-}
 
 test('a rejected creation keeps the draft and retry submits it once', async ({
   page,
@@ -145,7 +104,8 @@ test('creation does not redirect or submit after switching workspaces', async ({
   try {
     await send(page, 'Keep alpha draft after navigation');
     await ready;
-    await workspaceButton(page, 'beta').click();
+    // The new session can move the next workspace while the create reply is held.
+    await workspaceButton(page, 'beta').press('Enter');
     await expect(page).toHaveURL(destination);
     release();
     await settled;

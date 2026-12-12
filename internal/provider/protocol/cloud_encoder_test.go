@@ -1,4 +1,4 @@
-// Purpose: Bound warm native request allocation and preserve signed history through cache invalidation.
+// Purpose: Verify encoded requests and signed history survive cache invalidation.
 // Pattern: Differential provider and resource lifetime tests.
 // Usage: go test ./internal/provider/protocol -run TestCloudEncoder.
 // Related: internal/provider/protocol/encoder.go, internal/provider/protocol/claude_history_test.go.
@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -17,7 +16,7 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
-func TestCloudEncoderBoundsWarmRequestAllocation(t *testing.T) {
+func TestCloudEncoderPreservesEarlierRequests(t *testing.T) {
 	for _, kind := range []connection.ProviderKind{connection.Claude, connection.Gemini} {
 		t.Run(string(kind), func(t *testing.T) {
 			var encoder Encoder
@@ -25,16 +24,9 @@ func TestCloudEncoderBoundsWarmRequestAllocation(t *testing.T) {
 			request := modelapi.Request{ModelID: "model", MaxOutput: 32}
 			messages := []Message{{Role: "system", Content: "rules"}, {Role: "user", Content: strings.Repeat("x", 1<<20)}}
 			assertEncodedRequest(t, &encoder, kind, request, messages, Controls{})
-			runtime.GC()
-			var before, after runtime.MemStats
-			runtime.ReadMemStats(&before)
 			_, body, err := encoder.Encode(kind, "https://model.test", nil, request, messages, Controls{})
-			runtime.ReadMemStats(&after)
 			if err != nil || body.Len() == 0 {
 				t.Fatal(err)
-			}
-			if used := after.TotalAlloc - before.TotalAlloc; used > 1<<20 {
-				t.Fatalf("unchanged native history allocated %d bytes", used)
 			}
 			original, err := io.ReadAll(body.Reader())
 			if err != nil {

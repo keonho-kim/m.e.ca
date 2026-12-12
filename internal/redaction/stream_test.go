@@ -1,5 +1,5 @@
 // Purpose: Verify incremental credential masking across chunk, Unicode and credential-update boundaries.
-// Pattern: Stateful boundary tests and benchmark.
+// Pattern: Stateful boundary tests.
 // Usage: go test ./internal/config/credentials -run TestStreamMask.
 // Related: internal/redaction/redaction.go, internal/redaction/stream.go.
 package redaction
@@ -43,20 +43,5 @@ func TestStreamMaskIndependentResponsesAndNewKey(t *testing.T) {
 	}
 	if got := second("another reply", true); got != "another reply" {
 		t.Fatal("responses shared state", got)
-	}
-}
-
-func BenchmarkStreamMask(b *testing.B) {
-	v := &Registry{}
-	v.Remember("provider-secret")
-	text := strings.Repeat("token fragment. ", 256*1024/16)
-	b.SetBytes(int64(len(text)))
-	b.ReportAllocs()
-	for b.Loop() {
-		mask := v.NewStreamMask()
-		for at := 0; at < len(text); at += 64 {
-			mask(text[:at+64], false)
-		}
-		mask(text, true)
 	}
 }

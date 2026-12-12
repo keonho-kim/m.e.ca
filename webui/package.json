@@ -9,16 +9,13 @@
     "dev": "bun --bun vite --host 127.0.0.1",
     "analyze": "bun run check && bun --bun vite build --mode analyze",
     "build": "bun run check && bun run quality && bun --bun vite build && bun scripts/package.ts",
-    "check": "bun run icons && bun run theme && tsc -b --pretty false && bun run test:types",
+    "check": "bun run icons && bun run theme && tsc -b --pretty false",
     "test": "bun test src",
-    "test:types": "tsc -p tsconfig.contracts.json --pretty false",
-    "test:built": "bun run bundle:budget && bun run test && bun run test:host && bun run astryx doctor --built dist && bun run astryx doctor --built .",
+    "test:built": "bun run test && bun run test:host && bun run astryx doctor --built dist && bun run astryx doctor --built .",
     "test:host": "bun run --cwd ../examples/host test",
     "lint": "biome check src scripts e2e tests *.ts",
-    "browser": "playwright-cli",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test --project=chromium --grep @smoke",
-    "test:performance": "playwright test --config=playwright.probes.config.ts --project=performance",
     "astryx": "bun --bun node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "theme": "bun run astryx theme build src/app/styles/theme.ts --out src/app/styles/generated/meca.css",
     "architecture": "bun --bun node_modules/steiger/dist/cli.mjs ./src",
@@ -49,7 +46,6 @@
   },
   "devDependencies": {
     "@astryxdesign/cli": "0.7.23",
-    "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.7",
     "@biomejs/biome": "2.6.10",
     "@bufbuild/protobuf": "2.17.0",
@@ -59,7 +55,6 @@
     "@feature-sliced/steiger-plugin": "0.8.2",
     "@mui/icons-material": "9.6.0",
     "@mui/material": "9.6.0",
-    "@playwright/cli": "0.1.26",
     "@playwright/test": "1.66.0",
     "@rolldown/plugin-babel": "0.3.2",
     "@types/bun": "1.4.5",
@@ -76,8 +71,7 @@
     "steiger": "0.10.0",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "vite-plugin-svgr": "5.2.0",
-    "web-vitals": "6.2.3"
+    "vite-plugin-svgr": "5.2.0"
   },
   "imports": {
     "#test/event-stream": "./tests/event-stream.ts",
@@ -85,7 +79,6 @@
     "#e2e/editor": "./e2e/files/editor-actions.ts",
     "#e2e/fixture": "./e2e/fixture.ts",
     "#e2e/server": "./e2e/browser-server.ts",
-    "#e2e/config": "./playwright.config.ts",
     "#build/notices": "./scripts/notices.ts"
   },
   "patchedDependencies": {

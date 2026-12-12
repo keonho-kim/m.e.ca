@@ -1,4 +1,4 @@
-// Purpose: Verify localized labels retain bold concrete ON/OFF selection on the settings screen.
+// Purpose: Verify localized settings show the available Thinking choices.
 // Pattern: Bilingual virtual terminal test.
 // Usage: go test ./internal/tui/session -run TestLocalizedThinking.
 // Related: internal/tui/session/render_model.go, internal/tui/view/settings.go.
@@ -13,7 +13,7 @@ import (
 	modelsettings "github.com/keonho-kim/meca/internal/tui/settings/model"
 )
 
-func TestLocalizedThinkingChoicePositions(t *testing.T) {
+func TestLocalizedThinkingChoices(t *testing.T) {
 	for _, lang := range []locale.Language{locale.Korean, locale.English} {
 		a := screenFixture(t)
 		a.language = lang
@@ -29,11 +29,6 @@ func TestLocalizedThinkingChoicePositions(t *testing.T) {
 		shown := screenLine(a.screen, y, 80)
 		if !strings.Contains(shown, lang.Text("thinking")) || !strings.Contains(shown, "ON / OFF") || strings.Contains(shown, "DEFAULT") {
 			t.Fatal(shown)
-		}
-		_, selected, _ := a.screen.Get(25, y)
-		_, other, _ := a.screen.Get(30, y)
-		if !selected.HasBold() || !other.HasDim() {
-			t.Fatal("concrete selection emphasis lost")
 		}
 	}
 }

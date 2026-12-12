@@ -1,12 +1,11 @@
 // Purpose: Preserve multimodal native groups while reusing immutable image encodings.
 // Pattern: Differential protocol and bounded-resource tests.
-// Usage: go test ./internal/provider/protocol -run TestImageHistory -bench BenchmarkImageHistory.
+// Usage: go test ./internal/provider/protocol.
 // Related: internal/provider/protocol/source_history.go, internal/provider/protocol/images.go.
 package protocol
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"reflect"
 	"strings"
@@ -78,42 +77,6 @@ func TestImageHistoryReusesWholeNativeGroups(t *testing.T) {
 						t.Fatal("image cache survived clear")
 					}
 				}
-			}
-		})
-	}
-}
-
-func BenchmarkImageHistory(b *testing.B) {
-	for _, cached := range []bool{false, true} {
-		b.Run(fmt.Sprint("cached=", cached), func(b *testing.B) {
-			picture, err := media.New("image.png", "image/png", "png", 1, 1, make([]byte, 1<<20))
-			if err != nil {
-				b.Fatal(err)
-			}
-			source := []modelapi.Message{{Role: "user", Content: "inspect", Images: []media.Image{picture}}}
-			request := modelapi.Request{ModelID: "model", MaxOutput: 32}
-			var encoder Encoder
-			defer encoder.Clear()
-			encode := func() {
-				var p *Encoder
-				if cached {
-					p = &encoder
-				}
-				messages, err := p.Messages(connection.OpenRouter, "model", source)
-				if err != nil {
-					b.Fatal(err)
-				}
-				_, _, err = p.Encode(connection.OpenRouter, "https://model", nil, request, messages, Controls{})
-				if err != nil {
-					b.Fatal(err)
-				}
-			}
-			encode()
-			encode()
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				encode()
 			}
 		})
 	}

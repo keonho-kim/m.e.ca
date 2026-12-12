@@ -1,6 +1,6 @@
 // Purpose: Verify lazy sanitized copies preserve credential boundaries, invalid UTF-8 and old snapshots.
 // Pattern: Stream ownership and sanitization regression tests.
-// Usage: go test ./internal/config/credentials -run TestStreamMask -bench BenchmarkCleanStreamMask.
+// Usage: go test ./internal/redaction.
 // Related: internal/redaction/stream.go, internal/redaction/redaction.go.
 package redaction
 
@@ -65,22 +65,5 @@ func TestStreamMaskLazyCopyKeepsLongestCredentialAndUpdates(t *testing.T) {
 	v.Remember("safe")
 	if got := mask("safe key-short-long!!", true); got != "[redacted] [redacted]!!" {
 		t.Fatal("new credential did not invalidate clean prefix", got)
-	}
-}
-
-func BenchmarkCleanStreamMask(b *testing.B) {
-	v := &Registry{}
-	v.Remember("credential-0-" + strings.Repeat("s", 32))
-	text := strings.Repeat("token fragment. ", (1<<20)/16)
-	newMask := v.NewStreamMask
-	b.ReportAllocs()
-	for b.Loop() {
-		mask := newMask()
-		for at := 64; at <= len(text); at += 64 {
-			mask(text[:at], false)
-		}
-		if mask(text, true) != text {
-			b.Fatal("clean text changed")
-		}
 	}
 }

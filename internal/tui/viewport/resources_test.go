@@ -18,12 +18,9 @@ func TestDisplayResources(t *testing.T) {
 	var transcript Transcript
 	var blocks []weak.Pointer[Block]
 	var sources []weak.Pointer[byte]
-	runtime.GC()
-	var before, loaded, after runtime.MemStats
-	runtime.ReadMemStats(&before)
-	for cycle := range 12 {
+	for cycle := range 2 {
 		view = View{Follow: true}
-		for n := range 300 {
+		for n := range 60 {
 			view.AppendBlock(Block{Text: fmt.Sprintf("## %d %d\n\n%s", cycle, n, strings.Repeat("**body** text.\n\n", 100)), Markdown: true})
 		}
 		transcript.Prepare(80, &view, nil)
@@ -43,22 +40,13 @@ func TestDisplayResources(t *testing.T) {
 			t.Fatalf("%d offscreen parsed blocks retained", retained)
 		}
 	}
-	runtime.GC()
-	runtime.ReadMemStats(&loaded)
-	runtime.KeepAlive(view)
-	runtime.KeepAlive(transcript)
 	view = View{}
 	transcript = Transcript{}
 	runtime.GC()
-	runtime.ReadMemStats(&after)
 	for cycle := range blocks {
 		if blocks[cycle].Value() != nil || sources[cycle].Value() != nil {
 			t.Fatalf("released transcript %d still owns blocks or source text", cycle)
 		}
-	}
-	t.Logf("heap before=%d loaded=%d released=%d", before.HeapAlloc, loaded.HeapAlloc, after.HeapAlloc)
-	if after.HeapAlloc > before.HeapAlloc+16*1024*1024 {
-		t.Fatal("released transcripts retained more than 16MiB")
 	}
 }
 

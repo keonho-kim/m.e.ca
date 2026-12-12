@@ -5,7 +5,6 @@
 package server
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -26,24 +25,6 @@ func TestMismatchedSessionTaskState(t *testing.T) {
 	state, err := s.StatePage(t.Context(), first.Runtime.Session.ID, "task_b", "", 32)
 	if faults.Code(err) != diagcatalog.InvalidArgument {
 		t.Fatalf("mismatched session and task accepted: %+v, %v", state, err)
-	}
-}
-
-func BenchmarkFilteredState(b *testing.B) {
-	for _, count := range []int{1, 128, 4096} {
-		b.Run(fmt.Sprint(count), func(b *testing.B) {
-			s, _ := projectionFixture()
-			s.requests.active = make(map[string]*request, count)
-			for i := range count {
-				id := fmt.Sprintf("task-%05d", i)
-				s.requests.active[id] = &request{task: Task{ID: id}}
-			}
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				_ = s.snapshotPage("task-00000", "", 1)
-			}
-		})
 	}
 }
 

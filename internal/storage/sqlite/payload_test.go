@@ -121,11 +121,10 @@ func TestToolPayloadSharesOneOriginal(t *testing.T) {
 	if err := store.Commit(t.Context(), store.Session().ID, []runrecord.Entry{{Message: &message}, {Event: &event}}); err != nil {
 		t.Fatal(err)
 	}
-	var count, raw, stored int
-	if err := store.db.QueryRowContext(t.Context(), "SELECT COUNT(*),SUM(raw_bytes),SUM(length(body)) FROM payloads").Scan(&count, &raw, &stored); err != nil {
+	var count int
+	if err := store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM payloads").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("single tool result %d bytes: %d distinct payloads, %d raw bytes, %d stored bytes", len(output), count, raw, stored)
 	if count != 1 {
 		t.Fatalf("same semantic tool output stored in %d distinct payload representations", count)
 	}

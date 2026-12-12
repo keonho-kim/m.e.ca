@@ -5,7 +5,6 @@
 package view
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -26,21 +25,5 @@ func TestReferenceLinesFitWithoutSplittingUnicode(t *testing.T) {
 	}
 	if ReferenceLines(nil, 80, 3, locale.English, func(s string) string { return s }) != nil || ReferenceLines(paths, 80, 0, locale.English, func(s string) string { return s }) != nil {
 		t.Fatal("empty or unallocated references consumed display rows")
-	}
-}
-
-func BenchmarkReferenceLines(b *testing.B) {
-	for _, count := range []int{1000, 10000} {
-		b.Run(fmt.Sprint(count), func(b *testing.B) {
-			paths := make([]string, count)
-			for i := range paths {
-				paths[i] = fmt.Sprintf("src/package_%05d/implementation.go", i)
-			}
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				ReferenceLines(paths, 80, 3, locale.English, func(s string) string { return s })
-			}
-		})
 	}
 }

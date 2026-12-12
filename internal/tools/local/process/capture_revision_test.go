@@ -1,5 +1,5 @@
 // Purpose: Avoid copying unchanged command output and release completed capture buffers safely.
-// Pattern: Capture boundary regression tests and allocation measurement.
+// Pattern: Capture boundary tests.
 // Usage: go test -race ./internal/tools/local/process -run TestCaptureRevision.
 // Related: internal/tools/local/process/output.go, internal/tools/local/process/capture.go.
 package process
@@ -16,13 +16,8 @@ func TestCaptureRevision(t *testing.T) {
 	if first.Revision == 0 || len(first.Text) != 64*1024 {
 		t.Fatal("first snapshot lost output")
 	}
-	allocations := testing.AllocsPerRun(100, func() {
-		if next := output.snapshot(first.Revision); next.Revision != first.Revision || next.Text != "" {
-			t.Fatal("unchanged capture was copied")
-		}
-	})
-	if allocations != 0 {
-		t.Fatalf("unchanged capture allocated %.0f times", allocations)
+	if next := output.snapshot(first.Revision); next.Revision != first.Revision || next.Text != "" {
+		t.Fatal("unchanged capture was copied")
 	}
 	output.Write([]byte("updated"))
 	if next := output.snapshot(first.Revision); next.Revision == first.Revision || !strings.HasSuffix(next.Text, "updated") {

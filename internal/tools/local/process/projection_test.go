@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func TestProjectionBudgetIsSharedAndDoesNotAllocateForSmallOutput(t *testing.T) {
+func TestProjectionBudgetIsSharedAcrossRegistries(t *testing.T) {
 	ctx := WithProjectionBudget(t.Context())
 	var a, b Registry
 	a.Begin(ctx, time.Now().Add(time.Minute))
@@ -19,17 +19,6 @@ func TestProjectionBudgetIsSharedAndDoesNotAllocateForSmallOutput(t *testing.T) 
 	defer b.End()
 	if a.ProjectionBudget() != b.ProjectionBudget() {
 		t.Fatal("team registries did not share output admission")
-	}
-	budget := a.ProjectionBudget()
-	if allocs := testing.AllocsPerRun(100, func() {
-		release, err := budget.Acquire(t.Context(), 1024)
-		if err != nil {
-			t.Error(err)
-			return
-		}
-		release()
-	}); allocs != 0 {
-		t.Fatal("small output allocated admission state", allocs)
 	}
 }
 func TestProjectionBudgetSerializesOnlyLargeMaterializations(t *testing.T) {

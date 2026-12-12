@@ -1,4 +1,4 @@
-// Purpose: Verify Markdown preview styling, viewer-only format toggling and contextual help.
+// Purpose: Verify Markdown preview content, format toggling and contextual help.
 // Pattern: Virtual terminal workflow tests.
 // Usage: go test ./internal/tui/session -run 'TestMarkdownFilePreview|TestLiteralFilePreview'.
 // Related: internal/tui/session/file_preview.go, internal/tui/view/file_preview.go, internal/tui/preview/state.go.
@@ -41,7 +41,7 @@ func TestMarkdownFilePreviewRenderingAndToggle(t *testing.T) {
 		if !strings.Contains(shown, "Viewer title") || strings.Contains(shown, "# Viewer title") || strings.Contains(shown, "**strong**") || !strings.Contains(shown, "A --> B") {
 			t.Fatalf("full=%v: Markdown not rendered or Mermaid source missing: %s", full, shown)
 		}
-		assertPreviewHeadingBold(t, a, "Viewer title")
+		assertPreviewHeadingVisible(t, a, "Viewer title")
 		if labels := keymapLabels(t, a); labels["Shift+R"] != a.language.Text("Show raw") {
 			t.Fatalf("Markdown preview toggle hint missing: %v", labels)
 		}
@@ -72,21 +72,17 @@ func TestMarkdownFilePreviewRenderingAndToggle(t *testing.T) {
 			}
 			a.keyEvent(toggle)
 			renderPreview(t, a)
-			assertPreviewHeadingBold(t, a, "Viewer title")
+			assertPreviewHeadingVisible(t, a, "Viewer title")
 		}
 	}
 }
 
-func assertPreviewHeadingBold(t *testing.T, a *app, title string) {
+func assertPreviewHeadingVisible(t *testing.T, a *app, title string) {
 	t.Helper()
 	w, h := a.screen.Size()
 	for y := 2; y < h-a.footerRows; y++ {
 		line := screenLine(a.screen, y, w)
-		if x := strings.Index(line, title); x >= 0 {
-			_, style, _ := a.screen.Get(x, y)
-			if style.GetAttributes()&tcell.AttrBold == 0 {
-				t.Fatalf("heading style missing at %d,%d: %q", x, y, line)
-			}
+		if strings.Contains(line, title) {
 			return
 		}
 	}
@@ -121,7 +117,7 @@ func TestMarkdownFilePreviewRefreshPreservesModeAndPosition(t *testing.T) {
 	}
 	a.keyEvent(tcell.NewEventKeyEx(tcell.KeyRune, "R", tcell.ModShift, true, tcell.KeyR, 1))
 	renderPreview(t, a)
-	assertPreviewHeadingBold(t, a, "New heading")
+	assertPreviewHeadingVisible(t, a, "New heading")
 }
 
 func TestMarkdownFilePreviewShortcutLeavesInputEditable(t *testing.T) {

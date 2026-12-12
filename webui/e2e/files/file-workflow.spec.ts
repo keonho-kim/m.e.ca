@@ -1,4 +1,4 @@
-// Purpose: Verify one right-side file list, direct editing and wrapped Markdown code blocks.
+// Purpose: Verify folder navigation, editing and file operations.
 // Pattern: Browser-to-engine file workflow contracts.
 // Usage: Run through the Playwright browser suite.
 // Related: cmd/meca/ui_browser_test.go, webui/src/pages/workspace/ui/files/files.tsx.
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, server: fixture }) => {
   await createInGroup(page);
   await page.getByRole('tab', { name: '파일', exact: true }).click();
 });
-test('folder navigation keeps one file list to the right of the document', async ({
+test('folder navigation and refresh preserve the selected file', async ({
   page,
   server: fixture,
 }) => {
@@ -31,21 +31,11 @@ test('folder navigation keeps one file list to the right of the document', async
   await expect(page.locator('[data-testid="directory-column"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'inside.txt', exact: true }).click();
   await expect(page.getByRole('textbox', { name: /inside\.txt$/ })).toBeVisible();
-  const files = await page.locator('[data-testid="directory-column"]').boundingBox().then(required);
-  const document = await page.locator('[data-testid="file-document"]').boundingBox().then(required);
-  expect(files.x).toBeGreaterThanOrEqual(document.x + document.width - 1);
   await expect(page.getByRole('navigation', { name: '워크스페이스', exact: true })).toBeVisible();
-  await expect(
-    page
-      .locator('[data-testid="files-workspace"]')
-      .getByRole('toolbar', { name: '파일', exact: true })
-  ).toHaveCount(0);
   const listing = page.locator('[data-testid="directory-column"]');
   const refresh = listing.getByRole('button', { name: '새로고침', exact: true });
   await expect(listing.getByText('작업공간', { exact: true })).toBeVisible();
   await expect(refresh).toBeVisible();
-  const bounds = await refresh.boundingBox().then(required);
-  expect(files.x + files.width - bounds.x - bounds.width).toBeLessThan(20);
   const refreshed = page.waitForResponse(
     (response) =>
       response.url().endsWith('/v1/command') && !!response.request().postDataJSON()?.directory
@@ -86,28 +76,6 @@ test('selecting a file edits directly and clicking Markdown preview restores foc
     .poll(() => readFile(join(fixture.projectA, filename), 'utf8'))
     .toContain('Unsaved draft');
   await writeFile(join(fixture.projectA, filename), source);
-});
-test('a long unbroken code token wraps inside the Markdown preview', async ({ page }) => {
-  await page.getByRole('button', { name: filename, exact: true }).click();
-  await page.getByRole('radio', { name: 'Preview', exact: true }).click();
-  const code = page.locator('[data-testid="file-document"] pre code').first();
-  await expect(code).toBeVisible();
-  const measure = await code.evaluate((element) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const rects: DOMRect[] = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      rects.push(...range.getClientRects());
-    }
-    return {
-      lines: new Set(rects.filter((r) => r.width > 0).map((r) => Math.round(r.y))).size,
-      right: Math.max(...rects.map((r) => r.right)),
-      width: window.innerWidth,
-    };
-  });
-  expect(measure.lines).toBeGreaterThan(1);
-  expect(measure.right).toBeLessThanOrEqual(measure.width);
 });
 test('oversized files retain bounded read-only viewing without an edit action', async ({
   server: fixture,

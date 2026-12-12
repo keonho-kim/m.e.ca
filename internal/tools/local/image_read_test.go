@@ -1,5 +1,5 @@
 // Purpose: Preserve bounded snapshot reads across growth, truncation, cancellation and partial I/O.
-// Pattern: Read boundary regression tests and allocation benchmark.
+// Pattern: Read boundary regression tests.
 // Usage: Local image tests exercise source changes without racing real filesystem timing.
 // Related: internal/tools/local/image_read.go, internal/tools/local/image.go.
 package local
@@ -62,15 +62,5 @@ func TestReadImageBytes(t *testing.T) {
 	failure := errors.New("source I/O failed")
 	if _, err := readImageBytes(context.Background(), imageReadFunc(func([]byte) (int, error) { return 0, failure }), 4); !errors.Is(err, failure) {
 		t.Fatalf("source error lost: %v", err)
-	}
-}
-
-func BenchmarkReadImageBytes(b *testing.B) {
-	data := make([]byte, 8*1024*1024)
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := readImageBytes(context.Background(), bytes.NewReader(data), int64(len(data))); err != nil {
-			b.Fatal(err)
-		}
 	}
 }

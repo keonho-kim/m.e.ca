@@ -6,7 +6,6 @@ package protocol
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -64,39 +63,6 @@ func TestSourceHistoryPreservesNativeRequests(t *testing.T) {
 			if _, err := encoder.Messages(kind, request.ModelID, source); err == nil || encoder.history != nil {
 				t.Fatal("invalid mutated arguments were trusted")
 			}
-		})
-	}
-}
-
-func BenchmarkNativeHistoryEncoding(b *testing.B) {
-	for _, size := range []int{1 << 20, 8 << 20} {
-		b.Run(fmt.Sprint(size), func(b *testing.B) {
-			source := []modelapi.Message{{Role: "assistant", Calls: []toolapi.Call{{ID: "one", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"` + strings.Repeat("x", size) + `"}`)}}}}
-			request := modelapi.Request{ModelID: "model", MaxOutput: 123}
-			var encoder Encoder
-			defer encoder.Clear()
-			for i := 0; i < 2; i++ {
-				messages, err := encoder.Messages(connection.OpenRouter, request.ModelID, source)
-				if err != nil {
-					b.Fatal(err)
-				}
-				if _, _, err = encoder.Encode(connection.OpenRouter, "https://model.test", nil, request, messages, Controls{}); err != nil {
-					b.Fatal(err)
-				}
-			}
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				messages, err := encoder.Messages(connection.OpenRouter, request.ModelID, source)
-				if err != nil {
-					b.Fatal(err)
-				}
-				if _, _, err = encoder.Encode(connection.OpenRouter, "https://model.test", nil, request, messages, Controls{}); err != nil {
-					b.Fatal(err)
-				}
-			}
-			b.StopTimer()
-			b.ReportMetric(float64(encoder.retained), "retained-B")
 		})
 	}
 }

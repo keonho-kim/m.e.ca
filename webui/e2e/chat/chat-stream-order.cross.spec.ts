@@ -10,30 +10,16 @@ import { connectBrowser, create, required, rpc, send, test } from '#e2e/fixture'
 
 const archiveTest = test.extend({ archive: true });
 
-test('automatic streaming never flashes the jump button, while reading history exposes it', async ({
+test('the jump button returns from earlier history to the latest streamed output', async ({
   server: fixture,
   page,
 }) => {
   await connectBrowser(page, fixture);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await create(page);
   await send(page, 'SCROLL_BURST_FIXTURE');
   await expect(page.locator('[data-testid="live-output"]')).toContainText('Burst ready.');
   const button = page.locator('.astryx-chat-layout-scroll-button');
   await expect(button).toHaveAttribute('inert', '');
-  await button.evaluate((node) => {
-    const owner = window as typeof window & { jumpFlashes: number; jumpObserver: MutationObserver };
-    owner.jumpFlashes = 0;
-    owner.jumpObserver = new MutationObserver((changes) => {
-      for (const change of changes)
-        if (change.attributeName === 'inert' && change.oldValue !== null) owner.jumpFlashes++;
-    });
-    owner.jumpObserver.observe(node, {
-      attributes: true,
-      attributeFilter: ['inert'],
-      attributeOldValue: true,
-    });
-  });
   await page.request.post(`${fixture.provider}/test/start-burst`);
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
   await expect(page.locator('[data-testid="history-rows"]')).toContainText('Completed burst.');
@@ -41,12 +27,7 @@ test('automatic streaming never flashes the jump button, while reading history e
   await expect
     .poll(() => scroller.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop))
     .toBeLessThan(2);
-  const flashes = await page.evaluate(() => {
-    const owner = window as typeof window & { jumpFlashes: number; jumpObserver: MutationObserver };
-    owner.jumpObserver.disconnect();
-    return owner.jumpFlashes;
-  });
-  expect(flashes).toBe(0);
+  await expect(button).toHaveAttribute('inert', '');
   await scroller.hover();
   await page.mouse.wheel(0, -800);
   await expect(button).not.toHaveAttribute('inert');

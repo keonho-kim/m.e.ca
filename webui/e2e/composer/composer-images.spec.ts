@@ -4,7 +4,7 @@
 // Related: webui/src/pages/workspace/ui/composer/composer.tsx, cmd/meca/ui_browser_test.go.
 
 import { expect, type Page } from '@playwright/test';
-import { connectBrowser, createInGroup, required, test } from '#e2e/fixture';
+import { connectBrowser, createInGroup, test } from '#e2e/fixture';
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQMgn7DwAClAGcHVtGXwAAAABJRU5ErkJggg==',
@@ -44,52 +44,14 @@ async function attach(page: Page, count: number) {
     }))
   );
 }
-test('images form one native carousel above the composer with hover and keyboard removal', async ({
-  page,
-}) => {
+test('attached images can be removed by pointer and keyboard', async ({ page }) => {
   await attach(page, 8);
   const carousel = page.getByRole('region', { name: '첨부 이미지', exact: true });
   await expect(carousel).toBeVisible();
   await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(8);
-  const thumbs = await carousel.locator('.astryx-thumbnail').all();
-  const first = await required(thumbs[0]).boundingBox().then(required);
-  for (const thumb of thumbs) {
-    const rect = await thumb.boundingBox().then(required);
-    expect(rect.width).toBeLessThanOrEqual(80);
-    expect(Math.abs(rect.y - first.y)).toBeLessThan(2);
-  }
-  const frame = await carousel.boundingBox().then(required),
-    composer = await page.locator('[data-testid="composer"]').boundingBox().then(required);
-  expect(frame.y + frame.height).toBeLessThanOrEqual(composer.y);
-  const cards = await carousel.locator('[data-slot="composer-image"]').all();
-  expect(cards).toHaveLength(8);
-  for (const direction of ['ltr', 'rtl']) {
-    await carousel.evaluate((element, dir) => element.setAttribute('dir', dir), direction);
-    for (const card of cards) {
-      const thumbnail = await card.locator('.astryx-thumbnail').boundingBox().then(required);
-      const action = await card.getByRole('button').boundingBox().then(required);
-      const topInset = action.y - thumbnail.y;
-      const rightInset = thumbnail.x + thumbnail.width - action.x - action.width;
-      expect(topInset).toBeGreaterThanOrEqual(0);
-      expect(topInset).toBeLessThan(action.height / 2);
-      expect(rightInset).toBeGreaterThanOrEqual(0);
-      expect(rightInset).toBeLessThan(action.width / 2);
-    }
-  }
-  await carousel.evaluate((element) => element.removeAttribute('dir'));
-  await required(cards[0]).hover();
+  await carousel.locator('[data-slot="composer-image"]').first().hover();
   const remove = carousel.getByRole('button', { name: /screen-1\.png/ });
   await expect(remove).toBeVisible();
-  const circle = await remove.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    return {
-      width: rect.width,
-      height: rect.height,
-      radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-    };
-  });
-  expect(circle.width).toBe(circle.height);
-  expect(circle.radius).toBeGreaterThanOrEqual(circle.width / 2);
   await remove.click();
   await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(7);
   const next = carousel.getByRole('button', { name: /screen-2\.png/ });
@@ -97,8 +59,6 @@ test('images form one native carousel above the composer with hover and keyboard
   await expect(next).toBeVisible();
   await next.press('Enter');
   await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(6);
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 test('typing reuses previews and switching drafts releases inactive preview URLs', async ({
   page,

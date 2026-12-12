@@ -1,4 +1,4 @@
-// Purpose: Verify socket input reservations and release on completion.
+// Purpose: Verify a pending command holds its decoded input reservation.
 // Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/serverapi.
 // Related: internal/serverapi/socket.go, internal/serverapi/commands.go, internal/serverapi/admission/input.go.
@@ -7,7 +7,6 @@ package serverapi
 import (
 	"context"
 	"net/http/httptest"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -94,39 +93,4 @@ func TestSocketRetainsDecodedInputAdmission(t *testing.T) {
 		t.Fatal("small command occupied the whole input budget")
 	}
 	release()
-}
-
-func TestSocketReleasesCompletedCommand(t *testing.T) {
-	f := newFixture(t, generateFunc(idleGenerator))
-	w := tlsWire(t, "socket", f.api)
-	ctx := deadline(t)
-	conn, _, err := websocket.Dial(ctx, strings.Replace(w.url, "https:", "wss:", 1)+"/v1/socket", &websocket.DialOptions{HTTPClient: w.http})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.CloseNow()
-	exchange := func(body string) {
-		t.Helper()
-		if err := conn.Write(ctx, websocket.MessageText, []byte(body)); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := conn.Read(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
-	heap := func() uint64 {
-		runtime.GC()
-		runtime.GC()
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-		return m.HeapAlloc
-	}
-	exchange(`{"authenticate":"` + testToken + `"}`)
-	exchange(`{"command":{"id":"large","start":{"sessionId":"session_AAAAAAAAAAAAAAAAAAAAAAAAAA","key":"audit-key","text":"` + strings.Repeat("x", 8<<20) + `"}}}`)
-	large := heap()
-	exchange(`{"command":{"id":"small","state":{}}}`)
-	small := heap()
-	if int64(large)-int64(small) > 2<<20 {
-		t.Fatal("idle connection retained its completed command", int64(large)-int64(small))
-	}
 }

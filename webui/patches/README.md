@@ -18,7 +18,7 @@ Bun applies the exact versions in `package.json` → `patchedDependencies` durin
 
 - The parser builder is created only for live content. Finalization reuses settled built-in nodes and parses the raw tail without streaming-only structural trimming, preserving empty list items, literal table candidates and source positions. Syntax extensions receive a full final parse because their settled nodes can depend on the final flag. Completion releases the builder and keeps the immutable result; parser-affecting option changes invalidate document-global state. Canonical parsing does not eagerly build the separate legacy node projection.
 
-- Contracts: `src/shared/ui/markdown/parser-finalization.test.ts`, `e2e/chat/thinking-presentation.cross.spec.ts`, `e2e/chat/resource-budgets.cross.spec.ts` and `e2e/appearance/presentation-budget.spec.ts`.
+- Contracts: `src/shared/ui/markdown/parser-finalization.test.ts`, `e2e/chat/thinking-presentation.cross.spec.ts`, `e2e/chat/session-history.cross.spec.ts` and `e2e/chat/streaming.spec.ts`.
 
 ## Chat scroll ownership
 

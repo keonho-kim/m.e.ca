@@ -133,7 +133,6 @@ func TestTranscriptScrollbarReflowsAndKeepsCopyLiteral(t *testing.T) {
 	text := strings.Repeat("한글 text ", 10)
 	a.chat.output.Append(strings.Repeat(text+"\n", 30), false)
 	a.render()
-	assertForegroundOnly(t, a.screen)
 	a.mouse(tcell.NewEventMouse(0, 2, tcell.Button1, 0))
 	a.mouse(tcell.NewEventMouse(79, 3, tcell.Button1, 0))
 	a.mouse(tcell.NewEventMouse(79, 3, tcell.ButtonNone, 0))

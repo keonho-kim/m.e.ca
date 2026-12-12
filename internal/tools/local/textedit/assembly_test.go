@@ -1,6 +1,6 @@
 // Purpose: Verify large disjoint edit assembly preserves original positions and input ownership.
-// Pattern: Differential exact-text assembly regression test and benchmark.
-// Usage: go test ./internal/tools/local/textedit -run TestBatch -bench BenchmarkBatchEdits.
+// Pattern: Differential exact-text assembly regression test.
+// Usage: go test ./internal/tools/local/textedit.
 // Related: internal/tools/local/textedit/ranges.go, internal/tools/local/textedit/edit.go.
 package textedit
 
@@ -43,21 +43,5 @@ func TestBatchAssemblyPreservesUnsortedEditsAndOriginalPositions(t *testing.T) {
 		if positions[i].OldStartLine != old || positions[i].NewStartLine != next {
 			t.Fatalf("incorrect positions for edit %d: %+v", i, positions[i])
 		}
-	}
-}
-
-func BenchmarkBatchEdits(b *testing.B) {
-	for _, count := range []int{1, 16, 64} {
-		b.Run(fmt.Sprint(count), func(b *testing.B) {
-			before, edits := editFixture(8<<20, count)
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				out, positions, err := ReplaceMany("source.txt", before, edits, "preserve")
-				if err != nil || len(out) == 0 || len(positions) != count {
-					b.Fatal(err)
-				}
-			}
-		})
 	}
 }

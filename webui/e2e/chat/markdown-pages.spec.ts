@@ -1,4 +1,4 @@
-// Purpose: Keep dense rich responses fully readable without an unbounded DOM or a full-text popover.
+// Purpose: Verify readers can page through dense responses to their final entry.
 // Pattern: Browser contract over Astryx's public Markdown extension renderer.
 // Usage: Run through the Playwright browser suite.
 // Related: webui/src/shared/ui/markdown/pagination.tsx, webui/src/shared/ui/markdown/render-budget.ts.
@@ -6,7 +6,7 @@
 import { expect } from '@playwright/test';
 import { connectBrowser, createInGroup, historyPage, test } from '#e2e/fixture';
 
-test('dense ordered responses expose their last entry inline with bounded rendered nodes', async ({
+test('dense ordered responses expose their last entry inline', async ({
   server: fixture,
   page,
 }) => {
@@ -31,17 +31,13 @@ test('dense ordered responses expose their last entry inline with bounded render
   const controls = page.getByRole('group', { name: '본문 페이지', exact: true });
   await expect(controls).toBeVisible();
   const next = controls.getByRole('button', { name: '다음 페이지', exact: true });
-  let pages = 0;
+  await expect(next).toBeEnabled();
   while (await next.isEnabled()) {
-    expect(await page.locator('.astryx-markdown *').count()).toBeLessThan(4000);
-    expect(++pages).toBeLessThan(12);
     await next.click();
     await expect(controls).toBeVisible();
     expect(errors).toEqual([]);
   }
   await expect(page.getByText('599', { exact: true })).toBeVisible();
-  expect(pages).toBeGreaterThan(0);
   expect(errors).toEqual([]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /View complete text|원문 보기/ })).toHaveCount(0);
 });

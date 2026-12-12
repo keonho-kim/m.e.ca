@@ -9,7 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -121,18 +120,5 @@ func TestScopedAttributesPreserveSlogGroups(t *testing.T) {
 	group, ok := fields["request"].(map[string]any)
 	if !ok || group["task_id"] != "task_one" || group["status"] != "answered" || fields["component"] != "engine" {
 		t.Fatal(fields)
-	}
-}
-
-func BenchmarkLogMetadata(b *testing.B) {
-	sink, err := New(Options{Writer: io.Discard, Redact: func(s string) string { return s }})
-	if err != nil {
-		b.Fatal(err)
-	}
-	b.Cleanup(func() { _ = sink.Close() })
-	logger := sink.logger()
-	b.ReportAllocs()
-	for b.Loop() {
-		logger.Info("request_finished", "task_id", "task_fixture", "status", "answered")
 	}
 }

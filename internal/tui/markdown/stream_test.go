@@ -49,28 +49,6 @@ func TestStreamTableResizesCommittedRows(t *testing.T) {
 	}
 }
 
-func BenchmarkStreamTail(b *testing.B) {
-	text := strings.Repeat("**Result**: example and `code`.\n\n", 4000)
-	var stream Stream
-	stream.Render(text, 80)
-	b.ReportAllocs()
-	i := 0
-	for b.Loop() {
-		stream.Render(text+strings.Repeat("x", i%100), 80)
-		i++
-	}
-}
-
-func BenchmarkFullMarkdown(b *testing.B) {
-	text := strings.Repeat("**Result**: example and `code`.\n\n", 4000)
-	i := 0
-	b.ReportAllocs()
-	for b.Loop() {
-		Render(text+strings.Repeat("x", i%100), 80)
-		i++
-	}
-}
-
 func FuzzStream(f *testing.F) {
 	for _, text := range []string{"#", "0)", "a\n\nb\n\nc\n\n", "- a\n\n- b\n\nend", "```\ncode\n```\n\nend", "[a][b]\n\n[b]: https://example.com", strings.Repeat("- **item**\n", 8) + "\n--", strings.Repeat("1. item\n", 8) + "\n- other", strings.Repeat("- item\n  - nested\n", 6)} {
 		f.Add(text)

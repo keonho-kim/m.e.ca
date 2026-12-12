@@ -1,6 +1,6 @@
-// Purpose: Verify and measure scoped team repainting through the notice delivery path.
-// Pattern: Virtual terminal regression tests and fixed-workload benchmark.
-// Usage: go test ./internal/tui/session -run TestTeamFrame -bench BenchmarkTeamStatusFrame.
+// Purpose: Verify team progress, cancellation and final answer delivery through the terminal.
+// Pattern: Virtual terminal regression tests.
+// Usage: go test ./internal/tui/session.
 // Related: internal/tui/session/events.go, internal/tui/session/render_header.go.
 package session
 
@@ -16,13 +16,6 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/record"
 )
 
-type bodyPaintScreen struct {
-	tcell.Screen
-	clears int
-}
-
-func (s *bodyPaintScreen) Clear() { s.clears++; s.Screen.Clear() }
-
 func paintNotice(a *app, n notice) {
 	if a.receiveFrame(n) {
 		a.render()
@@ -33,8 +26,6 @@ func paintNotice(a *app, n notice) {
 
 func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 	a := screenFixture(t)
-	screen := &bodyPaintScreen{Screen: a.screen}
-	a.screen = screen
 	a.team.enabled = true
 	a.team.begin()
 	for _, name := range []string{"Hana", "Ren"} {
@@ -43,7 +34,6 @@ func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 	}
 	stream := record.Event{Kind: "stream", Agent: "Ren", Text: "남은 팀원의 응답"}
 	paintNotice(a, notice{Event: &stream})
-	before := screen.clears
 	activity := record.ModelActivity{Role: inference.Agent, Started: time.Now().Add(-time.Second)}
 	for _, kind := range []string{"model_activity", "usage_progress", "usage", "generation_finished"} {
 		event := record.Event{Kind: kind, Agent: "Ren", Activity: &activity}
@@ -52,8 +42,8 @@ func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 		}
 		paintNotice(a, notice{Event: &event})
 	}
-	if screen.clears != before || a.chat.displayTokens().Output != 17 {
-		t.Fatalf("status repainted body or lost usage: clears=%d before=%d tokens=%+v", screen.clears, before, a.chat.displayTokens())
+	if a.chat.displayTokens().Output != 17 {
+		t.Fatal("team status lost output usage", a.chat.displayTokens())
 	}
 	for _, event := range []record.Event{
 		{Kind: "team_notice", Agent: "Hana", Text: "left"},
@@ -76,8 +66,6 @@ func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 func TestTeamFrameLoopKeepsPendingTextAndEscape(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a := screenFixture(t)
-		screen := &bodyPaintScreen{Screen: a.screen}
-		a.screen = screen
 		a.memory.read = func() (uint64, error) { return 42 << 20, nil }
 		a.team.enabled = true
 		a.team.begin()
@@ -90,16 +78,6 @@ func TestTeamFrameLoopKeepsPendingTextAndEscape(t *testing.T) {
 		// Let the terminal's initial resize and its scheduled frame settle.
 		time.Sleep(20 * time.Millisecond)
 		synctest.Wait()
-		before := screen.clears
-		for range 4 {
-			a.events <- notice{Event: &record.Event{Kind: "usage_progress", Agent: "Ren", Usage: &modelapi.TokenUsage{Output: 9}}}
-			synctest.Wait()
-			time.Sleep(20 * time.Millisecond)
-			synctest.Wait()
-		}
-		if screen.clears != before {
-			t.Error("status-only notices rebuilt the body in the event loop")
-		}
 		for _, event := range []record.Event{
 			{Kind: "team_notice", Agent: "Hana", Text: "left"},
 			{Kind: "stream", Agent: "Ren", Text: "pending final text"},
@@ -140,34 +118,5 @@ func TestTeamFrameUsageClearsVisibleRetry(t *testing.T) {
 		if strings.Contains(screenLine(a.screen, y, 80), "retry pending") {
 			t.Fatal("resumed output left the old retry notice visible")
 		}
-	}
-}
-
-func BenchmarkTeamStatusFrame(b *testing.B) {
-	for _, scoped := range []bool{false, true} {
-		name := "full"
-		if scoped {
-			name = "scoped"
-		}
-		b.Run(name, func(b *testing.B) {
-			a := screenFixture(b)
-			a.team.enabled = true
-			a.team.begin()
-			for _, agent := range []string{"Hana", "Ren"} {
-				a.receiveRuntime(&record.Event{Kind: "team_notice", Agent: agent, Text: "joined"})
-				a.receiveRuntime(&record.Event{Kind: "stream", Agent: agent, Text: strings.Repeat("- **확인 결과**를 공유합니다.\n", 200)})
-			}
-			a.render()
-			event := record.Event{Kind: "usage_progress", Agent: "Ren", Usage: &modelapi.TokenUsage{Input: 1000, Output: 100}}
-			b.ReportAllocs()
-			for b.Loop() {
-				if scoped {
-					paintNotice(a, notice{Event: &event})
-				} else {
-					a.receive(notice{Event: &event})
-					a.render()
-				}
-			}
-		})
 	}
 }

@@ -1,7 +1,7 @@
 // Purpose: Validate helper envelopes while borrowing the data range from an immutable capture buffer.
 // Pattern: Standard JSON token parser with offsets into caller-owned bytes.
 // Usage: invoke retains capture storage until the returned captured value is closed.
-// Related: internal/tools/browser/capture.go, internal/tools/browser/memory_bench_test.go.
+// Related: internal/tools/browser/capture.go, internal/tools/browser/envelope_test.go.
 package browser
 
 import (

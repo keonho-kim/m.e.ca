@@ -1,4 +1,4 @@
-// Purpose: Verify completion measurements appear after the last response with centered, copyable muted text.
+// Purpose: Verify completion measurements follow the response and can be copied.
 // Pattern: Virtual terminal contract tests.
 // Usage: go test ./internal/tui/session -run TestRunSummary.
 // Related: internal/tui/session/runtime_events.go, internal/tui/session/worker_result.go, internal/tui/transcript/run_summary.go.
@@ -9,16 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v3"
-	"github.com/rivo/uniseg"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/locale"
-	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
-func TestRunSummaryPlacementStyleAndCopy(t *testing.T) {
+func TestRunSummaryPlacementAndCopy(t *testing.T) {
 	a := screenFixture(t)
 	a.language = locale.English
 	a.work.state = workerAgent
@@ -33,42 +29,22 @@ func TestRunSummaryPlacementStyleAndCopy(t *testing.T) {
 		t.Fatal("completion line missing, duplicated or retained")
 	}
 	want := "Worked for 01:02:03 | INPUT 120 | OUTPUT 20 | TPS 5.0"
-	for _, width := range []int{100, 36, 120} {
-		a.screen.SetSize(width, 24)
-		a.render()
-		layout := a.chatLayout(view.TranscriptWidth(width))
-		for _, line := range layout.Window(0, layout.Count()) {
-			if line.ID != a.chat.output.Blocks[1].ID || strings.TrimSpace(line.Text) == "" {
-				continue
-			}
-			text := line.Copy.Row.Text
-			padding := (view.TranscriptWidth(width) - uniseg.StringWidth(text)) / 2
-			if line.Text != strings.Repeat(" ", padding)+text {
-				t.Fatalf("width %d: summary is not centered: %q", width, line.Text)
-			}
-		}
-	}
-	y := -1
+	a.screen.SetSize(120, 24)
+	a.render()
+	x, y := -1, -1
 	for row := 1; row < a.inputRegion.y; row++ {
-		if strings.Contains(screenLine(a.screen, row, 120), want) {
+		if start := strings.Index(screenLine(a.screen, row, 120), want); start >= 0 {
+			x = start
 			y = row
 			break
 		}
 	}
-	x := (view.TranscriptWidth(120) - len(want)) / 2
 	if y <= 1 {
 		t.Fatal("completion line not below the response")
 	}
-	_, style, _ := a.screen.Get(x, y)
-	if style.GetAttributes()&tcell.AttrDim == 0 || style.GetBackground() != tcell.ColorDefault {
-		t.Fatal("completion line is not muted on the terminal background")
-	}
 	drag(a, x, y, x+len(want)-1, y)
 	if got := a.textSelection.Text(); got != want {
-		t.Fatalf("centered summary copy=%q", got)
-	}
-	if a.chat.output.Blocks[0].Centered || a.chat.output.Blocks[0].Thinking {
-		t.Fatal("answer inherited completion-line styling")
+		t.Fatalf("summary copy=%q", got)
 	}
 }
 

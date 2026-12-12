@@ -136,7 +136,6 @@ func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
 	if len(model.requests) != 2 {
 		t.Fatalf("unexpected main model calls: %d", len(model.requests))
 	}
-	t.Logf("operations=18, peak concurrency=%d, main model calls=%d", held.maximum.Load(), len(model.requests))
 	if len(seen) != 18 {
 		t.Fatalf("paired results=%d", len(seen))
 	}

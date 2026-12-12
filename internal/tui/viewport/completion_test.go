@@ -1,12 +1,11 @@
 // Purpose: Preserve rendered rows and bounded ownership when a Markdown stream finishes.
-// Pattern: Presentation lifecycle regression tests and benchmark.
+// Pattern: Presentation lifecycle regression tests.
 // Usage: Viewport tests compare final windows with freshly rendered source.
 // Related: internal/tui/viewport/streams.go, internal/tui/viewport/update.go.
 package viewport
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -35,23 +34,6 @@ func TestMarkdownCompletionKeepsPreparedRows(t *testing.T) {
 		if !reflect.DeepEqual(got, want) {
 			t.Fatal("completion changed visible content")
 		}
-	}
-}
-
-func BenchmarkMarkdownCompletion(b *testing.B) {
-	text := strings.Repeat("- **Result**: observation.\n", 2000)
-	b.ReportAllocs()
-	for b.Loop() {
-		b.StopTimer()
-		v := View{Follow: true}
-		v.AppendBlock(Block{Text: text, Markdown: true, Streaming: true})
-		var transcript Transcript
-		transcript.Prepare(80, &v, nil)
-		transcript.Window(0, 25)
-		b.StartTimer()
-		v.FinishStream(v.Next)
-		transcript.Prepare(80, &v, nil)
-		transcript.Window(25, 25)
 	}
 }
 

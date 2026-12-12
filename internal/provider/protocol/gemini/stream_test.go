@@ -1,36 +1,16 @@
-// Purpose: Measure fragmented Gemini continuation ownership and verify terminal release.
+// Purpose: Verify fragmented Gemini responses and continuation release.
 // Pattern: Deterministic native stream fixtures.
-// Usage: go test ./internal/provider/protocol/gemini -run TestContinuation -bench BenchmarkContinuation.
+// Usage: go test ./internal/provider/protocol/gemini.
 // Related: internal/provider/protocol/gemini/stream.go, internal/provider/protocol/gemini/types.go.
 package gemini
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/provider/protocol/native"
 )
-
-func BenchmarkContinuation(b *testing.B) {
-	frame := []byte(`{"candidates":[{"content":{"parts":[{"text":"` + strings.Repeat("x", 1024) + `"}]}}]}`)
-	final := []byte(`{"candidates":[{"finishReason":"STOP"}]}`)
-	b.ReportAllocs()
-	b.SetBytes(1 << 20)
-	for b.Loop() {
-		decoder := Decoder{}
-		state := native.State{Streaming: true}
-		for range 1024 {
-			if err := decoder.Consume(frame, false, &state, func(modelapi.Event) error { return nil }); err != nil {
-				b.Fatal(err)
-			}
-		}
-		if err := decoder.Consume(final, false, &state, func(modelapi.Event) error { return nil }); err != nil {
-			b.Fatal(err)
-		}
-	}
-}
 
 func TestContinuationKeepsPartsAndLocalCallIDs(t *testing.T) {
 	decoder := Decoder{}

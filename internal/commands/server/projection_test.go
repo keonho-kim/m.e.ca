@@ -1,6 +1,6 @@
 // Purpose: Verify replay bounds, retry resets and immutable projections independently of I/O.
-// Pattern: Deterministic event contract tests and streaming benchmark.
-// Usage: go test ./internal/commands/server; go test -bench BenchmarkStream -benchmem ./internal/commands/server.
+// Pattern: Deterministic event contract tests.
+// Usage: go test ./internal/commands/server.
 // Related: internal/commands/server/projection.go, internal/commands/server/events.go.
 package server
 
@@ -114,20 +114,5 @@ func TestReplayByteBudgetIncludesCompletionErrors(t *testing.T) {
 	}
 	if retained > maxEventBytes {
 		t.Fatalf("retained strings exceed byte budget: %d > %d", retained, maxEventBytes)
-	}
-}
-
-func BenchmarkStreamProjection(b *testing.B) {
-	// A slow or absent observer never changes this engine-side work.
-	text := strings.Repeat("x", 256<<10)
-	b.ReportAllocs()
-	b.SetBytes(int64(len(text)))
-	for b.Loop() {
-		s, r := projectionFixture()
-		s.emit(r, record.Event{Kind: "generation_started"})
-		for n := 4096; n <= len(text); n += 4096 {
-			s.emit(r, record.Event{Kind: "stream", Text: text[:n]})
-		}
-		cleanupDraftFixture(b, r)
 	}
 }

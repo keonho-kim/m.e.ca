@@ -37,7 +37,6 @@ func TestOverviewStaysWithin256KiBAndPreservesRegisteredWork(t *testing.T) {
 	}
 	peer := &Peer{ID: "Hana", room: r, idleDirective: "Review the pending work."}
 	text := peer.ContextObservations(nil)
-	t.Logf("team overview with 16 large declarations: %d bytes", len(text))
 	if len(text) > 256*1024 || !utf8.ValidString(text) || !strings.Contains(text, "list_team_members") || !strings.Contains(text, peer.idleDirective) {
 		t.Fatalf("overview is oversized or lacks its continuation guidance: %d bytes", len(text))
 	}

@@ -4,7 +4,7 @@
 // Related: webui/src/pages/workspace/ui/chat/completion-row.tsx, cmd/meca/ui_browser_test.go.
 
 import { expect } from '@playwright/test';
-import { connectBrowser, create, createInGroup, historyPage, required, test } from '#e2e/fixture';
+import { connectBrowser, create, createInGroup, historyPage, test } from '#e2e/fixture';
 
 test('completion rows preserve status without detail actions through later updates', async ({
   server: fixture,
@@ -49,12 +49,6 @@ test('completion rows preserve status without detail actions through later updat
   await expect(completion).toHaveCount(1);
   await expect(completion).toContainText('00:00:09');
   await expect(completion).toContainText('10.0 tok/s');
-  const answer = await page
-    .getByText('The actual response.', { exact: true })
-    .boundingBox()
-    .then(required);
-  const summary = await completion.boundingBox().then(required);
-  expect(answer.y + answer.height <= summary.y).toBeTruthy();
   await expect(completion.getByRole('button')).toHaveCount(0);
   await expect(completion).toContainText('중단됨');
   for (const next of ['FAILED', 'COMPLETED'] as const) {

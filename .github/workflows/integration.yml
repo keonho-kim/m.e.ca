@@ -52,9 +52,9 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: python3 scripts/test/integration.py native
-      - name: Verify installed UI diagnostics and embedded host flow
+      - name: Verify external-host settings in the embedded UI
         run: python3 scripts/test/integration.py ui
-      - name: Verify browser budgets, source contracts and reference host on the built UI
+      - name: Verify WebUI behavior and reference host on the built UI
         if: runner.os == 'Linux'
         run: bun run --cwd webui test:built
       - name: Remove the test browser sandbox profile

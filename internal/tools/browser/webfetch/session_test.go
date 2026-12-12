@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -79,36 +78,5 @@ func TestForwardOnlyDocument(t *testing.T) {
 	cursors := session.Cursors()
 	if len(cursors) != 0 {
 		t.Fatalf("request cleanup kept cursors: %v", cursors)
-	}
-}
-
-func BenchmarkDocumentFirstPage(b *testing.B) {
-	const paragraph = "<p>Read the <a href='/guide'>local guide</a> and note the status.</p>"
-	for _, repeats := range []int{8, 4096} {
-		b.Run(strconv.Itoa(repeats)+"_paragraphs", func(b *testing.B) {
-			source := "<title>Manual</title><main>" + strings.Repeat(paragraph, repeats) + "</main>"
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				io.WriteString(w, source)
-			}))
-			defer server.Close()
-			client := NewClient()
-			session := NewDocuments(client, b.TempDir(), func(s string) string { return s }, nil)
-			request, err := session.Prepare(Input{URL: server.URL})
-			if err != nil {
-				b.Fatal(err)
-			}
-			b.ReportAllocs()
-			b.SetBytes(int64(len(source)))
-			for b.Loop() {
-				if _, err := session.Read(userURLContext(b.Context(), server.URL), request, staticHTML); err != nil {
-					b.Fatal(err)
-				}
-				if err := session.Close(); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-
 	}
 }

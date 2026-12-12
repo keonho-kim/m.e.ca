@@ -1,9 +1,9 @@
 //go:build !tui && !server
 
-// Purpose: Provide a controlled short text burst for background-rendering browser contracts.
+// Purpose: Stream text and usage for background completion and scroll-follow tests.
 // Pattern: Request-cancellable model fixture with explicit start admission.
 // Usage: uiProvider wires its control endpoint and response branch.
-// Related: webui/e2e/appearance/presentation-budget.spec.ts, cmd/meca/ui_provider_test.go.
+// Related: webui/e2e/chat/streaming.spec.ts, cmd/meca/ui_provider_test.go.
 package main
 
 import (
@@ -67,7 +67,7 @@ func (b *uiTextBurst) reply(w http.ResponseWriter, r *http.Request, text string,
 		case <-r.Context().Done():
 			return true
 		}
-		// Changing usage beside text must not bypass the UI's presentation budget.
+		// Interleave partial usage with text before sending the final totals.
 		fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%s},\"finish_reason\":null}],\"usage\":{\"prompt_tokens\":12000,\"completion_tokens\":%d}}\n\n", encoded, index+1)
 		_ = http.NewResponseController(w).Flush()
 	}

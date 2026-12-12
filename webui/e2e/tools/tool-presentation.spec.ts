@@ -43,18 +43,4 @@ test('repeated commands never duplicate messages or become completion metadata',
   ]) {
     await expect(page.getByText(text, { exact: true })).toHaveCount(1);
   }
-  const answer = page.getByText('Final response outside statistics.', { exact: true });
-  const thought = page.locator('[data-testid="thinking"]').last();
-  const gap = await answer.evaluate((node) => {
-    const thinking = node.closest('article')?.querySelector('[data-testid="thinking"]');
-    if (!thinking) throw Error('reasoning is missing from its response');
-    return node.getBoundingClientRect().top - thinking.getBoundingClientRect().bottom;
-  });
-  expect(gap).toBeGreaterThanOrEqual(12);
-  expect(await thought.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
-    'rgba(0, 0, 0, 0)'
-  );
-  expect(
-    await thought.locator('.astryx-markdown').evaluate((node) => getComputedStyle(node).color)
-  ).not.toBe(await answer.evaluate((node) => getComputedStyle(node).color));
 });

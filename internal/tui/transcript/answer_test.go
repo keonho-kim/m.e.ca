@@ -1,11 +1,10 @@
 // Purpose: Preserve original answer text and rendered spacing without copying the response body.
-// Pattern: Presentation contract tests and allocation benchmark.
+// Pattern: Presentation contract tests.
 // Usage: Transcript tests compare visible text and measure answer projection.
 // Related: internal/tui/transcript/messages.go, internal/tui/viewport/block_layout.go.
 package transcript
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -30,20 +29,5 @@ func TestAnswerPreservesSourceAndSpacing(t *testing.T) {
 		if !slices.Equal(visible(&block), visible(&spaced)) {
 			t.Fatalf("answer spacing changed for %q", text)
 		}
-	}
-}
-
-func BenchmarkAnswerProjection(b *testing.B) {
-	for _, size := range []int{128 << 10, 1 << 20} {
-		text := strings.Repeat("answer ", size/7+1)[:size]
-		b.Run(fmt.Sprint(size), func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				block := Answer(text)
-				if block.Text == "" {
-					b.Fatal("empty projection")
-				}
-			}
-		})
 	}
 }

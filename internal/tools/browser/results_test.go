@@ -164,11 +164,6 @@ func TestObservationDeliveryBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	full, err := json.Marshal(short)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("complete observation: %d bytes with full metadata, %d bytes delivered", len(full), len(encoded))
 	fields := map[string]any{}
 	if err := json.Unmarshal(encoded, &fields); err != nil {
 		t.Fatal(err)

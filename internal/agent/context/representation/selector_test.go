@@ -1,6 +1,6 @@
 // Purpose: Verify optional-transform memory admission, execution lifetime and zero-work failure fallback.
-// Pattern: Selector contract tests and failure-path benchmark.
-// Usage: go test ./internal/agent/context/representation -run TestSelector -bench BenchmarkSelector.
+// Pattern: Selector contract tests.
+// Usage: go test ./internal/agent/context/representation.
 // Related: internal/agent/context/representation/selector.go, internal/processmemory/context.go.
 package representation
 
@@ -64,15 +64,5 @@ func TestSelectorFailureEndsWithItsExecution(t *testing.T) {
 	result := NewSelector("ternary-bonsai-2.5-27b", counter).Select(t.Context(), source)
 	if result.Content == source || result.Err != nil || counter.calls != 2 {
 		t.Fatal("optional failure escaped its execution", result, counter.calls)
-	}
-}
-
-func BenchmarkSelectorUnavailable(b *testing.B) {
-	source := htmlFixture()
-	selector := NewSelector("ternary-bonsai-2.5-27b", &selectorCounter{err: errors.New("offline tokenizer")})
-	selector.Select(b.Context(), source)
-	b.ReportAllocs()
-	for b.Loop() {
-		selector.Select(b.Context(), source)
 	}
 }

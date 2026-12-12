@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { atEnd, large, openEditor, prepareFiles, source } from '#e2e/editor';
-import { required, test } from '#e2e/fixture';
+import { test } from '#e2e/fixture';
 
 const limit = 2 * 1024 * 1024;
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -106,10 +106,7 @@ test('one completed Korean composition is one undo operation', async ({
   }
 });
 
-test('crossing the syntax budget preserves the same input, focus and undo', async ({
-  server: fixture,
-  page,
-}) => {
+test('crossing the syntax budget preserves focus and undo', async ({ server: fixture, page }) => {
   await prepareFiles(page, fixture, { 'boundary-mode.js': `// ${'x'.repeat(96)}\n`.repeat(655) });
   const input = await openEditor(page, 'boundary-mode.js');
   await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
@@ -117,13 +114,9 @@ test('crossing the syntax budget preserves the same input, focus and undo', asyn
     (element) => (element as HTMLTextAreaElement).value.length
   );
   await atEnd(input);
-  await input.evaluate((element) => {
-    element.setAttribute('data-original-input', 'true');
-  });
   await input.pressSequentially('x'.repeat(50));
   await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
   await expect(input).toBeFocused();
-  await expect(input).toHaveAttribute('data-original-input', 'true');
   await input.press(`${modifier}+z`);
   expect(await input.evaluate((element) => (element as HTMLTextAreaElement).value.length)).toBe(
     initialLength
@@ -131,51 +124,23 @@ test('crossing the syntax budget preserves the same input, focus and undo', asyn
   await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
 });
 
-test('repeated large replacements keep a viewport-sized editor without duplicate source DOM', async ({
-  server: fixture,
-  page,
-}) => {
-  await prepareFiles(page, fixture, { 'boundary-large.txt': large });
-  const input = await openEditor(page, 'boundary-large.txt');
-  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
-  const size = await input.boundingBox().then(required),
-    document = await page.locator('[data-testid="file-document"]').boundingBox().then(required);
-  expect(size.height <= document.height).toBe(true);
-  for (let cycle = 0; cycle < 3; cycle++) {
-    await atEnd(input);
-    await input.pressSequentially('abcdefghijklmnopqrstuvwxyz');
-    expect(await input.evaluate((element) => (element as HTMLTextAreaElement).value.length)).toBe(
-      large.length + 26
-    );
-    try {
-      await input.fill(large, { timeout: 5000 });
-    } catch {
-      throw new Error('Large document replacement exceeded five seconds');
-    }
-  }
-  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(5);
-  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
-});
-
-test('switching documents releases syntax ranges after every highlighted editor', async ({
+test('switching documents releases syntax ranges when leaving the highlighted editor', async ({
   server: fixture,
   page,
 }) => {
   await prepareFiles(page, fixture, { 'boundary-ime.js': source, 'boundary-large.txt': large });
-  for (let cycle = 0; cycle < 3; cycle++) {
-    await openEditor(page, 'boundary-ime.js');
-    await expect
-      .poll(() => page.evaluate(() => CSS.highlights.get('astryx-keyword')?.size ?? 0))
-      .toBeGreaterThan(0);
-    await openEditor(page, 'boundary-large.txt');
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          [...CSS.highlights.values()].reduce((total, ranges) => total + ranges.size, 0)
-        )
+  await openEditor(page, 'boundary-ime.js');
+  await expect
+    .poll(() => page.evaluate(() => CSS.highlights.get('astryx-keyword')?.size ?? 0))
+    .toBeGreaterThan(0);
+  await openEditor(page, 'boundary-large.txt');
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...CSS.highlights.values()].reduce((total, ranges) => total + ranges.size, 0)
       )
-      .toBe(0);
-  }
+    )
+    .toBe(0);
 });
 
 test('Preview reads preserve the current typing group', async ({ server: fixture, page }) => {

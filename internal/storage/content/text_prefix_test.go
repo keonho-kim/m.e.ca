@@ -1,12 +1,11 @@
 // Purpose: Preserve JSON text semantics while allocating only the visible prefix.
-// Pattern: Table, fuzz and allocation boundary tests.
-// Usage: go test ./internal/storage/content -run TestTextPrefix -bench BenchmarkTextPrefix.
+// Pattern: Table and fuzz tests.
+// Usage: go test ./internal/storage/content.
 // Related: internal/storage/content/text_prefix.go, internal/storage/sqlite/timeline.go.
 package content
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 	"unicode/utf8"
 )
@@ -55,15 +54,4 @@ func FuzzTextPrefix(f *testing.F) {
 			t.Fatal(got, want, clipped, err)
 		}
 	})
-}
-
-func BenchmarkTextPrefix8MiB(b *testing.B) {
-	raw, _ := json.Marshal(strings.Repeat("x", 8<<20))
-	b.ReportAllocs()
-	for b.Loop() {
-		text, clipped, err := StringPrefix(raw, 16<<10)
-		if err != nil || len(text) != 16<<10 || !clipped {
-			b.Fatal(err)
-		}
-	}
 }

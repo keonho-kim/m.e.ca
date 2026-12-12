@@ -8,7 +8,6 @@ const portable = '**/*.cross.spec.ts';
 
 export default defineConfig({
   testDir: 'e2e',
-  testIgnore: '**/performance/**',
   globalSetup: './e2e/prepare.ts',
   outputDir: `../.local/playwright/${process.pid}`,
   forbidOnly: true,

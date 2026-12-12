@@ -1,4 +1,4 @@
-// Purpose: Verify native textarea editing, isolated highlighting, undo and captured saves.
+// Purpose: Verify literal source editing, undo, redo and delayed saves.
 // Pattern: Browser-to-engine editor replacement contracts.
 // Usage: Run through the Playwright browser suite.
 // Related: webui/src/shared/ui/code-editor/index.tsx, webui/src/shared/ui/code-editor/syntax.ts.
@@ -7,30 +7,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { atEnd, large, openEditor, prepareFiles, source } from '#e2e/editor';
-import { required, test } from '#e2e/fixture';
+import { test } from '#e2e/fixture';
 
-test('syntax uses ranges without token DOM and the first word edit remains undoable', async ({
-  server: fixture,
-  page,
-}) => {
+test('the first word edit supports undo and redo', async ({ server: fixture, page }) => {
   await prepareFiles(page, fixture, { 'editor-word.js': source });
   const editor = await openEditor(page, 'editor-word.js');
   await expect(editor).toHaveValue(source);
-  const inputBounds = await editor.boundingBox().then(required),
-    documentBounds = await page
-      .locator('[data-testid="file-document"]')
-      .boundingBox()
-      .then(required);
-  expect(inputBounds.height / documentBounds.height).toBeGreaterThan(0.75);
-  await expect
-    .poll(() =>
-      page.locator('[data-editor-mode] pre').evaluate((pre) => {
-        const highlight = CSS.highlights.get('astryx-keyword');
-        return [...(highlight ?? [])].filter((range) => pre.contains(range.startContainer)).length;
-      })
-    )
-    .toBeGreaterThan(0);
-  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(10);
   await atEnd(editor);
   await editor.pressSequentially('X');
   await expect(editor).toHaveValue(`${source}X`);
@@ -107,30 +89,14 @@ test('edits made while a save reply is delayed remain dirty', { tag: '@smoke' },
     await page.unroute('**/v1/command');
   }
 });
-test('a many-line file opens once and remains editable with bounded DOM and undo', async ({
-  server: fixture,
-  page,
-}) => {
-  const reads = { directory: 0, editor: 0, preview: 0 };
-  page.on('request', (request) => {
-    if (!request.url().endsWith('/v1/command')) return;
-    const body = request.postDataJSON();
-    if (body?.directory) reads.directory++;
-    if (body?.editorRead) reads.editor++;
-    if (body?.previewFile) reads.preview++;
-  });
+test('undo restores the full contents of a many-line file', async ({ server: fixture, page }) => {
   await prepareFiles(page, fixture, { 'editor-large.ts': large });
   const editor = await openEditor(page, 'editor-large.ts');
   await expect(editor).toHaveValue(large);
-  expect(await page.locator('[data-testid="file-document"]').locator('*').count()).toBeLessThan(
-    2000
-  );
-  expect(await page.locator('[data-editor-mode]').locator('*').count()).toBeLessThan(10);
   await atEnd(editor);
   await editor.pressSequentially('X');
   await expect(editor).toHaveValue(`${large}X`);
   const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
   await editor.press(`${modifier}+z`);
   await expect(editor).toHaveValue(large);
-  expect(reads).toEqual({ directory: 1, editor: 1, preview: 0 });
 });

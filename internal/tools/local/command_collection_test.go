@@ -39,13 +39,3 @@ func TestCompletionCollectionSanitizesCommandOnce(t *testing.T) {
 		t.Fatal("command was scanned twice or results used different values", redactions, completed)
 	}
 }
-
-func BenchmarkEmptyCommandCollection(b *testing.B) {
-	e := &Executor{}
-	b.ReportAllocs()
-	for b.Loop() {
-		if results, err := e.CollectCommands(); err != nil || len(results) != 0 {
-			b.Fatal("empty registry changed", err)
-		}
-	}
-}

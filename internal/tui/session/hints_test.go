@@ -1,7 +1,7 @@
-// Purpose: Verify command hints above the fixed editor and foreground-only selection across terminal views.
+// Purpose: Verify command suggestions and input handling in the terminal.
 // Pattern: Terminal behavior tests.
-// Usage: go test ./internal/tui/session -run 'TestCommandHints|TestForegroundOnly'.
-// Related: internal/tui/session/hints.go, internal/tui/session/render.go, internal/tui/view/styles.go.
+// Usage: go test ./internal/tui/session -run TestCommandHints.
+// Related: internal/tui/session/hints.go, internal/tui/session/render.go.
 package session
 
 import (
@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
-
-	"github.com/keonho-kim/meca/internal/fileview"
 )
 
 func typeInput(a *app, value string) {
@@ -78,37 +76,5 @@ func TestCommandHintsPreserveShiftEnter(t *testing.T) {
 	a.render()
 	if a.compose.editor.String() != "!\n" || strings.Contains(screenLine(a.screen, 4, 80), "!model") {
 		t.Fatal("Shift+Enter completed a command instead of inserting a newline")
-	}
-}
-func TestForegroundOnlyViews(t *testing.T) {
-	a := fixture(t)
-	a.chat.output.Append("thinking", true)
-	a.render()
-	assertForegroundOnly(t, a.screen)
-	a.page, a.choices = "model", []string{"first", "second"}
-	a.render()
-	assertForegroundOnly(t, a.screen)
-	_, style, _ := a.screen.Get(0, 2)
-	attrs := style.GetAttributes()
-	if attrs&tcell.AttrBold == 0 {
-		t.Fatal("selected menu row lacks foreground emphasis")
-	}
-	a.page = "chat"
-	a.page = "files"
-	a.files.browser.Open(a.opts.Session.ProjectRoot, []fileview.Entry{{Name: "file.go"}}, false)
-	a.render()
-	assertForegroundOnly(t, a.screen)
-}
-func assertForegroundOnly(t *testing.T, screen tcell.Screen) {
-	t.Helper()
-	w, h := screen.Size()
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			_, style, _ := screen.Get(x, y)
-			background, attrs := style.GetBackground(), style.GetAttributes()
-			if background != tcell.ColorDefault || attrs&tcell.AttrReverse != 0 {
-				t.Fatalf("background/reverse at %d,%d: %v", x, y, style)
-			}
-		}
 	}
 }

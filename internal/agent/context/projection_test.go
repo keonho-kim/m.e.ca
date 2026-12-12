@@ -1,6 +1,6 @@
 // Purpose: Verify reusable history projections invalidate on pairing, redaction and source changes.
-// Pattern: Context boundary tests and benchmark.
-// Usage: go test ./internal/agent/context -run TestProjection -bench BenchmarkProjection.
+// Pattern: Context boundary tests.
+// Usage: go test ./internal/agent/context.
 // Related: internal/agent/context/projection.go, internal/agent/context/request.go.
 package context
 
@@ -57,35 +57,6 @@ func TestProjectionReuseAndInvalidation(t *testing.T) {
 	got, err = Build(in)
 	if err != nil || len(got.Messages) != 2 || got.Messages[1].Content != "replacement" {
 		t.Fatalf("reset: %+v %v", got, err)
-	}
-}
-
-func BenchmarkProjection(b *testing.B) {
-	for _, cached := range []bool{false, true} {
-		name := "uncached"
-		if cached {
-			name = "cached"
-		}
-		b.Run(name, func(b *testing.B) {
-			var p Projection
-			in := Input{MaxBytes: 16 * 1024 * 1024, Redact: func(s string) string { return strings.Map(func(r rune) rune { return r }, s) }}
-			for range 100 {
-				in.Messages = append(in.Messages, modelapi.Message{Role: "assistant", Content: strings.Repeat("history ", 2048)})
-			}
-			if cached {
-				in.Projection = &p
-				in.RedactionVersion = func() int { return 0 }
-			}
-			if _, err := Build(in); err != nil {
-				b.Fatal(err)
-			}
-			b.ReportAllocs()
-			for b.Loop() {
-				if _, err := Build(in); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
 	}
 }
 

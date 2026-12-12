@@ -97,7 +97,6 @@ func TestBrowserObservationRetiresBeforeRestoration(t *testing.T) {
 	if _, _, err := store.contextRecord(ctx, archived[0], nil, nil); err == nil {
 		t.Fatal("original image lost its integrity check")
 	}
-	t.Logf("%d completed text pages and one screenshot accounted for %d bytes of decision context", pages, charged)
 }
 
 func TestRejectedCallsKeepObservationAndCommitIndividualReceipts(t *testing.T) {

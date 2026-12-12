@@ -135,32 +135,3 @@ func TestSanitizedLocalPeerContentDoesNotDependOnPublicOriginal(t *testing.T) {
 		t.Fatal("local sanitized text attempted to restore different shared bytes", got, err)
 	}
 }
-
-func BenchmarkTeamTextIdentity(b *testing.B) {
-	text := strings.Repeat("한글 shared \"body\" <tag>\n", 32768)
-	for _, shared := range []bool{false, true} {
-		name := "uncached"
-		if shared {
-			name = "shared"
-		}
-		b.Run(name, func(b *testing.B) {
-			var cache teamContentCache
-			cache.acquire()
-			defer cache.release()
-			cache.encoding(1, text)
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				var err error
-				if shared {
-					_, err = cache.encoding(1, text)
-				} else {
-					_, err = encodeTeamText(text)
-				}
-				if err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-	}
-}

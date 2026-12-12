@@ -51,7 +51,7 @@ All distributions share providers, tools, teams, skills and storage formats. Rel
 - The TUI can fold Thinking during streaming. Large Thinking and tool output prepare as needed while typing, scrolling and folding remain available.
 - Drafts and unsaved edits survive supported connection recovery. Reconnect does not resubmit accepted work.
 - Authenticated startup prepares workspace code and capabilities concurrently. React, Astryx and TanStack use separate startup chunks, while optional views and rich readers load on demand. Streaming reuses stable row positions, and large-document input uses verified incremental UTF-8 accounting.
-- The WebUI uses Astryx Core, Neutral and CLI 0.7.23 with refreshed pinned browser dependencies. Individual minified JavaScript files are checked against a 500 kB budget.
+- The WebUI uses Astryx Core, Neutral and CLI 0.7.23 with refreshed pinned browser dependencies. An optional bundle analysis command checks minified JavaScript chunks and compressed delivery sizes.
 
 [WebUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md#web-interface) · [TUI guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md).
 
@@ -66,8 +66,10 @@ All distributions share providers, tools, teams, skills and storage formats. Rel
 
 ## Development and verification
 
-- Feature-level Go tests share focused fixtures. Browser tests are grouped by access, appearance, chat, composer, files, settings, teams, tools and workspace behavior, with separate performance probes.
+- Go and browser tests focus on observable behavior, data integrity, cancellation, ordering and resource ownership. Browser scenarios are grouped by access, appearance, chat, composer, files, settings, teams, tools and workspace behavior.
 - `sh scripts/test/check.sh` selects shared Go checks or an individual feature. Browser fixtures install bundled skills only when the scenario requires them; every case retains its own server and private state.
-- CI shares documentation and runner checks, reuses embedded UI builds for units and host replay, and retains distribution, concurrency, migration, accessibility and resource-lifetime checks.
+- CI shares documentation and runner checks, reuses embedded UI builds for units and host replay, and checks distribution boundaries, concurrency, migrations, keyboard interaction and resource release. Required Chromium scenarios verify release behavior.
+- Standalone microbenchmarks, visual styling assertions, frame sampling, global heap thresholds, DOM counts and automated accessibility scoring are removed from the test suites. The PGO engine workload remains available for profile generation.
+- Ordinary TypeScript compilation checks application and browser-test types. Dedicated type-test and browser performance suites are removed. Bundle budgets remain an optional analysis command.
 
 [Development and test commands](https://github.com/keonho-kim/m.e.ca/blob/main/docs/development.md#change-verification).

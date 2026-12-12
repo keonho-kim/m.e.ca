@@ -1,6 +1,6 @@
 // Purpose: Preserve folded tool sources and distinguish waiting from completed results.
-// Pattern: Deterministic presentation lifecycle regressions and allocation benchmark.
-// Usage: go test ./internal/tui/chat/team -run 'TestCommandPolling|TestWaiting' -bench BenchmarkTeamCommandPolling -benchmem.
+// Pattern: Deterministic presentation lifecycle regressions.
+// Usage: go test ./internal/tui/chat/team.
 // Related: internal/tui/chat/team/tools.go, internal/tui/transcript/tools.go.
 package team
 
@@ -82,27 +82,5 @@ func TestCommandPollingRefreshesChangedCredentialMask(t *testing.T) {
 		if reloadable && (body.DetailRef == nil || body.Details != "") {
 			t.Fatal("reloadable detail was not invalidated for the new credential revision")
 		}
-	}
-}
-
-func BenchmarkTeamCommandPolling(b *testing.B) {
-	var state State
-	output := viewport.View{Follow: true, Collapsed: true}
-	f := formatter()
-	f.RedactionVersion = func() int { return 0 }
-	command := strings.Repeat("a build command\n", 4096)
-	arguments, _ := json.Marshal(map[string]string{"command": command})
-	call := &toolapi.Call{ID: "call", Name: "execute_command", Arguments: arguments}
-	state.Apply(runrecord.Event{Kind: "tool_started", Agent: "Hana", Call: call}, f, &output)
-	state.Apply(runrecord.Event{Kind: "tool_succeeded", Agent: "Hana", Call: call, Reference: &runrecord.EventReference{Session: "private", Sequence: 1},
-		Operation: &toolapi.Operation{Process: &toolapi.ProcessOutcome{CommandID: "cmd_owned", Status: "running"}},
-	}, f, &output)
-	runs := []toolapi.CommandRun{{CallID: call.ID, ID: "cmd_owned", Command: command, Status: "running"}}
-	state.Commands("Hana", runs, f, &output)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		runs[0].ElapsedMillis += 1000
-		state.Commands("Hana", runs, f, &output)
 	}
 }

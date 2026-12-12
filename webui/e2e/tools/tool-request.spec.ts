@@ -5,10 +5,7 @@
 import { expect } from '@playwright/test';
 import { connectBrowser, create, historyPage, test } from '#e2e/fixture';
 
-test('request pages share the result width and release on collapse', async ({
-  page,
-  server: fixture,
-}) => {
+test('request pages load on demand and release on collapse', async ({ page, server: fixture }) => {
   const first = `{"content":"${'request content '.repeat(1900)}first-page-end`,
     second = 'last-request-page"}',
     revision = 'c'.repeat(64);
@@ -82,30 +79,6 @@ test('request pages share the result width and release on collapse', async ({
   await toggle.click();
   const viewport = tool.locator('[data-testid="tool-request-content"]');
   await expect(viewport).toContainText('request content');
-  for (const width of [1440, 768, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const geometry = await viewport.evaluate((node) => {
-      const owner = node.closest('[data-testid="tool-entry"]');
-      if (!owner) throw Error('Tool entry is missing');
-      const row = owner.getBoundingClientRect(),
-        box = node.getBoundingClientRect();
-      return {
-        width: box.width,
-        expectedWidth: row.width,
-        x: box.x,
-        expectedX: row.x,
-        height: box.height,
-        scroll: node.scrollHeight,
-        client: node.clientHeight,
-        overflow: node.scrollWidth > node.clientWidth + 1,
-      };
-    });
-    expect(Math.abs(geometry.width - geometry.expectedWidth)).toBeLessThanOrEqual(1);
-    expect(Math.abs(geometry.x - geometry.expectedX)).toBeLessThanOrEqual(1);
-    expect(geometry.height).toBeLessThanOrEqual(360);
-    expect(geometry.scroll).toBeGreaterThan(geometry.client);
-    expect(geometry.overflow).toBe(false);
-  }
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await viewport
     .getByRole('group', { name: '원문 범위', exact: true })

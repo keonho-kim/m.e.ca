@@ -1,7 +1,7 @@
 // Purpose: Preserve visibility delivery and ownership with shared presentation observation.
 // Pattern: External-store lifecycle contract tests without browser polling.
 // Usage: Bun runs this with the workspace model tests.
-// Related: webui/src/pages/workspace/model/presentation.ts, webui/e2e/performance/resource-lifetime.spec.ts.
+// Related: webui/src/pages/workspace/model/presentation.ts, webui/e2e/chat/streaming.spec.ts.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import {
   chatPresentationBlocked,

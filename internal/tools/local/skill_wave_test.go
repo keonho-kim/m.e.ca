@@ -29,7 +29,6 @@ func TestSkillImageReadWaveIsBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("skill image wave=%d; planner bytes are based on arguments while each decoded result can retain 32 MiB", plan.Count)
 	if plan.Count > 2 {
 		t.Fatalf("image-capable skill wave admits %d results against a 64 MiB plan budget", plan.Count)
 	}

@@ -1,4 +1,4 @@
-// Purpose: Verify archived request measurements become a muted, centered completion line.
+// Purpose: Verify restored request duration, usage and generation speed.
 // Pattern: Presentation contract tests.
 // Usage: go test ./internal/tui/transcript -run TestRunSummary.
 // Related: internal/tui/transcript/events.go, internal/tui/viewport/viewport.go.
@@ -12,7 +12,6 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/locale"
-	"github.com/rivo/uniseg"
 )
 
 func TestRunSummaryFromHistory(t *testing.T) {
@@ -26,12 +25,8 @@ func TestRunSummaryFromHistory(t *testing.T) {
 		t.Fatalf("completion measurements missing: %+v", blocks)
 	}
 	want := "Worked for 01:02:03 | INPUT 120 | OUTPUT 20 | TPS 5.0"
-	if strings.TrimSpace(blocks[0].Text) != want || !blocks[0].Thinking {
+	if strings.TrimSpace(blocks[0].Text) != want {
 		t.Fatalf("summary: %+v", blocks[0])
-	}
-	lines := blocks[0].Window(100, 0, blocks[0].Count(100))
-	if lines[0].Text != strings.Repeat(" ", (100-uniseg.StringWidth(want))/2)+want {
-		t.Fatalf("summary is not centered: %q", lines[0].Text)
 	}
 }
 

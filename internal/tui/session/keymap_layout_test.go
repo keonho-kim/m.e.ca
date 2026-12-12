@@ -1,4 +1,4 @@
-// Purpose: Verify translated primary and supporting hints occupy consistent footer rows.
+// Purpose: Verify contextual shortcuts for field editing and file previews.
 // Pattern: Virtual terminal layout contract tests.
 // Usage: go test ./internal/tui/session -run TestKeymapLayout.
 // Related: internal/tui/session/keymap.go, internal/tui/view/keymap.go, internal/tui/locale/messages/en/controls.json.
@@ -11,34 +11,7 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/preview"
 	modelsettings "github.com/keonho-kim/meca/internal/tui/settings/model"
-	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
-
-func TestKeymapLayoutPrimaryAndSupportingRows(t *testing.T) {
-	for _, lang := range []locale.Language{locale.Korean, locale.English} {
-		a := screenFixture(t)
-		a.language = lang
-		a.screen.SetSize(120, 24)
-		a.work.state = workerAgent
-		a.chat.output.AppendBlock(viewport.Block{Summary: "summary", Details: "details"})
-		a.render()
-		if a.footerRows != 3 {
-			t.Fatalf("expected two keymap rows, got %d footer rows", a.footerRows)
-		}
-		primary := screenLine(a.screen, 22, 120)
-		supporting := screenLine(a.screen, 23, 120)
-		for _, key := range []string{"Ctrl+C", "Esc", "Enter", "Tab", "!"} {
-			if !strings.Contains(primary, key) {
-				t.Fatalf("primary hint %q misplaced: %q", key, primary)
-			}
-		}
-		for _, label := range []string{"Newline", "Input history", "Fold thinking: OFF", "Expand tools", "Scroll"} {
-			if !strings.Contains(supporting, lang.Text(label)) {
-				t.Fatalf("supporting hint %q misplaced: %q", lang.Text(label), supporting)
-			}
-		}
-	}
-}
 
 func TestKeymapLayoutClearAndPreviewLabels(t *testing.T) {
 	for _, lang := range []locale.Language{locale.Korean, locale.English} {

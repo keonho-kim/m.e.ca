@@ -35,17 +35,3 @@ func TestAccept(t *testing.T) {
 		})
 	}
 }
-
-func BenchmarkAccept(b *testing.B) {
-	for _, header := range []string{"gzip", "gzip, deflate, br", "br;q=1, gzip;q=0.8, identity;q=0.1"} {
-		b.Run(header, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				gzip, _ := Accept(header)
-				if !gzip {
-					b.Fatal("gzip was unexpectedly excluded")
-				}
-			}
-		})
-	}
-}

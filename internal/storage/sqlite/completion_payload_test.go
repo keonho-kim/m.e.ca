@@ -1,4 +1,4 @@
-// Purpose: Measure duplicate completion and thinking representations in SQLite.
+// Purpose: Verify completion and reasoning data are stored once and restored.
 // Pattern: Persistence regression test.
 // Usage: go test ./internal/storage/sqlite.
 // Related: internal/agent/run/commands.go, internal/agent/run/generate.go.
@@ -31,13 +31,12 @@ func TestAsyncCompletionPayloadDuplicates(t *testing.T) {
 	if err := s.Commit(t.Context(), s.Session().ID, []runrecord.Entry{{Message: &completed}, {Event: &terminal}}); err != nil {
 		t.Fatal(err)
 	}
-	var count, rawBytes, stored int
-	if err := s.db.QueryRowContext(t.Context(), "SELECT COUNT(*),SUM(raw_bytes),SUM(length(body)) FROM payloads").Scan(&count, &rawBytes, &stored); err != nil {
+	var count int
+	if err := s.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM payloads").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("output=%d payloads=%d raw-bytes=%d stored-bytes=%d", len(output), count, rawBytes, stored)
-	if count > 1 {
-		t.Fatal("completion wrapper creates another immutable payload for the same command output")
+	if count != 1 {
+		t.Fatalf("expected one payload for the command and completion, got %d", count)
 	}
 }
 func TestSmallThinkingCopies(t *testing.T) {

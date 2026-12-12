@@ -6,7 +6,6 @@ package local
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -71,28 +70,5 @@ func TestPlanningBoundaryRechecksProjectBeforePreparation(t *testing.T) {
 	control := call("list_command_runs", `{}`)
 	if plan, err := e.ParallelBatch(context.Background(), settings, nil, []toolapi.Call{control}, 16); err != nil || plan.Count != 1 {
 		t.Fatal("project replacement blocked owned process management", plan, err)
-	}
-}
-
-func BenchmarkDirectoryPreparation(b *testing.B) {
-	project, home := b.TempDir(), b.TempDir()
-	e, err := NewExecutor(project, home, filepath.Join(home, ".meca"), func(s string) string { return s }, Options{})
-	if err != nil {
-		b.Fatal(err)
-	}
-	b.Cleanup(func() { e.Close() })
-	paths := ""
-	for i := range 16 {
-		if i > 0 {
-			paths += ","
-		}
-		paths += fmt.Sprintf(`"dir%d/nested/leaf"`, i)
-	}
-	candidate := call("create_directory", `{"paths":[`+paths+`]}`)
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := e.Prepare(context.Background(), policy.System, candidate); err != nil {
-			b.Fatal(err)
-		}
 	}
 }

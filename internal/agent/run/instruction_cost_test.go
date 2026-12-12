@@ -1,5 +1,5 @@
 // Purpose: Bound empty instruction checks independently of batch width and token delivery.
-// Pattern: Observable admission-count regressions and microbenchmarks.
+// Pattern: Observable admission-count regressions.
 // Usage: Runtime tests run independent temporary file calls and empty input boundaries.
 // Related: internal/agent/run/steering.go, internal/agent/run/batch_wave.go.
 package run
@@ -30,22 +30,5 @@ func TestAutomaticBatchInstructionChecksDoNotScaleWithFileCount(t *testing.T) {
 	}
 	if counts[1] > counts[0]+1 {
 		t.Fatal("automatic batch checks grew with file count", counts)
-	}
-}
-
-func BenchmarkEmptyInstructionCheck(b *testing.B) {
-	for _, enabled := range []bool{false, true} {
-		b.Run(fmt.Sprint(enabled), func(b *testing.B) {
-			s := execution{}
-			if enabled {
-				s.runner.PollSteering = func() []string { return nil }
-			}
-			b.ReportAllocs()
-			for b.Loop() {
-				if err := s.checkInstructions(context.Background(), 0); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
 	}
 }

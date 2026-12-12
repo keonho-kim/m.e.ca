@@ -8,7 +8,7 @@ import { connectBrowser, create, send, test } from '#e2e/fixture';
 test('selected peer retirement restores visible remaining output', async ({
   server: fixture,
   page,
-}, info) => {
+}) => {
   await connectBrowser(page, fixture);
   await create(page);
   await send(page, 'HOLD_FIXTURE team filter');
@@ -46,7 +46,6 @@ test('selected peer retirement restores visible remaining output', async ({
   await expect(page.locator('[data-testid="live-output"]')).toContainText(
     'Ren final answer remains visible'
   );
-  await page.screenshot({ path: info.outputPath('surviving-peer.png'), fullPage: true });
   await page.unroute('**/v1/command');
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
 });

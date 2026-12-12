@@ -1,5 +1,5 @@
-// Purpose: Verify oversized in-flight sharing, cancellation isolation and allocation-free cache rejection.
-// Pattern: Controlled concurrent repository tests and allocation benchmark.
+// Purpose: Verify shared history reads, isolated cancellation and rejection of oversized entries.
+// Pattern: Controlled concurrent repository tests.
 // Usage: go test -race ./internal/agent/team/channel.
 // Related: internal/agent/team/channel/history_load.go, internal/agent/team/channel/history.go.
 package channel
@@ -11,8 +11,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	record "github.com/keonho-kim/meca/internal/agent/record"
 )
 
 type sharedLargeReader struct {
@@ -139,21 +137,5 @@ func TestCancelledOriginalReaderLetsLiveWaiterReload(t *testing.T) {
 	close(r.release)
 	if err := <-waiter; err != nil || r.calls.Load() != 2 {
 		t.Fatal("cancelled original poisoned a live receiver", err)
-	}
-}
-
-func BenchmarkOversizedPublicAppend(b *testing.B) {
-	for _, m := range []Message{
-		{Sequence: 1, From: "Hana", Text: strings.Repeat("x", 4<<20)},
-		{Sequence: 1, From: "Hana", Text: "Work", Note: &record.TeamNote{Work: &record.TeamWork{Contract: strings.Repeat("x", 1500<<10), Revision: 1}}},
-	} {
-		b.Run(m.Text[:4], func(b *testing.B) {
-			var h History
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				h.Append(m, 0)
-			}
-		})
 	}
 }

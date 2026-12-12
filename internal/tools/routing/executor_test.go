@@ -104,19 +104,3 @@ func TestExternalEffectsWaitForActiveLocalWork(t *testing.T) {
 		}
 	}
 }
-
-func BenchmarkExternalBatchAdmission(b *testing.B) {
-	e, err := routingFixture(b, "canvas", false)
-	if err != nil {
-		b.Fatal(err)
-	}
-	active := []tool.Call{{ID: "local", Name: "write_file"}}
-	calls := []tool.Call{{ID: "external", Name: "canvas"}}
-	b.ReportAllocs()
-	for b.Loop() {
-		plan, err := e.ParallelBatch(b.Context(), policy.System, active, calls, 8)
-		if err != nil || plan.Count != 0 {
-			b.Fatal(plan, err)
-		}
-	}
-}

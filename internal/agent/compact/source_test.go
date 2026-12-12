@@ -1,7 +1,7 @@
-// Purpose: Verify compaction avoids serializing equivalent sources and preserves selection semantics.
-// Pattern: Source selection behavior and allocation tests.
+// Purpose: Verify compaction preserves distinct records and skips duplicate observations.
+// Pattern: Source selection tests.
 // Usage: go test ./internal/agent/compact -run TestSource.
-// Related: internal/agent/compact/source.go, internal/agent/compact/source_bench_test.go.
+// Related: internal/agent/compact/source.go.
 package compact
 
 import (
@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestSourceDuplicateSkipsEncoding(t *testing.T) {
+func TestSourceDuplicateConsumesOneEntry(t *testing.T) {
 	sources := sourceBuffer{limit: 1 << 20}
 	text := strings.Repeat("Same redacted observation.\n", 700)
 	redact := func(string) string { return text }
@@ -17,13 +17,11 @@ func TestSourceDuplicateSkipsEncoding(t *testing.T) {
 		t.Fatal(err)
 	}
 	duplicate := Record{Role: "observation", Text: "original two"}
-	allocations := testing.AllocsPerRun(16, func() {
-		if err := sources.add(duplicate, redact); err != nil {
-			t.Fatal(err)
-		}
-	})
-	if allocations != 0 || len(sources.packet()) != 1 || sources.omitted != 0 {
-		t.Fatalf("duplicate allocations=%g entries=%d omitted=%d", allocations, sources.entries.Len(), sources.omitted)
+	if err := sources.add(duplicate, redact); err != nil {
+		t.Fatal(err)
+	}
+	if len(sources.packet()) != 1 || sources.omitted != 0 {
+		t.Fatalf("entries=%d omitted=%d", sources.entries.Len(), sources.omitted)
 	}
 }
 

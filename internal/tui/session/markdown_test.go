@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v3"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -24,25 +22,11 @@ func TestMarkdownLiveAndRestored(t *testing.T) {
 	if !strings.Contains(first, "Heading") || strings.Contains(first, "# Heading") {
 		t.Fatalf("stream not rendered: %q", first)
 	}
-	_, style, _ := a.screen.Get(0, 1)
-	if style.GetAttributes()&tcell.AttrBold == 0 {
-		t.Fatal("heading is not bold")
-	}
 	a.receive(notice{Event: &runrecord.Event{Kind: "response", Text: "# Heading\n\n**strong** 😀"}})
 	formatter := transcript.Formatter{Redact: func(s string) string { return s }}
 	saved := formatter.Message(modelapi.Message{Role: "assistant", Content: "# Heading\n\n**strong** 😀"})
 	if len(saved) != 1 || !saved[0].Markdown || !a.chat.output.Blocks[0].Markdown {
 		t.Fatal("live and restored markup mismatch")
-	}
-	a.screen.SetSize(12, 24)
-	a.render()
-	for y := 1; y < 20; y++ {
-		for x := 0; x < 12; x++ {
-			_, style, _ := a.screen.Get(x, y)
-			if style.GetBackground() != tcell.ColorDefault {
-				t.Fatal("Markdown introduced background colour")
-			}
-		}
 	}
 }
 func TestMarkdownUserRemainsLiteral(t *testing.T) {

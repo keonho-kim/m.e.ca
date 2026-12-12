@@ -44,7 +44,6 @@ case "$profile" in
         case "${2:-smoke}" in
             smoke) exec bun run --cwd webui test:e2e:smoke ;;
             all) exec bun run --cwd webui test:e2e ;;
-            performance) exec bun run --cwd webui test:performance ;;
             *[!a-z]*) print_check_usage ;;
         esac
         [ -d "webui/e2e/$2" ] || print_check_usage

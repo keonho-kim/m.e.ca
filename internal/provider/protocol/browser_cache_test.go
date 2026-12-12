@@ -1,6 +1,6 @@
 // Purpose: Reuse stable request encodings without retaining fresh browser pages or screenshots.
-// Pattern: Wire parity and allocation verification with unchanged conversation history.
-// Usage: go test ./internal/provider/protocol -run TestBrowserProviderPrefix -bench BenchmarkBrowserProviderPrefix -benchmem.
+// Pattern: Wire parity checks with unchanged conversation history.
+// Usage: go test ./internal/provider/protocol.
 // Related: internal/provider/protocol/source_history.go, internal/provider/protocol/cloud_sources.go.
 package protocol
 
@@ -61,50 +61,5 @@ func TestBrowserProviderPrefix(t *testing.T) {
 				t.Fatal("stable prefix re-encoded")
 			}
 		})
-	}
-}
-
-func BenchmarkBrowserProviderPrefix(b *testing.B) {
-	source := []modelapi.Message{{Role: "system", Content: "Rules"}}
-	for i := range 128 {
-		role := "user"
-		if i%2 > 0 {
-			role = "assistant"
-		}
-		source = append(source, modelapi.Message{Role: role, Content: strings.Repeat("observed input.\n", 256)})
-	}
-	call := toolapi.Call{ID: "read", Name: toolapi.BrowserInspect, Arguments: json.RawMessage(`{"view":"text"}`)}
-	source = append(source, modelapi.Message{Role: "assistant", Calls: []toolapi.Call{call}},
-		modelapi.Message{Role: "tool", ToolCallID: call.ID, ToolName: call.Name, Content: strings.Repeat("fresh page\n", 512), TransientObservation: true})
-	request := modelapi.Request{ModelID: "model", MaxOutput: 8192}
-	for _, kind := range []connection.ProviderKind{connection.LiteLLM, connection.Claude} {
-		for _, reuse := range []bool{false, true} {
-			mode := "uncached"
-			if reuse {
-				mode = "warm-prefix"
-			}
-			b.Run(string(kind)+"/"+mode, func(b *testing.B) {
-				var encoder *Encoder
-				if reuse {
-					encoder = new(Encoder)
-				}
-				encode := func() int {
-					messages, err := encoder.Messages(kind, request.ModelID, source)
-					if err != nil {
-						b.Fatal(err)
-					}
-					_, body, err := encoder.Encode(kind, "https://fixture.local", nil, request, messages, Controls{})
-					if err != nil {
-						b.Fatal(err)
-					}
-					return body.Len()
-				}
-				b.SetBytes(int64(encode()))
-				b.ReportAllocs()
-				for b.Loop() {
-					encode()
-				}
-			})
-		}
 	}
 }

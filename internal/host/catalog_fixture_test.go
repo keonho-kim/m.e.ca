@@ -1,7 +1,7 @@
 // Purpose: Build an immutable catalog with nested model and tool values for ownership checks.
 // Pattern: Shared deterministic host fixture.
-// Usage: Catalog benchmarks and snapshot tests share the same registration workload.
-// Related: internal/host/catalog_test.go, internal/host/registry_bench_test.go.
+// Usage: Catalog snapshot tests register a model and tool workload.
+// Related: internal/host/catalog_test.go.
 package host
 
 import (
@@ -14,7 +14,7 @@ import (
 
 func catalogFixture(t testing.TB) (*Registry, Connection) {
 	t.Helper()
-	value := Registration{Protocol: Protocol, App: "benchmark", Version: "v1"}
+	value := Registration{Protocol: Protocol, App: "fixture", Version: "v1"}
 	for i := range 128 {
 		value.Models = append(value.Models, Model{Ref: fmt.Sprintf("chat-%d", i), Source: "fixture", Info: connection.ModelInfo{
 			ID: fmt.Sprintf("model-%d", i), ThoughtSummary: new(true),

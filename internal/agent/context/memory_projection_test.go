@@ -1,5 +1,5 @@
 // Purpose: Reuse unchanged summaries without retaining stale redactions or large caches.
-// Pattern: Context projection behavior tests and workload benchmark.
+// Pattern: Context projection behavior tests.
 // Usage: Context tests cover repeated post-compaction model calls.
 // Related: internal/agent/context/request.go, internal/agent/context/projection.go.
 package context
@@ -7,8 +7,6 @@ package context
 import (
 	"strings"
 	"testing"
-
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 )
 
 func TestSummaryProjectionReuseAndCredentialInvalidation(t *testing.T) {
@@ -51,19 +49,5 @@ func TestSummaryProjectionReuseAndCredentialInvalidation(t *testing.T) {
 	in.Memory = ""
 	if _, err := Build(in); err != nil || projection.memory != (summarySnapshot{}) {
 		t.Fatal("removed summary retained its source", err)
-	}
-}
-
-func BenchmarkSummaryProjection(b *testing.B) {
-	var p Projection
-	in := Input{Request: modelapi.Request{ModelID: "model"}, System: "rules", Memory: strings.Repeat("work completed\n", 4096), MaxBytes: 16 << 20, Projection: &p, RedactionVersion: func() int { return 0 }, Redact: func(s string) string { return strings.Map(func(r rune) rune { return r }, s) }}
-	if _, err := Build(in); err != nil {
-		b.Fatal(err)
-	}
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := Build(in); err != nil {
-			b.Fatal(err)
-		}
 	}
 }

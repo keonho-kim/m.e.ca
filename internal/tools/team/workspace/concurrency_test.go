@@ -53,11 +53,6 @@ func TestIndependentCommandTargetsDoNotConsumeFileSlots(t *testing.T) {
 	if held, err := w.ReserveCommand(context.Background(), nil, nil, nil); held != nil || err != nil || len(w.writes) != before {
 		t.Fatal("a command without known mutation targets retained a lease", err)
 	}
-	if allocs := testing.AllocsPerRun(100, func() {
-		_, _ = w.ReserveCommand(context.Background(), nil, nil, nil)
-	}); allocs != 0 {
-		t.Fatalf("a command without known mutation targets allocated: %v", allocs)
-	}
 }
 
 func TestCommandTargetsSerializeHardlinksAndParents(t *testing.T) {

@@ -8,8 +8,6 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 
 	"encoding/json"
-	"fmt"
-	"strings"
 	"testing"
 
 	record "github.com/keonho-kim/meca/internal/agent/record"
@@ -37,20 +35,6 @@ func TestInterfaceDecisionAdvancesProgressWithoutRewritingFiles(t *testing.T) {
 	p.SetWork("Original interface", []string{"/project/auth"}, "Authenticate(token) returns User", 0)
 	if r.progress != before {
 		t.Fatal("cycling back to a known contract renewed progress")
-	}
-}
-
-func BenchmarkOperationEvidence(b *testing.B) {
-	for _, size := range []int{0, 32 << 10, 1 << 20} {
-		b.Run(fmt.Sprint(size), func(b *testing.B) {
-			output, _ := json.Marshal(map[string]string{"Stdout": strings.Repeat("x", size), "Stderr": ""})
-			event := record.Event{Output: output, Operation: &tool.Operation{Name: "execute_command", Command: "check", Process: &tool.ProcessOutcome{Status: "exited"}}}
-			b.ReportAllocs()
-			b.ResetTimer()
-			for b.Loop() {
-				operationProgress(event)
-			}
-		})
 	}
 }
 

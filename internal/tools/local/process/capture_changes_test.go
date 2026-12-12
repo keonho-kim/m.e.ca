@@ -1,6 +1,6 @@
 // Purpose: Verify changed-byte projection avoids copying retained prefixes and resets safely after rotation.
-// Pattern: Observable allocation benchmark and capture contract tests.
-// Usage: go test -bench BenchmarkCaptureAppend -benchmem ./internal/tools/local/process.
+// Pattern: Capture contract tests.
+// Usage: go test ./internal/tools/local/process.
 // Related: internal/tools/local/process/capture_changes.go, internal/tools/local/process/output.go.
 package process
 
@@ -27,29 +27,5 @@ func TestCaptureAppendAndRotation(t *testing.T) {
 		if rotated.Append || !strings.HasSuffix(rotated.Text, "yyyy") {
 			t.Fatal("rotation used an invalid append offset")
 		}
-	}
-}
-
-func BenchmarkCaptureAppend(b *testing.B) {
-	var o cappedOutput
-	_, _ = o.Write(bytes.Repeat([]byte("x"), 8<<20))
-	previous := o.changesLocked(0, 0)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		_, _ = o.Write([]byte("x"))
-		previous = o.changesLocked(previous.Revision, previous.Total)
-	}
-}
-
-func BenchmarkCaptureFullSnapshot(b *testing.B) {
-	var o cappedOutput
-	_, _ = o.Write(bytes.Repeat([]byte("x"), 8<<20))
-	previous := o.snapshot(0)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		_, _ = o.Write([]byte("x"))
-		previous = o.snapshot(previous.Revision)
 	}
 }

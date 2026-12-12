@@ -1,14 +1,12 @@
-// Purpose: Measure completed Responses retention without real model calls.
-// Pattern: Immutable stream-fixture benchmark.
-// Usage: go test ./internal/provider/protocol/responses -run '^$' -bench BenchmarkCompletedResponse -benchmem.
+// Purpose: Verify completed responses retain opaque output and release temporary drafts.
+// Pattern: Immutable stream-fixture tests.
+// Usage: go test ./internal/provider/protocol/responses.
 // Related: internal/provider/protocol/responses/stream.go, internal/provider/protocol/responses/continuation.go.
 package responses
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
-	"strings"
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -91,22 +89,5 @@ func TestEmptyOutputDoesNotCreateContinuation(t *testing.T) {
 	}
 	if len(state.Continuation) != 0 {
 		t.Fatal("empty native output became a replayable continuation")
-	}
-}
-
-func BenchmarkCompletedResponse(b *testing.B) {
-	item := map[string]any{"type": "message", "content": []any{map[string]any{"type": "output_text", "text": strings.Repeat("x", 1<<20)}}, "opaque": json.Number("9007199254740993")}
-	done, _ := json.Marshal(map[string]any{"type": "response.output_item.done", "output_index": 0, "item": item})
-	complete, _ := json.Marshal(map[string]any{"type": "response.completed", "response": map[string]any{"status": "completed", "output": []any{item}}})
-	b.SetBytes(int64(len(done) + len(complete)))
-	b.ReportAllocs()
-	for b.Loop() {
-		decoder := Decoder{Retain: true}
-		state := native.State{Streaming: true}
-		for _, frame := range [][]byte{done, complete} {
-			if err := decoder.Consume(frame, false, &state, func(modelapi.Event) error { return nil }); err != nil {
-				b.Fatal(err)
-			}
-		}
 	}
 }

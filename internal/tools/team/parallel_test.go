@@ -159,5 +159,4 @@ func TestTeamCommandsOverlapAcrossPeersAndNativeBatch(t *testing.T) {
 		}
 	}
 	close(reports)
-	t.Logf("two peers, %d concurrent command entries, %d paired results per private SQLite session", 2*commandsPerPeer, commandsPerPeer)
 }

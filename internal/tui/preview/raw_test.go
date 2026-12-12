@@ -1,5 +1,5 @@
 // Purpose: Verify sparse preview layout returns numbered visible rows and preserves scrolling bounds.
-// Pattern: Pure presentation contract tests and benchmark.
+// Pattern: Pure presentation contract tests.
 // Usage: go test ./internal/tui/preview.
 // Related: internal/tui/preview/raw.go, internal/tui/session/file_preview.go.
 package preview
@@ -31,14 +31,5 @@ func TestLayoutVisibleWindow(t *testing.T) {
 	p.Truncated = true
 	if p.Count(80) != 131073 || len(p.Window(80, 131072, 5, locale.English)) != 1 {
 		t.Fatal("truncation marker lost")
-	}
-}
-
-func BenchmarkLayoutWindow(b *testing.B) {
-	text := strings.Repeat("x\n", 131072)
-	b.ReportAllocs()
-	for b.Loop() {
-		p := Layout{Content: text}
-		p.Window(80, 131050, 24, locale.English)
 	}
 }

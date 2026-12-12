@@ -38,7 +38,6 @@ func TestSingleCallAfterPreviousSummary(t *testing.T) {
 	if err != nil || !changed || calls != 1 || bytes > c.Settings.MaxInputBytes {
 		t.Fatalf("changed=%t calls=%d bytes=%d err=%v", changed, calls, bytes, err)
 	}
-	t.Logf("raw observations=%d bytes; request=%d bytes; calls=%d", len(repo.records[1].Text)+len(repo.records[2].Text), bytes, calls)
 }
 
 func TestSingleCallPreservesMemoryWhenInstructionsCannotFit(t *testing.T) {

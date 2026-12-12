@@ -28,7 +28,6 @@ func TestAliasSkillSuggestionLoadsByName(t *testing.T) {
 	if err != nil || len(hints) != 1 {
 		t.Fatalf("hints=%+v err=%v", hints, err)
 	}
-	t.Logf("suggested name=%q id=%q", hints[0].Name, hints[0].ID)
 	if _, err := r.Load(context.Background(), instruction.Selector{ID: hints[0].Name}, true); err != nil {
 		t.Fatalf("loading the suggested name failed: %v", err)
 	}

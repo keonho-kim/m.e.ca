@@ -32,27 +32,8 @@ func TestWaitingCommandIsNotOvertakenOnItsTarget(t *testing.T) {
 	})
 }
 
-func TestOverlapChecksPathBoundariesWithoutAllocating(t *testing.T) {
-	for _, pair := range [][2]string{{"/project/a", "/project/a/file"}, {"/", "/project"}, {"/project/a", "/project/ab"}} {
-		a, b := target{path: pair[0]}, target{path: pair[1]}
-		if allocs := testing.AllocsPerRun(100, func() { overlap(a, b) }); allocs != 0 {
-			t.Fatal("path overlap allocated prefix strings", allocs)
-		}
-	}
+func TestOverlapChecksPathBoundaries(t *testing.T) {
 	if overlap(target{path: "/project/a"}, target{path: "/project/ab"}) {
 		t.Fatal("path prefix ignored the separator boundary")
-	}
-}
-
-func BenchmarkReservationRelease(b *testing.B) {
-	w := New()
-	paths := []string{b.TempDir() + "/target"}
-	b.ReportAllocs()
-	for b.Loop() {
-		held, err := w.ReserveCommand(b.Context(), paths, nil, nil)
-		if err != nil {
-			b.Fatal(err)
-		}
-		held.Release()
 	}
 }

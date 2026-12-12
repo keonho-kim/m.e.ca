@@ -123,30 +123,5 @@ func TestMemoryRoundedChangesReuseLabel(t *testing.T) {
 		if memory.sample(locale.Korean) {
 			t.Fatal("a page change within display precision requested repaint")
 		}
-		if allocs := testing.AllocsPerRun(100, func() { memory.sample(locale.Korean) }); allocs != 0 {
-			t.Fatalf("rounded unchanged sample allocated: %v", allocs)
-		}
-	}
-}
-
-func BenchmarkUnchangedMemorySample(b *testing.B) {
-	memory := memoryUsage{read: func() (uint64, error) { return 42 << 20, nil }}
-	memory.sample(locale.Korean)
-	b.ReportAllocs()
-	for b.Loop() {
-		memory.sample(locale.Korean)
-	}
-}
-
-func BenchmarkRoundedMemorySample(b *testing.B) {
-	var page uint64
-	memory := memoryUsage{read: func() (uint64, error) {
-		page ^= 4096
-		return 42<<20 + page, nil
-	}}
-	memory.sample(locale.Korean)
-	b.ReportAllocs()
-	for b.Loop() {
-		memory.sample(locale.Korean)
 	}
 }

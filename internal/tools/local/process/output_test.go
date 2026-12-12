@@ -5,9 +5,6 @@
 package process
 
 import (
-	"context"
-	"os"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -27,20 +24,6 @@ func TestLargeOutputPreservesHeadAndFailureTail(t *testing.T) {
 	}
 }
 
-func BenchmarkCommandCapture64MiB(b *testing.B) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		b.Skip("requires the supported host shell")
-	}
-	root := b.TempDir()
-	b.ReportAllocs()
-	for b.Loop() {
-		out, err := Run(context.Background(), root, "head -c 67108864 /dev/zero", os.Environ())
-		if err != nil || out.ExitCode != 0 {
-			b.Fatal(err, out.ExitCode)
-		}
-	}
-}
-
 func TestOutputRingUnevenChunks(t *testing.T) {
 	source := strings.Repeat("0123456789abcdefghijklmnopqrstuvwxyz", captureHalf*3/36+10)
 	var out cappedOutput
@@ -52,20 +35,5 @@ func TestOutputRingUnevenChunks(t *testing.T) {
 	want := source[:captureHalf] + "\n[... output omitted ...]\n" + source[len(source)-captureHalf:]
 	if got := out.String(); got != want {
 		t.Fatal("ring changed captured head or tail")
-	}
-}
-
-var capturedBenchmarkOutput string
-
-func BenchmarkCappedOutput64MiB(b *testing.B) {
-	chunk := []byte(strings.Repeat("x", 32*1024))
-	b.SetBytes(64 * 1024 * 1024)
-	b.ReportAllocs()
-	for b.Loop() {
-		var out cappedOutput
-		for range 2048 {
-			out.Write(chunk)
-		}
-		capturedBenchmarkOutput = out.String()
 	}
 }

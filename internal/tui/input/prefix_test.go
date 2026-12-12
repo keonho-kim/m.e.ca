@@ -56,15 +56,3 @@ func TestWrappedPrefixCursorAndVerticalMotionStayWithinEditableBody(t *testing.T
 		t.Fatal("prefix retained")
 	}
 }
-
-func BenchmarkCachedPrefixedWindow(b *testing.B) {
-	var editor Editor
-	editor.Set("Check these screenshots")
-	editor.SetPrefix("> [IMAGE:1] [IMAGE:2] ")
-	editor.Window(120, 8)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		editor.Window(120, 8)
-	}
-}

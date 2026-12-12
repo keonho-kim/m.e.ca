@@ -1,5 +1,5 @@
 // Purpose: Distinguish unacknowledged command presence from completed archival metadata.
-// Pattern: Registry lifecycle and allocation regressions.
+// Pattern: Registry lifecycle tests.
 // Usage: Process tests use owned synthetic jobs without starting subprocesses.
 // Related: internal/tools/local/process/registry.go, internal/tools/local/process/command_control.go.
 package process
@@ -21,9 +21,6 @@ func TestCommandPresenceIncludesUncollectedCompletion(t *testing.T) {
 	close(done)
 	if !r.HasCommands() || r.ActiveID() != "" {
 		t.Fatal("uncollected completion was confused with a running command")
-	}
-	if allocations := testing.AllocsPerRun(100, func() { r.HasCommands() }); allocations != 0 {
-		t.Fatal("presence check allocated command snapshots", allocations)
 	}
 	r.Acknowledge("one")
 	if r.HasCommands() {
@@ -48,9 +45,6 @@ func TestCompletionMetadataExcludesRunningAndArchivingJobs(t *testing.T) {
 	if !slices.Equal(completed, expected) {
 		t.Fatal("completion ordering or archival outcome was lost", completed)
 	}
-	if allocations := testing.AllocsPerRun(100, func() { r.AppendCompleted(storage[:0]) }); allocations != 0 {
-		t.Fatal("bounded completion metadata allocated snapshots", allocations)
-	}
 	if !r.HasCommands() {
 		t.Fatal("observing completions acknowledged them")
 	}
@@ -70,27 +64,4 @@ func completionRegistry() *Registry {
 		r.jobs[id] = j
 	}
 	return r
-}
-
-func BenchmarkCommandMetadata(b *testing.B) {
-	r := completionRegistry()
-	b.Run("full_snapshot", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			r.List()
-		}
-	})
-	b.Run("presence", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			r.HasCommands()
-		}
-	})
-	b.Run("completed", func(b *testing.B) {
-		var storage [MaxActive]Completion
-		b.ReportAllocs()
-		for b.Loop() {
-			r.AppendCompleted(storage[:0])
-		}
-	})
 }

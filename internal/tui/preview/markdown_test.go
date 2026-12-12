@@ -57,13 +57,3 @@ func TestMarkdownLayoutModesAndRefresh(t *testing.T) {
 		t.Fatal("empty preview retained its previous layout or source")
 	}
 }
-
-func BenchmarkMarkdownLayoutWindow(b *testing.B) {
-	p := Layout{Path: "guide.md", Content: strings.Repeat("## Heading\n\nA **formatted** paragraph.\n\n", 4096)}
-	count := p.Count(80)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		p.Window(80, count-24, 24, locale.English)
-	}
-}

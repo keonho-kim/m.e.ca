@@ -93,7 +93,6 @@ func TestCodeResultSharesNativeOriginal(t *testing.T) {
 			if stored > len(original)+2048 {
 				t.Fatalf("original was duplicated: original=%d stored=%d", len(original), stored)
 			}
-			t.Logf("original=%d result=%d stored=%d", len(original), len(body), stored)
 			messages, err := store.ContextMessages(t.Context(), store.Session().ID, 0, 8<<20, false, nil)
 			if err != nil || len(messages) != 1 || messages[0].Content != string(body) {
 				t.Fatalf("restored message mismatch: %v", err)

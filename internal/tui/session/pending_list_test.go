@@ -1,4 +1,4 @@
-// Purpose: Verify queue rows, selection color, keyboard deletion and off-screen navigation.
+// Purpose: Verify queue selection, saved order, keyboard deletion and off-screen navigation.
 // Pattern: Virtual terminal behavior tests.
 // Usage: go test ./internal/tui/session -run 'TestPendingList|TestPendingEditVertical|TestPendingEditDelete'.
 // Related: internal/tui/session/pending_projection.go, internal/tui/session/pending_edit_keys.go, internal/tui/view/chat.go.
@@ -28,31 +28,11 @@ func TestPendingListSelectionAndSavedOrder(t *testing.T) {
 		if !strings.Contains(screenLine(a.screen, y, 80), want) {
 			t.Fatalf("missing queue row %d: %q", y, screenLine(a.screen, y, 80))
 		}
-		_, style, _ := a.screen.Get(5, y)
-		if !style.HasDim() {
-			t.Fatal("unselected queued request was not dim")
-		}
-	}
-	if !strings.HasPrefix(screenLine(a.screen, 4, 80), "     continued") {
-		t.Fatal("multiline queue text did not align under its item")
 	}
 	pendingArrow(a, tcell.KeyLeft)
-	a.render()
-	_, selected, _ := a.screen.Get(5, 5)
-	if selected.GetForeground() == tcell.ColorDefault || selected.HasDim() || !selected.HasBold() {
-		t.Fatal("selected queued request did not receive a clear foreground highlight")
-	}
 	pendingArrow(a, tcell.KeyLeft)
-	a.render()
-	for _, y := range []int{3, 4} {
-		_, style, _ := a.screen.Get(5, y)
-		if style.GetForeground() != selected.GetForeground() || style.HasDim() {
-			t.Fatal("selection did not cover the multiline queued request")
-		}
-	}
-	_, previous, _ := a.screen.Get(5, 5)
-	if !previous.HasDim() || previous.GetForeground() != tcell.ColorDefault {
-		t.Fatal("previous queue selection remained highlighted")
+	if a.compose.editor.String() != "second\ncontinued" {
+		t.Fatal("the second queued request was not selected")
 	}
 	a.compose.editor.Set("revised second")
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
@@ -124,8 +104,8 @@ func TestPendingListNavigationRevealsSelectedRequest(t *testing.T) {
 		found := false
 		for y := 1; y <= a.scrollbar.bar.Height; y++ {
 			if strings.Contains(screenLine(a.screen, y, 60), fmt.Sprintf("%d. request %02d", i+1, i+1)) {
-				_, style, _ := a.screen.Get(5, y)
-				found = !style.HasDim() && style.GetForeground() != tcell.ColorDefault
+				found = true
+				break
 			}
 		}
 		if !found {

@@ -79,7 +79,6 @@ func TestInvitationLeavesUnrelatedTeammatesIdle(t *testing.T) {
 	if signalled != 0 {
 		t.Fatalf("%d unrelated teammates received a wake signal", signalled)
 	}
-	t.Logf("one invitation with %d existing teammates sent %d wake signals", existing, signalled)
 	messages, err := (&Peer{ID: "Ren", room: r}).ReadMessages(r.ctx, 0)
 	if err != nil || len(messages) != 1 {
 		t.Fatalf("invitation must remain public: %v %v", messages, err)

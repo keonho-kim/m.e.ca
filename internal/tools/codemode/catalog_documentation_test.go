@@ -95,21 +95,3 @@ func TestCatalogDocumentationPreservesLeadingDigitToolName(t *testing.T) {
 		t.Fatalf("valid tool identity produced invalid TypeScript: %+v", result.Errors)
 	}
 }
-
-func BenchmarkCatalogDocumentation(b *testing.B) {
-	for _, workload := range []struct {
-		name  string
-		tools []tool.Definition
-	}{
-		{"local", local.Definitions()}, {"all", completeDefinitions()},
-	} {
-		b.Run(workload.name, func(b *testing.B) {
-			b.ReportAllocs()
-			bytes := 0
-			for b.Loop() {
-				bytes = len(codemode.Definition(workload.tools).Description)
-			}
-			b.ReportMetric(float64(bytes), "description-B")
-		})
-	}
-}

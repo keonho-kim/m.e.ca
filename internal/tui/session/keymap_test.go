@@ -28,7 +28,6 @@ func TestKeymapMatchesFocusedScreen(t *testing.T) {
 			if !strings.Contains(footer, test.want) || !strings.Contains(footer, "Ctrl+C") {
 				t.Fatalf("footer=%q", footer)
 			}
-			assertForegroundOnly(t, a.screen)
 		})
 	}
 	a := fixture(t)

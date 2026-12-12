@@ -71,3 +71,20 @@ for (const method of ['pointer', 'keyboard'] as const) {
     await expect(history.getByText('MECA integration', { exact: true })).toBeVisible();
   });
 }
+
+test('invalid provider addresses return focus to the field and explain the error', async ({
+  page,
+  server: fixture,
+}) => {
+  await connectBrowser(page, fixture);
+  await create(page);
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  const endpoint = page.getByRole('textbox', { name: /Base URL/ });
+  await endpoint.fill('https://');
+  await page.getByRole('button', { name: '연결 진단', exact: true }).click();
+  await expect(endpoint).toBeFocused();
+  await expect(endpoint).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    page.getByText('올바른 HTTP 또는 HTTPS 서버 주소를 입력해 주세요.', { exact: true })
+  ).toBeVisible();
+});

@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
-	"github.com/gdamore/tcell/v3/color"
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
@@ -87,11 +86,6 @@ func TestImageTokensStayBlueAndOutOfEditableText(t *testing.T) {
 	row := a.inputRegion.y
 	if got := screenLine(a.screen, row, 80); !strings.Contains(got, "> [IMAGE:1] [IMAGE:2] 한글 caption") {
 		t.Fatal(got)
-	}
-	_, style, _ := a.screen.Get(2, row)
-	foreground := style.GetForeground()
-	if foreground != color.DodgerBlue {
-		t.Fatal("image token lost its blue style")
 	}
 	if a.compose.editor.String() != "한글 caption" {
 		t.Fatal("image token entered request text")

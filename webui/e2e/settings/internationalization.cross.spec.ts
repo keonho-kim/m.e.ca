@@ -1,4 +1,4 @@
-// Purpose: Verify eight persisted locales, readable layouts and atomic translation loading.
+// Purpose: Verify eight persisted locales, draft preservation and atomic translation loading.
 // Pattern: Browser language contracts against the isolated server.
 // Usage: Run in Chromium, Firefox and WebKit with the portable suite.
 // Related: webui/src/shared/i18n/, webui/src/pages/workspace/ui/navigation/language-menu.tsx.
@@ -20,7 +20,7 @@ test('eight languages preserve drafts and the editor while switching and reopeni
   page,
   context,
   server,
-}, info) => {
+}) => {
   const languagesRequested: string[] = [];
   page.on('request', (request) => {
     if (/\/ui\/assets\/(zh-CN|ja|fr|de|es|pt-BR)-/.test(request.url()))
@@ -57,15 +57,7 @@ test('eight languages preserve drafts and the editor while switching and reopeni
       await expect(draft).toHaveText(literal);
       await expect(editor).toHaveValue(source);
       expect(await editor.evaluate((element, first) => element === first, original)).toBe(true);
-      for (const width of [1440, 390]) {
-        await page.setViewportSize({ width, height: 1000 });
-        await expect(editor).toBeVisible();
-        await expect
-          .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-          .toBe(true);
-        await page.screenshot({ path: info.outputPath(`${locale}-${width}.png`), fullPage: true });
-      }
-      await page.setViewportSize({ width: 1440, height: 1000 });
+      await expect(editor).toBeVisible();
       language = menu;
     }
     expect(languagesRequested.length).toBeGreaterThan(0);
@@ -144,12 +136,6 @@ test('fixed commands follow locale changes and open the keyboard-accessible lang
   await expect(page.getByRole('option').filter({ hasText: '!language' })).toContainText(
     'Langue de l’interface'
   );
-  await expect
-    .poll(async () => {
-      const bounds = await page.getByRole('listbox').boundingBox();
-      return bounds ? bounds.x + bounds.width : Infinity;
-    })
-    .toBeLessThanOrEqual(390);
   await rpc(page, { setSettings: { language: 'ja' } });
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja-JP');
   await expect(draft).toHaveText('!language');

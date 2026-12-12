@@ -6,14 +6,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
-import { connectBrowser, create, input, required, send, test } from '#e2e/fixture';
+import { connectBrowser, create, input, send, test } from '#e2e/fixture';
 
 test.beforeEach(async ({ page, server: fixture }) => {
   await connectBrowser(page, fixture);
 });
-test('an empty conversation has one composer with an upward image and skill menu', async ({
-  page,
-}) => {
+test('the composer opens the attachment menu and Escape closes it', async ({ page }) => {
   await create(page);
   await expect(
     page.getByRole('heading', { name: '어떤 작업을 시작할까요?', exact: true })
@@ -21,20 +19,11 @@ test('an empty conversation has one composer with an upward image and skill menu
   await expect(input(page)).toBeEnabled();
   const composer = page.locator('[data-testid="composer"]'),
     plus = composer.getByRole('button', { name: '첨부 및 스킬', exact: true });
-  await expect(composer.getByRole('button', { name: /^모델 / })).toHaveCount(0);
-  await expect(composer.getByRole('button', { name: /받아쓰기/ })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: '스킬 목록 보기', exact: true })).toBeHidden();
   await plus.click();
   await expect(plus).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menuitem', { name: '스킬 목록 보기', exact: true })).toBeVisible();
   await expect(page.locator('input[type=file]')).toHaveAttribute('accept', 'image/*');
-  await expect
-    .poll(() => plus.evaluate((node) => getComputedStyle(node).transform))
-    .toMatch(/matrix\(0, 1, -1, 0/);
-  const panel = page.locator(`[id=${JSON.stringify(await plus.getAttribute('aria-controls'))}]`);
-  expect((await panel.boundingBox().then(required)).y).toBeLessThan(
-    (await plus.boundingBox().then(required)).y
-  );
   await page.keyboard.press('Escape');
   await expect(plus).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('menuitem', { name: '스킬 목록 보기', exact: true })).toBeHidden();

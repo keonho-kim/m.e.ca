@@ -1,4 +1,4 @@
-// Purpose: Verify streamed, completed, interrupted and restored Thinking shares muted Markdown rendering.
+// Purpose: Verify Thinking Markdown across streaming, completion, interruption and restoration.
 // Pattern: Virtual terminal and temporary-history integration tests.
 // Usage: go test ./internal/tui/session -run TestThinkingMarkdown.
 // Related: internal/tui/session/chat_projection.go, internal/tui/session/runtime_events.go, internal/tui/transcript/events.go.
@@ -8,8 +8,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-
-	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
@@ -79,9 +77,5 @@ func checkThinkingMarkdown(t *testing.T, a *app) {
 	}
 	if strings.Contains(body.String(), "# Review") || strings.Contains(body.String(), "`main.go`") {
 		t.Fatal("Thinking markup was shown literally")
-	}
-	_, style, _ := a.screen.Get(0, 1)
-	if want := tcell.AttrBold | tcell.AttrDim; style.GetAttributes()&want != want || style.GetBackground() != tcell.ColorDefault {
-		t.Fatal("Thinking heading lost its bold, dim or default-background style")
 	}
 }
