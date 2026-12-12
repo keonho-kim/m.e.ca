@@ -3,7 +3,7 @@
 // Purpose: Exercise two real parallel command executions through the embedded UI's full event and history path.
 // Pattern: Deterministic native-call provider fixture.
 // Usage: uiProvider routes PARALLEL_FIXTURE generations here.
-// Related: cmd/meca/ui_provider_test.go, webui/e2e/tool-batches.spec.ts.
+// Related: cmd/meca/ui_provider_test.go, webui/e2e/tools/tool-batches.spec.ts.
 package main
 
 import (

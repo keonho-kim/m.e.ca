@@ -60,6 +60,7 @@ const Editor = memo(function Editor({
     saved = useRef(initialText),
     dirty = useRef(false);
   const root = useRef<HTMLDivElement>(null),
+    textarea = useRef<HTMLTextAreaElement>(null),
     library = useRef<SimpleEditorHandle>(null);
   const trimPending = useRef(false),
     rejected = useRef(false);
@@ -89,12 +90,15 @@ const Editor = memo(function Editor({
   const fits = useMemo(() => editorTextAdmission(maxBytes), [maxBytes]);
   const accept = useCallback(
     (value: string) => {
-      const valid = fits(value);
+      const valid = fits(
+        value,
+        value.length * 3 > maxBytes ? textarea.current?.selectionStart : undefined
+      );
       if (!valid && !rejected.current) failed.current(failure('editor_limit'));
       rejected.current = !valid;
       return valid;
     },
-    [fits]
+    [fits, maxBytes]
   );
   useEffect(() => {
     root.current?.querySelector('textarea')?.setAttribute('aria-label', path);
@@ -103,6 +107,7 @@ const Editor = memo(function Editor({
   useLayoutEffect(() => {
     const input = root.current?.querySelector('textarea');
     if (!input) return;
+    textarea.current = input;
     const beforeInput = (event: InputEvent) => {
       const inserted = event.data ?? event.dataTransfer?.getData('text/plain');
       if (
@@ -120,7 +125,10 @@ const Editor = memo(function Editor({
       else library.current?.replaceSelection(inserted);
     };
     input.addEventListener('beforeinput', beforeInput);
-    return () => input.removeEventListener('beforeinput', beforeInput);
+    return () => {
+      textarea.current = null;
+      input.removeEventListener('beforeinput', beforeInput);
+    };
   }, [accept, maxBytes]);
   useEffect(() => {
     const element = root.current?.querySelector('pre');

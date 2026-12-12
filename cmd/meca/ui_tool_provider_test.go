@@ -3,7 +3,7 @@
 // Purpose: Reproduce intermediate responses around two real command executions for browser checks.
 // Pattern: Request-cancelled, manually advanced local model fixture.
 // Usage: uiProvider routes repeated-tool requests and private test controls here.
-// Related: cmd/meca/ui_provider_test.go, webui/e2e/tool-presentation.spec.ts.
+// Related: cmd/meca/ui_provider_test.go, webui/e2e/tools/tool-presentation.spec.ts.
 package main
 
 import (

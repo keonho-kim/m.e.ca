@@ -1,7 +1,7 @@
 // Purpose: Verify simultaneous view and history formatting share safely initialized catalogs.
 // Pattern: Concurrent presentation contract with explicit worker ownership.
 // Usage: go test -race ./internal/tui/locale -run TestConcurrentCatalogUse -count=1.
-// Related: internal/tui/locale/catalog.go, internal/tui/session/settings_save.go.
+// Related: internal/tui/locale/catalog.go, internal/tui/session/language_save.go.
 package locale
 
 import (

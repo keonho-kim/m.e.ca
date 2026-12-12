@@ -9,7 +9,7 @@ import { type BrowserFixture, withBrowserServer } from '#e2e/server';
 
 export type { BrowserFixture } from '#e2e/server';
 
-export async function connectBrowser(page: Page, fixture: BrowserFixture) {
+export async function authenticateBrowser(page: Page, fixture: BrowserFixture) {
   // Non-desktop behavior specs must not open a system dialog on the developer machine.
   await page.route('**/v1/ui/pick-folder', (route) => route.fulfill({ status: 503 }));
   const response = await page.request.post(`${fixture.url}/v1/ui/login`, {
@@ -20,6 +20,10 @@ export async function connectBrowser(page: Page, fixture: BrowserFixture) {
     },
   });
   expect(response.ok(), 'isolated browser authentication').toBe(true);
+}
+
+export async function connectBrowser(page: Page, fixture: BrowserFixture) {
+  await authenticateBrowser(page, fixture);
   await page.goto(`${fixture.url}/ui/`);
   await expect(page.getByRole('tab', { name: '대화', exact: true })).toBeVisible();
 }
@@ -38,10 +42,15 @@ export function historyPage(items: import('@/shared/api').HistoryItemJson[], bef
   return { items, before, through: String(through) };
 }
 export async function create(page: Page, workspace = 'alpha') {
+  await workspaceButton(page, workspace).click();
+  return createInGroup(page, workspace);
+}
+
+// Keep the current route until the new conversation is selected.
+export async function createInGroup(page: Page, workspace = 'alpha') {
   const group = page.locator('[data-testid="workspace-group"]').filter({
     has: page.getByRole('button').filter({ has: page.getByText(workspace, { exact: true }) }),
   });
-  await workspaceButton(page, workspace).click();
   const previous = page.url();
   await group.getByRole('button', { name: '새 대화', exact: true }).click();
   await page.waitForURL((url) => url.href !== previous && url.pathname.includes('/c/session_'));
@@ -81,10 +90,12 @@ export const test = base.extend<{
   server: BrowserFixture;
   archive: boolean;
   externalHost: boolean;
+  bundledSkills: boolean;
 }>({
   archive: [false, { option: true }],
+  bundledSkills: [false, { option: true }],
   externalHost: [false, { option: true }],
-  server: async ({ context, archive, externalHost }, use) =>
+  server: async ({ context, archive, externalHost, bundledSkills }, use) =>
     withBrowserServer(
       async (server) => {
         try {
@@ -93,6 +104,8 @@ export const test = base.extend<{
           await context.close();
         }
       },
-      { archive, externalHost }
+      { archive, externalHost, bundledSkills }
     ),
 });
+
+export const skillTest = test.extend({ bundledSkills: true });

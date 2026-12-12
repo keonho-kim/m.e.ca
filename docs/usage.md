@@ -246,7 +246,7 @@ meca /path/to/project --server --ui
 - Left workspace/conversation list supports selection, creation and deletion. First send creates a conversation for the selected workspace.
 - Header tabs select chat/files/skills. Sidebar collapse is above; settings/theme below. Conversation links open in new tabs.
 - Local workspace addition uses the OS folder picker; remote access uses a server folder modal supporting creation/selection.
-- Conversation search covers saved messages/Thinking and navigates original positions, excluding tool originals.
+- The header shows search when the conversation has saved content. Search saved messages and Thinking and jump to the original position. Open tool disclosures to inspect tool originals.
 - Workspaces run independently; accepted tasks continue after navigation. Leaving unsaved files asks for confirmation.
 
 ### WebUI commands and settings
@@ -276,10 +276,12 @@ meca /path/to/project --server --ui
 | Enter | Send / steer active work |
 | Shift+Enter | New line |
 | Ctrl/Cmd+Enter | Queue follow-up |
+| Ctrl/Cmd+K in the composer | Open Commands and skills without sending the draft |
 | Send button with empty input | Stop active work |
 
 - Open suggestions take precedence; IME Enter never submits during composition.
-- Reopen an open command or skill menu after resizing the viewport to refresh its position.
+- Type `!` for inline command suggestions or `#` for skills. Use the arrow keys and Enter or Tab to insert a suggestion. Escape dismisses the list. Submit a completed command to run it.
+- For a separate search, choose **+ → Commands and skills** or press **Ctrl/Cmd+K** in the composer. Prefix a query with `!` to find a command by name or localized description, or `#` to find a skill by name prefix. Selecting a command runs it directly. Selecting a skill inserts its mention into the draft. Escape returns to the composer.
 - Attach through plus/drop/paste; remove with thumbnail X. Explicit clipboard shortcuts: Alt+V, macOS Ctrl+V. Use file selection when clipboard permissions/security context prevent reading.
 - Select skills from plus to insert mentions. [Images](models.md#image-input) · [Skills](skills.md).
 
@@ -289,7 +291,7 @@ meca /path/to/project --server --ui
 
 - The transcript separates answers, Thinking, tools and completion statistics. Current usage appears under the composer; task metrics follow output.
 - Tool names expand results; the request disclosure reads arguments lazily. Large results page by field/range from stored originals, independent of model-only JSON representation.
-- Code Mode groups nested tools with indentation. Tool disclosures expose the command, request, output or diff.
+- Code Mode groups nested tools with indentation. Tool disclosures expose the command, request, output or diff. Expand **Execution details** to inspect the labeled metadata.
 - Saved history follows live publication order. Long conversations load in pages and render a visible window while retaining focused rows and reading position.
 - The jump-to-bottom button appears while reading earlier content and stays hidden during automatic following. Transcript focus pauses following; composer focus leaves it active.
 - A missing selected team member resets the filter to all members. Completed output remains visible until saved history confirms it, including same-server reconnects.
@@ -305,8 +307,10 @@ meca /path/to/project --server --ui
 
 ### WebUI file and content safety
 
-- Selecting files opens editing; Markdown Preview/Raw reads the draft, and ordinary preview clicks return to Raw.
-- Files remain unchanged until save. Editing accepts complete UTF-8 documents up to 2MiB and checks external revisions.
+- In **Files**, open **Folder tree** beside Refresh to browse the current branch. Expand or collapse with Right or Left, move with Up or Down, and press Enter to open a folder. Choose **Select folder** to navigate. Use the parent button or path field for earlier ancestors.
+- **Move** uses the same tree. Browse up to 50 child folders at a time with **Previous page** and **Next page**. Choose the destination, then confirm the move. Browsing a branch alone changes no files.
+- Selecting a file opens the editor. Markdown Preview and Raw share the draft. Click the preview to return to Raw.
+- Editing accepts complete UTF-8 documents up to 2 MiB and checks external revisions. A brief confirmation appears after a successful save when no newer edits are pending. Conflicts keep the draft available for recovery.
 - Binary, oversized or redacted files are read-only. Entry menus support reference, rename, move and deletion; folder drop moves files.
 - Remote Markdown images remain links rather than auto-loading. Attachment previews are derived images separate from originals.
 - [Paging, revisions and mutations](server.md#browser-integration).

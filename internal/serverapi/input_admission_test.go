@@ -1,7 +1,7 @@
-// Purpose: Keep tiny controls available while an independent chunked read waits.
-// Pattern: Deterministic transport admission regression test.
-// Usage: go test ./internal/serverapi -run TestChunkedControlAdmission.
-// Related: internal/serverapi/transport.go, internal/serverapi/admission/input.go.
+// Purpose: Verify request admission, input deadlines and capacity limits.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/serverapi.
+// Related: internal/serverapi/transport.go, internal/serverapi/admission/input.go, internal/serverapi/http.go.
 package serverapi
 
 import (
@@ -11,6 +11,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
+	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 )
 
 type eofNoticeBody struct {
@@ -58,5 +62,95 @@ func TestChunkedControlAdmission(t *testing.T) {
 	transport.ServeHTTP(writer, second)
 	if writer.Code != 200 {
 		t.Fatalf("independent control: %d %s", writer.Code, writer.Body)
+	}
+}
+
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	read      time.Time
+	set       bool
+	cancel    context.CancelFunc
+	flushRead time.Time
+}
+
+func (w *deadlineRecorder) SetReadDeadline(value time.Time) error {
+	w.read = value
+	w.set = w.set || !value.IsZero()
+	return nil
+}
+func (w *deadlineRecorder) FlushError() error {
+	w.flushRead = w.read
+	if w.cancel != nil {
+		w.cancel()
+	}
+	return nil
+}
+
+func TestStreamingInputDeadline(t *testing.T) {
+	f := newFixture(t, generateFunc(idleGenerator))
+	transport := nativeTransport(t, f, "sse")
+	post := httptest.NewRequest("POST", "http://localhost:8787/v1/command", strings.NewReader(`{"state":{}}`))
+	post.Header.Set("Authorization", "Bearer "+testToken)
+	post.Header.Set("Content-Type", "application/json")
+	writer := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	transport.ServeHTTP(writer, post)
+	if !writer.set || !writer.read.IsZero() || !writer.flushRead.IsZero() || writer.Code != 200 {
+		t.Fatal(writer.set, writer.read, writer.Code)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	get := httptest.NewRequestWithContext(ctx, "GET", "http://localhost:8787/v1/events", nil)
+	get.Header.Set("Authorization", "Bearer "+testToken)
+	writer = &deadlineRecorder{ResponseRecorder: httptest.NewRecorder(), cancel: cancel}
+	transport.ServeHTTP(writer, get)
+	if writer.set {
+		t.Fatal("idle GET stream received an input deadline")
+	}
+}
+
+func TestReservedControlAndReadAdmission(t *testing.T) {
+	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, _ func(model.Event) error) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}))
+	transport := nativeTransport(t, f, "sse")
+	task, cursor := startNativeTask(t, f, "reserved-control", "hold")
+	for range maxRequests {
+		transport.requests <- struct{}{}
+	}
+	response := nativeRequest(t, transport, "POST", "/v1/tasks/"+task.ID+"/cancel", "")
+	if response.Code != 200 {
+		t.Fatal("control shared ordinary request capacity", response.Code, response.Body.String())
+	}
+	for range maxRequests {
+		<-transport.requests
+	}
+	waitNativeTask(t, deadline(t), f.app, task.ID, cursor)
+	release, ok := f.api.readLimit().Try(readCapacity)
+	if !ok {
+		t.Fatal("read capacity unexpectedly busy")
+	}
+	defer release()
+	reply := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_History{History: &v1.HistoryRequest{SessionId: task.Session}}})
+	if reply.GetError().GetCode() != "resource_exhausted" {
+		t.Fatal("expensive read waited instead of rejecting", reply)
+	}
+	resources := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_Resources{Resources: &v1.Empty{}}})
+	if resources.GetResources().GetResidentBytes() == 0 && resources.GetResources().GetErrorCode() == "" {
+		t.Fatal(resources)
+	}
+}
+
+func TestInputBudgetRejectsBeforeTaskAdmission(t *testing.T) {
+	f := newFixture(t, generateFunc(idleGenerator))
+	transport := nativeTransport(t, f, "sse")
+	release, ok := transport.inputs.Try(32 << 20)
+	if !ok {
+		t.Fatal("cannot occupy control budget")
+	}
+	defer release()
+	reply := nativeRequest(t, transport, "POST", "/v1/command", `{"selectSession":{"create":true}}`)
+	if reply.Code != 429 || f.app.State().Session.ID != "" {
+		t.Fatal("control exceeded input admission", reply.Code, reply.Body.String())
 	}
 }

@@ -10,6 +10,7 @@ import { useClickableContainer } from '@astryxdesign/core/hooks';
 import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
+import { useToast } from '@astryxdesign/core/Toast';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { useDocument } from '@/pages/workspace/model/file-document';
@@ -34,6 +35,7 @@ export function FileDocument({
   showFiles?: () => void;
 }) {
   const t = useLocale();
+  const showToast = useToast();
   useEffect(() => {
     const previous = document.title;
     const title = `${path} · ${previous}`;
@@ -117,7 +119,10 @@ export function FileDocument({
             markdown={isMarkdown}
             mode={mode}
             changeMode={changeMode}
-            save={save}
+            save={async () => {
+              if (await save())
+                showToast({ body: t('saved'), uniqueID: 'document-saved', autoHideDuration: 2400 });
+            }}
             cancel={requestReset}
           />
         }

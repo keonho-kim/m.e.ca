@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
+
 	"testing"
 	"time"
 
@@ -20,9 +20,9 @@ import (
 	"github.com/gdamore/tcell/v3/vt"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/config"
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
+
 	"github.com/keonho-kim/meca/internal/provider/connection"
-	"github.com/keonho-kim/meca/internal/storage/sqlite"
+
 	tuisession "github.com/keonho-kim/meca/internal/tui/session"
 )
 
@@ -45,21 +45,13 @@ func TestNewConversationReleasesLeaseAndRetainsGlobalModel(t *testing.T) {
 	}))
 	defer server.Close()
 	home, project := t.TempDir(), t.TempDir()
-	cfg, err := bootstrap.Initialize(t.Context(), home)
-	if err != nil {
-		t.Fatal(err)
-	}
+	cfg, state, sessions := runtimeFixture(t, home, false)
 	conn, err := connection.New(connection.OpenRouter, server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.Model = config.RememberModel(connection.Selection{Connection: conn, Model: "saved-model"})
-	state := filepath.Join(home, ".meca")
 	if err := config.Save(state, cfg); err != nil {
-		t.Fatal(err)
-	}
-	sessions, err := sqlite.OpenSessions(filepath.Join(state, "sessions"))
-	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

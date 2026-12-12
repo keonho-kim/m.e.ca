@@ -8,12 +8,15 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Layout, LayoutContent, LayoutPanel } from '@astryxdesign/core/Layout';
-import { useEffect, useRef, useState } from 'react';
+import { ToastViewport } from '@astryxdesign/core/Toast';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { useFileEvents } from '@/pages/workspace/model/file-events';
 import { mutateFile } from '@/pages/workspace/model/file-mutations';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { DirectoryColumn } from '@/pages/workspace/ui/files/directory-column';
+import { EntryDialog, FolderDialog } from '@/pages/workspace/ui/files/entry-dialog';
+import type { EntryAction } from '@/pages/workspace/ui/files/entry-row';
 import { FileDocument } from '@/pages/workspace/ui/files/file-document';
 import { type FileMutationJson, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
@@ -22,10 +25,10 @@ import { discardRecoveryFile } from '@/shared/lib/reload';
 export default function Files({ target }: { target: Target }) {
   const t = useLocale(),
     folder = useWorkspaceStore((s) => s.folder);
-  const [columns, setColumns] = useState([folder]),
+  const [current, setCurrent] = useState(folder),
     [file, setFile] = useState('');
+  const [action, setAction] = useState<EntryAction | 'tree' | null>(null);
   const [watchEpoch, setWatchEpoch] = useState(0);
-  const current = columns.at(-1) ?? '.';
   const watcher = useFileEvents(target.workspace, current, file, watchEpoch);
   const watchError = watcher.error;
   const compact = useMediaQuery('(max-width: 1024px)');
@@ -37,16 +40,14 @@ export default function Files({ target }: { target: Target }) {
     else run();
   };
   useEffect(() => {
-    setColumns([folder]);
+    setAction(null);
+    setCurrent(folder);
     setFile('');
   }, [folder]);
   const open = (path: string, directory: boolean) => {
     useWorkspaceStore.getState().set({ fileDirty: false });
     if (directory) {
-      setColumns((values) => {
-        const index = values.indexOf(path);
-        return index >= 0 ? values.slice(0, index + 1) : [...values.slice(-63), path];
-      });
+      setCurrent(path);
       setFile('');
     } else setFile(path);
   };
@@ -95,17 +96,9 @@ export default function Files({ target }: { target: Target }) {
       enabled={watcher.ready}
       target={target}
       busy={mutating}
+      action={!!action}
+      selectAction={setAction}
       mutate={mutate}
-      parentPath={columns.at(-2)}
-      parent={
-        columns.length > 1
-          ? () =>
-              navigate(() => {
-                setColumns(columns.slice(0, -1));
-                setFile('');
-              })
-          : undefined
-      }
       refresh={() => {
         setWatchEpoch((value) => value + 1);
       }}
@@ -127,13 +120,15 @@ export default function Files({ target }: { target: Target }) {
           <LayoutContent padding={0} isScrollable={false} inert={mutating}>
             {watchError && <Banner status="warning" title={watchError} />}
             {file ? (
-              <FileDocument
-                key={`${target.workspace}/${file}`}
-                target={target}
-                path={file}
-                externalRevision={watcher.revision}
-                showFiles={compact ? () => navigate(() => setFile('')) : undefined}
-              />
+              <ToastViewport maxVisible={1} position="topEnd">
+                <FileDocument
+                  key={`${target.workspace}/${file}`}
+                  target={target}
+                  path={file}
+                  externalRevision={watcher.revision}
+                  showFiles={compact ? () => navigate(() => setFile('')) : undefined}
+                />
+              </ToastViewport>
             ) : compact ? (
               listing
             ) : (
@@ -149,6 +144,20 @@ export default function Files({ target }: { target: Target }) {
           ) : undefined
         }
       />
+      {action === 'tree' ? (
+        <Suspense fallback={null}>
+          <FolderDialog
+            initial={current}
+            close={() => setAction(null)}
+            submit={(next) => {
+              setAction(null);
+              if (next !== current && !mutation.current) navigate(() => open(next, true));
+            }}
+          />
+        </Suspense>
+      ) : (
+        action && <EntryDialog action={action} close={() => setAction(null)} mutate={mutate} />
+      )}
       {pending && (
         <AlertDialog
           isOpen={!!pending}

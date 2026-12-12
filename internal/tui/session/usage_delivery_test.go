@@ -1,13 +1,15 @@
-// Purpose: Coalesce telemetry without splitting text streams or crossing final usage barriers.
-// Pattern: Observable bounded-mailbox regression test.
-// Usage: Session delivery tests exercise slow-consumer usage and text interleaving.
-// Related: internal/tui/session/delivery.go, internal/tui/session/request_delivery.go.
+// Purpose: Verify generation telemetry, coalescing and completion boundaries.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tui/session.
+// Related: internal/tui/session/delivery.go, internal/tui/session/request_delivery.go, internal/tui/session/tokens.go.
 package session
 
 import (
 	"context"
 	"testing"
+	"time"
 
+	"github.com/keonho-kim/meca/internal/agent/inference"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
@@ -44,5 +46,71 @@ func TestUsageDeliveryCoalescesWithoutBreakingText(t *testing.T) {
 		if (<-queue).Stream.take().Usage.Output != 20 || (<-queue).Event.Kind != "usage" || (<-queue).Stream.take().Usage.Output != 1 {
 			t.Fatal("measurements crossed a final usage boundary")
 		}
+	}
+}
+
+func TestMeasurementDeliveryPreservesFirstOutput(t *testing.T) {
+	for _, team := range []bool{false, true} {
+		a := screenFixture(t)
+		delivery := requestDelivery{team: team}
+		agent := ""
+		if team {
+			agent = "Ren"
+		}
+		started := time.Now()
+		waiting := runrecord.ModelActivity{Role: inference.Agent, Started: started}
+		producing := waiting
+		producing.FirstOutput = started.Add(time.Second)
+		for _, event := range []runrecord.Event{
+			{Kind: "model_activity", Agent: agent, Activity: &waiting},
+			{Kind: "usage_progress", Agent: agent, Activity: &waiting, Usage: &modelapi.TokenUsage{Input: 100}},
+			{Kind: "model_activity", Agent: agent, Activity: &producing},
+		} {
+			if err := delivery.emit(a.ctx, a.ctx, a.events, event); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for len(a.events) > 0 {
+			a.receive(<-a.events)
+		}
+		_, activity := a.chat.currentAttempt()
+		if activity == nil || activity.FirstOutput != producing.FirstOutput || a.chat.displayTokens().Input != 100 {
+			t.Fatalf("team=%t: timing regressed or usage lost: activity=%+v usage=%+v", team, activity, a.chat.displayTokens())
+		}
+	}
+}
+
+func TestGenerationTokenSnapshotsAndFinals(t *testing.T) {
+	a := screenFixture(t)
+	update := func(kind string, input, output int64) {
+		a.receiveRuntime(&runrecord.Event{Kind: kind, Usage: &modelapi.TokenUsage{Input: input, Output: output}, MeasuredDuration: time.Duration(output) * time.Second / 5})
+	}
+	update("usage_progress", 100, 10)
+	update("usage_progress", 100, 15)
+	if got := a.chat.displayTokens(); got.Input != 100 || got.Output != 15 {
+		t.Fatalf("snapshots duplicated: %+v", got)
+	}
+	update("usage", 100, 15)
+	a.receiveRuntime(&runrecord.Event{Kind: "generation_started"})
+	if a.activity().Timing != nil {
+		t.Fatal("a new generation displayed an old attempt")
+	}
+	update("usage_progress", 200, 25)
+	update("usage", 200, 25)
+	update("usage", 50, 5)
+	if got := a.chat.displayTokens(); got.Input != 350 || got.Output != 45 || a.chat.tokenCurrent != (modelapi.TokenUsage{}) {
+		t.Fatalf("final usage duplicated or lost: %+v", got)
+	}
+}
+func TestGenerationCompactionDisplayStops(t *testing.T) {
+	a := screenFixture(t)
+	defer a.stopCompression()
+	a.receiveRuntime(&runrecord.Event{Kind: "compaction_started"})
+	if !a.activity().Compressing {
+		t.Fatal("compression did not start")
+	}
+	a.receiveRuntime(&runrecord.Event{Kind: "compaction_finished"})
+	if a.activity().Compressing {
+		t.Fatal("compression display retained after completion")
 	}
 }

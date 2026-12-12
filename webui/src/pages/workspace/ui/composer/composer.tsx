@@ -63,6 +63,7 @@ import { useLocale } from '@/shared/i18n';
 import { failure } from '@/shared/lib/errors';
 import { ReferenceToken, referenceToken } from '@/shared/ui/reference-token';
 
+const ComposerPalette = lazy(() => import('@/pages/workspace/ui/composer/composer-palette'));
 const ComposerImages = lazy(() =>
   import('@/pages/workspace/ui/composer/composer-images').then((module) => ({
     default: module.ComposerImages,
@@ -96,13 +97,15 @@ export function Composer({
   useImperativeHandle(ref, () => ({ insertSkill }), []);
   const focusInput = useCallback(() => editor.current?.focus(), []);
   const sendLabel = useId();
-  const triggers = useComposerTriggers(target.workspace);
+  const { triggers, commands } = useComposerTriggers(target.workspace);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
-  const previousSkillsOpen = useRef(false);
+  const previousPicker = useRef(false);
   useEffect(() => {
-    if (previousSkillsOpen.current && !skillsOpen) editor.current?.focus();
-    previousSkillsOpen.current = skillsOpen;
-  }, [skillsOpen]);
+    const open = skillsOpen || paletteOpen;
+    if (previousPicker.current && !open) editor.current?.focus();
+    previousPicker.current = open;
+  }, [skillsOpen, paletteOpen]);
   const [busy, setBusy] = useState(false);
   const [inputEpoch, setInputEpoch] = useState(0);
   const state = useQuery({ ...stateOptions(target), enabled: !!target.session });
@@ -175,6 +178,7 @@ export function Composer({
             label={t('input')}
             placeholder={t('placeholder')}
             triggers={triggers}
+            debounceMs={0}
             hasHistory={false}
             onFiles={images.attach}
             onKeyDown={(event) => {
@@ -184,6 +188,16 @@ export function Composer({
                 event.nativeEvent.keyCode === 229
               )
                 return;
+              if (
+                (event.ctrlKey || event.metaKey) &&
+                !event.altKey &&
+                !event.shiftKey &&
+                event.key.toLowerCase() === 'k'
+              ) {
+                event.preventDefault();
+                if (!busy && target.workspace) setPaletteOpen(true);
+                return;
+              }
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 void submit(event.ctrlKey || event.metaKey);
@@ -217,6 +231,7 @@ export function Composer({
               disabled={!target.workspace || busy}
               attach={images.attach}
               openSkills={() => setSkillsOpen(true)}
+              openPalette={() => setPaletteOpen(true)}
               maxFiles={capabilities.data?.inputImages ?? 8}
               maxSize={Number(capabilities.data?.imageBytes ?? 67108864)}
             />
@@ -254,6 +269,25 @@ export function Composer({
         }
       />
       {showStatus && <ExecutionStatus target={target} />}
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <ComposerPalette
+            workspace={target.workspace}
+            commands={commands}
+            close={() => setPaletteOpen(false)}
+            select={(id) => {
+              if (id.startsWith('#')) {
+                insertSkill(id.slice(1));
+                return;
+              }
+              setBusy(true);
+              void command(target, id, prepareSession)
+                .catch(reportError)
+                .finally(() => setBusy(false));
+            }}
+          />
+        </Suspense>
+      )}
       {skillsOpen && (
         <SkillPicker
           target={target}

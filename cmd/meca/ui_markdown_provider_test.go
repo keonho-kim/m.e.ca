@@ -3,7 +3,7 @@
 // Purpose: Supply deterministic Markdown after browser model discovery and selection.
 // Pattern: Local provider response fixture.
 // Usage: uiProvider selects this response for the model-selection browser scenario.
-// Related: cmd/meca/ui_provider_test.go, webui/e2e/model-selection.spec.ts.
+// Related: cmd/meca/ui_provider_test.go, webui/e2e/settings/model-selection.cross.spec.ts.
 package main
 
 import (

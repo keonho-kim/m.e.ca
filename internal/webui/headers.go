@@ -1,7 +1,7 @@
 // Purpose: Apply browser document policies without restricting native API clients.
 // Pattern: Static UI response policy owned by the asset adapter.
 // Usage: Handler applies these before cache negotiation, including 304 responses.
-// Related: internal/webui/assets.go, webui/e2e/browser-policy.spec.ts.
+// Related: internal/webui/assets.go, webui/e2e/access/browser-policy.cross.spec.ts.
 package webui
 
 import "net/http"

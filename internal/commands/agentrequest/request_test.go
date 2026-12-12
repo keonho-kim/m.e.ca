@@ -1,7 +1,7 @@
-// Purpose: Verify both application entry points receive a copied permission setting.
+// Purpose: Verify system scope and an absent skill reader in a composed agent request.
 // Pattern: Request composition contract test.
 // Usage: go test ./internal/commands/agentrequest.
-// Related: internal/commands/agentrequest/request.go, internal/config/settings.go.
+// Related: internal/commands/agentrequest/request.go, internal/tools/local/prepare.go.
 package agentrequest
 
 import (
@@ -26,6 +26,6 @@ func TestSystemScopeAndSkillReaderSnapshot(t *testing.T) {
 		t.Fatal("absent filesystem reader became a non-nil skill interface")
 	}
 	if request.Runner.Scope != policy.System {
-		t.Fatal("request did not retain the selected execution policy")
+		t.Fatal("request did not use system scope")
 	}
 }

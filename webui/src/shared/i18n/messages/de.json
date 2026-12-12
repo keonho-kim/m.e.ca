@@ -38,6 +38,8 @@
   "executionInfo": "Ausführungsdetails",
   "requestMeasurements": "Token, Generierungsgeschwindigkeit und Dauer dieser Antwort",
   "conversationUsage": "Ein-/Ausgabe und Kosten sind Unterhaltungssummen; Dauer und Tempo betreffen die aktuelle oder letzte Anfrage.",
+  "commandPalette": "Befehle und Skills",
+  "folderTree": "Ordnerbaum",
   "composerMenu": "Anhänge und Skills",
   "fileWatchReconnecting": "Dateiänderungsbenachrichtigungen werden wieder verbunden",
   "browseSkills": "Skills durchsuchen",

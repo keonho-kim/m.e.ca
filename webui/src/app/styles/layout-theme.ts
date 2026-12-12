@@ -84,7 +84,6 @@ export const layoutComponents = {
   list: { base: { ':is([data-virtual-list])': { gap: '0' } } },
   button: {
     base: {
-      ':is([data-action="search"])': { alignSelf: 'flex-end' },
       ':is([data-action="reference"]):not([data-variant="image-remove"])': {
         maxWidth: '100%',
         height: 'auto',

@@ -1,4 +1,4 @@
-// Purpose: Verify native target alias rechecks survive removal of user approval waits.
+// Purpose: Verify that overlapping target aliases block execution after preparation.
 // Pattern: Controlled filesystem mutation at the preparation boundary.
 // Usage: go test -race ./internal/agent/run -run TestParallelRechecksAliasesAfterPreparation.
 // Related: internal/agent/run/batch_wave.go, internal/tools/local/parallel.go.

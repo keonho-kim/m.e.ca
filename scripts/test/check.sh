@@ -1,0 +1,55 @@
+#!/bin/sh
+# Purpose: Run one feature, shared Go checks or the embedded browser suite from a checkout.
+# Pattern: Test selection over native Go, Bun and Playwright entry points.
+# Usage: sh scripts/test/check.sh [unit|feature|scripts|race|web|browser [feature|all]].
+# Related: .github/workflows/contracts.yml, webui/playwright.config.ts, docs/development.md.
+set -eu
+cd "$(dirname "$0")/../.."
+
+print_check_usage() {
+    echo 'usage: check.sh [unit|agent|tools|provider|server|storage|tui|config|scripts|race|web|browser [feature|all]]' >&2
+    exit 2
+}
+
+profile=${1:-unit}
+if [ "$#" -gt 1 ] && [ "$profile" != browser ]; then print_check_usage; fi
+case "$profile" in
+    unit) exec go test -short -tags=godbus_no_tcp,server ./... ;;
+    agent) set -- ./internal/agent/... ./internal/processmemory ./internal/skills/... ;;
+    tools) set -- ./internal/tools/... ./internal/policy ./internal/fileview ./internal/media/... ;;
+    provider) set -- ./internal/provider/... ./internal/host ./internal/redaction/... ;;
+    server) set -- ./internal/commands/server/... ./internal/serverapi/... ./internal/httpencoding ;;
+    storage) set -- ./internal/storage/... ;;
+    tui) set -- ./internal/tui/... ./internal/commands ./internal/searchmatch ;;
+    config) set -- ./internal/config/... ./internal/commands/install ./internal/commands/upgrade ;;
+    scripts)
+        python3 -B scripts/test/documentation.py
+        exec python3 -B -m unittest discover -s scripts/test -p '*_test.py'
+        ;;
+    race)
+        exec go test -race -short -tags=godbus_no_tcp,server -timeout=5m \
+            ./internal/host ./internal/provider/external ./internal/provider/httpclient \
+            ./internal/provider/transport ./internal/provider/discovery \
+            ./internal/tools/external ./internal/tools/routing ./internal/tools/team \
+            ./internal/tools/browser ./internal/tools/browser/chromium \
+            ./internal/commands/server ./internal/serverapi ./internal/agent/run \
+            ./internal/tui/viewport ./internal/tui/clipboard
+        ;;
+    web)
+        sh scripts/build-ui.sh
+        exec bun run --cwd webui test:built
+        ;;
+    browser)
+        [ "$#" -le 2 ] || print_check_usage
+        case "${2:-smoke}" in
+            smoke) exec bun run --cwd webui test:e2e:smoke ;;
+            all) exec bun run --cwd webui test:e2e ;;
+            performance) exec bun run --cwd webui test:performance ;;
+            *[!a-z]*) print_check_usage ;;
+        esac
+        [ -d "webui/e2e/$2" ] || print_check_usage
+        exec bun run --cwd webui test:e2e "e2e/$2/"
+        ;;
+    *) print_check_usage ;;
+esac
+exec go test -short -tags=godbus_no_tcp "$@"

@@ -1,12 +1,14 @@
-// Purpose: Prevent separate server instances from publishing credentials through the same token file.
-// Pattern: Filesystem ownership regression.
-// Usage: go test ./internal/serverapi -run TestTokenFileLease.
-// Related: internal/serverapi/token_lease_unix.go, cmd/meca/server.go.
+// Purpose: Verify server token file validation and ownership.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/serverapi.
+// Related: internal/serverapi/token_lease_unix.go, cmd/meca/server.go, internal/serverapi/token.go.
 package serverapi
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,4 +50,20 @@ func TestTokenFileLease(t *testing.T) {
 		t.Fatal(err)
 	}
 	next.Close()
+}
+
+func TestTokenRejectsInvalidTarget(t *testing.T) {
+	for _, body := range []string{"", "unrelated content", strings.Repeat("a", 257), strings.Repeat("a", 32) + "\nextra"} {
+		path := filepath.Join(t.TempDir(), "token")
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := PublishToken(path, NewToken()); err == nil {
+			t.Fatal("invalid existing target was overwritten")
+		}
+		after, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(after, []byte(body)) {
+			t.Fatal("original invalid target changed", err)
+		}
+	}
 }

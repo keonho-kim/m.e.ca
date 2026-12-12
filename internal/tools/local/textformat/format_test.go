@@ -1,10 +1,15 @@
-// Purpose: Verify file format preservation without trimming meaningful whitespace.
-// Pattern: Pure byte contract tests.
+// Purpose: Verify source formatting and redaction at newline boundaries.
+// Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/tools/local/textformat.
-// Related: internal/tools/local/textformat/format.go.
+// Related: internal/tools/local/textformat/format.go, internal/tools/local/textformat/source.go, internal/tools/local/command.go.
 package textformat
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"github.com/keonho-kim/meca/internal/config/credentials"
+)
 
 func TestPreserve(t *testing.T) {
 	for _, tc := range []struct {
@@ -26,5 +31,19 @@ func TestPreserve(t *testing.T) {
 		if (err != nil) != tc.fail || !tc.fail && string(got) != tc.want {
 			t.Fatalf("%q -> %q (%s): %q %v", tc.before, tc.after, tc.policy, got, err)
 		}
+	}
+}
+
+func TestSourceRedactionPreservesOnlyUnmaskedCRLF(t *testing.T) {
+	v := &credentials.Vault{}
+	v.Remember("private-key")
+	if got := RedactSource("a\r\nb\r\n", v.Redact); got != "a\r\nb\r\n" {
+		t.Fatalf("CRLF source changed: %q", got)
+	}
+	if got := RedactSource("private-key\r\n", v.Redact); strings.Contains(got, "private-key") {
+		t.Fatal("secret exposed")
+	}
+	if got := RedactSource("a\x1bb\r\n", v.Redact); strings.ContainsRune(got, '\x1b') {
+		t.Fatal("terminal control exposed")
 	}
 }

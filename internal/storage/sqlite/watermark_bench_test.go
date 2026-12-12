@@ -1,7 +1,7 @@
 // Purpose: Measure current-context lookups without hydrating conversation bodies or adding stored state.
 // Pattern: Populated-session SQLite benchmark.
 // Usage: go test ./internal/storage/sqlite -run '^$' -bench BenchmarkMemoryWatermark -benchmem.
-// Related: internal/storage/sqlite/memory.go, internal/storage/sqlite/context_usage_test.go.
+// Related: internal/storage/sqlite/memory.go, internal/storage/sqlite/context_test.go.
 package sqlite
 
 import (

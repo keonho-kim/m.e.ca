@@ -1,4 +1,4 @@
-// Purpose: Check compressed browser budgets and optionally compare Brotli's distribution cost.
+// Purpose: Check individual JS chunks and compressed browser budgets, with optional Brotli costs.
 // Pattern: Development-only measurement over built source assets and the packager's gzip cache.
 // Usage: bun run bundle:budget [--brotli]; no extra formats enter the release binary.
 // Related: webui/vite.config.ts, devtools/cmd/uiassets/compression.go.
@@ -15,6 +15,8 @@ const initial = new Set(
   [...html.matchAll(/(?:src|href)="\/ui\/(assets\/[^"]+)"/g)].map((match) => match[1])
 );
 const report = {
+  largestJsChunk: '',
+  largestJsBytes: 0,
   initialRaw: 0,
   initialGzip: 0,
   totalGzip: 0,
@@ -29,6 +31,10 @@ async function walk(path: string) {
       continue;
     }
     const body = await readFile(resolve(root, 'dist', name));
+    if (name.endsWith('.js') && body.length > report.largestJsBytes) {
+      report.largestJsChunk = name;
+      report.largestJsBytes = body.length;
+    }
     const hash = createHash('sha256').update(body).digest('hex');
     const gzip = await readFile(resolve(root, '.cache/assets', `${hash}.gz`)).catch(() =>
       gzipSync(body, { level: 9 })
@@ -47,4 +53,8 @@ async function walk(path: string) {
 }
 await walk('');
 console.log(JSON.stringify(report, null, 2));
+if (report.largestJsBytes > 500_000) {
+  console.error(`${report.largestJsChunk} exceeds the 500 kB JavaScript chunk budget`);
+  process.exitCode = 1;
+}
 if (report.initialGzip > 640 * 1024 || report.totalGzip > 1536 * 1024) process.exitCode = 1;

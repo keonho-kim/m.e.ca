@@ -13,8 +13,8 @@ MECA ships `tui`, `server` and `full` archives for macOS/Linux on amd64/arm64.
 
 - The upstream `main` push or manual [Release workflow](../.github/workflows/release.yml) publishes serially.
 
-1. Run the shared contract workflow: documentation/script checks, product race checks, development-tool tests, parser/codec fuzzing and reference-host replay.
-2. Run native browser and embedded UI integration on Linux/macOS, plus isolated Linux clipboard and installation-recovery checks.
+1. Run the shared contract workflow: documentation/script checks, product race checks, development-tool tests, parser/codec fuzzing and server-tag source checks.
+2. Run native browser and embedded UI integration on Linux/macOS, plus isolated Linux clipboard and installation-recovery checks. Linux also checks WebUI units, reference-host replay, asset budgets and Astryx Doctor against the integration build.
 3. Verify tui/server boundaries before UI generation, build the embedded UI and check source, CLI installation/upgrade and required Chromium scenarios.
 4. Build 12 archives and verify checksums, contents, distribution tags, OS/CPU and `CGO_ENABLED=0` metadata.
 5. Check remote `main`/tag and publish. New releases upload as drafts before publication; same-day replacement confirms new assets before cleanup.

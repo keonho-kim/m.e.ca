@@ -18,7 +18,7 @@ import (
 )
 
 type notice struct {
-	Settings        *settingsResult
+	LanguageSave    *languageSaveResult
 	ImagePaste      *imagePasteNotice
 	Skills          *skillNotice
 	Commit          *modelchange.Committed
@@ -79,8 +79,8 @@ func (a *app) receiveFrame(n notice) bool {
 }
 
 func (a *app) receive(n notice) {
-	if n.Settings != nil {
-		a.receiveSettings(n.Settings)
+	if n.LanguageSave != nil {
+		a.receiveLanguageSave(n.LanguageSave)
 		return
 	}
 	if n.ImagePaste != nil {

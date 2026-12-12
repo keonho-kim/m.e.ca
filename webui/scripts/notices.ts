@@ -37,13 +37,11 @@ export function runtimeNotices(): Plugin {
         }
       }
       const fallback: Record<string, string> = {
-        '@astryxdesign/core@0.7.19': 'astryx-0.7.19.LICENSE',
-        '@astryxdesign/theme-neutral@0.7.19': 'astryx-0.7.19.LICENSE',
-        '@stylexjs/stylex@0.19.1': 'stylex-0.19.1.LICENSE',
+        '@astryxdesign/core@0.7.23': 'astryx-0.7.23.LICENSE',
+        '@astryxdesign/theme-neutral@0.7.23': 'astryx-0.7.23.LICENSE',
+        '@stylexjs/stylex@0.19.2': 'stylex-0.19.2.LICENSE',
       };
       const missing: string[] = [];
-      const cssRoot = fileURLToPath(new URL('../node_modules/tailwindcss/', import.meta.url));
-      packages.set(cssRoot, JSON.parse(await readFile(join(cssRoot, 'package.json'), 'utf8')));
       // Material glyphs are compiled to local SVG; retain their upstream notice.
       const iconRoot = fileURLToPath(
         new URL('../node_modules/@mui/icons-material/', import.meta.url)

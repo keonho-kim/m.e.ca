@@ -13,7 +13,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"path/filepath"
+
 	"strings"
 	"testing"
 	"time"
@@ -21,13 +21,13 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
+
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/serverapi"
 	"github.com/keonho-kim/meca/internal/serverapi/detail"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"github.com/keonho-kim/meca/internal/storage/sqlite"
+
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -50,15 +50,7 @@ func newHostFixture(t *testing.T, registration host.Registration, handler hostHa
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	home, project := t.TempDir(), t.TempDir()
-	cfg, err := bootstrap.Initialize(ctx, home)
-	if err != nil {
-		t.Fatal(err)
-	}
-	state := filepath.Join(home, ".meca")
-	sessions, err := sqlite.OpenSessions(filepath.Join(state, "sessions"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	cfg, state, sessions := runtimeFixture(t, home, false)
 	vault := &credentials.Vault{State: state}
 	_ = vault.Remember(hostTestToken)
 	r := host.New()

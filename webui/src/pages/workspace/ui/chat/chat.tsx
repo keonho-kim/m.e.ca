@@ -8,10 +8,14 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Center } from '@astryxdesign/core/Center';
 import { ChatMessageList } from '@astryxdesign/core/Chat';
+import { Icon } from '@astryxdesign/core/Icon';
+import { IconButton } from '@astryxdesign/core/IconButton';
 import { VStack } from '@astryxdesign/core/Layout';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { useQuery } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useServerSession } from '@/entities/server-session';
 import { stateOptions } from '@/pages/workspace/api/queries';
 import { reached } from '@/pages/workspace/model/history-handoff';
@@ -41,10 +45,12 @@ const HistorySearch = lazy(() =>
 export function Chat({
   target,
   scroller,
+  searchSlot,
   onEmpty,
 }: {
   target: Target;
   scroller: HTMLDivElement | null;
+  searchSlot: HTMLDivElement | null;
   onEmpty: (empty: boolean) => void;
 }) {
   const blocked = useChatPresentationBlocked();
@@ -129,17 +135,21 @@ export function Chat({
         data-testid="chat-content"
         data-slot="transcript"
       >
-        {items.length > 0 && (
-          <Button
-            label={t('searchConversation')}
-            variant="ghost"
-            size="sm"
-            data-action="search"
-            onFocus={() => scroll?.unlock()}
-            onPointerDown={() => scroll?.unlock()}
-            onClick={() => setSearchOpen(true)}
-          />
-        )}
+        {items.length > 0 &&
+          searchSlot &&
+          createPortal(
+            <IconButton
+              label={t('searchConversation')}
+              tooltip={t('searchConversation')}
+              icon={<Icon icon={Search} />}
+              variant="ghost"
+              onClick={() => {
+                scroll?.unlock();
+                setSearchOpen(true);
+              }}
+            />,
+            searchSlot
+          )}
         {searchOpen && (
           <Suspense fallback={null}>
             <HistorySearch

@@ -197,7 +197,7 @@ func TestParallelCancellationJoinsWorkersAndPairsResults(t *testing.T) {
 	}
 }
 
-func TestParallelDirectoryCreationExecutesWithoutReview(t *testing.T) {
+func TestParallelDirectoryCreationRecordsBothOutcomes(t *testing.T) {
 	root := t.TempDir()
 	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "a")}}), batchCall("b", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "b")}})}
 	r, _, _, j, _ := realBatchRunner(t, calls)
@@ -215,7 +215,7 @@ func TestParallelDirectoryCreationExecutesWithoutReview(t *testing.T) {
 	}
 }
 
-func TestParallelWritesExecuteWithoutReview(t *testing.T) {
+func TestIndependentFileWritesOverlap(t *testing.T) {
 	root := t.TempDir()
 	calls := []toolapi.Call{batchCall("a", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "a"), "content": "first"}), batchCall("b", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": filepath.Join(root, "b"), "content": "second"})}
 	r, tools, _, _, _ := realBatchRunner(t, calls)

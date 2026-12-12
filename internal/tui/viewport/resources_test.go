@@ -1,7 +1,7 @@
-// Purpose: Check display cache eviction and heap release over repeated transcript replacements.
-// Pattern: Resource lifecycle regression test.
-// Usage: go test ./internal/tui/viewport -run TestDisplayResources -v.
-// Related: internal/tui/viewport/window.go, internal/tui/viewport/block_layout.go.
+// Purpose: Verify display resource accounting and release of retained text.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tui/viewport.
+// Related: internal/tui/viewport/window.go, internal/tui/viewport/block_layout.go, internal/tui/viewport/viewport.go.
 package viewport
 
 import (
@@ -59,5 +59,19 @@ func TestDisplayResources(t *testing.T) {
 	t.Logf("heap before=%d loaded=%d released=%d", before.HeapAlloc, loaded.HeapAlloc, after.HeapAlloc)
 	if after.HeapAlloc > before.HeapAlloc+16*1024*1024 {
 		t.Fatal("released transcripts retained more than 16MiB")
+	}
+}
+
+func TestTrimReleasesText(t *testing.T) {
+	v := View{Blocks: make([]Block, 1001), Follow: true}
+	for i := range v.Blocks {
+		v.Blocks[i] = Block{ID: i, Text: "held text"}
+	}
+	v.bound(true)
+	retained := v.Blocks[:cap(v.Blocks)]
+	for _, b := range retained[len(v.Blocks):] {
+		if b.Text != "" {
+			t.Fatal("removed output still retains text")
+		}
 	}
 }

@@ -1,4 +1,4 @@
-// Purpose: Freeze, approve and recheck a tool group before any operation starts.
+// Purpose: Prepare a tool group and recheck instructions and targets before execution.
 // Pattern: Serial admission with bounded preparation workers.
 // Usage: The code scheduler owns successful prepared operations and their cleanup.
 // Related: internal/agent/run/code_schedule.go, internal/agent/run/batch_prepare.go.

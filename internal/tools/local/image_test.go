@@ -1,18 +1,20 @@
-// Purpose: Verify image snapshots obey filesystem policy and do not count as file changes.
-// Pattern: Filesystem integration tests.
-// Usage: go test ./internal/tools/local -run TestViewImage.
-// Related: internal/tools/local/image.go, internal/tools/local/prepare.go.
+// Purpose: Verify image read admission, path boundaries and snapshots.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tools/local.
+// Related: internal/tools/local/image.go, internal/tools/local/prepare.go, internal/tools/local/executor.go.
 package local
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/keonho-kim/meca/internal/policy"
 )
@@ -60,4 +62,46 @@ func TestViewImageSnapshotAndPathPolicy(t *testing.T) {
 			t.Fatalf("invalid target accepted: %s", path)
 		}
 	}
+}
+
+func TestSharedImageAdmission(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		gate := make(chan struct{}, 1)
+		gate <- struct{}{}
+		home := t.TempDir()
+		first, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(v string) string { return v }, Options{Images: gate})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer first.Close()
+		second, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(v string) string { return v }, Options{Images: gate})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer second.Close()
+		if first.imageReads != second.imageReads {
+			t.Fatal("participants did not share their decoder budget")
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() {
+			_, err := (&skillOperation{operation: operation{executor: second}}).readImage(ctx, nil)
+			done <- err
+		}()
+		synctest.Wait()
+		select {
+		case err := <-done:
+			t.Fatal("decoder bypassed the occupied budget", err)
+		default:
+		}
+		cancel()
+		if err := <-done; !errors.Is(err, context.Canceled) {
+			t.Fatal(err)
+		}
+		if len(gate) != 1 {
+			t.Fatal("canceled waiter released another operation's permit")
+		}
+		<-gate
+	})
 }

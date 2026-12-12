@@ -66,8 +66,8 @@ def ui(commands, resources):
         "MECA_UI_BROWSER_TEST": "1", "MECA_UI_BROWSER_CONFIG": str(config),
     })
     output = commands.run([
-        "bun", "run", "--cwd", "webui", "test:e2e", "--project=chromium", "--forbid-only",
-        "--grep", "external model references save through the existing settings screen",
+        "bun", "run", "--cwd", "webui", "test:e2e", "--project=chromium",
+        "--grep", "@external-host",
         "--output", commands.directory / "ui-results",
     ], env=environment, timeout=300)
     if "1 passed" not in output or "skipped" in output:

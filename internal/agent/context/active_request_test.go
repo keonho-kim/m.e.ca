@@ -1,6 +1,6 @@
-// Purpose: Verify the active user request appears once alongside history and memory.
-// Pattern: Context contract tests.
-// Usage: go test ./internal/agent/context -run TestActiveRequest.
+// Purpose: Verify request and tool boundaries in a reduced model context.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/agent/context.
 // Related: internal/agent/context/request.go.
 package context
 
@@ -30,5 +30,15 @@ func TestActiveRequestAppearsOnceAfterCompaction(t *testing.T) {
 			t.Fatalf("active request count=%d: %+v", count, request.Messages)
 		}
 
+	}
+}
+
+func TestMinimalContextKeepsOneRequestAndEndsWithToolResult(t *testing.T) {
+	request, err := Build(Input{Objective: "Implement this", Messages: []modelapi.Message{
+		{Role: "user", Content: "Implement this"},
+		{Role: "assistant", Content: "Working"},
+	}, Redact: func(s string) string { return s }, MaxBytes: 10000})
+	if err != nil || len(request.Messages) != 3 || request.Messages[2].Content != "Working" {
+		t.Fatalf("request=%+v err=%v", request, err)
 	}
 }

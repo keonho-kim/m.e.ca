@@ -38,6 +38,8 @@
   "executionInfo": "実行情報",
   "requestMeasurements": "この応答のトークン数、生成速度、所要時間",
   "conversationUsage": "入力・出力・費用は会話の累計です。時間と速度は現在または直前のリクエストの値です。",
+  "commandPalette": "コマンドとスキル",
+  "folderTree": "フォルダーツリー",
   "composerMenu": "添付とスキル",
   "fileWatchReconnecting": "ファイル変更通知に再接続しています",
   "browseSkills": "スキルを参照",

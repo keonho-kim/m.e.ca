@@ -1,14 +1,16 @@
-// Purpose: Verify explicit folder creation uses the existing private-path boundary and never overwrites entries.
-// Pattern: Filesystem boundary integration tests.
-// Usage: go test ./internal/tools/local -run TestExplicitFolderCreation.
-// Related: internal/fileview/directory_create.go, internal/tools/local/filesystem/paths.go.
+// Purpose: Verify directory creation and effect receipts.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tools/local.
+// Related: internal/fileview/directory_create.go, internal/tools/local/filesystem/paths.go, internal/tools/local/mutations.go.
 package local
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/policy"
@@ -60,5 +62,36 @@ func TestExplicitFolderCreation(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(home, "cancelled")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("cancelled creation changed the filesystem", err)
+	}
+}
+
+func TestCreationReceipt(t *testing.T) {
+	e, _ := testExecutor(t)
+	settings := policy.System
+	for _, tc := range []struct {
+		name, args, want string
+		size             bool
+	}{
+		{"create_directory", `{"paths":["project"]}`, "Created directories: 1", false},
+		{"write_file", `{"path":"project/empty","content":""}`, "(0 bytes)", true},
+	} {
+		op, err := e.Prepare(context.Background(), settings, call(tc.name, tc.args))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := op.Execute(context.Background())
+		if err != nil || result.Failed || !strings.Contains(result.Summary, tc.want) {
+			t.Fatalf("%+v %v", result, err)
+		}
+		var receipt struct {
+			Action string
+			Size   *int `json:"size_bytes"`
+		}
+		if err := json.Unmarshal(result.Content, &receipt); err != nil {
+			t.Fatal(err)
+		}
+		if receipt.Action != tc.name || tc.size && (receipt.Size == nil || *receipt.Size != 0) {
+			t.Fatalf("ambiguous creation receipt: %s", result.Content)
+		}
 	}
 }

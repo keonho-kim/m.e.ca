@@ -105,6 +105,7 @@ export default function WorkspaceShell() {
   const fileDirty = useWorkspaceStore((s) => s.fileDirty);
   const [creating, setCreating] = useState(false);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
   const [landing, setLanding] = useState(false);
   const [isCollapsed, onCollapsedChange] = useState(false);
   const collapsible = useMemo<SideNavControlledCollapsible>(
@@ -191,7 +192,7 @@ export default function WorkspaceShell() {
       mobileNav={{ hasToggle: false }}
     >
       <Layout
-        header={<WorkspaceToolbar />}
+        header={<WorkspaceToolbar searchSlot={setSearchSlot} />}
         height="fill"
         padding={0}
         content={
@@ -234,7 +235,12 @@ export default function WorkspaceShell() {
                       }
                     >
                       {target.session ? (
-                        <Chat target={target} scroller={scroller} onEmpty={setLanding} />
+                        <Chat
+                          target={target}
+                          scroller={scroller}
+                          searchSlot={searchSlot}
+                          onEmpty={setLanding}
+                        />
                       ) : (
                         <Center width="100%">
                           <VStack width={chatWidth} paddingBlock={4} gap={5}>

@@ -4,14 +4,14 @@
 // Related: webui/e2e/prepare.ts, webui/e2e/required.ts, cmd/meca/ui_browser_test.go.
 import { defineConfig } from '@playwright/test';
 
-const portable =
-  /(browser-(contracts|quality|features|policy)|new-chat|chat-(stream-order|focus-follow)|thinking-presentation|team-(filter|presentation)|resource-budgets|internationalization|external-host|model-selection)\.spec\.ts/;
+const portable = '**/*.cross.spec.ts';
 
 export default defineConfig({
   testDir: 'e2e',
-  testIgnore: ['**/web-vitals.spec.ts', '**/resource-lifetime.spec.ts'],
+  testIgnore: '**/performance/**',
   globalSetup: './e2e/prepare.ts',
   outputDir: `../.local/playwright/${process.pid}`,
+  forbidOnly: true,
   workers: 1,
   timeout: 60000,
   reporter: [['line'], ['./e2e/required.ts']],

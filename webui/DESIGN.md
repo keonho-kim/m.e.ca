@@ -122,7 +122,8 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 - Request start moves to the bottom; ChatLayout owns later height changes, follow behavior and the reader's scrolled position.
 - Navigation becomes an AppShell drawer below 768px; preserve selection and task state when shortening labels.
 - Settings request 1040px width and 224px desktop navigation; at 900px use a top Selector, and at 480px use a theme Selector. Wrap enlarged labels and preserve the same editing form.
-- Files: desktop document in the middle, one current-folder list on the right, project navigation on the left. The list owns workspace label, right-edge refresh and parent navigation; no extra editor navigation strip.
+- Files keep the document in the middle, a virtualized current-folder list on the right and project navigation on the left. The list header offers parent navigation, Folder tree and Refresh. The file view owns the active dialog across responsive layout changes.
+- Folder navigation and move destinations share a lazy TreeList dialog. Show the current folder, up to four ancestors and up to 50 child folders. Filter each 200-entry directory page before dividing it into visible groups. Reuse a matching fresh page from the active list and check revisions across pages. The main list retains drag, drop and file actions.
 - Selecting a file opens Raw editing. Preview uses the draft; clicking ordinary preview content returns to Raw without intercepting links, copy or selection. Preserve editor lifetime/undo; wrap long preview tokens.
 - Skills use list/document columns. At 1024px or below, files/skills switch list/body views. Original-content drawers request 760px, bounded by Astryx to the viewport.
 - Use the official rem-based 4px rhythm. Preserve meaning, focus and information order on narrow screens.
@@ -158,7 +159,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 
 - File/folder/skill references use ChatComposerTokenElement/ChatTokenizedText with icons, wrapping and full-path tooltips.
 - Adding references retains the current file/skill view; sending moves to chat.
-- Images form a small glass island above the composer: one Astryx Carousel row with 64px Thumbnail. Circular removal appears on hover/focus, always on touch; filenames remain accessible/tooltipped.
+- Images use one Astryx Carousel row with 64px Thumbnail. Overlay reveals the circular removal control on hover or keyboard focus and keeps it visible on coarse or non-hovering pointers.
 - Commands/skills use official typeahead; stored thumbnails open Lightbox. Badge/StatusDot combine semantic tokens and labels; team uses pressed ToggleButton state.
 
 ### Cards / Containers
@@ -174,7 +175,7 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 - Tools use background/border/card-free Collapsible with an underlined tool name and status icon.
 - Expanded tools show a default-collapsed FileText request disclosure above results. Both fill the same column; request fetch is lazy.
 - Request ScrollableArea is opaque and capped at the smaller of 40vh and ten spacing.8 units. Short requests shrink to content; long requests page by original/code range. Copy applies to the displayed segment.
-- Triggers have no extra top margin. Results expose stdout/body/diff first; technical identifiers remain collapsed secondary metadata. No glass on ordinary results.
+- Triggers have no extra top margin. Results expose stdout, body or diff first. Keep technical identifiers in a collapsed MetadataList and retain the bounded code viewer for large field sets.
 - Answers/Thinking have no full-text popover or original-view button. Read longer saved bodies inline by source ranges; dense trees use bounded pages without deleting the tail.
 - Request/result queries belong to the open disclosure and release browser page caches on collapse.
 - Virtual rows use normal document flow and segment spacers, so growing async content immediately pushes later rows. Retain focused/dragged rows while bounding mounted DOM.
@@ -189,7 +190,8 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 ### Navigation
 
 - Projects are collapsible SideNavItem groups; conversations are indented selected links. Collapse/expand is at the rail top; settings/theme below.
-- Header TabList selects work views; language DropdownMenu checks the current language. Theme uses a bottom IconButton; AppShell owns mobile navigation.
+- Header TabList selects panels in the same workspace. The toolbar reserves space for conversation search and language selection outside the scrolling transcript. Chat owns the search action and renders it only for saved content. AppShell owns mobile navigation.
+- ToastViewport belongs to the file view and shows one deduplicated save confirmation after a clean revision acknowledgement. Keep actionable errors visible in Banner or Dialog.
 - Inherit shared Neutral icons, pass Lucide app icons through public Icon props, and use MUI Material glyph assets from the shared file-type catalog.
 - Breadcrumbs occupy 80% of the location row, show at most three trailing levels and collapse leading entries into an overflow menu as needed.
 - Theme palettes switch foreground/background together to preserve contrast. Astryx owns sidebar width animation; reduced motion removes extra transitions.
@@ -199,7 +201,8 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 - Send tooltip separates idle send, active steering and follow-up queue into rows. Kbd renders Enter/mod+enter with platform Control/Command labels; composer owns key handling. Derive keycap colors from tooltip foreground for both themes.
 - Startup uses one glass surface, Spinner, MECA name and actual connection/workspace status; no invented progress, decorative skeleton or minimum wait.
 - Composer groups input, references, team toggle, queue and send. Model selection is Settings/!model; there is no voice/dictation control.
-- Plus opens an upward image/skill menu; images open the chooser, skills a browser with per-row insertion. Official layers own Escape, completion and focus return. Drops/paste/shortcuts share attachment limits.
+- Plus opens the image chooser, skill browser or CommandPalette. The palette also opens with Ctrl/Cmd+K in the composer. Commands execute through the shared parser and skills insert canonical mentions. The palette and inline triggers own separate cancellable searches.
+- Inline `!` and `#` use ChatComposerInput suggestions so typing, IME and selection stay in the draft. Both surfaces use the same catalog, localized command descriptions and skill metadata. Drops, paste and shortcuts share attachment limits.
 - Thinking is initially expanded Collapsible plus streaming Markdown: muted background, container radius, spacing.4 padding, spacing.6 before the answer and spacing.8 after each stored response group.
 - Theme data-tone=thinking uses light #606774 / dark #b4bac5 supporting ink. Live/saved hierarchy is identical; answers use default body ink and 1.7 line-height.
 - Triggers have at least 32px desktop / 48px coarse-pointer targets.
@@ -214,10 +217,11 @@ MECA is a workspace for reading and execution: select a project/conversation, co
 
 ## Application rules
 
+- Load the Astryx reset once, followed by Core and the compiled MECA theme. Keep component positioning in the theme's layout slots and reserve the final utilities layer for app-specific CSS.
 - Shared semantic tokens connect both themes; verify foreground/background/icon contrast together.
 - Astryx owns interaction, focus, selection and layer lifetimes; the editor follows its explicit adapter contract.
 - Preserve selected identity, primary actions and full-name tooltips when shortening navigation.
 - Live and saved output share answer/Thinking/tool hierarchy.
-- Narrow settings use top navigation and sufficient form width; model lives in settings/!model, images/skills in plus, commands under !.
+- Narrow settings use top navigation and sufficient form width. Model settings remain available through `!model`.
 - Pair color with text/shape; reduce added motion according to user preferences.
 - Reading/input stay central. Copy/status follows real user actions and server results.

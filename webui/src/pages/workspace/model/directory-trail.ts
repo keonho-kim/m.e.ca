@@ -1,7 +1,14 @@
 // Purpose: Parse navigable POSIX directory ancestors without conflating labels with server paths.
 // Pattern: Pure file-navigation projection.
-// Usage: DirectoryBreadcrumbs uses these values for visible links and collapsed ancestors.
-// Related: webui/src/pages/workspace/ui/files/directory-breadcrumbs.tsx.
+// Usage: The directory listing and folder tree navigate the same server paths.
+// Related: webui/src/pages/workspace/ui/files/directory-breadcrumbs.tsx, webui/src/pages/workspace/ui/files/folder-dialog.tsx.
+export function parentDirectory(path: string) {
+  const current = path.replace(/\/+$/, '');
+  if (!current || current === '.') return undefined;
+  const slash = current.lastIndexOf('/');
+  return slash < 0 ? '.' : current.slice(0, slash) || '/';
+}
+
 export function directoryTrail(path: string) {
   const result: { label: string; path: string }[] = [];
   const parts = path.split('/');

@@ -25,10 +25,9 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
+
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
-	"github.com/keonho-kim/meca/internal/storage/sqlite"
 )
 
 type teamModel struct {
@@ -148,15 +147,7 @@ func (g *teamModel) Generate(ctx context.Context, request modelapi.Request, emit
 
 func TestTeamSessionsExecuteAndRestoreWithPrivateDatabases(t *testing.T) {
 	home, project := t.TempDir(), t.TempDir()
-	configuration, err := bootstrap.Initialize(t.Context(), home)
-	if err != nil {
-		t.Fatal(err)
-	}
-	state := filepath.Join(home, ".meca")
-	catalog, err := sqlite.OpenSessions(filepath.Join(state, "sessions"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	configuration, state, catalog := runtimeFixture(t, home, false)
 	store, err := catalog.Create(context.Background(), project, project)
 	if err != nil {
 		t.Fatal(err)

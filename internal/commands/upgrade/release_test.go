@@ -1,7 +1,7 @@
-// Purpose: Verify platform selection, complete-download checks and retries before any installation runs.
-// Pattern: HTTPS integration and format contract tests.
-// Usage: go test ./internal/commands/upgrade -run 'Test(Fetch|ArchiveName|ArchiveChecksum)'.
-// Related: internal/commands/upgrade/release.go, internal/commands/upgrade/request.go, internal/commands/upgrade/fixtures_test.go.
+// Purpose: Verify release credentials, archive selection and verified downloads.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/commands/upgrade.
+// Related: internal/commands/upgrade/release.go, internal/commands/upgrade/request.go, internal/commands/upgrade/credential.go.
 package upgrade
 
 import (
@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,5 +136,61 @@ func TestFetchRejectsUnknownDistributionBeforeNetwork(t *testing.T) {
 		if _, err := archiveName("v0.0.20261026", kind, "linux", "amd64"); err == nil {
 			t.Fatalf("named unsupported distribution %q", kind)
 		}
+	}
+}
+
+func TestReleaseRedirectDropsCredential(t *testing.T) {
+	destination := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("Authorization") != "" {
+			t.Error("GitHub credential leaked to the asset host")
+		}
+		_, _ = writer.Write([]byte("asset"))
+	}))
+	defer destination.Close()
+	origin := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		http.Redirect(writer, request, destination.URL+"/asset", http.StatusFound)
+	}))
+	defer origin.Close()
+	client := &Client{http: origin.Client(), baseURL: origin.URL, token: "fixture-token"}
+	client.http.CheckRedirect = releaseRedirect
+	defer client.Close()
+	if err := client.read(context.Background(), "/redirect", "application/octet-stream", func(reader io.Reader) error {
+		_, err := io.Copy(io.Discard, reader)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestReleaseErrorsHideSignedURL(t *testing.T) {
+	client := releaseFixture(t, distribution.Name, nil, nil, func(writer http.ResponseWriter, request *http.Request) bool {
+		http.Redirect(writer, request, "http://example.invalid/asset?signed-secret=private", http.StatusFound)
+		return true
+	})
+	err := client.read(context.Background(), "/redirect", "application/octet-stream", func(io.Reader) error { return nil })
+	if err == nil || strings.Contains(err.Error(), "signed-secret") || strings.Contains(err.Error(), "fixture-token") {
+		t.Fatalf("release error is missing or exposes a secret: %v", err)
+	}
+}
+
+func TestCredentialSources(t *testing.T) {
+	for _, tc := range []struct{ name, primary, secondary, cli, want string }{
+		{"GH_TOKEN first", "primary", "secondary", "exit 9", "primary"},
+		{"GITHUB_TOKEN", "", "secondary", "exit 9", "secondary"},
+		{"CLI login", "", "", "printf fixture-cli-token", "fixture-cli-token"},
+		{"anonymous", "", "", "exit 1", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			directory := t.TempDir()
+			if err := os.WriteFile(filepath.Join(directory, "gh"), []byte("#!/bin/sh\n"+tc.cli+"\n"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", directory)
+			t.Setenv("GH_TOKEN", tc.primary)
+			t.Setenv("GITHUB_TOKEN", tc.secondary)
+			if got := Credential(context.Background()); got != tc.want {
+				t.Fatalf("wrong credential source for %s", tc.name)
+			}
+		})
 	}
 }

@@ -4,33 +4,46 @@
 // Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/src/pages/workspace/model/stream-slice.ts.
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useState } from 'react';
+import { type DraftPosition, draftPositions } from '@/pages/workspace/model/draft-positions';
 import { historyRows } from '@/pages/workspace/model/history-rows';
 import { presentationGroup } from '@/pages/workspace/model/presentation-order';
-import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
+import { type Target, useWorkspaceStore, type WorkspaceState } from '@/pages/workspace/model/store';
 import { isActiveTask } from '@/pages/workspace/model/task-state';
 import { call, type HistoryItemJson, queries } from '@/shared/api';
 
+function selectLiveGroups(target: Target) {
+  let positions: DraftPosition[] = [];
+  let tasks: WorkspaceState['tasks'] | undefined;
+  let events: WorkspaceState['events'] | undefined;
+  let groups = new Set<string>();
+  return (state: WorkspaceState) => {
+    const next = draftPositions(state.drafts, positions);
+    if (next === positions && tasks === state.tasks && events === state.events) return groups;
+    positions = next;
+    tasks = state.tasks;
+    events = state.events;
+    const active = new Set<string>();
+    for (const task of Object.values(tasks)) {
+      if (
+        task.workspace === target.workspace &&
+        task.session === target.session &&
+        isActiveTask(task.status) &&
+        task.presentationGroup
+      )
+        active.add(task.presentationGroup);
+    }
+    for (const draft of positions) active.add(presentationGroup(draft.presentation));
+    for (const event of events) active.add(presentationGroup(event.presentation));
+    active.delete('');
+    if (active.size !== groups.size || [...active].some((group) => !groups.has(group)))
+      groups = active;
+    return groups;
+  };
+}
+
 export function useConversationHistory(target: Target) {
-  const liveGroups = useWorkspaceStore((state) =>
-    [
-      ...new Set(
-        [
-          ...Object.values(state.tasks)
-            .filter(
-              (task) =>
-                task.workspace === target.workspace &&
-                task.session === target.session &&
-                isActiveTask(task.status)
-            )
-            .map((task) => task.presentationGroup ?? ''),
-          ...Object.values(state.drafts).map((draft) => presentationGroup(draft.presentation)),
-          ...state.events.map((event) => presentationGroup(event.presentation)),
-        ].filter(Boolean)
-      ),
-    ]
-      .sort()
-      .join(',')
-  );
+  const select = useMemo(() => selectLiveGroups(target), [target]);
+  const liveGroups = useWorkspaceStore(select);
   const [before, showBefore] = useState('0');
   const history = useInfiniteQuery({
     queryKey: ['history', target.workspace, target.session, before],
@@ -56,10 +69,9 @@ export function useConversationHistory(target: Target) {
     return result;
   }, [history.data]);
   const split = useMemo(() => {
-    if (before !== '0' || !liveGroups) return { prefix: items, tail: [] };
-    const groups = new Set(liveGroups.split(','));
+    if (before !== '0' || !liveGroups.size) return { prefix: items, tail: [] };
     const first = items.findIndex((item) =>
-      groups.has(presentationGroup(item.presentation ?? item.event?.presentation))
+      liveGroups.has(presentationGroup(item.presentation ?? item.event?.presentation))
     );
     return first < 0
       ? { prefix: items, tail: [] }

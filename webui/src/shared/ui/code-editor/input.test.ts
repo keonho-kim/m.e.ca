@@ -25,3 +25,29 @@ test('native chunk boundaries preserve surrogate pairs and replace isolated surr
     expect(editorTextAdmission(bytes - 1)(text)).toBe(false);
   }
 });
+
+test('caret hints never admit stale, replaced or split Unicode text above the byte limit', () => {
+  const limit = 30;
+  const fits = editorTextAdmission(limit);
+  const encoder = new TextEncoder();
+  const base = 'a'.repeat(24);
+  for (const [value, caret] of [
+    [base, 0],
+    [`${base}😀`, 26],
+    [`${base}😀한`, 27],
+    [`${base}😀x`, 27],
+    [`${base}\ud800`, 25],
+    [`${base}\ud800\udc00`, 26],
+    [`${base}\udc00`, 24],
+    ['한'.repeat(12) + base.slice(12), 2],
+    ['한'.repeat(12) + base.slice(13), 0],
+    [base, 24],
+    [`한한${base}`, 2],
+    [`한한x${base}`, 3],
+    [base, 100],
+    [`${base}한한한`, -1],
+    ['a', 1],
+    ['한'.repeat(11), 11],
+  ] as const)
+    expect(fits(value, caret)).toBe(encoder.encode(value).length <= limit);
+});

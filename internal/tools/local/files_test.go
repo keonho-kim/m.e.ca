@@ -141,7 +141,7 @@ func TestFileToolsRejectEscapesSecretsAndInvalidArguments(t *testing.T) {
 	for _, invocation := range []toolapi.Call{
 		call("write_file", `{"path":"../outside","content":"unsafe"}`),
 		call("write_file", `{"path":"linked","content":"unsafe"}`),
-		call("write_file", `{"path":"auth.go","content":"new","approved":true}`),
+		call("write_file", `{"path":"auth.go","content":"new","unknown_field":true}`),
 		call("write_file", `{"path":"auth.go","content":"provider-secret"}`),
 		call("write_file", `{"reason":"provider-secret","path":"auth.go","content":"new"}`),
 	} {

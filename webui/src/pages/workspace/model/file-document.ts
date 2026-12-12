@@ -157,6 +157,7 @@ export function useDocument(target: Target, path: string, externalRevision: numb
       );
       captured.saved();
       setChanged(false);
+      return !useWorkspaceStore.getState().fileDirty;
     } catch (error) {
       if (mounted.current && !controller.signal.aborted) reportError(error);
     } finally {

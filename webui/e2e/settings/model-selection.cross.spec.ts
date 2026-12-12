@@ -1,0 +1,73 @@
+// Purpose: Verify provider discovery, saved selection and streamed Markdown without an external model.
+// Pattern: Browser acceptance against the isolated local provider fixture.
+// Usage: bun run test:e2e --project=chromium settings/model-selection.cross.spec.ts.
+// Related: cmd/meca/ui_provider_test.go, cmd/meca/ui_markdown_provider_test.go.
+import { expect } from '@playwright/test';
+import { connectBrowser, create, send, test } from '#e2e/fixture';
+
+for (const method of ['pointer', 'keyboard'] as const) {
+  test(`a model selected with ${method} can be saved and render streamed Markdown`, async ({
+    page,
+    server,
+  }) => {
+    await connectBrowser(page, server);
+    await create(page);
+    await page.getByRole('button', { name: '설정', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+    await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(server.provider);
+    const model = dialog.getByRole('combobox', { name: /^모델 ID/ });
+    await model.fill('selected-fixture');
+    const option = page.getByRole('option', { name: 'selected-fixture-model', exact: true });
+    // Focus first shows bootstrap choices; Enter waits for this query's own results.
+    await expect(page.getByRole('option')).toHaveCount(1);
+    if (method === 'pointer') await option.click();
+    else {
+      await expect(option).toBeVisible();
+      await model.press('ArrowDown');
+      await model.press('Enter');
+    }
+    await dialog.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    const saving = page.waitForRequest(
+      (request) => request.url().endsWith('/v1/command') && !!request.postDataJSON()?.setModel
+    );
+    await page.getByRole('alertdialog').getByRole('button', { name: '네', exact: true }).click();
+    const selection = (await saving).postDataJSON().setModel;
+    expect(selection.model).toBe('selected-fixture-model');
+    expect(selection.endpoint).toBe(server.provider);
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: '설정', exact: true }).click();
+    const selected = dialog.getByRole('button', { name: /^모델 ID.*selected-fixture-model$/ });
+    await expect(selected).toBeVisible();
+    await selected.click();
+    await model.fill('');
+    await dialog.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(model).toHaveAttribute('aria-invalid', 'true');
+    await model.fill('manual-fixture-model');
+    await dialog.getByRole('textbox', { name: /^Base URL/ }).click();
+    await dialog.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '아니오', exact: true })
+      .click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '변경 버리기', exact: true })
+      .click();
+    await expect(dialog).toBeHidden();
+
+    await send(page, 'MARKDOWN_SELECTION_FIXTURE');
+    const history = page.locator(
+      '[data-testid="history-rows"] [data-testid="response-content"] > .astryx-markdown'
+    );
+    await expect(
+      history.getByRole('heading', { name: 'Model selection integration', exact: true })
+    ).toBeVisible();
+    await expect(history.getByRole('listitem')).toHaveText(['first', 'second']);
+    await expect(history.getByRole('cell', { name: 'selection', exact: true })).toBeVisible();
+    await expect(history.getByText('MECA integration', { exact: true })).toBeVisible();
+  });
+}

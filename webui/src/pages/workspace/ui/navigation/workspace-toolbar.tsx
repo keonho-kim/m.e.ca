@@ -1,4 +1,4 @@
-// Purpose: Present work-area tabs, mobile navigation and the global language menu.
+// Purpose: Present work-area tabs, mobile navigation, conversation search and language controls.
 // Pattern: Astryx toolbar composition.
 // Usage: WorkspaceShell supplies this as the working area's Layout header.
 // Related: webui/src/pages/workspace/model/commands.ts, webui/src/pages/workspace/ui/workspace-page.tsx.
@@ -6,14 +6,16 @@
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { HStack } from '@astryxdesign/core/Layout';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Toolbar } from '@astryxdesign/core/Toolbar';
 import { BookOpen, FolderOpen, MessageSquare, PanelLeft } from 'lucide-react';
+import type { Ref } from 'react';
 import { view } from '@/pages/workspace/model/commands';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { LanguageMenu } from '@/pages/workspace/ui/navigation/language-menu';
 import { useLocale } from '@/shared/i18n';
-export function WorkspaceToolbar() {
+export function WorkspaceToolbar({ searchSlot }: { searchSlot: Ref<HTMLDivElement> }) {
   const t = useLocale(),
     mode = useWorkspaceStore((s) => s.mode),
     mobile = useAppShellMobile();
@@ -35,7 +37,12 @@ export function WorkspaceToolbar() {
           />
         ) : undefined
       }
-      endContent={<LanguageMenu />}
+      endContent={
+        <HStack gap={1} align="center">
+          <HStack ref={searchSlot} gap={0} />
+          <LanguageMenu />
+        </HStack>
+      }
       centerContent={
         <TabList
           value={mode}

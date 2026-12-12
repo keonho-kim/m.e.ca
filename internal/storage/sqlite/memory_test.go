@@ -1,11 +1,12 @@
-// Purpose: Verify durable compaction counters, atomic replacement and step/file evidence projection.
-// Pattern: Repository behavior tests.
-// Usage: go test ./internal/storage/sqlite -run TestMemory.
-// Related: internal/storage/sqlite/memory.go, internal/storage/sqlite/memory_sources.go.
+// Purpose: Verify memory counters, compaction tails and large records.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/storage/sqlite.
+// Related: internal/storage/sqlite/memory.go, internal/storage/sqlite/memory_sources.go, internal/storage/sqlite/memory_boundary.go.
 package sqlite
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -118,5 +119,100 @@ func TestMemoryUsesLatestRequestContextInsteadOfCumulativeCost(t *testing.T) {
 	next, err := store.MemoryWatermark(ctx, id, mark.Usage)
 	if err != nil || next.Tokens != 0 {
 		t.Fatalf("%+v %v", next, err)
+	}
+}
+
+func TestCompactionTail(t *testing.T) {
+	store, err := newTestStore(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := store.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	ctx := context.Background()
+	session := store.Session()
+	for _, text := range []string{"older", "recent exact content"} {
+		if err := store.AppendMessage(ctx, session.ID, modelapi.Message{Role: "user", Content: text}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mark, err := store.MemoryWatermark(ctx, session.ID, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	boundary, err := store.CompactionBoundary(ctx, session.ID, mark.Timeline, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	messages, err := store.ContextMessages(ctx, session.ID, boundary, 8192, true, nil)
+	if err != nil || len(messages) != 1 || messages[0].Content != "recent exact content" {
+		t.Fatalf("tail=%+v err=%v", messages, err)
+	}
+	boundary, err = store.CompactionBoundary(ctx, session.ID, mark.Timeline, 8192)
+	if err != nil || boundary != 0 {
+		t.Fatalf("small conversation was compacted: %d %v", boundary, err)
+	}
+}
+
+func TestMemoryTailSkipsOlderLargeResult(t *testing.T) {
+	store, err := newTestStore(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := store.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	ctx, id := context.Background(), store.Session().ID
+	for _, pair := range []struct{ id, output string }{{"old", strings.Repeat("large listing\n", 3000)}, {"recent", "current observation"}} {
+		call := toolapi.Call{ID: pair.id, Name: "execute_command", Arguments: json.RawMessage(`{"command":"cat source"}`)}
+		for _, message := range []modelapi.Message{{Role: "assistant", Calls: []toolapi.Call{call}}, {Role: "tool", ToolName: call.Name, ToolCallID: call.ID, Content: pair.output}} {
+			if err := store.AppendMessage(ctx, id, message); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	mark, err := store.MemoryWatermark(ctx, id, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	boundary, err := store.CompactionBoundary(ctx, id, mark.Timeline, 1024)
+	if err != nil || boundary != 2 {
+		t.Fatalf("boundary=%d err=%v", boundary, err)
+	}
+	if err := store.InstallMemory(ctx, id, 0, compact.Memory{Revision: 1, Through: boundary, Markdown: "- Earlier listing observed"}); err != nil {
+		t.Fatal(err)
+	}
+	tail, err := store.ContextMessages(ctx, id, boundary, 1024, true, nil)
+	if err != nil || len(tail) != 2 || tail[0].Calls[0].ID != "recent" || tail[1].ToolCallID != "recent" {
+		t.Fatalf("tail=%+v err=%v", tail, err)
+	}
+	original, err := store.ContextMessages(ctx, id, 0, 16*1024*1024, true, nil)
+	if err != nil || len(original) != 4 || !strings.Contains(original[1].Content, "large listing") {
+		t.Fatalf("original history lost: count=%d err=%v", len(original), err)
+	}
+}
+
+func TestLargeMemoryRoundTrip(t *testing.T) {
+	s, err := newTestStore(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	memo := compact.Memory{Revision: 1, Markdown: strings.Repeat("source <text>\n", 10000)}
+	if err := s.InstallMemory(context.Background(), s.Session().ID, 0, memo); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Memory(context.Background(), s.Session().ID)
+	if err != nil || got != memo {
+		t.Fatalf("large summary changed: %v", err)
 	}
 }

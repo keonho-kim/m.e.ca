@@ -27,13 +27,13 @@ func TestLocalizedStatusShowsModel(t *testing.T) {
 func TestLocalizedLabelsPreserveLiteralModelAndDraft(t *testing.T) {
 	a := screenFixture(t)
 	a.language = locale.Korean
-	a.connection.selection.Model = "allow-all"
-	a.compose.editor.Set("Thinking ON / OFF allow-all")
+	a.connection.selection.Model = "Thinking"
+	a.compose.editor.Set("Thinking ON / OFF")
 	a.render()
-	if got := screenLine(a.screen, 24-a.footerRows, 80); !strings.Contains(got, "allow-all") {
+	if got := screenLine(a.screen, 24-a.footerRows, 80); !strings.Contains(got, "Thinking") {
 		t.Fatal(got)
 	}
-	if a.compose.editor.String() != "Thinking ON / OFF allow-all" {
+	if a.compose.editor.String() != "Thinking ON / OFF" {
 		t.Fatal("draft translated")
 	}
 	if got := screenLine(a.screen, 0, 80); !strings.Contains(got, "상태 대기") || !strings.Contains(got, "입력 0 · 출력 0") {

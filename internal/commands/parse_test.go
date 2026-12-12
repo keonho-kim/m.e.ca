@@ -14,14 +14,9 @@ func TestParse(t *testing.T) {
 		argument string
 	}{
 		{"   ", Empty, ""},
-		{"!model", Model, ""},
-		{"!language", Language, ""},
-		{"!new", NewSession, ""},
-		{"!dir", Directory, ""},
 		{`!dir "src/my components/"`, Directory, "src/my components/"},
 		{`!dir '~/Downloads/my files'`, Directory, "~/Downloads/my files"},
 		{`:q`, Quit, ""},
-		{"!quit", Exit, ""},
 		{"explain !model in this sentence", Message, "explain !model in this sentence"},
 	} {
 		t.Run(test.input, func(t *testing.T) {
@@ -34,7 +29,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestParseRejectsUnknownOrAmbiguousCommands(t *testing.T) {
-	for _, input := range []string{"!unknown", "!model extra", "!language extra", "!new extra", "!quit extra", "!dir a b", `!dir "unterminated`, "!dir a\\", "!dir\x00secret"} {
+	for _, input := range []string{"!unknown", "!compact more", "!team extra", "!skills extra", "!model extra", "!language extra", "!new extra", "!quit extra", "!dir a b", `!dir "unterminated`, "!dir a\\", "!dir\x00secret"} {
 		if _, err := Parse(input); err == nil {
 			t.Errorf("accepted invalid command %q", input)
 		}

@@ -3,6 +3,7 @@
 // Usage: Bun runs this with the workspace model tests.
 // Related: webui/src/pages/workspace/model/live-timeline.ts.
 import { expect, test } from 'bun:test';
+import { draftPositions } from '@/pages/workspace/model/draft-positions';
 import { liveTimeline } from '@/pages/workspace/model/live-timeline';
 import { snapshotDrafts } from '@/pages/workspace/model/stream-projection';
 import type { Draft } from '@/pages/workspace/model/types';
@@ -34,12 +35,12 @@ const notice: EventJson = {
 };
 
 test('a prior tool and skill remain before the next generation', () => {
-  const entries = liveTimeline([draft], [tool, notice], []);
+  const entries = liveTimeline(draftPositions({ draft }), [tool, notice], []);
   expect(entries.map((entry) => entry.kind)).toEqual(['activity', 'activity', 'draft']);
 });
 test('tool completion updates its original slot rather than moving beneath a newer thought', () => {
   const done = { ...tool, sequence: '12', kind: 'tool_succeeded' };
-  const entries = liveTimeline([draft], [tool, notice, done], []);
+  const entries = liveTimeline(draftPositions({ draft }), [tool, notice, done], []);
   expect(entries.map((entry) => entry.kind)).toEqual(['activity', 'activity', 'draft']);
   expect(entries[0]?.kind === 'activity' && entries[0].events[0]).toBe(done);
 });
@@ -53,7 +54,7 @@ test('snapshot sources use publication order rather than alphabetical agent orde
     },
     1
   );
-  const entries = liveTimeline(Object.values(drafts), [notice], []);
+  const entries = liveTimeline(draftPositions(drafts), [notice], []);
   expect(entries.map((entry) => entry.kind)).toEqual(['draft', 'activity', 'draft']);
   expect(entries[0]?.kind === 'draft' && entries[0].draft.agent).toBe('z');
 });
@@ -61,6 +62,17 @@ test('snapshot sources use publication order rather than alphabetical agent orde
 test('a new request does not jump ahead of a previous request awaiting history handoff', () => {
   const older = { ...draft, task: 'old', startSequence: '100' };
   const newer = { ...draft, task: 'new', startSequence: '2' };
-  const entries = liveTimeline([newer, older], [], [], ['old', 'new']);
+  const entries = liveTimeline(draftPositions({ newer, older }), [], [], ['old', 'new']);
   expect(entries[0]?.kind === 'draft' && entries[0].draft.task).toBe('old');
+});
+
+test('body updates retain ordering metadata while visibility, generation and slot changes replace it', () => {
+  const first = draftPositions({ agent: draft });
+  const next = { ...draft, thinking: '', text: 'reply', doneRevision: 3 };
+  expect(draftPositions({ agent: next }, first)).toBe(first);
+  expect(first[0]).not.toHaveProperty('thinking');
+  expect(draftPositions({ agent: { ...next, text: '' } }, first)).not.toBe(first);
+  expect(draftPositions({ agent: { ...next, generation: '3' } }, first)).not.toBe(first);
+  expect(draftPositions({ other: next }, first)).not.toBe(first);
+  expect(draftPositions({}, first)).toEqual([]);
 });

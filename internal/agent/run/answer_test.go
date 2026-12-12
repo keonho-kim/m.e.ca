@@ -1,7 +1,7 @@
-// Purpose: Verify plain responses, JSON examples and empty replies terminate without tool execution.
-// Pattern: Scripted conversation contract tests.
-// Usage: go test ./internal/agent/run -run TestDirectAnswer.
-// Related: internal/agent/run/run.go, internal/agent/run/finish.go.
+// Purpose: Verify final answer delivery and retained text.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/agent/run.
+// Related: internal/agent/run/run.go, internal/agent/run/finish.go, internal/agent/run/journal.go.
 package run
 
 import (
@@ -9,7 +9,9 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"unsafe"
 
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
 
@@ -42,5 +44,20 @@ func TestDirectAnswer(t *testing.T) {
 				t.Fatalf("answer result=%+v err=%v", result, err)
 			}
 		})
+	}
+}
+
+func TestFinalResponseReleasesDiscardedPadding(t *testing.T) {
+	raw := strings.Repeat(" ", 1<<20) + "answer\n"
+	j := &journal{}
+	s := execution{runner: fixture(&generator{}, &executor{}, j), emit: emit}
+	if err := s.finish(t.Context(), modelapi.Response{Text: raw}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if s.result.Text != "answer" || len(j.messages) != 1 || j.messages[0].Content != "answer" {
+		t.Fatal("final answer changed")
+	}
+	if unsafe.StringData(s.result.Text) == unsafe.StringData(strings.TrimSpace(raw)) {
+		t.Fatal("short answer retains the discarded large backing buffer")
 	}
 }

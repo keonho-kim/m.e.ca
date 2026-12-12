@@ -1,15 +1,17 @@
-// Purpose: Route active-task input to steering without intercepting local file commands.
-// Pattern: Terminal input contract tests.
-// Usage: go test ./internal/tui/session -run TestSteeringKeepsLocalCommands.
-// Related: internal/tui/session/commands.go, internal/tui/session/steering.go.
+// Purpose: Verify local commands and draft recovery during steering.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tui/session.
+// Related: internal/tui/session/commands.go, internal/tui/session/steering.go, internal/tui/composer/queue/recovery.go.
 package session
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
 
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
+	"github.com/keonho-kim/meca/internal/tui/input"
 )
 
 func TestSteeringKeepsLocalCommands(t *testing.T) {
@@ -33,5 +35,25 @@ func TestSteeringKeepsLocalCommands(t *testing.T) {
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
 	if a.page != "files" && !a.files.directoryLoading {
 		t.Fatal("local command was swallowed by steering")
+	}
+}
+
+func TestOversizedSteeringRestoresSeparateRequests(t *testing.T) {
+	a := screenFixture(t)
+	a.compose.steering = make(chan requestinput.Request, 16)
+	body := strings.Repeat("x", 9<<20)
+	a.steerInput(body)
+	a.steerInput(body)
+	a.restoreSteering()
+	if len(a.compose.editor.String()) > input.MaxBytes || len(a.compose.queued.Messages) != 2 {
+		t.Fatal("steering recovery merged or lost accepted messages")
+	}
+	if !a.compose.queued.Paused {
+		t.Fatal("oversized recovery did not pause automatic dispatch")
+	}
+	a.compose.editor.Set("current draft")
+	a.finishPending(true)
+	if len(a.compose.queued.Messages) != 2 || a.compose.editor.String() != "current draft" || a.work.state.active() {
+		t.Fatal("another completion automatically dispatched recovered input")
 	}
 }

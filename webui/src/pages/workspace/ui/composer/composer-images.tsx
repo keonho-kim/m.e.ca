@@ -3,12 +3,11 @@
 // Usage: Composer renders this above its text surface; originals remain only in transient input state.
 // Related: webui/src/pages/workspace/model/store.ts, webui/src/pages/workspace/ui/composer/composer.tsx.
 import { Carousel } from '@astryxdesign/core/Carousel';
-import { useContainerReveal } from '@astryxdesign/core/hooks';
+import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { VStack } from '@astryxdesign/core/Layout';
+import { Overlay } from '@astryxdesign/core/Overlay';
 import { Thumbnail } from '@astryxdesign/core/Thumbnail';
-import { mergeProps } from '@astryxdesign/core/utils';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { reportError } from '@/entities/server-session';
@@ -36,7 +35,7 @@ const ImagePreview = memo(function ImagePreview({
   remove: (file: File, occurrence: number) => void;
 }) {
   const t = useLocale();
-  const { getContainerProps, getContentRevealProps } = useContainerReveal();
+  const touch = useMediaQuery('(hover: none), (pointer: coarse)');
   const [src, setSrc] = useState('');
   const caps = useQuery(capabilitiesOptions).data;
   const [failed, setFailed] = useState(false);
@@ -62,10 +61,19 @@ const ImagePreview = memo(function ImagePreview({
     };
   }, [file, caps]);
   return (
-    <VStack
-      {...mergeProps(getContainerProps(), { className: 'composer-image relative' })}
-      width="max-content"
-      gap={0}
+    <Overlay
+      data-slot="composer-image"
+      scrim={false}
+      showOn={touch ? 'always' : 'hover-or-focus'}
+      content={
+        <IconButton
+          label={`${file.name} ${t('remove')}`}
+          variant="image-remove"
+          size="sm"
+          icon={<Icon icon="close" size="xsm" />}
+          onClick={() => remove(file, occurrence)}
+        />
+      }
     >
       <Thumbnail
         src={src || undefined}
@@ -73,15 +81,7 @@ const ImagePreview = memo(function ImagePreview({
         alt={t('imagePreview')}
         isLoading={!src && !failed}
       />
-      <IconButton
-        {...getContentRevealProps({ isLayoutPreserved: true })}
-        label={`${file.name} ${t('remove')}`}
-        variant="image-remove"
-        size="sm"
-        icon={<Icon icon="close" size="xsm" />}
-        onClick={() => remove(file, occurrence)}
-      />
-    </VStack>
+    </Overlay>
   );
 });
 export const ComposerImages = memo(function ComposerImages({

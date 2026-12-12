@@ -100,13 +100,31 @@ sh scripts/release/distributions.sh server
 
 ## Change verification
 
-- Start with affected packages; expand for shared contracts.
-- Full-distribution executable tests that launch `--ui` require current embedded assets. Run `bun run --cwd webui build` before the complete Go suite; TUI and server-only checks do not require those assets.
+Run the affected feature first through [check.sh](../scripts/test/check.sh). Expand to the shared suites when commands, wire contracts or common fixtures change. Run from the repository root.
+
+| Command | Scope |
+| --- | --- |
+| `sh scripts/test/check.sh agent` | Agent, team execution, process memory and skills |
+| `sh scripts/test/check.sh tools` | Tools, file scopes, file views and media |
+| `sh scripts/test/check.sh provider` | Providers, external host and redaction |
+| `sh scripts/test/check.sh server` | Server, browser adapters and HTTP encoding |
+| `sh scripts/test/check.sh storage` | Storage, migrations and original content |
+| `sh scripts/test/check.sh tui` | Terminal, commands and search |
+| `sh scripts/test/check.sh config` | Configuration, installation and upgrade |
+| `sh scripts/test/check.sh unit` | Default shared Go suite with the server build tag and short tests |
+| `sh scripts/test/check.sh race` | Shared concurrent ownership checks |
+| `sh scripts/test/check.sh scripts` | Documentation links, runner cleanup and fuzz registration |
+| `sh scripts/test/check.sh web` | Build and embed the UI, run units, host replay, asset budgets and Astryx Doctor |
+| `sh scripts/test/check.sh browser` | Required Chromium smoke tests against the current embedded UI |
+| `sh scripts/test/check.sh browser files` | One [browser feature](../webui/e2e/). Use `all` for all behavior cases or `performance` for isolated probes |
+
+Browser features are `access`, `appearance`, `chat`, `composer`, `files`, `settings`, `team`, `tools` and `workspace`. Build with `web` before running browser checks or full-distribution executable tests. Chromium runs every behavior case. Firefox and WebKit also run files ending in `.cross.spec.ts`. Use native Go package commands for individual tests.
+
+For full source verification after building the embedded UI, run the following checks.
 
 ```sh
 export GOFLAGS='-tags=godbus_no_tcp'
-python3 -B scripts/test/documentation.py
-python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
+sh scripts/test/check.sh scripts
 gofmt -l cmd internal scripts
 go test ./...
 go vet ./...
@@ -114,7 +132,6 @@ go tool -modfile=devtools/go.mod staticcheck ./...
 go tool -modfile=devtools/go.mod govulncheck ./...
 go -C devtools run ./cmd/diagnosticscheck -C=.. ./...
 go -C devtools test -race ./...
-bun run --cwd examples/host test
 go build ./...
 go mod verify
 ```
@@ -158,10 +175,10 @@ go mod verify
 - Retain tests with distinct observable behavior, failure, cancellation, ordering, security or ownership contracts. Remove obsolete behavior checks, implementation mirrors, arbitrary catalog counts and duplicated assertions without additional coverage.
 - Run benchmark fixtures once after changing shared catalogs or measurement contracts; ordinary `go test` does not execute benchmarks. Use controlled repeated samples for performance comparisons.
 - Retries use controlled clocks; stream/connection tests use local HTTP. Prompt tests compare context-dependent intent/scope/effects.
-- [Contracts CI](../.github/workflows/contracts.yml) gates releases and pull requests with documentation/script checks, the complete shared server-tag Go suite, vet, Staticcheck, reachable-vulnerability scanning, a bounded product race suite, randomized parser/codec exploration, development-tool tests and reference-host replay. Full distribution checks repeat static and vulnerability analysis after asset generation.
+- [Contracts CI](../.github/workflows/contracts.yml) gates releases and pull requests with documentation/script checks, the complete shared server-tag Go suite, vet, Staticcheck, reachable-vulnerability scanning, a bounded product race suite, randomized parser/codec exploration, development-tool tests and integration acceptance. Linux integration runs WebUI units, reference-host replay, budgets and Doctor on the same embedded build used by the host scenario. Release checks cover the full distribution after generating assets.
 - Ordinary Go tests execute fuzz seeds. Run `sh scripts/test/fuzz.sh 5s` for randomized exploration of all parser/codec targets; use `60s` locally or through the Contracts manual workflow for broader exploration. The verification-script suite rejects missing, stale or duplicate fuzz-runner registrations. Keep reduced failing inputs in the owner's `testdata/fuzz/` corpus. A seed-only pass does not establish a fuzz run.
 - WebUI `check` and `verify` include `test:types`, which compiles `tests/*.typecheck.ts` separately from runtime unit tests. `verify` also runs the reference-host client; `test` alone checks runtime units.
-- Browser cases use a minimal isolated server by default. Select `archive` only for saved-history cases and `externalHost` only for app-host cases. Both are per-test options, independent of inherited environment. Each case owns its process, state and teardown; screenshots use Playwright's `info.outputPath`.
+- Each browser case owns its server, temporary home, prompts, sessions and cleanup. Choose `archive` for saved history, `externalHost` for app integration and `skillTest` or `test.use({ bundledSkills: true })` for bundled skill documents. Only skill fixtures publish the full skill tree. Keep browser artifacts in Playwright’s `info.outputPath`.
 - Documentation checks cover all shared Markdown, relative links, references, local images, heading fragments and exact path casing; examples inside code/frontmatter are excluded. Remote URL availability and semantic correctness still require source review.
 
 | Test input | Location |
@@ -170,14 +187,13 @@ go mod verify
 | Provider transport fixture | Owning protocol package |
 | Shared setup / benchmarks | *_fixture_test.go / *_bench_test.go |
 | Frontend unit tests | Beside state/API/history owners |
-| Browser flows | webui/e2e |
+| Browser flows | `webui/e2e/<feature>/` with shared browser actions in `webui/e2e/fixture.ts` |
 
 ## Optional-environment integration verification
 
 Run `scripts/test/integration.py` to execute the acceptance checks omitted by ordinary environment-independent tests. Python 3.9+, the repository Go toolchain and network access for official runtime downloads are required.
 
 ```sh
-python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
 python3 scripts/test/integration.py all
 # Profiles can also run independently:
 python3 scripts/test/integration.py native
@@ -287,7 +303,8 @@ go test ./internal/agent/context/representation -run '^$' -bench 'BenchmarkRepre
 - React/Astryx/TypeScript/Bun/Vite static SPA, FSD layers/public APIs. internal/webui serves assets without a JS server.
 - theme.ts owns theme source, layout-theme.ts shared size/text flow, editor.css editor-adapter presentation. Do not edit generated CSS/icons/bundles.
 - Build converts SVG assets to components rendered through Icon. Browser tests prefer roles/labels/test IDs.
-- Startup/recovery stays in initial dependencies. Load login only when authentication is needed; load workspace after session restoration. Retain the login Suspense boundary across session checking and transition without delayed fallback.
+- After confirming a browser session, load the workspace module and capabilities concurrently. Mount the resolved workspace directly. Keep login lazy for unauthenticated sessions and keep recovery independent of either lazy module.
+- [Vite](../webui/vite.config.ts) splits startup packages into `react`, `astryx`, `tanstack` and `initial-deps`. Assign React first, then shared packages before the two library scopes. Group application code shared at startup in `startup-shared`. Keep all groups scoped to `$initial` so optional views stay lazy.
 - [Design](../webui/DESIGN.md) · [Patches](../webui/patches/README.md).
 - [shared/i18n](../webui/src/shared/i18n/) owns supported choices, complete JSON catalogs and active-catalog loading. Use namespaced app keys through Astryx’s public ICU translator, with values for interpolated/plural messages.
 - English and Korean are startup catalogs; other app/Astryx catalog pairs load together on demand. Catalogs supply app keys and public Astryx message overrides for untranslated controls. Reject stale activations and release failed loader entries for retry. Keep every catalog complete against the English key type.
@@ -295,21 +312,18 @@ go test ./internal/agent/context/representation -run '^$' -bench 'BenchmarkRepre
 - Language checks cover ordered browser preferences, regional defaults, persistence, ICU plurals, failed-load retry, raw content and draft/editor preservation across desktop/narrow layouts.
 
 ```sh
-bun run --cwd webui verify
-bun run --cwd webui build
-bun run --cwd webui astryx doctor --built dist
-bun run --cwd webui astryx doctor --built .
-bun run --cwd webui bundle:budget
+sh scripts/test/check.sh web
 ```
 
 | Check | Contract |
 | --- | --- |
+| test:built | Check the current build’s asset budgets, WebUI units, reference host and both Doctor targets |
 | verify | TypeScript/app and type contracts, Biome, Oxlint, Knip, Steiger, units and reference-host replay |
-| bundle:budget | Initial load/preload gzip 640KiB, total gzip 1536KiB |
+| bundle:budget | Each minified JS file up to 500 kB before compression, initial load/preload gzip up to 640 KiB, total gzip up to 1536 KiB |
 | analyze | Initial/lazy dependency composition |
 | Doctor props | @typescript/typescript6 compiler API alongside TypeScript 7 |
 
-- App checking uses pinned typescript. Review lockfiles, notices and patches on updates. [Budget implementation](../webui/scripts/bundle-budget.ts).
+- Use the Bun version pinned in [package.json](../webui/package.json) for CI and reproducible builds. Knip checks the TypeScript graph. Vite resolves the CSS imports from [base.css](../webui/src/app/styles/base.css) and packages the generated theme. Review lockfiles, notices and patches on updates. [Budget implementation](../webui/scripts/bundle-budget.ts).
 
 ### Astryx checks
 
@@ -323,9 +337,12 @@ bun run --cwd webui bundle:budget
 | --- | --- |
 | shared/api | HTTP, reply validation, read deadlines, auth lifetime and large-request encoding |
 | workspace/api/observer | Shared task/file WebSocket, reconnect/page restoration |
+| workspace/api/directory | Revision-bound directory pages and read-only reuse of fresh, active listings in the folder tree |
 | workspace/model | Admission, queue, input budgets, documents and durable handoff |
+| workspace/model/draft-positions | Stable ordering metadata for active history groups and live rows. Read changing bodies from the latest visible snapshot by slot |
 | workspace/model/use-conversation-history | History cursors, four-page windows of 32 summaries, stable row projections and durable acknowledgement |
-| workspace/ui/composer/use-composer-triggers | Astryx trigger adaptation, cancellable metadata searches and localized item rendering |
+| workspace/ui/composer/use-composer-triggers | Cancel superseded skill lookups before transport. Delay typed prefixes by 120 ms. A palette opening retains up to eight exact searches for its workspace |
+| shared/ui/code-editor | Verify unchanged prefix and suffix before counting a small edit incrementally. Fall back to bounded UTF-8 encoding for uncertain changes. Keep undo and redo within the shared 8 MiB text budget |
 | shared/lib/reload and shared/ui/recovery | Unsaved protection and independent recovery |
 | shared/ui/markdown and code-preview | Paging, incremental work and wrapping |
 | shared/lib/image-preview | Derived pixels/decode budgets/URL lifetime |
@@ -343,7 +360,7 @@ bun run --cwd webui test:e2e --project=chromium
 
 - @smoke is release-required; missing server/mandatory skips fail. Install Firefox/WebKit and select their projects for portable coverage.
 - TLS/HTTP2: MECA_UI_TLS=1 plus absolute MECA_UI_CERTIFICATE/MECA_UI_KEY test paths.
-- test:performance collects INP/CLS/LCP and cold login/cold restoration/warm transfer. Focus uses browser event timing; readiness uses test observation. Missing vitals fail.
+- `test:performance` collects INP, CLS, LCP and cold login, cold restoration and warm transfer samples. The page records login focus and the first appearance of workspace tabs. Readiness is sampled after two animation frames following login focus or the appearance of a visible, enabled composer and a workspace group. Compare medians on the same fixture and browser. Missing vitals fail.
 - Resource-lifetime profiling measures post-GC heap, DOM/listeners, Highlights and object URLs after streaming, repeated settings/editor transitions and image removal. Reduced motion excludes transient animation DOM; verify highlight creation/release. MECA_UI_HEAP_SNAPSHOTS=1 adds warm/cycled snapshots.
 - The lifetime profile checks stable documents, DOM nodes and listener counts, and limits post-GC heap growth across cycles 10–30 to 2MiB. Its JSON samples remain in ignored test output; initial lazy-code growth is measured separately.
 - Distinguish V8 code/browser cache growth from retained app objects; browser heap is not process RSS.
@@ -377,7 +394,7 @@ Verify the [external host contract](host.md) with deterministic hosts and synthe
 go test -race -tags=server,godbus_no_tcp ./internal/host ./internal/provider/external ./internal/tools/external ./internal/tools/routing ./internal/commands/server ./internal/serverapi
 go test -race -tags=server,godbus_no_tcp ./cmd/meca -run '^TestExternalHost' -count=1
 bun run --cwd examples/host test
-bun run --cwd webui test:e2e --project=chromium external-host.spec.ts
+bun run --cwd webui test:e2e --project=chromium --grep @external-host
 ```
 
 - Verify the disabled and enabled server paths, Bearer authentication and rejection of unknown protocols. Check that the host protocol, app catalog version and public API namespace stay independent.

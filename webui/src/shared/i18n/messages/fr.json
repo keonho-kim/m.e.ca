@@ -38,6 +38,8 @@
   "executionInfo": "Détails d’exécution",
   "requestMeasurements": "Jetons, vitesse de génération et durée de cette réponse",
   "conversationUsage": "Entrée, sortie et coût : totaux de la conversation ; durée et vitesse : requête actuelle ou précédente.",
+  "commandPalette": "Commandes et compétences",
+  "folderTree": "Arborescence des dossiers",
   "composerMenu": "Pièces jointes et compétences",
   "fileWatchReconnecting": "Reconnexion aux notifications de fichiers",
   "browseSkills": "Parcourir les compétences",

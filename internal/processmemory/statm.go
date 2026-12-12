@@ -1,7 +1,7 @@
 // Purpose: Convert the resident-page field of a proc statm snapshot into bytes.
 // Pattern: Pure input-boundary function.
 // Usage: The Linux RSS reader supplies its bounded snapshot and native page size.
-// Related: internal/processmemory/resident_linux.go, internal/processmemory/statm_test.go.
+// Related: internal/processmemory/resident_linux.go, internal/processmemory/pressure_test.go.
 package processmemory
 
 import (

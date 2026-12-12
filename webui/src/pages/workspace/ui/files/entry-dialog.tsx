@@ -1,17 +1,18 @@
 // Purpose: Dispatch the selected entry's rename, move or delete confirmation.
 // Pattern: One Astryx dialog for the active file action.
-// Usage: DirectoryColumn opens the dialog from a virtualized entry menu.
+// Usage: Files owns the active action across responsive list changes.
 // Related: webui/src/pages/workspace/ui/files/entry-row.tsx, internal/fileview/entry_mutation.go.
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { EntryAction } from '@/pages/workspace/ui/files/entry-row';
-import { MoveDialog } from '@/pages/workspace/ui/files/move-dialog';
 import type { FileMutationJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
+
+export const FolderDialog = lazy(() => import('@/pages/workspace/ui/files/folder-dialog'));
 
 export function EntryDialog({
   action,
@@ -30,7 +31,16 @@ export function EntryDialog({
     mutate(change);
   };
   if (action.kind === 'move')
-    return <MoveDialog entry={action.entry} close={close} submit={submit} />;
+    return (
+      <Suspense fallback={null}>
+        <FolderDialog
+          initial="."
+          entry={action.entry}
+          close={close}
+          submit={(folder) => submit({ path, revision, folder })}
+        />
+      </Suspense>
+    );
   if (action.kind === 'delete')
     return (
       <AlertDialog

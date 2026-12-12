@@ -17,18 +17,18 @@ import (
 
 func TestLanguagePreservesLiteralOutput(t *testing.T) {
 	for _, lang := range []locale.Language{locale.Korean, locale.English} {
-		content := json.RawMessage(`{"Stdout":"allow-all Approve OUTPUT 추론","ExitCode":0,"Status":"exited"}`)
+		content := json.RawMessage(`{"Stdout":"Thinking Output 추론","ExitCode":0,"Status":"exited"}`)
 		original := bytes.Clone(content)
 		event := runrecord.Event{Kind: "tool_succeeded", Call: &tool.Call{Name: "execute_command", Arguments: json.RawMessage(`{"command":"printf literal"}`)}, Output: content}
 		f := Formatter{Language: lang, Redact: func(text string) string { return text }}
 		shown := f.Tool(event)
-		if !strings.Contains(shown, lang.Text("Output")) || !strings.Contains(shown, "allow-all Approve OUTPUT 추론") {
+		if !strings.Contains(shown, lang.Text("Output")) || !strings.Contains(shown, "Thinking Output 추론") {
 			t.Fatal(shown)
 		}
 		if !bytes.Equal(content, original) || event.Call.Name != "execute_command" {
 			t.Fatal("runtime record translated")
 		}
-		if user := f.User("allow-all Approve OUTPUT 추론"); !strings.HasPrefix(user, "> allow-all Approve OUTPUT 추론\n\n") {
+		if user := f.User("Thinking Output 추론"); !strings.HasPrefix(user, "> Thinking Output 추론\n\n") {
 			t.Fatal(user)
 		}
 	}

@@ -38,6 +38,8 @@
   "executionInfo": "Detalhes da execução",
   "requestMeasurements": "Tokens, velocidade de geração e duração desta resposta",
   "conversationUsage": "Entrada, saída e custo são totais da conversa; duração e velocidade se referem à solicitação atual ou anterior.",
+  "commandPalette": "Comandos e habilidades",
+  "folderTree": "Árvore de pastas",
   "composerMenu": "Anexos e habilidades",
   "fileWatchReconnecting": "Reconectando as notificações de arquivos",
   "browseSkills": "Explorar habilidades",

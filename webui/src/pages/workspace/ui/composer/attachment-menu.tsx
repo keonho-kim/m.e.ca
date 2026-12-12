@@ -1,4 +1,4 @@
-// Purpose: Offer image attachment and skill selection from the composer's native action menu.
+// Purpose: Offer image attachment, skill selection and command search from the composer's native action menu.
 // Pattern: Astryx menu with a persistent file-input owner.
 // Usage: Composer keeps the image picker mounted while menu actions close.
 // Related: webui/src/pages/workspace/ui/composer/composer.tsx, webui/src/pages/workspace/ui/skills/skill-picker.tsx.
@@ -7,8 +7,9 @@ import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { FileInput } from '@astryxdesign/core/FileInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { Kbd } from '@astryxdesign/core/Kbd';
 import { VStack } from '@astryxdesign/core/Layout';
-import { BookOpen, ImagePlus, Plus } from 'lucide-react';
+import { BookOpen, Command, ImagePlus, Plus } from 'lucide-react';
 import { useRef } from 'react';
 import { useLocale } from '@/shared/i18n';
 
@@ -16,12 +17,14 @@ export function AttachmentMenu({
   disabled,
   attach,
   openSkills,
+  openPalette,
   maxFiles,
   maxSize,
 }: {
   disabled: boolean;
   attach: (files: File[]) => void;
   openSkills: () => void;
+  openPalette: () => void;
   maxFiles: number;
   maxSize: number;
 }) {
@@ -49,6 +52,12 @@ export function AttachmentMenu({
           onClick={() => input.current?.click()}
         />
         <DropdownMenuItem label={t('browseSkills')} icon={BookOpen} onClick={openSkills} />
+        <DropdownMenuItem
+          label={t('commandPalette')}
+          icon={Command}
+          endContent={<Kbd keys="mod+k" />}
+          onClick={openPalette}
+        />
       </DropdownMenu>
       <VStack hidden>
         <FileInput

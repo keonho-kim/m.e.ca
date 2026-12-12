@@ -1,14 +1,16 @@
-// Purpose: Preserve remembered model defaults across later language changes and partial save failures.
-// Pattern: Configuration ownership contract tests.
-// Usage: go test ./internal/commands/server -run TestRememberedModel.
-// Related: internal/commands/server/service.go, internal/config/settings.go.
+// Purpose: Verify model settings after committed or uncertain writes.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/commands/server.
+// Related: internal/commands/server/service.go, internal/config/settings.go, internal/commands/server/settings.go.
 package server
 
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 
+	"github.com/keonho-kim/meca/internal/commands/conversation"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
@@ -62,5 +64,33 @@ func TestRememberedModelSurvivesLanguageChanges(t *testing.T) {
 	}
 	if saved.Model.Name != "first" {
 		t.Fatal("failed default save silently changed global selection", saved.Model)
+	}
+}
+
+type unreadableSelection struct{}
+
+func (unreadableSelection) SaveSelection(context.Context, string, connection.Selection) error {
+	return errors.New("commit acknowledgement lost")
+}
+func (unreadableSelection) Selection(context.Context, string) (connection.Selection, error) {
+	return connection.Selection{}, errors.New("database unavailable")
+}
+
+func TestUncertainModelSaveInvalidatesLiveConnection(t *testing.T) {
+	s := detailFixture(&detailHistory{}, &credentials.Vault{})
+	defer s.Close()
+	var previousClosed, candidateClosed atomic.Int32
+	s.conversations.conversation.Model = conversation.NewModel(nil, func() { previousClosed.Add(1) })
+	s.conversations.conversation.Runtime.Selection = connection.Selection{Model: "old"}
+	s.conversations.conversation.Models = unreadableSelection{}
+	s.options.PrepareModel = func(context.Context, connection.Selection, string, setup.Defaults) (PreparedModel, error) {
+		return PreparedModel{Selection: connection.Selection{Model: "new"}, Close: func() { candidateClosed.Add(1) }}, nil
+	}
+	state, err := s.SetModel(t.Context(), ModelSettings{Session: s.State().Session.ID, Provider: "ollama", Name: "new"})
+	if err == nil || state.Selection.Model != "" || s.conversations.conversation.Model != nil {
+		t.Fatalf("uncertain write left an active model: %+v %v", state.Selection, err)
+	}
+	if previousClosed.Load() != 1 || candidateClosed.Load() != 1 {
+		t.Fatal("connection owner not released", previousClosed.Load(), candidateClosed.Load())
 	}
 }

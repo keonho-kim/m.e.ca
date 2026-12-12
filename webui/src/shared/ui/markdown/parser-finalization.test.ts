@@ -1,7 +1,7 @@
 // Purpose: Preserve complete Markdown syntax when a streamed document becomes final.
 // Pattern: Public Astryx parser contract tests.
 // Usage: bun test src/shared/ui/markdown/parser-finalization.test.ts.
-// Related: webui/patches/@astryxdesign%2Fcore@0.7.19.patch, webui/e2e/thinking-presentation.spec.ts.
+// Related: webui/patches/@astryxdesign%2Fcore@0.7.23.patch, webui/e2e/chat/thinking-presentation.cross.spec.ts.
 import { expect, test } from 'bun:test';
 import {
   createIncrementalState,

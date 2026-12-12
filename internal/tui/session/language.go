@@ -1,18 +1,15 @@
 // Purpose: Stage and confirm the terminal language preference before persisting and applying it.
 // Pattern: Event-loop settings presentation with owned background persistence.
 // Usage: !language opens settings; arrow keys select and y confirms saving after Enter.
-// Related: internal/commands/settings/language.go, internal/tui/session/settings_save.go, internal/tui/session/render_language.go.
+// Related: internal/tui/session/language_save.go, internal/tui/session/render_language.go.
 package session
 
 import (
-	"context"
 	"strings"
 
 	"github.com/gdamore/tcell/v3"
 
 	"github.com/keonho-kim/meca/internal/commands"
-	settingcmd "github.com/keonho-kim/meca/internal/commands/settings"
-	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/input"
 	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/view"
@@ -88,11 +85,4 @@ func (a *app) languageShortcuts() []view.Shortcut {
 		return append(keys, view.Shortcut{Key: "Esc", Label: "Cancel"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear before cursor"})
 	}
 	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
-}
-
-func (a *app) saveLanguage() {
-	current, value, update := a.opts.Config, languageChoices[a.choice].Value, a.opts.UpdateConfig
-	a.startSettingsSave("language", func(ctx context.Context) (config.Config, error) {
-		return settingcmd.Language(ctx, current, value, update)
-	})
 }

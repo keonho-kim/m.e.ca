@@ -1,7 +1,7 @@
 // Purpose: Preserve source CRLF when redaction removes only carriage returns, never masked content.
 // Pattern: Pure source transformation.
 // Usage: Command output and mutation arguments call RedactSource before further use.
-// Related: internal/tools/local/command.go, internal/tools/local/prepare.go, internal/tools/local/textformat/source_test.go.
+// Related: internal/tools/local/command.go, internal/tools/local/prepare.go, internal/tools/local/textformat/format_test.go.
 package textformat
 
 import "strings"

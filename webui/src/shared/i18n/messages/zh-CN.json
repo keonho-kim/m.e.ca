@@ -38,6 +38,8 @@
   "executionInfo": "执行详情",
   "requestMeasurements": "本次响应的令牌数、生成速度和耗时",
   "conversationUsage": "输入、输出和费用为对话累计值；耗时和速度为当前或上次请求的值。",
+  "commandPalette": "命令和技能",
+  "folderTree": "文件夹树",
   "composerMenu": "附件与技能",
   "fileWatchReconnecting": "正在恢复文件更改通知连接",
   "browseSkills": "浏览技能",

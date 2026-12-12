@@ -18,28 +18,20 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
+
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 	"github.com/keonho-kim/meca/internal/storage/serverrequests"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
-	"github.com/keonho-kim/meca/internal/storage/sqlite"
 )
 
 func TestServerTeamRequest(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	cfg, state, sessions := runtimeFixture(t, home, false)
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
-	home, project := t.TempDir(), t.TempDir()
-	cfg, err := bootstrap.Initialize(t.Context(), home)
-	if err != nil {
-		t.Fatal(err)
-	}
-	state := filepath.Join(home, ".meca")
-	sessions, err := sqlite.OpenSessions(filepath.Join(state, "sessions"))
-	if err != nil {
-		t.Fatal(err)
-	}
+
 	ledger, err := serverrequests.Open(ctx, filepath.Join(state, "server-requests"), server.ProjectScope(project))
 	if err != nil {
 		t.Fatal(err)

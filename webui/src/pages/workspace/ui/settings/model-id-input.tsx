@@ -1,7 +1,7 @@
 // Purpose: Keep editable model identifiers distinct from committed Typeahead selections.
 // Pattern: Controlled form adapter over a public Astryx input.
 // Usage: ModelFields keys this adapter by connection and restored default to reset its query lifetime.
-// Related: webui/src/pages/workspace/ui/settings/model-fields.tsx, webui/e2e/model-selection.spec.ts.
+// Related: webui/src/pages/workspace/ui/settings/model-fields.tsx, webui/e2e/settings/model-selection.cross.spec.ts.
 import { Typeahead, type TypeaheadProps } from '@astryxdesign/core/Typeahead';
 import { useRef, useState } from 'react';
 

@@ -1,7 +1,7 @@
-// Purpose: Verify streamed masking preserves JSON values and handles escape, Unicode and secret boundaries.
-// Pattern: Structured streaming behavior tests.
-// Usage: go test ./internal/storage/content -run TestStreamMasked.
-// Related: internal/storage/content/stream_projection.go, internal/redaction/chunks.go.
+// Purpose: Verify bounded streaming projections and masked JSON output.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/storage/content.
+// Related: internal/storage/content/stream_projection.go, internal/redaction/chunks.go, internal/storage/content/prefix_stream.go.
 package content
 
 import (
@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/klauspost/compress/zstd"
 
 	"github.com/keonho-kim/meca/internal/redaction"
 )
@@ -36,5 +38,23 @@ func TestStreamMaskedPreservesJSONAcrossEveryInputBoundary(t *testing.T) {
 		if !json.Valid(out.Bytes()) || strings.Contains(out.String(), "secret-canary") || !strings.Contains(out.String(), "[redacted]") || !strings.Contains(out.String(), "😀") || !strings.Contains(out.String(), "9007199254740993123456789") {
 			t.Fatal("stream changed values or exposed a secret", size)
 		}
+	}
+}
+
+func TestWideFramePreview(t *testing.T) {
+	raw := []byte(`"` + strings.Repeat("abcdef", 50000) + `"`)
+	encoder, err := zstd.NewWriter(nil, zstd.WithEncoderConcurrency(1), zstd.WithWindowSize(1<<20))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := encoder.EncodeAll(raw, nil)
+	encoder.Close()
+	var codec Codec
+	defer codec.Close()
+	if _, err := codec.Restore(2, len(raw), ID(raw), body); err != nil {
+		t.Fatal("fixture was not a supported payload", err)
+	}
+	if _, _, err := StreamTextPrefix(t.Context(), 2, len(raw), ID(raw), bytes.NewReader(body), 128, false, nil); err != nil {
+		t.Fatalf("valid payload cannot be previewed: %v", err)
 	}
 }

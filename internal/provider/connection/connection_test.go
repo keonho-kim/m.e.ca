@@ -1,10 +1,12 @@
-// Purpose: Verify provider defaults, API roots and distinct persisted connection identities.
-// Pattern: Connection boundary tests.
+// Purpose: Verify provider selection, defaults and credential scopes.
+// Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/provider/connection.
-// Related: internal/provider/connection/connection.go, internal/storage/sqlite/selection.go.
+// Related: internal/provider/connection/connection.go, internal/storage/sqlite/selection.go, internal/provider/connection/catalog.go.
 package connection
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestLiteLLMConnection(t *testing.T) {
 	proxy, err := New(LiteLLM, "")
@@ -43,5 +45,21 @@ func TestOpenRouterConnection(t *testing.T) {
 func TestUnknownProviderIsRejected(t *testing.T) {
 	if _, err := New("unknown-provider", ""); err == nil {
 		t.Fatal("unknown provider accepted")
+	}
+}
+
+func TestCloudDefaultsAndCredentialScopes(t *testing.T) {
+	for kind, endpoint := range map[ProviderKind]string{OpenAI: "https://api.openai.com/v1", Claude: "https://api.anthropic.com/v1", Gemini: "https://generativelanguage.googleapis.com/v1beta"} {
+		c, err := New(kind, "")
+		if err != nil || c.APIBase() != endpoint {
+			t.Fatal(kind, c, err)
+		}
+		different, err := New(kind, "https://another.example/v1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.CredentialScope() == different.CredentialScope() || len(c.CredentialScope()) != 81 {
+			t.Fatal("credential scope did not bind the full connection")
+		}
 	}
 }

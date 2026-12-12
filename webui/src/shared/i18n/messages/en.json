@@ -38,6 +38,8 @@
   "executionInfo": "Execution details",
   "requestMeasurements": "Tokens, generation speed and elapsed time for this response",
   "conversationUsage": "Input, output and cost are conversation totals; elapsed time and speed describe the current or last request.",
+  "commandPalette": "Commands and skills",
+  "folderTree": "Folder tree",
   "composerMenu": "Attachments and skills",
   "fileWatchReconnecting": "Reconnecting file change notifications",
   "browseSkills": "Browse skills",

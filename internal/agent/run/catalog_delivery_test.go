@@ -91,6 +91,9 @@ func TestCatalogDocumentationDelivery(t *testing.T) {
 				t.Fatal(err)
 			}
 			request := g.request
+			if len(request.Tools) != 1 || request.Tools[0].Name != "codemode" {
+				t.Fatalf("unexpected model tools: %v", request.Tools)
+			}
 			description := request.Tools[0].Description
 			for _, required := range []string{"read `meca:development` before creating", "inline code, shell scripts, temporary scripts, tests", "regardless of language or runtime"} {
 				if !strings.Contains(request.Messages[0].Content, required) {
@@ -103,7 +106,8 @@ func TestCatalogDocumentationDelivery(t *testing.T) {
 			if strings.Count(description, " * Args:\n") != len(definitions) {
 				t.Fatal("a tool family lost its Args documentation")
 			}
-			for _, name := range []string{"execute_command", "load_skill", "wait_command", "set_work", "app_lookup"} {
+			for _, definition := range definitions {
+				name := definition.Name
 				if !strings.Contains(description, name+"(args:") {
 					t.Fatalf("missing %s", name)
 				}

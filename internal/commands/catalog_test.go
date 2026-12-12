@@ -1,50 +1,53 @@
-// Purpose: Verify command suggestions and parsing share the same local command catalog.
-// Pattern: Behavioral tests.
-// Usage: go test ./internal/commands -run TestCommandSuggestions.
-// Related: internal/commands/catalog.go, internal/commands/parse.go.
+// Purpose: Verify the terminal and browser expose the correct commands and dispatch each selection.
+// Pattern: Public command and ranked search contracts.
+// Usage: go test ./internal/commands -run TestCommand.
+// Related: internal/commands/catalog.go, internal/commands/browser.go, internal/commands/parse.go.
 package commands
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
-func TestCompactionBrowserCommand(t *testing.T) {
-	action, argument, err := BrowserInput(" !compact ")
-	if err != nil || action != "compact" || argument != "" {
-		t.Fatalf("compaction command = %q %q, %v", action, argument, err)
+func describeCommand(description string) string { return description }
+
+func TestCommandCatalog(t *testing.T) {
+	supported := map[string]Kind{
+		"!model": Model, "!language": Language, "!dir": Directory, "!new": NewSession,
+		"!quit": Exit, "!team": Team, "!skills": Skills, "!compact": Compact,
 	}
-	if _, _, err := BrowserInput("!compact more"); err == nil {
-		t.Fatal("compaction accepted an argument")
+	terminal := Suggestions("!", describeCommand)
+	browser := BrowserCatalog()
+	var visible []Suggestion
+	for _, suggestion := range terminal {
+		name := suggestion.Name
+		command, err := Parse(name)
+		want, ok := supported[name]
+		if !ok || err != nil || command.Kind != want || command.Argument != "" || suggestion.Description == "" {
+			t.Fatalf("invalid or duplicate command %q: %+v, %v", name, command, err)
+		}
+		delete(supported, name)
+		action, argument, err := BrowserInput(" " + name + " ")
+		if want == NewSession || want == Exit {
+			if err == nil {
+				t.Errorf("browser accepted terminal command %q", name)
+			}
+			continue
+		}
+		if err != nil || action != name[1:] || argument != "" {
+			t.Errorf("browser command %q: %q %q %v", name, action, argument, err)
+		}
+		visible = append(visible, suggestion)
+	}
+	if len(supported) != 0 {
+		t.Errorf("missing commands: %v", supported)
+	}
+	if !slices.Equal(browser, visible) {
+		t.Errorf("browser catalog: %v, want %v", browser, visible)
 	}
 }
 
-func TestCommandSuggestions(t *testing.T) {
-	all := Suggestions("!", describeCommand)
-	seen := make(map[string]bool)
-	for _, suggestion := range all {
-		command, err := Parse(suggestion.Name)
-		if err != nil || command.Kind == Message || suggestion.Description == "" || seen[suggestion.Name] {
-			t.Fatalf("unusable suggestion: %+v, %v", suggestion, err)
-		}
-		seen[suggestion.Name] = true
-	}
-	for _, name := range []string{"!new", "!model", "!team", "!language", "!dir", "!skills", "!compact", "!quit"} {
-		if !seen[name] {
-			t.Fatalf("supported command is not discoverable: %s", name)
-		}
-	}
-	filtered := Suggestions("!mo", describeCommand)
-	if len(filtered) == 0 || filtered[0].Name != "!model" {
-		t.Fatalf("prefix filter: %v", filtered)
-	}
-	if len(Suggestions("!unknown", describeCommand)) != 0 {
-		t.Fatal("unknown prefix matched a command")
-	}
-	if len(Suggestions("!permission", describeCommand)) != 0 {
-		t.Fatal("removed command is advertised")
-	}
-
-}
-
-func TestCommandSearchMatchesNamesAndDescriptions(t *testing.T) {
+func TestCommandSearch(t *testing.T) {
 	for _, tc := range []struct {
 		query string
 		want  []string
@@ -57,30 +60,20 @@ func TestCommandSearchMatchesNamesAndDescriptions(t *testing.T) {
 		{"!interface", []string{"!language"}},
 		{"!new", []string{"!new"}},
 		{"!d", []string{"!dir", "!model", "!team", "!skills"}},
+		{"!mdl", []string{"!model"}},
+		{"!lng", []string{"!language"}},
+		{"!qt", []string{"!quit"}},
 		{"!unknown", nil},
 		{"model", nil},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
-			got := Suggestions(tc.query, describeCommand)
-			if len(got) != len(tc.want) {
-				t.Fatalf("%q: %v", tc.query, got)
+			var names []string
+			for _, match := range Suggestions(tc.query, describeCommand) {
+				names = append(names, match.Name)
 			}
-			for i, name := range tc.want {
-				if got[i].Name != name {
-					t.Fatalf("%q: %v", tc.query, got)
-				}
+			if !slices.Equal(names, tc.want) {
+				t.Errorf("got %v, want %v", names, tc.want)
 			}
 		})
-	}
-}
-
-func describeCommand(description string) string { return description }
-
-func TestCommandAbbreviationFallback(t *testing.T) {
-	for _, tc := range []struct{ query, want string }{{"!mdl", "!model"}, {"!lng", "!language"}, {"!qt", "!quit"}} {
-		got := Suggestions(tc.query, describeCommand)
-		if len(got) != 1 || got[0].Name != tc.want {
-			t.Fatalf("%s: %+v", tc.query, got)
-		}
 	}
 }

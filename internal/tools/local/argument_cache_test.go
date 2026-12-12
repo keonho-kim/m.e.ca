@@ -39,7 +39,8 @@ func TestReasonToleranceBeyondArgumentCache(t *testing.T) {
 	definition := toolcatalog.Definitions("write_file")[0]
 	body, err := json.Marshal(map[string]string{
 		"reason": strings.Repeat("r", 65), "path": "note.txt",
-		"content": strings.Repeat("x", toolapi.MaxArgumentsBytes-200),
+		// The cache charges both raw and parsed bytes. The envelope pushes this over its budget.
+		"content": strings.Repeat("x", argumentCacheBytes/2),
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -28,7 +28,7 @@ func TestMemoryLanguageChangeRefreshesLabel(t *testing.T) {
 	a.memory.sample(a.language)
 	next := a.opts.Config
 	next.Language = config.LanguageFrench
-	a.receiveSettings(&settingsResult{page: "language", config: &next, language: locale.French})
+	a.receiveLanguageSave(&languageSaveResult{config: &next, language: locale.French})
 	a.render()
 	if !strings.Contains(screenLine(a.screen, 0, 80), "MÉM 42,0 MiB") {
 		t.Fatal("unchanged RSS retained its previous language", screenLine(a.screen, 0, 80))

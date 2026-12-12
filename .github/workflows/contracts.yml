@@ -40,15 +40,13 @@ jobs:
             devtools/go.sum
 
       - name: Check shared documentation and verification scripts
-        run: |
-          python3 -B scripts/test/documentation.py
-          python3 -B -m unittest discover -s scripts/test -p '*_test.py' -v
+        run: sh scripts/test/check.sh scripts
 
       - name: Check all shared Go source contracts
         env:
           GOFLAGS: -tags=godbus_no_tcp,server
         run: |
-          go test -short ./...
+          sh scripts/test/check.sh unit
           go vet ./...
           go tool -modfile=devtools/go.mod staticcheck ./...
 
@@ -58,13 +56,7 @@ jobs:
         run: go tool -modfile=devtools/go.mod govulncheck ./...
 
       - name: Check concurrent ownership and resource release
-        run: |
-          go test -race -short -tags=godbus_no_tcp,server -timeout=5m \
-            ./internal/host ./internal/provider/external ./internal/provider/httpclient \
-            ./internal/provider/transport ./internal/provider/discovery \
-            ./internal/tools/external ./internal/tools/routing ./internal/tools/team \
-            ./internal/tools/browser ./internal/tools/browser/chromium ./internal/commands/server ./internal/serverapi \
-            ./internal/agent/run ./internal/tui/viewport ./internal/tui/clipboard
+        run: sh scripts/test/check.sh race
 
       - name: Check development tool contracts
         run: go -C devtools test -race ./...
@@ -73,11 +65,3 @@ jobs:
         env:
           MECA_FUZZ_TIME: ${{ inputs.fuzz-time || '5s' }}
         run: sh scripts/test/fuzz.sh "$MECA_FUZZ_TIME"
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-
-      - name: Check reference host replay contracts
-        run: bun run --cwd examples/host test

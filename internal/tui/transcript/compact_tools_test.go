@@ -1,7 +1,7 @@
-// Purpose: Verify tool displays retain useful results without runtime metadata or write-body duplication.
-// Pattern: Presentation contract tests.
-// Usage: go test ./internal/tui/transcript -run TestCompactTool.
-// Related: internal/tui/transcript/tools.go.
+// Purpose: Verify compact tool summaries and preparation failures.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tui/transcript.
+// Related: internal/tui/transcript/tools.go, internal/tui/transcript/tool_summary.go, internal/tui/transcript/events.go.
 package transcript
 
 import (
@@ -29,6 +29,25 @@ func TestCompactToolWrite(t *testing.T) {
 	f := Formatter{Redact: func(s string) string { return s }}
 	shown := f.Tool(runrecord.Event{Kind: "tool_succeeded", Text: "Completed", Call: &tool.Call{Name: "write_file", Arguments: []byte(`{"path":"a","content":"large source body","format_policy":"preserve"}`)}, Output: []byte(`{"path":"a","changed":true}`), ChangePreview: "--- /dev/null\n+++ a\n@@ -0,0 +1,1 @@\n+large source body\n"})
 	if strings.Count(shown, "large source body") != 1 || strings.Contains(shown, "format_policy") || !strings.Contains(shown, "파일 저장 완료") {
+		t.Fatal(shown)
+	}
+}
+
+func TestToolSummaryFailures(t *testing.T) {
+	f := Formatter{Redact: func(s string) string { return strings.ReplaceAll(s, "secret-value", "[redacted]") }}
+	for _, kind := range []string{"tool_failed", "tool_interrupted"} {
+		event := runrecord.Event{Kind: kind, Text: "target changed: secret-value", Call: &tool.Call{Name: "edit_file", Arguments: []byte(`{"path":"a.txt"}`)}, Output: []byte(`{"changed":false}`)}
+		block := f.Event(event)[0]
+		if !strings.Contains(block.Summary, "target changed") || strings.Contains(block.Summary, "secret-value") || !strings.Contains(block.Summary, "접힘") || strings.Contains(block.Summary, "변경 없음") {
+			t.Fatalf("misleading collapsed failure: %q", block.Summary)
+		}
+	}
+}
+
+func TestPreparationFailureAppearsOnce(t *testing.T) {
+	e := runrecord.Event{Kind: "tool_failed", Call: &tool.Call{Name: "execute_command", Arguments: []byte(`{"command":"bad command"}`)}, Text: "The command was not started", Output: []byte(`{"executed":false,"failure":{"code":"invalid_argument"}}`)}
+	shown := (Formatter{Redact: func(s string) string { return s }}).Tool(e)
+	if strings.Count(shown, e.Text) != 1 {
 		t.Fatal(shown)
 	}
 }

@@ -3,7 +3,7 @@
 // Purpose: Provide a controlled short text burst for background-rendering browser contracts.
 // Pattern: Request-cancellable model fixture with explicit start admission.
 // Usage: uiProvider wires its control endpoint and response branch.
-// Related: webui/e2e/presentation-budget.spec.ts, cmd/meca/ui_provider_test.go.
+// Related: webui/e2e/appearance/presentation-budget.spec.ts, cmd/meca/ui_provider_test.go.
 package main
 
 import (

@@ -21,7 +21,7 @@ export type BrowserFixture = {
 
 export async function withBrowserServer(
   use: (server: BrowserFixture) => Promise<void>,
-  options: { archive?: boolean; externalHost?: boolean } = {}
+  options: { archive?: boolean; externalHost?: boolean; bundledSkills?: boolean } = {}
 ) {
   const binary = process.env.MECA_UI_TEST_BINARY;
   if (!binary) throw new Error('Playwright did not prepare the MECA test executable');
@@ -34,6 +34,7 @@ export async function withBrowserServer(
       TMPDIR: directory,
       MECA_UI_DESCRIPTOR: descriptor,
       MECA_UI_ARCHIVE: options.archive ? '1' : '0',
+      MECA_UI_SKILLS: options.bundledSkills ? '1' : '0',
       MECA_UI_HOST: options.externalHost ? '1' : '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],

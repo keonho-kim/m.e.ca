@@ -4,6 +4,7 @@
 // Related: webui/src/shared/api/client.ts, webui/src/pages/workspace/ui/composer/composer.tsx.
 
 import type { ChatComposerTrigger } from '@astryxdesign/core/Chat';
+import { Icon } from '@astryxdesign/core/Icon';
 import { VStack } from '@astryxdesign/core/Layout';
 import {
   createStaticSource,
@@ -12,90 +13,162 @@ import {
   TypeaheadItem,
 } from '@astryxdesign/core/Typeahead';
 import { useQuery } from '@tanstack/react-query';
+import {
+  BookOpen,
+  Command,
+  FolderOpen,
+  Languages,
+  type LucideIcon,
+  Minimize2,
+  Settings,
+  Users,
+} from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { reportError } from '@/entities/server-session';
 import { call } from '@/shared/api';
 import { type CopyKey, useLocale } from '@/shared/i18n';
 import { referenceToken } from '@/shared/ui/reference-token';
 
-const commandDescriptions: Partial<Record<string, CopyKey>> = {
-  '!model': 'commandModel',
-  '!language': 'commandLanguage',
-  '!dir': 'commandFiles',
-  '!team': 'commandTeam',
-  '!skills': 'commandSkills',
-  '!compact': 'commandCompact',
+const commandDisplay: Partial<Record<string, { description: CopyKey; icon: LucideIcon }>> = {
+  '!model': { description: 'commandModel', icon: Settings },
+  '!language': { description: 'commandLanguage', icon: Languages },
+  '!dir': { description: 'commandFiles', icon: FolderOpen },
+  '!team': { description: 'commandTeam', icon: Users },
+  '!skills': { description: 'commandSkills', icon: BookOpen },
+  '!compact': { description: 'commandCompact', icon: Minimize2 },
 };
 
-export function useComposerTriggers(workspace: string): ChatComposerTrigger[] {
+export function useComposerTriggers(workspace: string) {
+  const t = useLocale();
   const catalog = useQuery({
     queryKey: ['command-catalog'],
     queryFn: async ({ signal }) =>
       (await call('', { commandCatalog: {} }, signal)).commandCatalog.items ?? [],
   });
-  const commands = useMemo(
+  const commands = useMemo<SearchSource>(
     () =>
       createStaticSource(
         (catalog.data ?? []).map((item) => {
           const name = item.name ?? '';
-          return { id: name, label: name, auxiliaryData: item.description };
-        })
+          const key = commandDisplay[name]?.description;
+          return {
+            id: name,
+            label: name,
+            auxiliaryData: key ? String(t(key)) : (item.description ?? ''),
+          };
+        }),
+        { keywords: (item) => [item.auxiliaryData] }
       ),
-    [catalog.data]
+    [catalog.data, t]
   );
-  const skills = useMemo<SearchSource>(() => {
-    let controller: AbortController | null = null;
-    const search = async (prefix: string) => {
-      controller?.abort();
-      const owned = new AbortController();
-      controller = owned;
-      try {
-        const reply = await call(workspace, { suggestSkills: { prefix } }, owned.signal);
-        return (reply.skills.items ?? []).slice(0, 8).map((skill) => ({
-          id: skill.id || skill.name || '',
-          label: skill.name ?? '',
-          auxiliaryData: skill.description,
-        }));
-      } catch (error) {
-        if (!owned.signal.aborted) reportError(error);
-        return [];
-      }
-    };
-    return { search, bootstrap: () => search(''), cancel: () => controller?.abort() };
-  }, [workspace]);
-  useEffect(() => () => skills.cancel?.(), [skills]);
-  return useMemo(() => {
-    return [
+  const skills = useSkillSuggestions(workspace);
+  const triggers = useMemo<ChatComposerTrigger[]>(
+    () => [
       {
         character: '!',
+        menuLabel: t('toolCommand'),
         searchSource: commands,
-        renderItem: (item) => <CommandSuggestion item={item} />,
-        onSelect: (item) => (item.label.startsWith('!') ? item.label : `!${item.label}`),
+        renderItem: renderSuggestion,
+        onSelect: (item) => item.id,
       },
       {
         character: '#',
+        menuLabel: t('skills'),
         searchSource: skills,
-        renderItem: (item) => suggestion(item, originalDescription(item)),
-        onSelect: (item) => referenceToken(`#${item.id}`, `#${item.label}`),
+        renderItem: renderSuggestion,
+        onSelect: (item) => referenceToken(item.id, item.label),
       },
-    ];
-  }, [commands, skills]);
+    ],
+    [commands, skills, t]
+  );
+  return { triggers, commands };
 }
 
-function originalDescription(item: SearchableItem) {
-  return typeof item.auxiliaryData === 'string' ? item.auxiliaryData : undefined;
+// The editor and dialog each cancel only their own outstanding search.
+export function useSkillSuggestions(workspace: string, palette = false) {
+  const skills = useMemo<SearchSource>(() => {
+    // A palette lives for one opening. Inline suggestions must not outlive the trigger menu.
+    const results = new Map<string, SearchableItem[]>();
+    let pending:
+      | { prefix: string; controller: AbortController; result: Promise<SearchableItem[]> }
+      | undefined;
+    const cancel = () => {
+      pending?.controller.abort();
+      pending = undefined;
+    };
+    const lookup = async (prefix: string, signal: AbortSignal) => {
+      try {
+        // ChatComposerInput probes search('') before invoking the actual query.
+        // Waiting here lets both that probe and rapid keystrokes be cancelled before I/O.
+        if (!palette || prefix) {
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, 120);
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(timer);
+                resolve();
+              },
+              { once: true }
+            );
+          });
+          if (signal.aborted) return [];
+        }
+        const reply = await call(workspace, { suggestSkills: { prefix } }, signal);
+        if (signal.aborted) return [];
+        const items = (reply.skills.items ?? []).slice(0, palette ? 32 : 8).map((skill) => ({
+          id: `#${skill.id || skill.name || ''}`,
+          label: `#${skill.name ?? ''}`,
+          auxiliaryData: skill.description,
+        }));
+        if (palette) {
+          if (results.size >= 8) results.delete(results.keys().next().value ?? '');
+          results.set(prefix, items);
+        }
+        return items;
+      } catch (error) {
+        if (!signal.aborted) reportError(error);
+        return [];
+      }
+    };
+    const search = (text: string) => {
+      const prefix = text.toLowerCase();
+      if (pending?.prefix === prefix) return pending.result;
+      cancel();
+      if (text.length > 512 || !/^[a-z0-9:.-]*$/i.test(text)) return [];
+      const cached = results.get(prefix);
+      if (cached) return cached;
+      const controller = new AbortController();
+      const result = lookup(prefix, controller.signal).finally(() => {
+        if (pending?.controller === controller) pending = undefined;
+      });
+      pending = { prefix, controller, result };
+      return result;
+    };
+    return { search, bootstrap: () => search(''), cancel };
+  }, [workspace, palette]);
+  useEffect(() => () => skills.cancel?.(), [skills]);
+  return skills;
 }
 
-function suggestion(item: SearchableItem, description: string | undefined) {
+export function renderSuggestion(item: SearchableItem) {
+  return <Suggestion item={item} />;
+}
+
+// Open trigger menus retain the original items across locale changes.
+function Suggestion({ item }: { item: SearchableItem }) {
+  const t = useLocale();
+  const display = commandDisplay[item.id];
+  const description = typeof item.auxiliaryData === 'string' ? item.auxiliaryData : undefined;
   return (
     <VStack width="100%" gap={0}>
-      <TypeaheadItem item={item} description={description} />
+      <TypeaheadItem
+        item={item}
+        icon={
+          <Icon icon={display?.icon ?? (item.id.startsWith('#') ? BookOpen : Command)} size="sm" />
+        }
+        description={display ? t(display.description) : description}
+      />
     </VStack>
   );
-}
-
-function CommandSuggestion({ item }: { item: SearchableItem }) {
-  const t = useLocale();
-  const key = commandDescriptions[item.id];
-  return suggestion(item, key ? t(key) : originalDescription(item));
 }

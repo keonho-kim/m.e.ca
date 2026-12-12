@@ -1,7 +1,7 @@
-// Purpose: Attribute detached native task events to their own session after foreground selection changes.
-// Pattern: Native task/session ownership integration test.
-// Usage: go test ./internal/serverapi -run TestNativeSelectionDoesNotReassignTask.
-// Related: internal/commands/server/lifecycle.go, internal/commands/server/events.go.
+// Purpose: Verify executing conversation identity across selection and snapshot reads.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/serverapi.
+// Related: internal/commands/server/lifecycle.go, internal/commands/server/events.go, api/meca/v1/state.proto.
 package serverapi
 
 import (
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
+	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 )
 
 func TestNativeSelectionDoesNotReassignTask(t *testing.T) {
@@ -43,5 +44,22 @@ func TestNativeSelectionDoesNotReassignTask(t *testing.T) {
 	}
 	if !seen {
 		t.Fatal("task events lost after selection changed")
+	}
+}
+
+func TestSnapshotSeparatesExecutingConversation(t *testing.T) {
+	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, _ func(model.Event) error) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}))
+	task, _ := startNativeTask(t, f, "snapshot-execution", "wait")
+	selected, err := f.app.Select(deadline(t), "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := tlsWire(t, "grpc", f.api)
+	state := call(t, deadline(t), wire, &v1.Command{Operation: &v1.Command_State{State: &v1.StateRequest{}}}).GetState()
+	if state.GetSession().GetId() != selected.Session.ID || state.GetExecution().GetSession().GetId() != task.Session || state.GetExecution().GetTaskId() != task.ID || len(state.Tasks) != 1 {
+		t.Fatal("snapshot mixed selection and execution", state)
 	}
 }

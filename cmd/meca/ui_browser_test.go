@@ -22,10 +22,9 @@ import (
 
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
+
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	"github.com/keonho-kim/meca/internal/provider/connection"
-	"github.com/keonho-kim/meca/internal/storage/sqlite"
 )
 
 type uiFixtureLog struct {
@@ -55,7 +54,6 @@ func TestUIBrowserFixture(t *testing.T) {
 		t.Skip("set MECA_UI_DESCRIPTOR to run the browser integration fixture")
 	}
 	home := t.TempDir()
-	state := filepath.Join(home, ".meca")
 	projectA, projectB := filepath.Join(home, "alpha"), filepath.Join(home, "beta")
 	for _, project := range []string{projectA, projectB} {
 		if err := os.Mkdir(project, 0700); err != nil {
@@ -75,19 +73,12 @@ func TestUIBrowserFixture(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "fixture.png"), encoded.Bytes(), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := bootstrap.Initialize(t.Context(), home)
-	if err != nil {
-		t.Fatal(err)
-	}
+	cfg, state, sessions := runtimeFixture(t, home, os.Getenv("MECA_UI_SKILLS") == "1")
 	provider := uiProvider(t, home)
 	cfg.Language = "ko"
 	cfg.Model = &config.SavedModel{Provider: connection.VLLM, Endpoint: provider.URL, Name: "fixture-model"}
 	cfg.Workspaces = []string{projectB}
 	if err := config.Save(state, cfg); err != nil {
-		t.Fatal(err)
-	}
-	sessions, err := sqlite.OpenSessions(filepath.Join(state, "sessions"))
-	if err != nil {
 		t.Fatal(err)
 	}
 	archiveID := ""

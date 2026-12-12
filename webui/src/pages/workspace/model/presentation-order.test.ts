@@ -3,6 +3,7 @@
 // Usage: Bun runs this with workspace model tests.
 // Related: webui/src/pages/workspace/model/live-timeline.ts.
 import { expect, test } from 'bun:test';
+import { draftPositions } from '@/pages/workspace/model/draft-positions';
 import { historyRows } from '@/pages/workspace/model/history-rows';
 import { liveTimeline } from '@/pages/workspace/model/live-timeline';
 import type { Draft } from '@/pages/workspace/model/types';
@@ -29,7 +30,7 @@ const tool = {
   },
 };
 test('durable tools stay after an earlier still-active generation', () => {
-  const rows = liveTimeline([draft], [], [tool], ['t']);
+  const rows = liveTimeline(draftPositions({ draft }), [], [tool], ['t']);
   expect(rows.map((x) => x.kind)).toEqual(['draft', 'history']);
 });
 test('persistence replaces the same generation identity and retains its position', () => {
@@ -38,7 +39,7 @@ test('persistence replaces the same generation identity and retains its position
     presentation: pos(1),
     message: { role: 'assistant', text: 'Earlier' },
   };
-  const live = liveTimeline([draft], [], [tool, saved], ['t']);
+  const live = liveTimeline(draftPositions({ draft }), [], [tool, saved], ['t']);
   const done = liveTimeline([], [], [tool, saved], ['t']);
   expect(live.map((x) => x.key)).toEqual(done.map((x) => x.key));
   expect(done).toHaveLength(2);

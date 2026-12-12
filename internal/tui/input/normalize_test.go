@@ -1,10 +1,11 @@
-// Purpose: Verify terminal Ctrl-key normalization preserves modifiers and event metadata.
-// Pattern: Input contract tests.
-// Usage: go test ./internal/tui/input -run TestNormalizeKey.
-// Related: internal/tui/input/normalize.go.
+// Purpose: Verify key normalization and exit shortcuts.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/tui/input.
+// Related: internal/tui/input/normalize.go, internal/tui/input/exit.go.
 package input
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
@@ -32,6 +33,25 @@ func TestNormalizeKey(t *testing.T) {
 		}
 		if test.want == tcell.KeyRune && normalized != original {
 			t.Fatal("ordinary text or another shortcut was changed")
+		}
+	}
+}
+
+func TestExitKey(t *testing.T) {
+	for _, test := range []struct {
+		event *tcell.EventKey
+		want  bool
+	}{
+		{tcell.NewEventKey(tcell.KeyCtrlC, "", 0), true},
+		{tcell.NewEventKeyEx(tcell.KeyRune, "c", tcell.ModCtrl, true, tcell.KeyC, 1), true},
+		{tcell.NewEventKeyEx(tcell.KeyRune, "c", tcell.ModCtrl, false, tcell.KeyC, 1), false},
+		{tcell.NewEventKey(tcell.KeyRune, "c", 0), false},
+		{tcell.NewEventKeyEx(tcell.KeyRune, "c", tcell.ModCtrl|tcell.ModShift, true, tcell.KeyC, 1), false},
+		{tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModMeta), runtime.GOOS == "darwin"},
+		{tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt), false},
+	} {
+		if got := ExitKey(test.event); got != test.want {
+			t.Fatalf("%s exit=%t; want %t", test.event.Name(), got, test.want)
 		}
 	}
 }

@@ -1,6 +1,6 @@
-// Purpose: Verify compaction accepts large source instructions and summaries within the common body ceiling.
-// Pattern: Compaction boundary regression tests.
-// Usage: go test ./internal/agent/compact -run TestCapacity.
+// Purpose: Verify compaction input capacity and byte estimates.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/agent/compact.
 // Related: internal/agent/compact/usage.go, internal/agent/compact/summarize.go.
 package compact
 
@@ -24,5 +24,14 @@ func TestCapacityLargeInstructionsAndSummary(t *testing.T) {
 	})
 	if err != nil || !changed || calls != 1 || repo.memory.Markdown != output {
 		t.Fatalf("changed=%v calls=%d error=%v", changed, calls, err)
+	}
+}
+
+func TestCompactionByteEstimate(t *testing.T) {
+	for _, tc := range []struct{ bytes, tokens int64 }{{0, 0}, {1, 1}, {3, 1}, {4, 2}, {600000, 200000}} {
+		count := EstimateBytes(tc.bytes)
+		if count.Amount != tc.tokens || !count.Estimated || count.Kind != "request" {
+			t.Fatalf("%d: %+v", tc.bytes, count)
+		}
 	}
 }

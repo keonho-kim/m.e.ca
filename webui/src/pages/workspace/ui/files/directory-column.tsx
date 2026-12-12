@@ -13,20 +13,21 @@ import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { RefreshCw } from 'lucide-react';
+import { FolderTree, RefreshCw } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { reportError } from '@/entities/server-session';
+import { directoryOptions } from '@/pages/workspace/api/directory';
+import { parentDirectory } from '@/pages/workspace/model/directory-trail';
 import { selectReference } from '@/pages/workspace/model/file-references';
 import { type Target, targetKey, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { DirectoryBreadcrumbs } from '@/pages/workspace/ui/files/directory-breadcrumbs';
-import { EntryDialog } from '@/pages/workspace/ui/files/entry-dialog';
 import {
   type EntryAction,
   EntryRow,
   ParentFolderButton,
 } from '@/pages/workspace/ui/files/entry-row';
 import { useFocusedRange } from '@/pages/workspace/ui/focused-range';
-import { call, type FileMutationJson, queries } from '@/shared/api';
+import { type FileMutationJson, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { VirtualWindow } from '@/shared/ui/virtual-window';
 
@@ -46,45 +47,29 @@ export function DirectoryColumn({
   target,
   open,
   enabled,
-  parent,
-  parentPath,
   refresh,
   busy,
   mutate,
+  action,
+  selectAction,
 }: {
   path: string;
   target: Target;
   open: (path: string, directory: boolean) => void;
   enabled: boolean;
-  parent?: () => void;
-  parentPath?: string;
   refresh: () => void;
   busy: boolean;
   mutate: (change: FileMutationJson) => void;
+  action: boolean;
+  selectAction: (next: EntryAction | 'tree') => void;
 }) {
   const t = useLocale(),
     ref = useRef<HTMLDivElement>(null);
   const selected = useWorkspaceStore((s) => s.inputs[targetKey(target)]?.paths);
-  const [action, setAction] = useState<EntryAction | null>(null);
   const dragged = useRef<{ path: string; revision: string } | null>(null);
   const [draggedName, setDraggedName] = useState(''),
     [menuName, setMenuName] = useState('');
-  const page = useInfiniteQuery({
-    queryKey: ['directory', target.workspace, path],
-    initialPageParam: { offset: 0, revision: '' },
-    enabled,
-    maxPages: 4,
-    gcTime: 15000,
-    queryFn: async ({ pageParam, signal }) =>
-      (await call(target.workspace, { directory: { path, ...pageParam, limit: 200 } }, signal))
-        .directory,
-    getNextPageParam: (value) =>
-      value.more ? { offset: value.nextOffset ?? 0, revision: value.revision ?? '' } : undefined,
-    getPreviousPageParam: (first, _pages, param) =>
-      param.offset > 0
-        ? { offset: Math.max(0, param.offset - 200), revision: first.revision ?? '' }
-        : undefined,
-  });
+  const page = useInfiniteQuery({ ...directoryOptions(target.workspace, path), enabled });
   const entries = useMemo(() => page.data?.pages.flatMap((v) => v.items ?? []) ?? [], [page.data]);
   const selectedPaths = useMemo(() => new Set(selected), [selected]);
   const keys = useMemo(() => entries.map((entry, index) => entry.name ?? index), [entries]);
@@ -100,6 +85,7 @@ export function DirectoryColumn({
     getItemKey,
   });
   const base = page.data?.pages[0]?.path?.replace(/\/$/, '') || path.replace(/\/$/, '');
+  const parent = parentDirectory(base);
   const join = (name: string) => `${base}/${name}`.replace(/^\.\//, '');
   return (
     <DragDropProvider
@@ -135,6 +121,13 @@ export function DirectoryColumn({
                 {t('fileWorkspace')}
               </Text>
               <IconButton
+                label={t('folderTree')}
+                variant="ghost"
+                icon={<Icon icon={FolderTree} />}
+                isDisabled={busy}
+                onClick={() => selectAction('tree')}
+              />
+              <IconButton
                 label={t('refresh')}
                 variant="ghost"
                 icon={<Icon icon={RefreshCw} />}
@@ -142,8 +135,8 @@ export function DirectoryColumn({
               />
             </HStack>
             <HStack gap={2} align="center" data-testid="directory-location">
-              {parent && parentPath && (
-                <ParentFolderButton path={parentPath} open={parent} busy={busy} />
+              {parent && (
+                <ParentFolderButton path={parent} open={() => open(parent, true)} busy={busy} />
               )}
               <DirectoryBreadcrumbs
                 path={page.data?.pages[0]?.path ?? path}
@@ -218,7 +211,7 @@ export function DirectoryColumn({
                         reference={(path, enabled) => {
                           void selectReference(target, path, enabled).catch(reportError);
                         }}
-                        selectAction={setAction}
+                        selectAction={selectAction}
                       />
                     );
                   }}
@@ -239,7 +232,6 @@ export function DirectoryColumn({
           </LayoutContent>
         }
       />
-      {action && <EntryDialog action={action} close={() => setAction(null)} mutate={mutate} />}
     </DragDropProvider>
   );
 }

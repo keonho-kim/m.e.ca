@@ -8,17 +8,17 @@ Bun applies the exact versions in `package.json` → `patchedDependencies` durin
 
 - The application owns UTF-8 admission, undo-text budgets and deferred Astryx highlighting. Preview reads leave undo history intact. Constant CSS is a style text child and source highlighting is React text; edited document content does not enter an HTML sink.
 
-- Contracts: `e2e/editor.spec.ts`, `e2e/editor-boundaries.spec.ts` and `e2e/browser-policy.spec.ts`.
+- Contracts: `e2e/files/editor.spec.ts`, `e2e/files/editor-boundaries.spec.ts` and `e2e/access/browser-policy.cross.spec.ts`.
 
 ## Streaming Markdown
 
-- `@astryxdesign%2Fcore@0.7.19.patch` separates Astryx incremental parsing (`isStreaming`) from character reveal (`isRevealing`). The animation frame stops when text catches up. Resuming reveal after an instant catch-up or a reduced-motion change preserves the displayed prefix. `onRevealComplete(text)` reports when character reveal catches up with the current source, including instant and reduced-motion presentation; incremental Markdown syntax still needs finalization. Source, published runtime and declarations carry the same contract.
+- `@astryxdesign%2Fcore@0.7.23.patch` separates Astryx incremental parsing (`isStreaming`) from character reveal (`isRevealing`). The animation frame stops when text catches up. Resuming reveal after an instant catch-up or a reduced-motion change preserves the displayed prefix. `onRevealComplete(text)` reports when character reveal catches up with the current source, including instant and reduced-motion presentation; incremental Markdown syntax still needs finalization. Source, published runtime and declarations carry the same contract.
 
 - The application uses Astryx's parser and AST transform plugin. Once meaningful answer content arrives and reasoning reveal catches up, the message row finalizes reasoning parsing and releases the answer in the same commit. Manually closed reasoning releases the wait; once an answer has started it reopens as finalized Markdown. Covered-content projection belongs to the workspace presentation model; a second parser or an unsupported AST-input prop is not part of this adapter.
 
 - The parser builder is created only for live content. Finalization reuses settled built-in nodes and parses the raw tail without streaming-only structural trimming, preserving empty list items, literal table candidates and source positions. Syntax extensions receive a full final parse because their settled nodes can depend on the final flag. Completion releases the builder and keeps the immutable result; parser-affecting option changes invalidate document-global state. Canonical parsing does not eagerly build the separate legacy node projection.
 
-- Contracts: `src/shared/ui/markdown/parser-finalization.test.ts`, `e2e/thinking-presentation.spec.ts`, `e2e/resource-budgets.spec.ts` and `e2e/presentation-budget.spec.ts`.
+- Contracts: `src/shared/ui/markdown/parser-finalization.test.ts`, `e2e/chat/thinking-presentation.cross.spec.ts`, `e2e/chat/resource-budgets.cross.spec.ts` and `e2e/appearance/presentation-budget.spec.ts`.
 
 ## Chat scroll ownership
 
@@ -28,7 +28,7 @@ Bun applies the exact versions in `package.json` → `patchedDependencies` durin
 
 - While paused, the existing content resize notification updates the jump button when the current message grows; it does not create another observer or move the reader's position.
 
-- Contracts: `e2e/chat-stream-order.spec.ts` and `e2e/chat-focus-follow.spec.ts`, including normal motion, focus, late scroll events and history handoff in Chromium, Firefox and WebKit.
+- Contracts: `e2e/chat/chat-stream-order.cross.spec.ts` and `e2e/chat/chat-focus-follow.cross.spec.ts`, including normal motion, focus, late scroll events and history handoff in Chromium, Firefox and WebKit.
 
 ## Maintenance boundaries
 

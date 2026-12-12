@@ -38,6 +38,8 @@
   "executionInfo": "실행 정보",
   "requestMeasurements": "이번 응답의 토큰·생성 속도·총 소요 시간",
   "conversationUsage": "입력·출력·비용은 대화 누적값 · 경과·속도는 현재 또는 마지막 작업",
+  "commandPalette": "명령 및 스킬",
+  "folderTree": "폴더 트리",
   "composerMenu": "첨부 및 스킬",
   "fileWatchReconnecting": "파일 변경 감시 연결 복구 중",
   "browseSkills": "스킬 목록 보기",

@@ -8,19 +8,19 @@ import {
   toolGroups,
   toolIdentity,
 } from '@/pages/workspace/model/chat-events';
+import type { DraftPosition } from '@/pages/workspace/model/draft-positions';
 import { type HistoryRowValue, historyRows } from '@/pages/workspace/model/history-rows';
 import { orderPresentation } from '@/pages/workspace/model/presentation-order';
-import type { Draft } from '@/pages/workspace/model/types';
 import type { EventJson, HistoryItemJson } from '@/shared/api';
 
 export type LiveEntry =
   | { kind: 'history'; key: string; row: HistoryRowValue; sequence: bigint }
-  | { kind: 'draft'; key: string; draft: Draft; sequence: bigint }
+  | { kind: 'draft'; key: string; draft: DraftPosition; sequence: bigint }
   | { kind: 'activity'; key: string; events: EventJson[]; sequence: bigint };
 
 const sequence = (value?: string) => BigInt(value ?? '0');
 export function liveTimeline(
-  drafts: Draft[],
+  drafts: DraftPosition[],
   events: EventJson[],
   history: HistoryItemJson[],
   taskOrder: string[] = [],
@@ -32,7 +32,7 @@ export function liveTimeline(
     if (key && !positions.has(key)) positions.set(key, sequence(event.sequence));
   }
   const entries: LiveEntry[] = drafts
-    .filter((draft) => draft.text || draft.thinking)
+    .filter((draft) => draft.visible)
     .map((draft) => ({
       kind: 'draft',
       key: draft.presentation ?? `draft/${draft.task}/${draft.agent}/${draft.generation}`,

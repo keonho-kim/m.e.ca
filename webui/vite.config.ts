@@ -5,13 +5,16 @@
 
 import { fileURLToPath } from 'node:url';
 import babel from '@rolldown/plugin-babel';
-import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
 import { browserBuildID } from '#build/build-id';
 import { runtimeNotices } from '#build/notices';
+
+const astryx = /node_modules[\\/]@astryxdesign[\\/]/;
+const tanstack = /node_modules[\\/]@tanstack[\\/]/;
+
 export default defineConfig(({ mode }) => {
   const buildID = browserBuildID();
   return {
@@ -31,7 +34,6 @@ export default defineConfig(({ mode }) => {
       svgr({ svgrOptions: { svgo: false, dimensions: false, expandProps: 'end' } }),
       react(),
       babel({ presets: [reactCompilerPreset({ target: '19' })] }),
-      tailwindcss(),
       runtimeNotices(),
       mode === 'analyze' &&
         visualizer({
@@ -54,17 +56,27 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
+            // Claim React and shared packages before Rolldown follows each library's imports.
             groups: [
               {
                 name: 'react',
-                test: /node_modules\/(?:react|react-dom|scheduler)\//,
+                test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
                 tags: ['$initial'],
-                priority: 1,
+                priority: 2,
               },
               {
                 name: 'initial-deps',
-                test: /node_modules/,
-                // Merge only the dependency closure already required by the application entry.
+                test: (id) =>
+                  /node_modules[\\/]/.test(id) && !astryx.test(id) && !tanstack.test(id),
+                tags: ['$initial'],
+                priority: 1,
+              },
+              { name: 'astryx', test: astryx, tags: ['$initial'] },
+              { name: 'tanstack', test: tanstack, tags: ['$initial'] },
+              // Share startup translations, session and recovery code without pulling in lazy views.
+              {
+                name: 'startup-shared',
+                test: /[\\/]src[\\/](?:shared|entities)[\\/]/,
                 tags: ['$initial'],
               },
             ],

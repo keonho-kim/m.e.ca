@@ -230,17 +230,27 @@ export function applyEvents(
 }
 
 function boundDrafts(drafts: Record<string, Draft>) {
-  for (const [key, draft] of Object.entries(drafts).slice(0, -128))
-    if (draft.doneRevision !== undefined) delete drafts[key];
-  const all = Object.entries(drafts);
-  if (all.reduce((n, [, d]) => n + d.text.length + d.thinking.length, 0) > totalChars) {
-    const limit = Math.floor(totalChars / Math.max(1, all.length * 2));
-    for (const [key, d] of all)
-      drafts[key] = {
-        ...d,
-        text: textTail(d.text, limit),
-        thinking: textTail(d.thinking, limit),
-        truncated: true,
-      };
+  const keys = Object.keys(drafts);
+  let count = 0,
+    chars = 0;
+  for (const [index, key] of keys.entries()) {
+    const draft = drafts[key];
+    if (!draft) continue;
+    if (index < keys.length - 128 && draft.doneRevision !== undefined) {
+      delete drafts[key];
+      continue;
+    }
+    count++;
+    chars += draft.text.length + draft.thinking.length;
+  }
+  if (chars <= totalChars) return;
+  const limit = Math.floor(totalChars / (count * 2));
+  for (const [key, d] of Object.entries(drafts)) {
+    drafts[key] = {
+      ...d,
+      text: textTail(d.text, limit),
+      thinking: textTail(d.thinking, limit),
+      truncated: true,
+    };
   }
 }

@@ -1,16 +1,19 @@
-// Purpose: Verify shared event encodings never survive a credential revision or observer lifetime.
-// Pattern: Secret-redaction and resource-lifecycle regression test.
-// Usage: go test -race ./internal/serverapi -run TestEventProjectionCache.
+// Purpose: Verify projection reuse, invalidation and concurrent reads.
+// Pattern: Feature-level behavior tests.
+// Usage: go test ./internal/serverapi.
 // Related: internal/serverapi/event_cache.go.
 package serverapi
 
 import (
 	"bytes"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	"sync/atomic"
-	"testing"
 )
 
 func TestEventProjectionCacheRevisionAndRelease(t *testing.T) {
@@ -50,4 +53,38 @@ func TestEventProjectionCacheRevisionAndRelease(t *testing.T) {
 	if api.events.bytes != 0 || len(api.events.values) != 0 {
 		t.Fatal("last shared observer retained event encodings")
 	}
+}
+
+func TestEventProjectionIndependent(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	api := &API{RedactionVersion: func() int { return 0 }, Redact: func(value string) string {
+		if value == "blocked" {
+			once.Do(func() { close(started); <-release })
+		}
+		return value
+	}}
+	defer api.events.observe()()
+	defer api.events.observe()()
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		api.projectEvent(server.Event{Cursor: "epoch:1", Record: record.Event{Kind: "progress", Text: "blocked"}})
+	}()
+	<-started
+	other := make(chan struct{})
+	go func() {
+		defer close(other)
+		api.projectEvent(server.Event{Cursor: "epoch:2", Record: record.Event{Kind: "progress", Text: "independent"}})
+	}()
+	select {
+	case <-other:
+	case <-time.After(time.Second):
+		close(release)
+		<-finished
+		<-other
+		t.Fatal("unrelated event held behind the global projection lock")
+	}
+	close(release)
+	<-finished
 }

@@ -3,7 +3,15 @@
 // Usage: bun test src/pages/workspace/model/directory-trail.test.ts.
 // Related: webui/src/pages/workspace/model/directory-trail.ts.
 import { expect, test } from 'bun:test';
-import { directoryTrail } from '@/pages/workspace/model/directory-trail';
+import { directoryTrail, parentDirectory } from '@/pages/workspace/model/directory-trail';
+
+test('parent navigation uses the direct ancestor and stops at the matching root', () => {
+  expect(parentDirectory('a/한글/file/')).toBe('a/한글');
+  expect(parentDirectory('a')).toBe('.');
+  expect(parentDirectory('./')).toBeUndefined();
+  expect(parentDirectory('/a')).toBe('/');
+  expect(parentDirectory('/')).toBeUndefined();
+});
 
 test('absolute and relative trails retain navigable ancestors and complete Unicode names', () => {
   expect(directoryTrail('/a/b/한글/file').slice(-3)).toEqual([

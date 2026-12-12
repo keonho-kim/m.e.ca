@@ -3,7 +3,7 @@
 // Purpose: Drive real team work declarations and final reporting without credentials or paid inference.
 // Pattern: Deterministic native-tool provider fixture.
 // Usage: The browser fixture selects this script for TEAM_PRESENTATION_FIXTURE requests.
-// Related: cmd/meca/ui_provider_test.go, webui/e2e/team-presentation.spec.ts.
+// Related: cmd/meca/ui_provider_test.go, webui/e2e/team/team-presentation.cross.spec.ts.
 package main
 
 import (

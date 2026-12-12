@@ -5,6 +5,7 @@
 
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { useState } from 'react';
 import {
@@ -90,18 +91,15 @@ function ExecutionMetadata({
         (fields.length > 32 ? (
           <CodePreview code={valueText(Object.fromEntries(fields))} language="json" />
         ) : (
-          <VStack gap={2}>
+          <MetadataList label={{ position: 'top' }}>
             {fields.map(([key, data]) => (
-              <HStack key={key} gap={3} wrap="wrap">
-                <Text type="supporting" color="secondary">
-                  {fieldName(key)}
-                </Text>
+              <MetadataListItem key={key} label={fieldName(key)}>
                 <Text type="supporting" data-content="value">
                   {valueText(data)}
                 </Text>
-              </HStack>
+              </MetadataListItem>
             ))}
-          </VStack>
+          </MetadataList>
         ))}
     </Collapsible>
   );
