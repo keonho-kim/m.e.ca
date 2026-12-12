@@ -118,44 +118,18 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 		t.Fatalf("fitting control was reported as clipped: %+v", layout)
 	}
 
-	started := runFile("motion-check.js")
-	if started.Status != "recording" {
-		t.Fatalf("motion observation did not start: %+v", started)
+	startMotion := func() {
+		t.Helper()
+		if report := runFile("motion-check.js"); report.Status != "recording" {
+			t.Fatalf("motion observation did not start: %+v", report)
+		}
 	}
-	// Keep the stimulus and surrounding frames in one page task; CLI round trips can hide a jump.
-	result := run(`async page => page.evaluate(async () => {
-		const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-		for (let i = 0; i < 4; i++) await frame();
-		document.querySelector('#jump').click();
-		for (let i = 0; i < 8; i++) await frame();
-		return window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'};
-	})`)
-	if result.Frames < 8 || result.Status == "no-issues-detected" || !hasUIFinding(result, "jump", "div#motion") {
-		t.Fatalf("observable jump was not reported: %+v", result)
-	}
-	if started = runFile("motion-check.js"); started.Status != "recording" {
-		t.Fatalf("motion observation was not released after stopping: %+v", started)
-	}
+
+	startMotion()
 	if still := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`); still.Status != "inconclusive" {
 		t.Fatalf("observation without motion was presented as checked: %+v", still)
 	}
-	if started = runFile("motion-check.js"); started.Status != "recording" {
-		t.Fatalf("motion observation did not restart: %+v", started)
-	}
-	smooth := run(`async page => page.evaluate(async () => {
-		const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-		for (let i = 0; i < 4; i++) await frame();
-		document.querySelector('#smooth').click();
-		await Promise.all(document.querySelector('#motion').getAnimations().map(animation => animation.finished.catch(() => {})));
-		for (let i = 0; i < 4; i++) await frame();
-		return window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'};
-	})`)
-	if hasUIFinding(smooth, "jump", "div#motion") {
-		t.Fatalf("smooth transition was reported as an abrupt jump: %+v", smooth)
-	}
-	if started = runFile("motion-check.js"); started.Status != "recording" {
-		t.Fatalf("motion observation did not restart before navigation: %+v", started)
-	}
+	startMotion()
 	invoke("goto", server.URL+"/empty")
 	if missing := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`); missing.Status != "inconclusive" {
 		t.Fatalf("navigation lost the recording without an inconclusive result: %+v", missing)
@@ -176,20 +150,74 @@ func TestUIDesignBrowserDiagnostics(t *testing.T) {
 		t.Fatalf("uninspected oversized text was presented as checked: %+v", bounded)
 	}
 	invoke("goto", server.URL+"/no-frames")
-	if started = runFile("motion-check.js"); started.Status != "recording" {
-		t.Fatalf("motion observation did not start without animation frames: %+v", started)
-	}
+	startMotion()
 	if noFrames := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`); noFrames.Status != "inconclusive" || noFrames.Frames != 0 {
 		t.Fatalf("missing animation frames were presented as checked: %+v", noFrames)
 	}
 	invoke("goto", server.URL+"/sparse")
-	if started = runFile("motion-check.js"); started.Status != "recording" {
-		t.Fatalf("sparse motion observation did not start: %+v", started)
-	}
+	startMotion()
 	run(`async page => { await page.waitForFunction(() => window.__mecaUIDesignMotion?.frames >= 5); return {status: 'sampled'}; }`)
 	sparse := run(`async page => page.evaluate(() => window.__mecaUIDesignMotion?.stop() ?? {status: 'inconclusive'})`)
 	if sparse.Status != "inconclusive" || !slices.Contains(sparse.Uninspected, "animation frames were sampled too sparsely") {
 		t.Fatalf("sparse animation frames were presented as checked: %+v", sparse)
+	}
+	// Keep real browser scheduling for the lifecycle cases above. Control the clock
+	// only for geometry comparisons so a busy runner cannot hide the moving frame.
+	invoke("goto", server.URL)
+	run(`async page => {
+		await page.clock.install({time: new Date(0)});
+		await page.clock.pauseAt(new Date(60000));
+		return {status: 'paused'};
+	}`)
+	startMotion()
+	result := run(`async page => {
+		await page.clock.runFor(64);
+		await page.evaluate(() => document.querySelector('#jump').click());
+		await page.clock.runFor(128);
+		return page.evaluate(() => window.__mecaUIDesignMotion.stop());
+	}`)
+	if result.Frames < 8 || result.Status != "issues" || !hasUIFinding(result, "jump", "div#motion") {
+		t.Fatalf("observable jump was not reported: %+v", result)
+	}
+
+	startMotion()
+	smooth := run(`async page => {
+		await page.clock.runFor(64);
+		const transition = await page.evaluateHandle(() => {
+			document.querySelector('#smooth').click();
+			const animation = document.querySelector('#motion').getAnimations()[0];
+			animation.pause();
+			return animation;
+		});
+		// The browser's CSS timeline advances independently of the JS clock.
+		for (let ms = 0; ms <= 352; ms += 16) {
+			await transition.evaluate((animation, time) => { animation.currentTime = time; }, ms);
+			await page.clock.runFor(16);
+		}
+		await transition.dispose();
+		await page.clock.runFor(64);
+		return page.evaluate(() => window.__mecaUIDesignMotion.stop());
+	}`)
+	if smooth.Status != "no-issues-detected" || len(smooth.Findings) != 0 {
+		t.Fatalf("smooth transition was not fully observed: %+v", smooth)
+	}
+
+	startMotion()
+	gap := run(`async page => {
+		await page.clock.runFor(64);
+		await page.evaluate(() => {
+			const box = document.querySelector('#motion');
+			box.classList.remove('smooth');
+			const before = box.getBoundingClientRect().x;
+			document.querySelector('#jump').click();
+			if (box.getBoundingClientRect().x === before) throw Error('missing gap stimulus');
+		});
+		await page.clock.fastForward(100);
+		await page.clock.runFor(128);
+		return page.evaluate(() => window.__mecaUIDesignMotion.stop());
+	}`)
+	if gap.Status != "inconclusive" || len(gap.Findings) != 0 || !strings.Contains(strings.Join(gap.Uninspected, " "), "sampling gap") {
+		t.Fatalf("motion during a sampling gap was judged: %+v", gap)
 	}
 }
 
