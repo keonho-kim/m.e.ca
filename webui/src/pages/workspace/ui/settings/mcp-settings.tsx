@@ -126,12 +126,12 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
             };
       const result =
         (await call(workspace, { mcp: payload }, controller.signal)).mcp.resultJson ?? '{}';
-      if (controller.signal.aborted) return;
+      controller.signal.throwIfAborted();
       if (action === 'registry') setMatches(serverList(result));
       else if (saving || action === 'remove' || action === 'disconnect') {
         const updated = serverList(result);
         await cache.cancelQueries({ queryKey: ['mcp', workspace], exact: true });
-        if (controller.signal.aborted) return;
+        controller.signal.throwIfAborted();
         cache.setQueryData<ReturnType<typeof inspector>>(['mcp', workspace], (prev) =>
           prev ? { ...prev, servers: updated } : undefined
         );
