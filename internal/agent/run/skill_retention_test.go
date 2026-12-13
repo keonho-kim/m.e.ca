@@ -1,99 +1,161 @@
-// Purpose: Verify explicit skill loading and retention across compaction.
-// Pattern: Feature-level behavior tests.
-// Usage: go test ./internal/agent/run.
-// Related: internal/agent/run/action_result.go, internal/agent/run/runner.go, internal/agent/run/skills.go.
+// Purpose: Preserve current skill bodies and reference pages through compaction and reject over-budget reads before successful publication.
+// Pattern: Request-state behavior regression tests.
+// Usage: go test ./internal/agent/run -run Retention.
+// Related: internal/agent/run/skill_retention.go, internal/agent/run/execution_result.go.
 package run
 
 import (
-	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/skills"
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
-func TestSkillRetentionAfterCompaction(t *testing.T) {
-	for _, tc := range []struct {
-		name      string
-		revisions []int
-	}{
-		{"repeated", []int{1, 1, 1, 1}},
-		{"superseded", []int{1, 2, 3, 4}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			r := fixture(&generator{}, &executor{}, &journal{})
-			s, release, err := r.start(t.Context(), "Review", emit, time.Now())
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer release()
-			metadata := instruction.Metadata{ID: "project:review", Name: "review", Source: "project", Description: "Review"}
-			for i, revision := range tc.revisions {
-				doc := instruction.Document{
-					Metadata: metadata,
-					Revision: fmt.Sprintf("%064x", revision),
-					Body:     fmt.Sprintf("instruction-version-%d", revision),
-				}
-				encoded, err := json.Marshal(doc)
-				if err != nil {
-					t.Fatal(err)
-				}
-				call := validatedCall{call: toolapi.Call{ID: fmt.Sprintf("call_%d", i), Name: "load_skill"}}
-				if err := s.acceptResult(t.Context(), call, toolapi.Result{Content: encoded, Skill: &doc}, nil); err != nil {
-					t.Fatal(err)
-				}
-			}
-			s.context.messages = nil
-			s.context.memoryContext = "Older history was compacted"
-			request, err := s.request(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			var content strings.Builder
-			for _, m := range request.Messages {
-				content.WriteString(m.Content)
-			}
-			text := content.String()
-			want := fmt.Sprintf("instruction-version-%d", tc.revisions[len(tc.revisions)-1])
-			if strings.Count(text, "instruction-version-") != 1 || !strings.Contains(text, want) {
-				t.Fatalf("expected one copy of %q after compaction", want)
-			}
-		})
-	}
-}
-
-type instructionLoader struct {
-	calls    int
-	selected instruction.Selector
-	explicit bool
-}
-
-func (l *instructionLoader) Load(_ context.Context, selected instruction.Selector, explicit bool) (instruction.Document, error) {
-	l.calls++
-	l.selected, l.explicit = selected, explicit
-	return instruction.Document{Metadata: instruction.Metadata{ID: "project:review", Name: "review", Source: "project"}, Revision: strings.Repeat("a", 64), Body: "instruction-loader-contract-canary"}, nil
-}
-
-func TestSkillLoaderContract(t *testing.T) {
-	g := &generator{replies: []string{"Done"}}
-	r := fixture(g, &executor{}, &journal{})
-	loader := &instructionLoader{}
-	r.Skills = loader
-	if _, err := r.Run(t.Context(), "Use #review", emit); err != nil {
+func TestSkillReferenceSurvivesCompactionAndReplacesChangedPages(t *testing.T) {
+	r := fixture(&generator{}, &executor{}, &journal{})
+	s, release, err := r.start(t.Context(), "Review", emit, time.Now())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if loader.calls != 1 || loader.selected.ID != "review" || !loader.explicit {
-		t.Fatal("explicit read intent did not reach the loader", loader)
+	defer release()
+	read := func(version, body string, offset int64) {
+		t.Helper()
+		ref := &instruction.ReferenceRead{ID: "project:review", Path: "references/guide.md", Revision: version, Offset: offset}
+		encoded, _ := json.Marshal(skills.Resource{Revision: version, Text: body, Offset: offset})
+		call := toolapi.Call{ID: "call_read", Name: "read_skill_file"}
+		if err := s.acceptResult(t.Context(), validatedCall{call: call}, toolapi.Result{Content: encoded, SkillFile: ref}, nil); err != nil {
+			t.Fatal(err)
+		}
 	}
-	copies := 0
-	for _, m := range g.requests[0].Messages {
-		copies += strings.Count(m.Content, "instruction-loader-contract-canary")
+	read("one", "old-page-one", 0)
+	read("one", "old-page-two", 64)
+	read("two", "current-reference-canary", 0)
+	s.context.messages = nil
+	s.context.historyBytes = 0
+	s.context.memoryContext = "Earlier records were compacted"
+	request, err := s.request(t.Context())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if copies != 1 {
-		t.Fatal("loaded instructions missing or duplicated", copies)
+	var context strings.Builder
+	for _, m := range request.Messages {
+		context.WriteString(m.Content)
+	}
+	if strings.Contains(context.String(), "old-page-") || strings.Count(context.String(), "current-reference-canary") != 1 {
+		t.Fatal("reference revision lost or stale pages retained")
+	}
+}
+
+func TestSkillRetentionBudgetIsNotAPersistenceFailure(t *testing.T) {
+	j := &journal{}
+	r := fixture(&generator{}, &executor{}, j)
+	s, release, err := r.start(t.Context(), "Review", emit, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if err := s.retainInstruction("skill:existing", "one", modelapi.Message{Content: strings.Repeat("x", maxSkillReadBytes)}); err != nil {
+		t.Fatal(err)
+	}
+	call := toolapi.Call{ID: "call_read", Name: "read_skill_file", Arguments: json.RawMessage(`{"id":"project:review","path":"guide.md"}`)}
+	result := toolapi.Result{Content: json.RawMessage(`{"text":"new-instruction"}`), SkillFile: &instruction.ReferenceRead{ID: "project:review", Path: "guide.md", Revision: "one"}}
+	result, err = s.recordExecution(t.Context(), validatedCall{call: call}, &readyExecution{call: call}, result, nil, emit)
+	if errors.Is(err, errRuntimeRecord) || faults.Code(err) != diagcatalog.ResourceExhausted || !result.Failed {
+		t.Fatal("capacity misclassified", result, err)
+	}
+	failed := false
+	for _, event := range j.events {
+		failed = failed || event.Kind == "tool_failed" && event.CallID == call.ID
+		if event.Kind == "tool_succeeded" {
+			t.Fatal("over-budget read published as success")
+		}
+	}
+	if !failed {
+		t.Fatal("missing failure for the rejected skill read")
+	}
+}
+
+func TestBundledReferenceRetiresOnlyTheSupersededGuide(t *testing.T) {
+	r := fixture(&generator{}, &executor{}, &journal{})
+	s, close, err := r.start(t.Context(), "Review", emit, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer close()
+	doc := instruction.Document{Metadata: instruction.Metadata{ID: "meca:backend", Name: "backend"}, Body: "primary marker", Revision: "a"}
+	meta := instruction.ReferenceRead{ID: doc.ID, Path: "references/a.md", Revision: "one", Complete: true}
+	raw, err := json.Marshal(skills.GuidedDocument{Document: doc, Reference: &skills.TopicReference{Path: meta.Path, Revision: "one", Text: "old marker"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := toolapi.Result{Content: raw, Skill: &doc, SkillFile: &meta}
+	call := toolapi.Call{ID: "guide", Name: "load_skill"}
+	if err := s.acceptCodeResult(validatedCall{call: call}, result, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.checkSkillResult(call, &result); err != nil || result.SkillFile != nil {
+		t.Fatalf("repeated identical attachment: %v", err)
+	}
+	meta.Revision = "two"
+	if err := s.retainSkillReference(meta, modelapi.Message{ID: "new", Content: "replacement marker"}); err != nil {
+		t.Fatal(err)
+	}
+	request, err := s.request(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all strings.Builder
+	for _, m := range request.Messages {
+		all.WriteString(m.Content)
+	}
+	if strings.Contains(all.String(), "old marker") || strings.Count(all.String(), "primary marker") != 1 || strings.Count(all.String(), "replacement marker") != 1 {
+		t.Fatal(all.String())
+	}
+}
+
+func TestSkillRetentionAfterCompaction(t *testing.T) {
+	r := fixture(&generator{}, &executor{}, &journal{})
+	s, release, err := r.start(t.Context(), "Review", emit, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	// A repeated read followed by a replacement must preserve only the latest instructions.
+	for i, revision := range []int{1, 1, 2} {
+		doc := instruction.Document{
+			Metadata: instruction.Metadata{ID: "project:review", Name: "review", Source: "project", Description: "Review"},
+			Revision: fmt.Sprintf("%064x", revision), Body: fmt.Sprintf("instruction-version-%d", revision),
+		}
+		encoded, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		call := validatedCall{call: toolapi.Call{ID: fmt.Sprintf("call_%d", i), Name: "load_skill"}}
+		if err := s.acceptResult(t.Context(), call, toolapi.Result{Content: encoded, Skill: &doc}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.context.messages = nil
+	s.context.historyBytes = 0
+	s.context.memoryContext = "Older history was compacted"
+	request, err := s.request(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body strings.Builder
+	for _, m := range request.Messages {
+		body.WriteString(m.Content)
+	}
+	if strings.Count(body.String(), "instruction-version-") != 1 || !strings.Contains(body.String(), "instruction-version-2") {
+		t.Fatal("lost or duplicated current skill")
 	}
 }

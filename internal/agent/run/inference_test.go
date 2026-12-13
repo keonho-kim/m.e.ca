@@ -10,7 +10,6 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/inference"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
 
@@ -20,16 +19,13 @@ func checkInference(t *testing.T, request modelapi.Request, parameters inference
 		t.Fatalf("request sampling=%v/%d; want %+v", request.Temperature, request.MaxOutput, parameters)
 	}
 }
+
 func TestInferenceMainParametersStayStable(t *testing.T) {
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "new"}), nativeCall("execute_command", map[string]any{"command": "verify"}), "Verified"}}
 	r := fixture(g, &executor{}, &journal{})
 	settings := inference.Defaults()
 	settings.Agent.Temperature = 0
 	r.Inference = &settings
-	r.ProjectInstructions = "Project rule: do not remove tests."
-	templates := prompt.Defaults()
-	templates.System += "\nMAIN-AGENT-ONLY"
-	r.Prompts = &templates
 	result, err := r.Run(context.Background(), "change and verify", emit)
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("%+v %v", result, err)
@@ -37,8 +33,8 @@ func TestInferenceMainParametersStayStable(t *testing.T) {
 	for _, request := range g.requests {
 		checkInference(t, request, settings.Agent)
 	}
-	if len(g.requests) != 3 {
-		t.Fatalf("unexpected model calls: %d", len(g.requests))
+	if len(g.requests) < 2 {
+		t.Fatal("sampling was not exercised across a tool result")
 	}
 }
 

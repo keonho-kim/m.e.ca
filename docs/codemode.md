@@ -5,9 +5,10 @@ The model's single execution tool is `codemode({code})`. Its JS/TS body calls `t
 - All distributions share the transformer and runtime. Each request exposes only its available functions. “Host function” means a `tools.*` function provided to JavaScript. Built-in functions run without `--external-host`.
 - Execution follows the user's request/context; ordinary answers need no code call.
 - Function names, descriptions and arguments come from the host catalog.
-- MECA generates a summary and `Args` comments for local, team and app-provided functions from their catalog parameters. The comments describe required and optional fields, nested paths, bounds and units. TypeScript signatures supply input types.
+- Native tool catalogs own result types. MECA generates a summary and `Args` comments for local, team and app-provided functions from their catalog parameters. The comments describe required and optional fields, nested paths, bounds and units. TypeScript signatures supply input types.
 - Field byte limits are capped by Code Mode's shared argument budget; the complete encoded argument object must still fit. A registered tool's larger standalone field limit does not expand this execution budget.
-- Generated signatures type inputs and expose host-function results as operation-specific JSON through `Promise<any>`. Consume the case-sensitive fields documented by the owning tool.
+- Generated TypeScript signatures describe native JSON results, including pending and completed commands. Field names are case-sensitive. App functions return `unknown` because the external catalog supplies no output schema. The TypeScript transformer does not check types at runtime.
+- `ModelInput<T>` describes a result delivered to the next model decision. Successful instruction and image reads stop the current program. Issue each in its own call, outside `Promise.all`. Ordinary metadata queries such as `list_skills` return JSON to the running program.
 - [Tools](codemode.md#host-functions) · [Execution](execution-boundary.md) · [Runtime](runtime.md).
 
 ## Code and tool contract
@@ -101,7 +102,7 @@ Each host call follows one unattended sequence:
 - Skills, reference instructions and images are retained as observations/attachments and terminate the code call with `needs_model`, even without `return`. They are separate from fallback output.
 
 ```typescript
-return await tools.load_skill({id: "meca:development"});
+await tools.load_skill({id: "meca:backend", topic: "message processing"});
 ```
 
 - The model reads new input before writing dependent code. Stop dependent work in the current call without replaying completed calls.
@@ -166,7 +167,7 @@ The local catalog defines 14 functions. `view_image` requires model image suppor
 | `tools.edit_file` | Apply 1–64 disjoint replacements to one original. Each `old_text` must match exactly once. |
 | `tools.view_image` | Read raster pixels/metadata on confirmed vision connections; [formats](models.md#image-view_image) |
 | `tools.list_skills` | Catalog names, descriptions, sources, requirements and cursors |
-| `tools.load_skill` | Load instructions/revision by ID or path |
+| `tools.load_skill` | Load by ID or path. An ID with `topic` can return one [verified guide or candidate paths](skills.md#user-invocation-and-host-functions). |
 | `tools.read_skill_file` | Read inside the verified skill root; [contract](skills.md#user-invocation-and-host-functions) |
 | `tools.browser_action` | Dedicated-session navigation/input through Chrome/Chromium and agent-browser |
 | `tools.browser_inspect` | Snapshots, text, errors, screenshots and observation continuation |
@@ -219,7 +220,7 @@ The app prepares a ticket without changing the target, then rechecks the target 
 - `list_command_runs({})` returns `runs` with lowercase `command_id`, `command`, `status`, `elapsed_millis`, `last_output_millis` and optional `exit_code` on each entry. Listing leaves the results available for collection.
 - `write_file` and `edit_file` return `action`, `path`, `changed`, `size_bytes` and optional `lines`. `create_directory` returns `action`, `changed`, `created` and `paths`.
 - Preserve startup state, output, exit status and partial effects. Long output has excerpts and retrievable logs for the executor lifetime.
-- Search development references with `meca develop`, then read under the same skill ID.
+- Use a reference already attached to the skill. Follow other direct guide links with `tools.read_skill_file`. If the path is unclear and shell execution is available, search with `meca develop --skill backend "outbox"` and pass the resulting skill ID and relative path to `tools.read_skill_file`.
 - [Arguments](../internal/tools/local/catalog/commands.go) · [Registry](../internal/tools/local/process/registry.go) · [Output limits](usage.md#long-output) · [Execution](execution-boundary.md) · [Search](cli.md#development-reference-search).
 
 ### Tool browser integration

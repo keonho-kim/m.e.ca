@@ -87,8 +87,25 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 			messageID = "skill_" + rand.Text()
 		}
 		message := modelapi.Message{ID: messageID, Role: "tool", Content: string(content), ToolCallID: v.call.ID, ToolName: v.call.Name, Source: outcome.Source}
+		skillMessage := message
+		if outcome.Skill != nil && outcome.SkillFile != nil {
+			// Both records point at one delivered tool message. Restore them
+			// independently after compaction or a reference revision change.
+			var bundle struct {
+				Reference json.RawMessage `json:"reference"`
+			}
+			if err := json.Unmarshal(content, &bundle); err != nil {
+				return err
+			}
+			body, err := json.Marshal(outcome.Skill)
+			if err != nil {
+				return err
+			}
+			skillMessage.Content = s.runner.Redact(string(body))
+			message.Content = string(bundle.Reference)
+		}
 		if outcome.Skill != nil {
-			if err := s.retainSkillRead(*outcome.Skill, message); err != nil {
+			if err := s.retainSkillRead(*outcome.Skill, skillMessage); err != nil {
 				return err
 			}
 		}

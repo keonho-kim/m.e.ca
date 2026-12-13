@@ -10,8 +10,8 @@ import (
 )
 
 func TestProjectRulesAndBounds(t *testing.T) {
-	text, err := Compose(Defaults().System, "Use focused Go tests.")
-	if err != nil || !strings.Contains(text, "project-root AGENTS.md") || !strings.Contains(text, "Use focused Go tests.") {
+	text, err := Compose("shared rule", "project rule")
+	if err != nil || !strings.Contains(text, "shared rule") || !strings.Contains(text, "project rule") {
 		t.Fatalf("instructions: %s %v", text, err)
 	}
 	if _, err := Compose(Defaults().System, strings.Repeat("a", MaxInstructionsBytes+1)); err == nil {

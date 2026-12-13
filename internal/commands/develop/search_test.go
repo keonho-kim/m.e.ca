@@ -1,128 +1,137 @@
-// Purpose: Verify installed guide search, actionable failures and cancellation cleanup.
-// Pattern: Command integration tests with real shell execution and private fixtures.
+// Purpose: Verify the installed development search command finds current local references.
+// Pattern: Command integration tests over a disposable installed skill.
 // Usage: go test ./internal/commands/develop.
-// Related: internal/commands/develop/search.go, internal/config/bootstrap/skills.go, internal/config/statefs/lease_unix.go.
+// Related: internal/commands/develop/search.go, internal/skills/search/search.go.
 package develop
 
 import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
-	"time"
+	"unicode/utf8"
 
-	"github.com/keonho-kim/meca/internal/config/bootstrap"
 	"github.com/keonho-kim/meca/internal/config/statefs"
 )
 
-func TestSearchInstalledReferences(t *testing.T) {
-	home := t.TempDir()
-	if _, err := bootstrap.Initialize(t.Context(), home); err != nil {
-		t.Fatal(err)
-	}
-	var stdout, stderr bytes.Buffer
-	if err := Run(t.Context(), home, "delayed task queue", &stdout, &stderr); err != nil {
-		t.Fatalf("search: %v\n%s", err, &stderr)
-	}
-	if !strings.Contains(stdout.String(), "Delayed tasks and expiring entries") {
-		t.Fatalf("search missed the installed guide: %s", &stdout)
-	}
-}
+type resultWriter func([]byte) (int, error)
 
-func TestSearchReportsUnavailableOrFailedScript(t *testing.T) {
-	home := t.TempDir()
-	var stdout, stderr bytes.Buffer
-	err := Run(t.Context(), home, "queue", &stdout, &stderr)
-	if !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), "meca install") {
-		t.Fatalf("missing installation has no repair guidance: %v", err)
-	}
-	path := filepath.Join(home, ".meca/skills/development/scripts/search.sh")
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte("#!/bin/sh\nprintf 'reference read failed\\n' >&2\nexit 7\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	err = Run(t.Context(), home, "queue", &stdout, &stderr)
-	var exited *exec.ExitError
-	if !errors.As(err, &exited) || exited.ExitCode() != 7 || !strings.Contains(stderr.String(), "reference read failed") {
-		t.Fatalf("script failure was lost: %v\n%s", err, &stderr)
-	}
-}
+func (w resultWriter) Write(b []byte) (int, error) { return w(b) }
 
-type readyOutput chan struct{}
-
-func (ready readyOutput) Write(body []byte) (int, error) {
-	select {
-	case ready <- struct{}{}:
-	default:
-	}
-	return len(body), nil
-}
-
-func TestSearchCancellationReleasesInstallationLease(t *testing.T) {
-	home := t.TempDir()
-	path := filepath.Join(home, ".meca/skills/development/scripts/search.sh")
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte("#!/bin/sh\nsleep 60 &\nprintf ready\nwait\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	deadline, stop := context.WithTimeout(t.Context(), 5*time.Second)
-	defer stop()
-	ctx, cancel := context.WithCancel(deadline)
-	ready := make(readyOutput, 1)
-	result := make(chan error, 1)
-	finished := make(chan struct{})
-	go func() {
-		defer close(finished)
-		result <- Run(ctx, home, "queue", ready, io.Discard)
-	}()
-	t.Cleanup(func() {
-		cancel()
-		<-finished
-	})
-	select {
-	case <-ready:
-	case err := <-result:
-		t.Fatalf("search did not start: %v", err)
-	case <-deadline.Done():
-		t.Fatal("search did not become ready")
-	}
-	root, err := os.OpenRoot(home)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer root.Close()
-	lease, err := statefs.Lease(root, true)
-	if err == nil {
-		lease.Close()
-		t.Fatal("installation could replace references during the search")
-	}
-	if !errors.Is(err, syscall.EWOULDBLOCK) {
-		t.Fatal(err)
-	}
-	cancel()
-	select {
-	case err := <-result:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("cancellation was lost: %v", err)
+func TestDevelopmentSearch(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "home with spaces")
+	write := func(name, body string) {
+		t.Helper()
+		file := filepath.Join(home, ".meca", "skills", name)
+		if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+			t.Fatal(err)
 		}
-	case <-deadline.Done():
-		t.Fatal("search process group did not stop")
+		if err := os.WriteFile(file, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	lease, err = statefs.Lease(root, true)
-	if err != nil {
-		t.Fatalf("search retained the installation lease: %v", err)
+	write("architecture/scripts/terms.txt", "infinite 무한\nscroll scrolling 스크롤\n")
+	write("frontend/references/list.md", "# Infinite scrolling\n<!-- uses: timelines -->\n")
+	write("frontend/references/applications/demo.md", "# Infinite scroll\n")
+	write("backend/references/input.md", "# Input filtering\n<!-- keywords: SSRF -->\n")
+	search := func(args ...string) string {
+		t.Helper()
+		var out bytes.Buffer
+		if err := Run(t.Context(), home, args, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
 	}
-	if err := lease.Close(); err != nil {
-		t.Fatal(err)
-	}
+
+	t.Run("rank and scope", func(t *testing.T) {
+		joined := search("무한스크롤")
+		if !strings.HasPrefix(joined, "meca:frontend references/list.md:") || joined != search("무한", "스크롤") || joined != search("infinite scroll") {
+			t.Fatalf("missing or inconsistent compound search: %s", joined)
+		}
+		if got := search("--skill", "meca:frontend", "timelines"); !strings.Contains(got, "references/list.md:") {
+			t.Fatal(got)
+		}
+		for _, q := range []string{"SSR", "무한스크롤미등록어"} {
+			if got := search(q); strings.Contains(got, "meca:") {
+				t.Fatalf("partial word match for %q: %s", q, got)
+			}
+		}
+		if got := search("--skill", "backend", "timelines"); strings.Contains(got, "meca:") {
+			t.Fatal(got)
+		}
+		if err := Run(t.Context(), home, []string{"--skill", "../backend", "API"}, io.Discard); err == nil {
+			t.Fatal("accepted an arbitrary path")
+		}
+	})
+
+	t.Run("edited sections and bounded output", func(t *testing.T) {
+		const path = "architecture/references/local notes.md"
+		write(path, "# Notes\n~~~\n## hidden\n~~~\nuniqueexcerpt "+strings.Repeat("한", 90))
+		if got := search("uniqueexcerpt"); !utf8.ValidString(got) || !strings.Contains(got, "local notes.md:1: Notes") || !strings.Contains(got, "한") {
+			t.Fatal(got)
+		}
+		write(path, "# Notes\n## Updated\nfixture.literal[0].needle\n")
+		if got := search("fixture.literal[0].needle"); !strings.Contains(got, "local notes.md:2: Updated") {
+			t.Fatal(got)
+		}
+		for i := range 11 {
+			write(fmt.Sprintf("backend/references/%02d.md", i), "# Cache\n")
+		}
+		if got := search("cache"); strings.Count(got, "meca:backend ") != 10 {
+			t.Fatalf("expected one bounded page: %s", got)
+		}
+	})
+
+	t.Run("no linked resources", func(t *testing.T) {
+		outside := t.TempDir()
+		file := filepath.Join(outside, "outside.md")
+		if err := os.WriteFile(file, []byte("# outsideonly"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		refs := filepath.Join(home, ".meca/skills/architecture/references")
+		for name, target := range map[string]string{"external.md": file, "linked": outside} {
+			if err := os.Symlink(target, filepath.Join(refs, name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := search("outsideonly"); strings.Contains(got, "meca:") {
+			t.Fatal("search followed an external link")
+		}
+	})
+
+	t.Run("lease released after cancellation", func(t *testing.T) {
+		root, err := os.OpenRoot(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer root.Close()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		output := resultWriter(func(b []byte) (int, error) {
+			lease, err := statefs.Lease(root, true)
+			if err == nil {
+				lease.Close()
+				t.Fatal("installation could replace references during search")
+			}
+			if !errors.Is(err, syscall.EWOULDBLOCK) {
+				t.Fatal(err)
+			}
+			cancel()
+			return len(b), nil
+		})
+		if err := Run(ctx, home, []string{"infinite scroll"}, output); !errors.Is(err, context.Canceled) {
+			t.Fatal(err)
+		}
+		lease, err := statefs.Lease(root, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lease.Close()
+	})
 }

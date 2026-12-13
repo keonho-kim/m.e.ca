@@ -5,6 +5,7 @@
 package startup
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -23,7 +24,7 @@ func TestDevelopCommandDoesNotRequireProject(t *testing.T) {
 		{"develop", "delayed", "task", "queue"},
 	} {
 		mode, err := Parse(args, "/missing/project")
-		if err != nil || mode.Action != Develop || mode.DevelopQuery != "delayed task queue" || mode.Project != "" {
+		if err != nil || mode.Action != Develop || !slices.Equal(mode.DevelopArgs, args[1:]) || mode.Project != "" {
 			t.Fatalf("develop command was not selected: %+v %v", mode, err)
 		}
 	}

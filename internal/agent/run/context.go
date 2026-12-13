@@ -25,7 +25,7 @@ func excerpt(text string, limit int) string {
 	return text[:end] + "\n[excerpt; full record retained]"
 }
 func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
-	retained := contextMessageBytes(s.context.messages)
+	retained := s.context.historyBytes
 	if err := s.reserveContext(retained); err != nil {
 		return modelapi.Request{}, err
 	}
@@ -46,5 +46,15 @@ func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
 	if err := s.reserveContext(retained + int64(len(observations)+len(continuations))); err != nil {
 		return modelapi.Request{}, err
 	}
-	return contextbuild.Build(contextbuild.Input{Request: request, ImageInput: s.runner.ImageInput, System: s.context.system, ProjectRoot: s.runner.ProjectRoot, Memory: s.context.memoryContext, Objective: s.checkpoint.Objective, Messages: s.context.messages, SkillReads: s.context.skillReads, Observations: observations, ObservationContinuations: continuations, Redact: s.runner.Redact, MaxBytes: s.limits.MaxContextBytes, Projection: &s.context.projection, RedactionVersion: s.runner.RedactionVersion, RepresentToolResult: s.representToolResult(ctx)})
+	return contextbuild.Build(contextbuild.Input{
+		Request: request, ImageInput: s.runner.ImageInput,
+		System: s.context.system, ProjectRoot: s.runner.ProjectRoot,
+		Memory: s.context.memoryContext, Objective: s.checkpoint.Objective,
+		Messages: s.context.messages, SkillReads: s.context.guidance.messages,
+		SkillCatalog: s.context.skillCatalog,
+		Observations: observations, ObservationContinuations: continuations,
+		Redact: s.runner.Redact, RedactionVersion: s.runner.RedactionVersion,
+		MaxBytes: s.limits.MaxContextBytes, Projection: &s.context.projection,
+		RepresentToolResult: s.representToolResult(ctx),
+	})
 }

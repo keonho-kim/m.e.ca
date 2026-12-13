@@ -25,12 +25,10 @@ type contextState struct {
 	definitions            []toolapi.Definition
 	codeDefinition         toolapi.Definition
 	messages               []modelapi.Message
-	skillReads             []modelapi.Message
-	skillReadIndex         map[string]int
-	skillReadKeys          []string
-	skillReadRevisions     map[string]string
-	skillFileVersions      map[string]string
-	skillReadBytes         int
+	skillCatalog           string
+	guidance               retainedSkills
+	historyBytes           int64
+	reservedBytes          int64
 	explicitSkills         []string
 	memoryContext          string
 	capacityRecovery       bool

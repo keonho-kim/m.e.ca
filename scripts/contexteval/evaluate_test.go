@@ -31,34 +31,24 @@ func (*evaluationGenerator) CompareTextTokens(context.Context, string, string, s
 	return 1000, 500, nil
 }
 
-func TestEvaluationRequiresUsageForEveryCall(t *testing.T) {
-	for _, mode := range []string{"complete", "missing_last", "retried"} {
-		t.Run(mode, func(t *testing.T) {
-			first := modelapi.Event{Done: true, Calls: []toolapi.Call{{ID: "calc", Name: "codemode", Arguments: []byte("{\"code\":\"return 1;\"}")}}, Usage: &modelapi.TokenUsage{Input: 10, Output: 3}}
-			last := modelapi.Event{Done: true, Delta: "{\"ok\":true}", Usage: &modelapi.TokenUsage{Input: 11, Output: 4}}
-			if mode == "missing_last" {
-				last.Usage = nil
-			}
-			final := []modelapi.Event{last}
-			if mode == "retried" {
-				final = []modelapi.Event{{Delta: "partial", Usage: &modelapi.TokenUsage{Input: 12, Output: 2}}, {Retry: &modelapi.Retry{}}, last}
-			}
-			g := &evaluationGenerator{replies: [][]modelapi.Event{{first}, final}}
-			c := evalCase{name: "fixture", body: envelope("1"), question: "Return {\"ok\":true}.", expected: "{\"ok\":true}"}
-			s := evaluate(t.Context(), g, "fixture", c, false, "")
-			wantCalls, wantInput := 2, int64(21)
-			if mode == "retried" {
-				wantCalls, wantInput = 3, 33
-			}
-			if !s.Correct || (s.Error != "") != (mode == "missing_last") || s.ModelCalls != wantCalls || len(s.Calls) != wantCalls {
-				t.Fatalf("evaluation=%+v", s)
-			}
-			if mode != "missing_last" && s.InputTokens != wantInput {
-				t.Fatal("evaluation lost measured usage", s.InputTokens)
-			}
-			if mode == "retried" && !s.Calls[1].Retried {
-				t.Fatal("retried model work was hidden")
-			}
-		})
+func TestEvaluationSeparatesAnswerQualityFromMeasurementErrors(t *testing.T) {
+	c := evalCase{name: "fixture", body: envelope("1"), question: "Return a JSON boolean.", expected: "true"}
+	samples := []sample{}
+	for _, reply := range []modelapi.Event{
+		{Done: true, Delta: "true", Usage: &modelapi.TokenUsage{Input: 11, Output: 4}},
+		{Done: true, Delta: "false", Usage: &modelapi.TokenUsage{Input: 11, Output: 4}},
+		{Done: true, Delta: "true"},
+	} {
+		g := &evaluationGenerator{replies: [][]modelapi.Event{
+			{{Done: true, Calls: []toolapi.Call{{ID: "calc", Name: "codemode", Arguments: []byte(`{"code":"return 1;"}`)}}, Usage: &modelapi.TokenUsage{Input: 10, Output: 3}}},
+			{{Usage: &modelapi.TokenUsage{Input: 12, Output: 2}}, {Retry: &modelapi.Retry{}}, reply},
+		}}
+		samples = append(samples, evaluate(t.Context(), g, "fixture", c, false, ""))
+	}
+	if mismatches, failures := sampleOutcomes(samples); mismatches != 1 || failures != 1 || samples[1].Correct || samples[2].Error == "" {
+		t.Fatalf("unexpected sample outcomes: %+v", samples)
+	}
+	if s := samples[0]; s.InputTokens != 33 || s.OutputTokens != 9 || len(s.Calls) != 3 || !s.Calls[1].Retried {
+		t.Fatalf("lost usage from a retried attempt: %+v", s)
 	}
 }

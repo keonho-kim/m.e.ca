@@ -29,6 +29,7 @@ type Arguments struct {
 	Depth        int             `json:"depth"`
 	Revision     string          `json:"revision"`
 	SkillID      string          `json:"id"`
+	Topic        string          `json:"topic"`
 	Cursor       string          `json:"cursor"`
 	Offset       *int            `json:"offset,omitempty"`
 	Limit        *int            `json:"limit,omitempty"`
@@ -72,6 +73,9 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 	var input Arguments
 	if err := json.Unmarshal(call.Arguments, &input); err != nil {
 		return spec, input, err
+	}
+	if input.Topic != "" && input.SkillID == "" {
+		return spec, input, faults.Errorf(diagcatalog.CatalogTopicRequiresID)
 	}
 	return spec, input, nil
 }

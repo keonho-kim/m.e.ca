@@ -29,7 +29,7 @@ func textField(name, description string, empty bool) toolapi.Parameter {
 func actionReason() toolapi.Parameter {
 	return toolapi.Parameter{
 		Name: "reason", Kind: toolapi.SingleLineText, Required: true, Max: 64,
-		Description: "Call once the next action is clear. Put reason first. Use one short phrase for the immediate purpose. On a repeat, name what changed or what to verify.",
+		Description: "Short purpose first. On retry, explain what changed.",
 	}
 }
 
@@ -41,7 +41,7 @@ var (
 
 func buildSpecifications() []Specification {
 	specs := []Specification{
-		{"view_image", "Viewing image", "View the pixels of a local raster image with the current vision model. Use tools.execute_command with cat or sed to read source code, scripts, Markdown and other text files. Supports PNG/APNG, JPEG/JPG, WebP, GIF, BMP and TIFF by file content. Animated images and multipage TIFF use a representative first frame/page, not the complete animation. Returns dimensions, format and an immutable image snapshot. Paths are absolute or relative to project_root; shell cd does not change the base. This tool does not modify files.", []toolapi.Parameter{filePath()}, policy.Read},
+		{"view_image", "Viewing image", "View the pixels of a local raster image with the current vision model. Supports PNG/APNG, JPEG/JPG, WebP, GIF, BMP and TIFF by file content. Animated images and multipage TIFF use a representative first frame/page, not the complete animation. Returns dimensions, format and an immutable image snapshot. Paths are absolute or relative to project_root; shell cd does not change the base. This tool does not modify files.", []toolapi.Parameter{filePath()}, policy.Read},
 
 		{"create_directory", "Creating", "Create one or more directories and missing parents (mkdir -p). Existing directories succeed without changes. File collisions are rejected. Returns created paths and preserves partial results if interrupted.", []toolapi.Parameter{{Name: "paths", Description: "Absolute directory paths or paths relative to project_root. One or more paths; shared parents are created once.", Kind: toolapi.TextList, Required: true, Max: 64, MaxBytes: 4096}}, policy.Change},
 		{"write_file", "Writing", "Create a UTF-8 file or replace its entire content; missing parents are created. Inspect an existing file before replacing it. Empty content creates or empties the file. Returns the applied change and file size. Use tools.edit_file for partial changes.", []toolapi.Parameter{actionReason(), filePath(), textField("content", "Complete file content. Preserve whitespace; do not add wrapping code fences.", true)}, policy.Change},
@@ -86,14 +86,19 @@ func definitions(browser, webFetch bool, names []string) []toolapi.Definition {
 		if len(names) > 0 && !slices.Contains(names, spec.Name) {
 			continue
 		}
-		out = append(out, (toolapi.Definition{Name: spec.Name, Description: spec.description, Parameters: spec.fields, Effect: spec.Effect}).Clone())
+		d := toolapi.Definition{Native: true, Name: spec.Name, Description: spec.description, Parameters: spec.fields, Effect: spec.Effect, ResultType: resultType(spec.Name)}
+		if d.ResultType == "CommandResult" {
+			d.ResultDeclaration = commandDeclaration
+		}
+		out = append(out, d.Clone())
 	}
 	return out
 }
 
 // CommandDescription keeps the common shell contract separate from mode scheduling.
 func CommandDescription(scheduling string) string {
-	return "Run a POSIX shell command in project_root with the inherited host environment. Supports &&, ||, pipelines, command substitutions and multiple statements; cd applies only to this call. Use for file inspection, search, builds, tests, package management and host file operations, including mv for moving or renaming files and directories. " +
+	return "Run a POSIX shell command in project_root with the inherited host environment. Use for reading files, builds, tests, package management and host operations such as mv. Supports &&, ||, pipelines, command substitutions and multiple statements. cd applies only to this call. " +
+		"Keep outputs and scratch files in project_root unless the user explicitly requests another destination. Prefer inline tests via stdin or -e. For scratch files use dir=$(mktemp -d ./check.XXXXXXXX) || exit 1. Clean up only files you created and use rmdir on the empty directory. Avoid fixed scratch names, /tmp, /var/tmp and $TMPDIR. " +
 		"All commands execute directly without user approval or a command-policy filter. The host operating system supplies filesystem access and privileges. Prefer file tools for precise edits and diff previews. " +
 		"Use && when later steps depend on earlier success, or cd path || exit before subsequent statements. Use the supplied project_root or an observed path for directory changes. A POSIX pipeline reports its last command's exit code. Preserve failures; grep/rg exit 1 means no matches. " +
 		"Waits up to 30 seconds, returning early on completion. Pending work returns command_id, waiting/running/finalizing Status and guidance for tools.wait_command, tools.list_command_runs or tools.cancel_command; observation expiry does not stop it. Live output can report output_pending while being prepared. " +

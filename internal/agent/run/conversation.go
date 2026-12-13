@@ -46,7 +46,13 @@ func (s *execution) startConversation(ctx context.Context, input string) error {
 			return err
 		}
 	}
-	return s.readMentions(ctx, input)
+	if err := s.readMentions(ctx, input); err != nil {
+		return err
+	}
+	if r.DiscoverSkills != nil {
+		s.context.skillCatalog = r.DiscoverSkills(ctx)
+	}
+	return ctx.Err()
 }
 
 func (s *execution) close(ctx context.Context, cause error) error {

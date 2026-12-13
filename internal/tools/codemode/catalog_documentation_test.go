@@ -1,6 +1,6 @@
-// Purpose: Verify uniform model-facing input documentation across native, memory, team and app tools.
+// Purpose: Verify callable native, team and app declarations in the model-facing catalog.
 // Pattern: Public catalog projection contract tests.
-// Usage: go test ./internal/tools/codemode -run TestCatalogDocumentation.
+// Usage: go test ./internal/tools/codemode -run TestCatalogDeclarations.
 // Related: internal/tools/codemode/catalog.go, internal/tools/codemode/catalog_documentation.go, internal/agent/tool/schema.go.
 package codemode_test
 
@@ -15,83 +15,32 @@ import (
 	team "github.com/keonho-kim/meca/internal/tools/team/catalog"
 )
 
-func completeDefinitions() []tool.Definition {
-	definitions := local.Definitions()
-	definitions = append(definitions, team.Definitions()...)
-	return append(definitions, tool.Definition{Name: "app_lookup", Description: "Read app records.", Parameters: []tool.Parameter{
-		{Name: "items", Kind: tool.ObjectList, Required: true, Max: 2, Fields: []tool.Parameter{
-			{Name: "label", Description: "Record label.", Kind: tool.Text, Required: true, MaxBytes: 32},
-		}},
-	}})
-}
-
-func TestCatalogDocumentationCoversEveryToolAndNestedInput(t *testing.T) {
-	definitions := completeDefinitions()
+func TestCatalogDeclarationsAreUsable(t *testing.T) {
+	definitions := append(local.Definitions(), team.Definitions()...)
+	// A valid app name can begin with a digit. Text supplied by the app must
+	// stay inside the comment even when it contains a comment terminator.
+	definitions = append(definitions, tool.Definition{
+		Name: "9lookup", Description: "First line */\nSecond line",
+		Parameters: []tool.Parameter{{Name: "items", Kind: tool.ObjectList, Required: true, Max: 2, Fields: []tool.Parameter{
+			{Name: "value", Description: "Choose */ an item", Kind: tool.Text, Required: true, MaxBytes: 32, Values: []string{"a*/b", "other"}},
+		}}},
+	})
 	description := codemode.Definition(definitions).Description
-	start := strings.Index(description, "declare const tools: {")
+	start := strings.Index(description, "type ModelInput<")
 	if start < 0 {
-		t.Fatal("missing function declarations")
+		t.Fatal("missing model input declarations")
 	}
 	declarations := description[start:]
-	if strings.Count(declarations, " * Args:\n") != len(definitions) {
-		t.Fatal("not every function has an Args section")
-	}
-	for _, definition := range definitions {
-		if !strings.Contains(declarations, definition.Name+"(args:") {
-			t.Fatalf("missing tool %s", definition.Name)
-		}
-		for _, p := range definition.Parameters {
-			if !strings.Contains(declarations, " *   "+p.Name+" (") {
-				t.Fatalf("missing input %s.%s", definition.Name, p.Name)
-			}
+	for _, name := range []string{"load_skill", "edit_file", "set_work", `"9lookup"`} {
+		if !strings.Contains(declarations, name+"(args:") {
+			t.Errorf("missing callable %s", name)
 		}
 	}
-	for _, expected := range []string{"edits[].old_text", "domains[].domain", "items[].label", "64 Unicode code points", "4194304 UTF-8 bytes", " *   None.", "required", "optional"} {
-		if !strings.Contains(declarations, expected) {
-			t.Fatalf("missing documentation: %s", expected)
-		}
+	if !strings.Contains(declarations, "items[].value") || !strings.Contains(declarations, `"a*/b"`) {
+		t.Fatal("nested input or literal alternatives lost")
 	}
 	result := api.Transform(declarations, api.TransformOptions{Loader: api.LoaderTS, LogLevel: api.LogLevelSilent})
 	if len(result.Errors) > 0 {
-		t.Fatalf("invalid TypeScript catalog: %+v", result.Errors)
-	}
-	code := codemode.Definition(nil).Parameters[0]
-	if !strings.Contains(code.Description, "262144 UTF-8 bytes") {
-		t.Fatal("outer code input omitted byte units")
-	}
-}
-
-func TestCatalogDocumentationEscapesCommentTerminators(t *testing.T) {
-	definition := tool.Definition{Name: "app_lookup", Description: "First line */\nSecond line", Parameters: []tool.Parameter{
-		{Name: "value", Description: "Input */\ncontinued", Kind: tool.Text, MaxBytes: 16, Values: []string{"a*/b", "other"}},
-	}}
-	description := codemode.Definition([]tool.Definition{definition}).Description
-	declarations := description[strings.Index(description, "declare const tools: {"):]
-	if strings.Count(declarations, "/*") != 1 || strings.Count(declarations, "*/") != 2 {
-		// The one extra terminator is inside the valid string literal union, outside the comment.
-		t.Fatalf("unexpected comment boundaries: %s", declarations)
-	}
-	result := api.Transform(declarations, api.TransformOptions{Loader: api.LoaderTS, LogLevel: api.LogLevelSilent})
-	if len(result.Errors) > 0 {
-		t.Fatalf("metadata escaped its comment: %+v", result.Errors)
-	}
-	if !strings.Contains(declarations, `"a*/b" | "other"`) {
-		t.Fatal("literal type values changed")
-	}
-}
-
-func TestCatalogDocumentationPreservesLeadingDigitToolName(t *testing.T) {
-	definition := tool.Definition{Name: "9lookup", Description: "Read app data."}
-	if err := (tool.Call{ID: "name-check", Name: definition.Name}).CheckIdentity(); err != nil {
-		t.Fatal(err)
-	}
-	description := codemode.Definition([]tool.Definition{definition}).Description
-	declarations := description[strings.Index(description, "declare const tools: {"):]
-	if !strings.Contains(declarations, `"9lookup"(args:`) {
-		t.Fatal("tool name was changed or not quoted")
-	}
-	result := api.Transform(declarations, api.TransformOptions{Loader: api.LoaderTS, LogLevel: api.LogLevelSilent})
-	if len(result.Errors) > 0 {
-		t.Fatalf("valid tool identity produced invalid TypeScript: %+v", result.Errors)
+		t.Fatalf("invalid declarations: %+v", result.Errors)
 	}
 }

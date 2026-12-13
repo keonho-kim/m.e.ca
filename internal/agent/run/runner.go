@@ -23,6 +23,8 @@ import (
 type Runner struct {
 	Images                   []media.Image
 	Skills                   SkillLoader
+	DiscoverSkills           func(context.Context) string
+	SharedCatalog            *SharedCatalog
 	SkillReads               []instruction.Document
 	HideThinking             bool
 	ImageInput               bool

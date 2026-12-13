@@ -34,6 +34,11 @@ type Parameter struct {
 	MaxBytes int
 }
 type Definition struct {
+	// Native marks built-in contracts for Code Mode. External catalogs cannot supply it.
+	Native bool `json:"-"`
+	// ResultType and ResultDeclaration are trusted native catalog annotations.
+	ResultType        string `json:"-"`
+	ResultDeclaration string `json:"-"`
 	Name, Description string
 	Effect            policy.Effect
 	Parameters        []Parameter

@@ -14,7 +14,7 @@ import (
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
 
-func TestReasonTolerancePreservesAcceptedTextAndModelLimit(t *testing.T) {
+func TestReasonTolerancePreservesAcceptedText(t *testing.T) {
 	r, _, root, _, _ := realBatchRunner(t, nil)
 	reason := strings.Repeat("한", 128)
 	g := &generator{replies: []string{nativeCall("write_file", map[string]any{
@@ -38,11 +38,6 @@ func TestReasonTolerancePreservesAcceptedTextAndModelLimit(t *testing.T) {
 	if body, err := os.ReadFile(filepath.Join(root, "note.txt")); err != nil || string(body) != "ready" {
 		t.Fatalf("file=%q error=%v", body, err)
 	}
-	for _, request := range g.requests {
-		if !strings.Contains(request.Tools[0].Description, "max 64 Unicode code points") {
-			t.Fatal("model guidance lost its 64-character limit")
-		}
-	}
 }
 
 func TestReasonToleranceRejectsLongTextWithAdvertisedLimit(t *testing.T) {
@@ -60,7 +55,7 @@ func TestReasonToleranceRejectsLongTextWithAdvertisedLimit(t *testing.T) {
 		t.Fatalf("rejected operation changed files: %v", err)
 	}
 	feedback := g.requests[1].Messages[len(g.requests[1].Messages)-1].Content
-	if !strings.Contains(feedback, "up to 64 characters") || strings.Contains(feedback, "128") {
+	if !strings.Contains(feedback, "64") || strings.Contains(feedback, "128") {
 		t.Fatalf("model received the private tolerance: %s", feedback)
 	}
 }

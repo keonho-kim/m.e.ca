@@ -5,6 +5,7 @@
 package run
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -31,92 +32,134 @@ func referenceKey(read instruction.ReferenceRead) string {
 	return "file:" + read.ID + "\x00" + filepath.Clean(read.Path) + "\x00"
 }
 
-func (s *execution) checkInstruction(key, discardPrefix string, message modelapi.Message) error {
-	bytes := s.context.skillReadBytes + message.ContextBytes()
-	for i, old := range s.context.skillReadKeys {
-		if old == key || discardPrefix != "" && strings.HasPrefix(old, discardPrefix) {
-			bytes -= s.context.skillReads[i].ContextBytes()
+type retainedSkills struct {
+	messages []modelapi.Message
+	keys     []string
+	index    map[string]retainedPosition
+	files    map[string]string
+	bytes    int
+}
+
+type retainedPosition struct {
+	at       int
+	revision string
+	complete bool
+}
+
+func (g *retainedSkills) afterReplacement(key, discard string, m modelapi.Message) int {
+	size := g.bytes + m.ContextBytes()
+	if discard == "" {
+		if old, ok := g.index[key]; ok {
+			size -= g.messages[old.at].ContextBytes()
+		}
+		return size
+	}
+	for i, old := range g.keys {
+		if strings.HasPrefix(old, discard) {
+			size -= g.messages[i].ContextBytes()
 		}
 	}
-	if bytes > maxSkillReadBytes {
+	return size
+}
+
+func (s *execution) checkInstruction(key, discard string, m modelapi.Message) error {
+	if s.context.guidance.afterReplacement(key, discard, m) > maxSkillReadBytes {
 		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.SkillsInstructionBudget)
 	}
 	return nil
 }
 
-func (s *execution) checkSkillResult(call toolapi.Call, result toolapi.Result) error {
+// Drop a redundant or oversized optional attachment before publication. A full
+// page can replace an earlier partial page, even when its revision is unchanged.
+func (s *execution) checkSkillResult(call toolapi.Call, result *toolapi.Result) error {
 	if result.Skill == nil && result.SkillFile == nil {
 		return nil
 	}
-	message := modelapi.Message{Content: s.runner.Redact(string(result.Content)), ToolCallID: call.ID, ToolName: call.Name}
-	if result.Skill != nil {
-		return s.checkInstruction("skill:"+result.Skill.ID, "", message)
-	}
-	if read := result.SkillFile; read != nil {
-		base, discard := referenceKey(*read), ""
-		if old := s.context.skillFileVersions[base]; old != "" && old != read.Revision {
-			discard = base
+	g := &s.context.guidance
+	m := modelapi.Message{Content: s.runner.Redact(string(result.Content)), ToolCallID: call.ID, ToolName: call.Name}
+	if doc := result.Skill; doc != nil {
+		if ref := result.SkillFile; ref != nil {
+			old := g.index[referenceKey(*ref)+"0"]
+			if old.complete && old.revision == ref.Revision || g.bytes+2*m.ContextBytes() > maxSkillReadBytes {
+				body, err := json.Marshal(doc)
+				if err != nil {
+					return err
+				}
+				result.Content, result.SkillFile = body, nil
+				m.Content = s.runner.Redact(string(body))
+			}
 		}
-		return s.checkInstruction(base+strconv.FormatInt(read.Offset, 10), discard, message)
+		return s.checkInstruction("skill:"+doc.ID, "", m)
 	}
-	return nil
+	read := result.SkillFile
+	base, discard := referenceKey(*read), ""
+	if old := g.files[base]; old != "" && old != read.Revision {
+		discard = base
+	}
+	return s.checkInstruction(base+strconv.FormatInt(read.Offset, 10), discard, m)
 }
 
-func (s *execution) retainInstruction(key, revision string, message modelapi.Message) error {
-	if s.context.skillReadIndex == nil {
-		s.context.skillReadIndex = make(map[string]int)
-		s.context.skillReadRevisions = make(map[string]string)
-	}
-	previous := 0
-	if index, ok := s.context.skillReadIndex[key]; ok {
-		previous = s.context.skillReads[index].ContextBytes()
-	}
-	if s.context.skillReadBytes-previous+message.ContextBytes() > maxSkillReadBytes {
+func (s *execution) retainInstruction(key, revision string, m modelapi.Message) error {
+	g := &s.context.guidance
+	size := g.afterReplacement(key, "", m)
+	if size > maxSkillReadBytes {
 		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.SkillsInstructionBudget)
 	}
-	s.context.skillReadBytes += message.ContextBytes() - previous
-	s.context.skillReadRevisions[key] = revision
-	if index, ok := s.context.skillReadIndex[key]; ok {
-		s.context.skillReads[index] = message
-		return nil
+	if g.index == nil {
+		g.index = make(map[string]retainedPosition)
 	}
-	s.context.skillReadIndex[key] = len(s.context.skillReads)
-	s.context.skillReadKeys = append(s.context.skillReadKeys, key)
-	s.context.skillReads = append(s.context.skillReads, message)
+	g.bytes = size
+	at := len(g.messages)
+	if old, ok := g.index[key]; ok {
+		at = old.at
+		g.messages[at] = m
+	} else {
+		g.keys = append(g.keys, key)
+		g.messages = append(g.messages, m)
+	}
+	g.index[key] = retainedPosition{at: at, revision: revision}
 	return nil
 }
 
-func (s *execution) retainSkillRead(doc instruction.Document, message modelapi.Message) error {
-	return s.retainInstruction("skill:"+doc.ID, doc.Revision, message)
+func (s *execution) retainSkillRead(doc instruction.Document, m modelapi.Message) error {
+	return s.retainInstruction("skill:"+doc.ID, doc.Revision, m)
 }
 
-func (s *execution) retainSkillReference(read instruction.ReferenceRead, message modelapi.Message) error {
+func (s *execution) retainSkillReference(read instruction.ReferenceRead, m modelapi.Message) error {
+	g := &s.context.guidance
 	base := referenceKey(read)
-	if s.context.skillFileVersions == nil {
-		s.context.skillFileVersions = make(map[string]string)
+	if g.files == nil {
+		g.files = make(map[string]string)
 	}
-	if previous := s.context.skillFileVersions[base]; previous != "" && previous != read.Revision {
-		s.forgetInstructions(base)
+	if prev := g.files[base]; prev != "" && prev != read.Revision {
+		g.forget(base)
 	}
-	s.context.skillFileVersions[base] = read.Revision
-	return s.retainInstruction(base+strconv.FormatInt(read.Offset, 10), read.Revision, message)
+	g.files[base] = read.Revision
+	key := base + strconv.FormatInt(read.Offset, 10)
+	if err := s.retainInstruction(key, read.Revision, m); err != nil {
+		return err
+	}
+	pos := g.index[key]
+	pos.complete = read.Complete
+	g.index[key] = pos
+	return nil
 }
 
-func (s *execution) forgetInstructions(prefix string) {
-	old, keys := s.context.skillReads, s.context.skillReadKeys
-	kept, keptKeys := old[:0], keys[:0]
-	for i, key := range keys {
+func (g *retainedSkills) forget(prefix string) {
+	kept := 0
+	for i, key := range g.keys {
 		if strings.HasPrefix(key, prefix) {
-			s.context.skillReadBytes -= old[i].ContextBytes()
-			delete(s.context.skillReadIndex, key)
-			delete(s.context.skillReadRevisions, key)
+			g.bytes -= g.messages[i].ContextBytes()
+			delete(g.index, key)
 			continue
 		}
-		s.context.skillReadIndex[key] = len(kept)
-		kept = append(kept, old[i])
-		keptKeys = append(keptKeys, key)
+		entry := g.index[key]
+		entry.at = kept
+		g.index[key] = entry
+		g.keys[kept], g.messages[kept] = key, g.messages[i]
+		kept++
 	}
-	clear(old[len(kept):])
-	clear(keys[len(keptKeys):])
-	s.context.skillReads, s.context.skillReadKeys = kept, keptKeys
+	clear(g.keys[kept:])
+	clear(g.messages[kept:])
+	g.keys, g.messages = g.keys[:kept], g.messages[:kept]
 }

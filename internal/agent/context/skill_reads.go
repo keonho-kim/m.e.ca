@@ -15,22 +15,11 @@ type projectedSkill struct {
 	bytes           int
 }
 
-func (p *Projection) appendSkillReads(input Input, messages []modelapi.Message) ([]modelapi.Message, int) {
+func (p *Projection) appendSkillReads(input Input, messages []modelapi.Message, present map[string]bool) ([]modelapi.Message, int) {
 	if len(input.SkillReads) == 0 {
 		clear(p.skills)
 		p.skills = nil
 		return messages, 0
-	}
-	present := make(map[string]bool, len(input.SkillReads))
-	for _, read := range input.SkillReads {
-		if read.ID != "" {
-			present[read.ID] = false
-		}
-	}
-	for _, message := range input.Messages {
-		if _, retained := present[message.ID]; retained {
-			present[message.ID] = true
-		}
 	}
 	previous := p.skills
 	p.skills = slices.Grow(p.skills[:0], len(input.SkillReads))[:len(input.SkillReads)]

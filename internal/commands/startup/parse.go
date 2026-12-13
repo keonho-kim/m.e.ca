@@ -7,7 +7,6 @@ package startup
 import (
 	"errors"
 	"flag"
-
 	"io"
 	"strings"
 
@@ -25,7 +24,7 @@ type Mode struct {
 	BrowserExtension        bool
 	Output, Prompt, Session string
 	Action                  Action
-	DevelopQuery            string
+	DevelopArgs             []string
 	UpgradeKind             distribution.Kind
 	Resume                  bool
 	Project, Display        string
@@ -50,7 +49,7 @@ func Parse(args []string, cwd string) (Mode, error) {
 		if strings.TrimSpace(query) == "" {
 			return Mode{}, faults.Errorf(diagcatalog.DevelopUsage)
 		}
-		return Mode{Action: Develop, DevelopQuery: query}, nil
+		return Mode{Action: Develop, DevelopArgs: args[1:]}, nil
 	}
 	if len(args) > 0 && args[0] == string(Install) {
 		mode := Mode{Action: Install}

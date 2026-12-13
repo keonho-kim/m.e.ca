@@ -20,7 +20,6 @@ import (
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
-
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
@@ -34,9 +33,9 @@ type workTeamModel struct {
 }
 
 func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
-	id := g.names[0]
-	if strings.Contains(request.Messages[0].Content, "Your peer name is "+g.names[1]+".") {
-		id = g.names[1]
+	id, err := scriptedPeerName(request)
+	if err != nil {
+		return err
 	}
 	g.mu.Lock()
 	step := g.steps[id]

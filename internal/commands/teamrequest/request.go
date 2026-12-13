@@ -12,6 +12,7 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/run"
 	"github.com/keonho-kim/meca/internal/agent/team"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -30,6 +31,8 @@ type request struct {
 	access              *workspace.Access
 	images              chan struct{}
 	encodingCaches      chan struct{}
+	toolCatalog         run.SharedCatalog
+	skillCatalog        func(*skills.Reader) string
 	instructions        sync.Once
 	projectInstructions string
 	instructionsErr     error
@@ -61,6 +64,17 @@ func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit fu
 	current := &request{
 		service: s, options: options, templates: templates, access: workspace.New(),
 		images: make(chan struct{}, 1), encodingCaches: make(chan struct{}, teamEncodingCacheBytes/peerEncodingCacheBytes),
+	}
+	// Some teams create the reader only when the first peer opens its tools.
+	// Discovery belongs to the parent task, even if that peer is cancelled.
+	var once sync.Once
+	var preview string
+	current.skillCatalog = func(reader *skills.Reader) string {
+		if reader == nil {
+			return ""
+		}
+		once.Do(func() { preview = reader.ModelCatalog(ctx) })
+		return preview
 	}
 	ctx = process.WithProjectionBudget(ctx)
 	return team.Run(ctx, team.Options{

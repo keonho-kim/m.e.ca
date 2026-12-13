@@ -1,18 +1,57 @@
-// Purpose: Reserve generated catalog memory before initial construction or capability refresh.
-// Pattern: Context-owned resource admission.
-// Usage: Startup and confirmed image rejection rebuild the catalog through this one boundary.
-// Related: internal/agent/run/context_memory.go, internal/tools/codemode/catalog_size.go.
+// Purpose: Reserve generated tool descriptions and share one immutable team catalog per request.
+// Pattern: Request-scoped cache with exact capability and schema matching.
+// Usage: Startup and image capability changes refresh the active Code Mode definition.
+// Related: internal/agent/run/context_memory.go, internal/commands/teamrequest/request.go, internal/tools/codemode/catalog.go.
 package run
 
-import "github.com/keonho-kim/meca/internal/tools/codemode"
+import (
+	"reflect"
+	"sync"
+
+	tool "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/tools/codemode"
+)
+
+// SharedCatalog retains only the first team's immutable schema. Changed capabilities
+// get a private description, including when a provider rejects image input.
+type SharedCatalog struct {
+	mu    sync.Mutex
+	tools []tool.Definition
+	code  tool.Definition
+}
 
 func (s *execution) refreshCodeDefinition() error {
+	tools := s.context.definitions
+	shared := s.runner.SharedCatalog
+	if shared != nil {
+		shared.mu.Lock()
+		defer shared.mu.Unlock()
+		if shared.code.Name != "" && reflect.DeepEqual(shared.tools, tools) {
+			if err := s.reserveCatalog(int64(len(shared.code.Description))); err != nil {
+				return err
+			}
+			s.context.codeDefinition = shared.code.Clone()
+			return nil
+		}
+	}
+	size := codemode.DefinitionBytes(tools)
+	if err := s.reserveCatalog(size); err != nil {
+		return err
+	}
+	s.context.codeDefinition = codemode.SizedDefinition(tools, size)
+	if shared != nil && shared.code.Name == "" {
+		shared.tools = tools
+		shared.code = s.context.codeDefinition.Clone()
+	}
+	return nil
+}
+
+func (s *execution) reserveCatalog(size int64) error {
 	previous := s.context.catalogBytes
-	s.context.catalogBytes = codemode.DefinitionBytes(s.context.definitions)
-	if err := s.reserveContext(contextMessageBytes(s.context.messages)); err != nil {
+	s.context.catalogBytes = size
+	if err := s.reserveContext(s.context.historyBytes); err != nil {
 		s.context.catalogBytes = previous
 		return err
 	}
-	s.context.codeDefinition = codemode.Definition(s.context.definitions)
 	return nil
 }

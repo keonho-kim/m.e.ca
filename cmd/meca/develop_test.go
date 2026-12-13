@@ -38,7 +38,7 @@ func TestDevelopExecutable(t *testing.T) {
 		t.Fatalf("install: %v\n%s", err, output)
 	}
 	installed := filepath.Join(home, ".local/bin/meca")
-	if output, err := run(installed, "develop", "delayed", "tasks"); err != nil || !strings.Contains(output, "Delayed tasks and expiring entries") {
+	if output, err := run(installed, "develop", "--skill", "frontend", "무한스크롤"); err != nil || !strings.Contains(output, "meca:frontend references/") {
 		t.Fatalf("installed search: %v\n%s", err, output)
 	}
 	if output, err := run(installed, "develop"); err == nil || !strings.Contains(output, "usage: meca develop") {
@@ -66,11 +66,6 @@ func checkDevelopAgentCommand(t *testing.T, home string) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { lease.Close() })
-	}
-	// The interpreter can read the private script without an executable bit.
-	script := filepath.Join(home, ".meca/skills/development/scripts/search.sh")
-	if err := os.Chmod(script, 0400); err != nil {
-		t.Fatal(err)
 	}
 	executor, err := local.NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(s string) string { return s }, local.Options{})
 	if err != nil {
@@ -106,7 +101,7 @@ func checkDevelopAgentCommand(t *testing.T, home string) {
 	for result.Process != nil && toolapi.CommandActive(result.Process.Status) {
 		result = execute("wait_command", map[string]any{"command_id": result.Process.CommandID, "wait_seconds": 1})
 	}
-	if result.Failed || result.Process == nil || result.Process.ExitCode != 0 || !strings.Contains(string(result.Content), "Delayed tasks and expiring entries") {
+	if result.Failed || result.Process == nil || result.Process.ExitCode != 0 || !strings.Contains(string(result.Content), "meca:architecture references/") {
 		t.Fatalf("agent guide search failed: %+v\n%s", result.Process, result.Content)
 	}
 }

@@ -8,16 +8,13 @@ import (
 	"context"
 	"errors"
 
+	"github.com/keonho-kim/meca/internal/agent/compact"
 	contextbuild "github.com/keonho-kim/meca/internal/agent/context"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 )
 
 func (s *execution) contextBaseBytes() int64 {
-	bytes := int64(len(s.context.system) + len(s.context.memoryContext) + len(s.checkpoint.Objective))
-	for _, read := range s.context.skillReads {
-		bytes += int64(read.ContextBytes())
-	}
-	return bytes
+	return int64(len(s.context.system) + len(s.context.skillCatalog) + len(s.context.memoryContext) + len(s.checkpoint.Objective) + s.context.guidance.bytes)
 }
 
 func contextMessageBytes(messages []modelapi.Message) int64 {
@@ -34,7 +31,19 @@ func (s *execution) reserveContext(bytes int64) error {
 	}
 	// Account source values, sanitized projections and request serialization.
 	// This logical bound complements input/result budgets; it is not an OS quota.
-	return s.context.contextMemory.Resize(3 * (bytes + s.contextBaseBytes() + s.context.catalogBytes))
+	size := 3 * (bytes + s.contextBaseBytes() + s.context.catalogBytes)
+	if size == s.context.reservedBytes {
+		return nil
+	}
+	if err := s.context.contextMemory.Resize(size); err != nil {
+		if s.context.skillCatalog == "" {
+			return err
+		}
+		s.context.skillCatalog = ""
+		return s.reserveContext(bytes)
+	}
+	s.context.reservedBytes = size
+	return nil
 }
 
 func (s *execution) restoreHistory(ctx context.Context) error {
@@ -57,6 +66,7 @@ func (s *execution) restoreHistory(ctx context.Context) error {
 
 func (s *execution) loadContext(ctx context.Context, through int64) error {
 	s.context.messages = nil
+	s.context.historyBytes = 0
 	s.context.projection = contextbuild.Projection{}
 	if err := s.reserveContext(0); err != nil {
 		return err
@@ -67,6 +77,23 @@ func (s *execution) loadContext(ctx context.Context, through int64) error {
 		return errors.Join(err, s.reserveContext(0))
 	}
 	s.context.messages = messages
+	s.context.historyBytes = contextMessageBytes(messages)
 	s.restoreObservationReads()
 	return nil
+}
+
+// Reprepare once without discovery metadata before sacrificing required history.
+func (s *execution) dropOptionalCatalog(b modelapi.InputBudget) bool {
+	if s.context.skillCatalog == "" || b.InputTokens <= 0 {
+		return false
+	}
+	window := b.Window
+	if memory := s.runner.Memory; memory != nil && memory.ContextWindow > 0 && (window == 0 || memory.ContextWindow < window) {
+		window = memory.ContextWindow
+	}
+	if window <= 0 || b.InputTokens < compact.Threshold(window) && b.OutputTokens <= window-b.InputTokens {
+		return false
+	}
+	s.context.skillCatalog = ""
+	return true
 }

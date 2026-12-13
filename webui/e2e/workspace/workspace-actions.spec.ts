@@ -51,14 +51,14 @@ skillTest(
       .locator('[data-testid="workspace-header"]')
       .getByRole('tab', { name: '스킬', exact: true })
       .click();
-    await page.locator('[data-testid="skill-entry"]').filter({ hasText: 'development' }).click();
-    await expect(page.locator('[data-testid="skill-document"]')).toContainText('development');
+    await page.locator('[data-testid="skill-entry"]').filter({ hasText: 'architecture' }).click();
+    await expect(page.locator('[data-testid="skill-document"]')).toContainText('architecture');
     await page
       .locator('[data-testid="skill-entry"]')
-      .filter({ hasText: 'development' })
+      .filter({ hasText: 'architecture' })
       .getByRole('button', { name: /입력에 스킬 넣기/ })
       .click();
-    await expect(input(page)).toHaveText(/#meca:development/);
+    await expect(input(page)).toHaveText(/#meca:architecture/);
     await send(page, '!model');
     const modal = page.getByRole('dialog');
     await expect(modal.getByRole('combobox', { name: 'Provider', exact: true })).toContainText(

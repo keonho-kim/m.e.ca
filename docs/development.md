@@ -102,9 +102,13 @@ sh scripts/release/distributions.sh server
 
 Run the affected feature first through [check.sh](../scripts/test/check.sh). Expand to the shared suites when commands, wire contracts or common fixtures change. Run from the repository root.
 
+- Group checks by user action and observable outcome. Keep separate cases for distinct failures such as cancellation, unauthorized access, data loss and duplicate effects.
+- Use scripted provider events, temporary workspaces and controlled clocks. Check request fields, persisted state and visible results. Assert exact wording, counts or order only when the protocol or a resource limit requires them.
+- Keep live model observations outside shared checks and release decisions. Record answer quality, tool choices, latency and token use separately from transport and measurement errors.
+
 | Command | Scope |
 | --- | --- |
-| `sh scripts/test/check.sh agent` | Agent, team execution, process memory and skills |
+| `sh scripts/test/check.sh agent` | Agent and team requests, execution, process memory and skill discovery |
 | `sh scripts/test/check.sh tools` | Tools, file scopes, file views and media |
 | `sh scripts/test/check.sh provider` | Providers, external host and redaction |
 | `sh scripts/test/check.sh server` | Server, browser adapters and HTTP encoding |
@@ -142,7 +146,8 @@ go mod verify
 | Dependencies | govulncheck |
 | CLI/install/distribution/model tools | Full non-short cmd/meca and startup suites per build tag; server also serverapi/upgrade |
 | Server contract | Update proto and Go/TS bindings together; [generation](server.md#development-and-generation) |
-| Prompts | Inspect actual system/project/Code Mode/skill/error inputs; controlled output and isolated actual-model conversation |
+| Skill discovery and search | [Search](../internal/skills/search/) owns normalization, Markdown ranking and bounded results. [Skills](../internal/skills/) owns selection, authorization and attachment. Verify direct IDs, scoped matches, ambiguity, revision replacement, resource limits and cancellation. |
+| Prompts | Capture system, project, skill and tool inputs at the provider boundary. Use scripted replies to check recovery and effects. |
 | Code Mode | Generated input documentation, provider delivery, private reason acceptance, instruction-boundary deferral, initialization cancellation, UTF-8 budgets, completion-driven follow-ups, conflicts, denial and persistence failure |
 | Fallback output | Null versus missing returns, truncation, redaction, completion order and uncertain commits |
 | Documentation | Offline link/anchor/path checks, executable examples and source-contract review |
@@ -278,6 +283,14 @@ go test ./internal/agent/context/representation -run '^$' -fuzz '^FuzzJSONString
 - Controlled comparators cover the 32-token adoption threshold, failure disabling, cancellation and reservation release without network inference.
 - Body-token comparisons remain separate from whole-request provider usage, cost and throughput.
 - [Selection contract](models.md#lossless-model-representation) · [Representation owner](../internal/agent/context/representation/).
+
+For an optional paired observation, explicitly select a qualified LM Studio model loaded with a 262,144-token context. The [evaluation command](../scripts/contexteval/) alternates the original and represented inputs. Set `MODEL_ID` to the serving ID before running it.
+
+```sh
+go run ./scripts/contexteval -model "$MODEL_ID" -repeats 3 -output .local/context-eval.json
+```
+
+The private report records each answer, `correct`, usage and tool failures. The command summarizes completed samples with incorrect answers as `answer_mismatches`. These do not change the exit status. Invalid setup, failed round trips, provider errors, missing usage or report write failures return a nonzero status. Samples with an error count toward `measurement_errors` only. Use `-count-only` for tokenizer comparisons without generation.
 
 ## Embedded WebUI
 

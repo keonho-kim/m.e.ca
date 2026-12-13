@@ -120,7 +120,7 @@ Use an external model when a trusted application owns the provider connection an
 
 - Check actual answer content/completion, separated reasoning when ON, absence of reasoning when OFF and acceptance/completion for explicit effort.
 - Report ignored/failed controls with a concrete error; preserve active settings.
-- Diagnostics verify request/control contracts, not reasoning quality, effort performance, tool competence or weight identity.
+- Diagnostics check the active provider’s request and control contracts. Shared regression tests use scripted responses. See [model representation verification](development.md#model-representation-verification) for optional live measurements.
 - LM Studio sends complete role-based context through Responses with `store:false` and `truncation:disabled`; local history replaces remote response IDs.
 
 ## Serving identity

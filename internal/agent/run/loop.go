@@ -65,6 +65,9 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			} else if !current {
 				continue
 			}
+			if s.dropOptionalCatalog(decision.prepared.Budget) {
+				continue
+			}
 			if !compactionAttempted {
 				err := s.compactMemory(ctx, decision.prepared.Budget, nil, func() {
 					compactionAttempted = true
@@ -130,6 +133,10 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			}
 			var capacity *modelapi.ContextLimitError
 			if !s.context.capacityRecovery && errors.As(askErr, &capacity) && !capacity.Partial {
+				if s.context.skillCatalog != "" {
+					s.context.skillCatalog = ""
+					continue
+				}
 				s.context.capacityRecovery = true
 				decision = decisionRequest{}
 				if err = s.compactMemory(ctx, modelapi.InputBudget{}, capacity, nil); err != nil {

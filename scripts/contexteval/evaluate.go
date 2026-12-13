@@ -175,3 +175,16 @@ func evaluate(ctx context.Context, client evaluationModel, model string, c evalC
 	s.Correct = json.Valid([]byte(strings.TrimSpace(text))) && decode(text, &actual) == nil && decode(c.expected, &expected) == nil && reflect.DeepEqual(actual, expected)
 	return s
 }
+
+// A completed sample can contain an incorrect answer. Missing usage or a
+// failed operation invalidates the measurement independently of that answer.
+func sampleOutcomes(samples []sample) (mismatches, failures int) {
+	for _, s := range samples {
+		if s.Error != "" {
+			failures++
+		} else if !s.Correct {
+			mismatches++
+		}
+	}
+	return mismatches, failures
+}

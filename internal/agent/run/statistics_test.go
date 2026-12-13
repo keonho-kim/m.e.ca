@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/inference"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
@@ -84,38 +83,70 @@ func TestRunStatisticsAttemptsAndRequests(t *testing.T) {
 	})
 }
 
-func TestRunStatisticsMissingZeroAndInterruptedUsage(t *testing.T) {
-	for _, test := range []struct {
+func TestRunStatisticsUsage(t *testing.T) {
+	usage := &modelapi.TokenUsage{Input: 20, Output: 4}
+	for _, tc := range []struct {
 		name  string
-		usage *modelapi.TokenUsage
+		final *modelapi.TokenUsage
 		err   error
-	}{{"missing", nil, nil}, {"reported zero", &modelapi.TokenUsage{}, nil}, {"interrupted", &modelapi.TokenUsage{Input: 20, Output: 4}, context.Canceled}} {
-		t.Run(test.name, func(t *testing.T) {
+	}{
+		{"absent", nil, nil}, {"zero", &modelapi.TokenUsage{}, nil}, {"stream", usage, nil},
+		{"cancel before counts", nil, context.Canceled}, {"cancel after counts", usage, context.Canceled},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				r := fixture(&generator{}, &executor{}, &journal{})
-				r.Generator = statisticsModel(func(_ context.Context, _ modelapi.Request, emit func(modelapi.Event) error) error {
+				j := &journal{}
+				r := fixture(&generator{}, &executor{}, j)
+				r.Generator = statisticsModel(func(_ context.Context, _ modelapi.Request, send func(modelapi.Event) error) error {
+					if tc.final != nil && tc.final.Output > 0 {
+						if err := send(modelapi.Event{Usage: &modelapi.TokenUsage{Input: 20, Output: 2}}); err != nil {
+							return err
+						}
+					}
 					time.Sleep(time.Second)
-					if err := emit(modelapi.Event{Delta: "answer", Done: test.err == nil, Usage: test.usage}); err != nil {
+					if err := send(modelapi.Event{Delta: "answer", Done: tc.err == nil, Usage: tc.final}); err != nil {
 						return err
 					}
-					return test.err
+					return tc.err
 				})
+				var first *modelapi.TokenUsage
 				var summary *runrecord.Statistics
-				_, err := r.Run(context.Background(), "hello", func(event runrecord.Event) error {
-					if event.Statistics != nil {
-						summary = event.Statistics
+				emitted := 0
+				_, err := r.Run(t.Context(), "hello", func(e runrecord.Event) error {
+					if e.Statistics != nil {
+						summary = e.Statistics
+					}
+					if e.Kind == "usage_progress" && first == nil {
+						first = e.Usage
+					}
+					if e.Kind == "usage" {
+						emitted++
+						if e.Usage == nil || tc.final == nil || *e.Usage != *tc.final {
+							t.Fatalf("unexpected final usage: %+v", e.Usage)
+						}
 					}
 					return nil
 				})
-				if !errors.Is(err, test.err) || summary == nil || summary.ElapsedMillis != 1000 {
+				if !errors.Is(err, tc.err) || summary == nil {
 					t.Fatalf("summary=%+v err=%v", summary, err)
 				}
-				if test.usage == nil {
-					if summary.Usage != nil || summary.GenerationMillis != 0 {
-						t.Fatal("unreported usage was estimated")
+				stored := 0
+				for _, e := range j.events {
+					if e.Kind == "usage" {
+						stored++
 					}
-				} else if summary.Usage == nil || *summary.Usage != *test.usage || summary.GenerationMillis != 1000 {
-					t.Fatalf("measured usage lost: %+v", summary)
+				}
+				if tc.final == nil {
+					if first != nil || summary.Usage != nil || summary.GenerationMillis != 0 || stored != 0 || emitted != 0 {
+						t.Fatal("usage invented without provider counts")
+					}
+					return
+				}
+				if stored != 1 || emitted != 1 || summary.Usage == nil || *summary.Usage != *tc.final || summary.GenerationMillis != 1000 {
+					t.Fatalf("stored=%d emitted=%d summary=%+v", stored, emitted, summary)
+				}
+				if tc.final.Output > 0 && (first == nil || first.Output != 2) {
+					t.Fatal("earlier usage snapshot was lost or mutated")
 				}
 			})
 		})

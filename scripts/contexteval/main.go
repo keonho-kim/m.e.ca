@@ -1,6 +1,6 @@
-// Purpose: Run paired local-model evaluations only for inputs with a smaller representation.
+// Purpose: Measure paired local-model samples separately from deterministic verification.
 // Pattern: Opt-in evaluation command.
-// Usage: go run ./scripts/contexteval -repeats 3 -output .local/context-eval.json.
+// Usage: go run ./scripts/contexteval -model <qualified-id> -repeats 3 -output .local/context-eval.json.
 // Related: scripts/contexteval/evaluate.go, scripts/contexteval/cases.go.
 package main
 
@@ -32,13 +32,18 @@ func main() {
 
 func run() error {
 	endpoint := flag.String("endpoint", "http://localhost:1234", "local LM Studio origin")
-	model := flag.String("model", "ternary-bonsai-2.5-27b", "loaded model identifier")
+	model := flag.String("model", "", "required loaded model identifier")
 	repeats := flag.Int("repeats", 3, "paired trials, with alternating variant order")
 	output := flag.String("output", ".local/context-eval.json", "private evaluation report")
 	only := flag.String("case", "", "optional single case")
 	countOnly := flag.Bool("count-only", false, "check measured candidates without generating")
 	coldPrefix := flag.Bool("cold-prefix", false, "use one fresh common prefix per pair")
 	flag.Parse()
+	if *model == "" {
+		fmt.Fprintln(os.Stderr, "-model is required")
+		flag.Usage()
+		os.Exit(2)
+	}
 	if *repeats < 1 || *repeats > 10 {
 		return faults.Errorf(diag.ContextEvalRepetitions)
 	}
@@ -122,10 +127,13 @@ func run() error {
 	if !matched {
 		return faults.Errorf(diag.ContextEvalUnknownCase, *only)
 	}
-	for _, s := range samples {
-		if !s.Correct || s.Error != "" {
-			return faults.Errorf(diag.ContextEvalFailed, *output)
-		}
+	if *countOnly {
+		return nil
+	}
+	mismatches, failures := sampleOutcomes(samples)
+	fmt.Printf("samples=%d answer_mismatches=%d measurement_errors=%d\n", len(samples), mismatches, failures)
+	if failures != 0 {
+		return faults.Errorf(diag.ContextEvalFailed, *output)
 	}
 	return nil
 }

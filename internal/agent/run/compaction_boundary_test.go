@@ -157,3 +157,30 @@ func TestCapacityRecoveryResetsAfterSuccessfulResponse(t *testing.T) {
 		}
 	}
 }
+
+func TestOptionalSkillPreviewYieldsBeforeModelGeneration(t *testing.T) {
+	r := fixture(&generator{}, &executor{}, &journal{})
+	r.DiscoverSkills = func(context.Context) string { return "preview-only" }
+	sent, measured := 0, 0
+	r.Generator = preparingModel{prepare: func(_ context.Context, request modelapi.Request) (modelapi.PreparedGeneration, error) {
+		measured++
+		tokens := 730
+		preview := false
+		for _, m := range request.Messages {
+			if m.Content == "preview-only" {
+				preview = true
+				tokens = 760
+			}
+		}
+		return modelapi.PreparedGeneration{Budget: modelapi.InputBudget{Window: 1000, InputTokens: tokens}, Send: func(_ context.Context, send func(modelapi.Event) error) error {
+			sent++
+			if preview || request.Messages[len(request.Messages)-1].Content != "required" {
+				t.Error("optional preview displaced the active request")
+			}
+			return send(modelapi.Event{Delta: "Done", Done: true})
+		}}, nil
+	}}
+	if _, err := r.Run(t.Context(), "required", emit); err != nil || sent != 1 || measured != 2 {
+		t.Fatalf("measured=%d sent=%d: %v", measured, sent, err)
+	}
+}

@@ -99,8 +99,7 @@ func (c *Controller) refresh(ctx context.Context, started func(modelapi.ContextM
 		return false, err
 	}
 	window := c.contextWindow()
-	// Use the first whole token count at or above 75 percent.
-	threshold := window - window/4
+	threshold := Threshold(window)
 	if mode == thresholdCompaction && input.Input > 0 && input.Input < int64(threshold) {
 		return false, nil
 	}
@@ -196,3 +195,6 @@ func (c *Controller) Context() (string, int64) {
 	}
 	return c.memory.Markdown, c.memory.Through
 }
+
+// Threshold returns the first whole token count at or above 75 percent.
+func Threshold(window int) int { return window - window/4 }

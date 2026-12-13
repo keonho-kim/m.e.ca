@@ -69,6 +69,8 @@ func definition(name string) (toolapi.Definition, bool) {
 func Definitions() []toolapi.Definition {
 	out := slices.Clone(catalog)
 	for i := range out {
+		out[i].Native = true
+		out[i].ResultType = resultType(out[i].Name)
 		out[i].Parameters = slices.Clone(out[i].Parameters)
 		for j := range out[i].Parameters {
 			out[i].Parameters[j].Fields = slices.Clone(out[i].Parameters[j].Fields)

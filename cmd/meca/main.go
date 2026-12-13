@@ -86,7 +86,7 @@ func start(ctx context.Context) (err error) {
 		return err
 	}
 	if mode.Action == startup.Develop {
-		return develop.Run(ctx, home, mode.DevelopQuery, os.Stdout, os.Stderr)
+		return develop.Run(ctx, home, mode.DevelopArgs, os.Stdout)
 	}
 	if mode.Action != "" {
 		return maintenance(ctx, mode, home)

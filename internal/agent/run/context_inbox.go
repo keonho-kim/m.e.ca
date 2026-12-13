@@ -47,7 +47,7 @@ func (s *execution) admitContext(ctx context.Context) (bool, error) {
 		return false, faults.Errorf(diagcatalog.RunCooperativeContextRequiresAnAtomicReceiveCursor)
 	}
 	if len(batch.Messages) != 0 {
-		if err := s.reserveContext(contextMessageBytes(s.context.messages) + contextMessageBytes(batch.Messages)); err != nil {
+		if err := s.reserveContext(s.context.historyBytes + contextMessageBytes(batch.Messages)); err != nil {
 			return false, err
 		}
 	}
@@ -75,6 +75,7 @@ func (s *execution) admitContext(ctx context.Context) (bool, error) {
 	if err := journal.CommitContext(ctx, s.runner.Session, entries, batch.Cursor); err != nil {
 		return false, err
 	}
+	s.context.historyBytes += contextMessageBytes(batch.Messages)
 	s.context.messages = append(s.context.messages, batch.Messages...)
 	s.observeUserSequence(batch.UserSequence)
 	if batch.Objective != "" {

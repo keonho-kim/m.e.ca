@@ -1,7 +1,7 @@
-// Purpose: Verify the installed development library, reference reads and customized resources.
+// Purpose: Verify the four installed engineering skills, reference reads and customized resources.
 // Pattern: Installed skill contract tests through the real reader.
-// Usage: Bootstrap and concurrent-initialization tests read the published development skill here.
-// Related: internal/config/bootstrap/skills.go, internal/config/bootstrap/defaults/development, internal/skills/reader.go, internal/skills/resources.go.
+// Usage: The concurrent bootstrap test checks the published bundle once.
+// Related: internal/config/bootstrap/skills.go, internal/config/bootstrap/defaults, internal/skills/reader.go, internal/skills/resources.go.
 package bootstrap
 
 import (
@@ -17,31 +17,37 @@ import (
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
-func readDevelopmentSkill(t *testing.T, home string) map[string]int {
+func readDevelopmentSkills(t *testing.T, home string) {
 	t.Helper()
 	r := skills.New(t.TempDir(), home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
 	page, err := r.List(t.Context(), "", 32)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var id string
-	for _, item := range page.Items {
-		if item.Name == "development" && !item.ManualOnly {
-			id = item.ID
+	for _, name := range []string{"architecture", "backend", "frontend", "design"} {
+		id := "meca:" + name
+		found := false
+		for _, item := range page.Items {
+			if item.ID == id && !item.ManualOnly {
+				found = true
+				break
+			}
 		}
+		if !found {
+			t.Fatal("not discoverable", id)
+		}
+		doc, err := r.Load(t.Context(), instruction.Selector{ID: id}, false)
+		if err != nil || doc.Name != name || doc.Revision == "" || doc.Body == "" {
+			t.Fatal(id, err)
+		}
+		checkResourceLinks(t, r, home, doc)
 	}
-	if id == "" {
-		t.Fatal("development cannot be discovered automatically")
-	}
-	doc, err := r.Load(t.Context(), instruction.Selector{ID: id}, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if doc.Name != "development" || doc.Description == "" || doc.Body == "" || doc.Revision == "" || doc.ManualOnly {
-		t.Fatal("incomplete development skill", doc.Metadata)
-	}
+}
+
+func checkResourceLinks(t *testing.T, r *skills.Reader, home string, doc instruction.Document) {
+	t.Helper()
 	links := regexp.MustCompile(`\]\(([^)\s]+)\)`)
-	depths := map[string]int{"SKILL.md": 0}
+	seen := map[string]bool{"SKILL.md": true}
 	queue := []string{"SKILL.md"}
 	for len(queue) > 0 {
 		name := queue[0]
@@ -62,8 +68,8 @@ func readDevelopmentSkill(t *testing.T, home string) map[string]int {
 			if target != "SKILL.md" && target != "NOTICE.md" && target != "LICENSE.txt" && !strings.HasPrefix(target, "references/") && !strings.HasPrefix(target, "assets/examples/") && !strings.HasPrefix(target, "scripts/") {
 				t.Fatalf("instruction link leaves the reference tree: %s -> %s", name, target)
 			}
-			if _, exists := depths[target]; !exists {
-				depths[target] = depths[name] + 1
+			if !seen[target] {
+				seen[target] = true
 				queue = append(queue, target)
 			}
 		}
@@ -71,7 +77,22 @@ func readDevelopmentSkill(t *testing.T, home string) map[string]int {
 	for _, name := range []string{"LICENSE.txt", "NOTICE.md"} {
 		readDevelopmentResource(t, r, doc.ID, home, name)
 	}
-	return depths
+	base := "defaults/" + doc.Name
+	if err := fs.WalkDir(defaultSkillFiles, base, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || path.Base(name) == "LICENSE.txt" || path.Base(name) == "NOTICE.md" {
+			return nil
+		}
+		relative := strings.TrimPrefix(name, base+"/")
+		if !seen[relative] {
+			t.Errorf("unreachable resource %s", name)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func readDevelopmentResource(t *testing.T, r *skills.Reader, id, home, name string) string {
@@ -105,7 +126,7 @@ func readDevelopmentResource(t *testing.T, r *skills.Reader, id, home, name stri
 		}
 		offset = page.NextOffset
 	}
-	info, err := os.Lstat(filepath.Join(home, ".meca/skills/development", name))
+	info, err := os.Lstat(filepath.Join(home, ".meca/skills", strings.TrimPrefix(id, "meca:"), name))
 	if err != nil || info.Mode().Perm() != 0600 || !info.Mode().IsRegular() {
 		t.Fatal(name, info, err)
 	}
@@ -121,61 +142,6 @@ func readDevelopmentResource(t *testing.T, r *skills.Reader, id, home, name stri
 	return content
 }
 
-func TestDevelopmentSkillReadsPagedExample(t *testing.T) {
-	home := t.TempDir()
-	if _, err := Initialize(t.Context(), home); err != nil {
-		t.Fatal(err)
-	}
-	resource := "assets/examples/shared/base.css"
-	name := filepath.Join(home, ".meca/skills/development", resource)
-	body := strings.Repeat(".example { color: inherit; } /* 한글 예시 */\n", 3000)
-	if err := os.WriteFile(name, []byte(body), 0600); err != nil {
-		t.Fatal(err)
-	}
-	reader := skills.New(t.TempDir(), home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
-	doc, err := reader.Load(t.Context(), instruction.Selector{ID: "development"}, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := readDevelopmentResource(t, reader, doc.ID, home, resource); got != body {
-		t.Fatal("paged skill resource did not preserve the complete customized content")
-	}
-}
-
-func TestBootstrapPublishesDevelopmentSkill(t *testing.T) {
-	home := t.TempDir()
-	if _, err := Initialize(t.Context(), home); err != nil {
-		t.Fatal(err)
-	}
-	depths := readDevelopmentSkill(t, home)
-	mentions := instruction.Mentions("Use #development")
-	if len(mentions) != 1 || mentions[0] != "development" {
-		t.Fatalf("development mention was not recognized: %v", mentions)
-	}
-	reader := skills.New(t.TempDir(), home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
-	document, err := reader.Load(t.Context(), instruction.Selector{ID: mentions[0]}, true)
-	if err != nil || document.Name != "development" || document.Source != "meca" {
-		t.Fatalf("development mention did not load the bundled skill: %+v %v", document, err)
-	}
-	err = fs.WalkDir(defaultSkillFiles, "defaults/development", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !entry.IsDir() && path.Base(name) != "LICENSE.txt" && path.Base(name) != "NOTICE.md" {
-			name = strings.TrimPrefix(name, "defaults/development/")
-			depth, found := depths[name]
-			if !found || depth > 3 {
-				t.Errorf("resource %s is not discoverable within four levels: found=%v links=%d", name, found, depth)
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-}
-
 func TestBootstrapPreservesAndRestoresDevelopmentResources(t *testing.T) {
 	home := t.TempDir()
 	previous := filepath.Join(home, ".meca/skills/custom-review/SKILL.md")
@@ -189,8 +155,8 @@ func TestBootstrapPreservesAndRestoresDevelopmentResources(t *testing.T) {
 	if _, err := Initialize(t.Context(), home); err != nil {
 		t.Fatal(err)
 	}
-	directory := filepath.Join(home, ".meca/skills/development")
-	custom := []byte("User-owned motion guidance.\n")
+	directory := filepath.Join(home, ".meca/skills/design")
+	custom := []byte(strings.Repeat("User-owned motion guidance.\n", 3000))
 	path := filepath.Join(directory, "references/ui/motion.md")
 	if err := os.WriteFile(path, custom, 0600); err != nil {
 		t.Fatal(err)
@@ -200,7 +166,7 @@ func TestBootstrapPreservesAndRestoresDevelopmentResources(t *testing.T) {
 	if err := os.WriteFile(script, customScript, 0600); err != nil {
 		t.Fatal(err)
 	}
-	missing := filepath.Join(directory, "references/backend/storage.md")
+	missing := filepath.Join(home, ".meca/skills/backend/references/storage.md")
 	if err := os.Remove(missing); err != nil {
 		t.Fatal(err)
 	}
@@ -211,8 +177,9 @@ func TestBootstrapPreservesAndRestoresDevelopmentResources(t *testing.T) {
 	if _, err := Initialize(t.Context(), home); err != nil {
 		t.Fatal(err)
 	}
-	if body, err := os.ReadFile(path); err != nil || string(body) != string(custom) {
-		t.Fatal("development resource edit was overwritten", err)
+	reader := skills.New(t.TempDir(), home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
+	if got := readDevelopmentResource(t, reader, "meca:design", home, "references/ui/motion.md"); got != string(custom) {
+		t.Fatal("edited resource changed during initialization or paging")
 	}
 	if body, err := os.ReadFile(script); err != nil || string(body) != string(customScript) {
 		t.Fatal("development diagnostic edit was overwritten", err)
@@ -226,5 +193,4 @@ func TestBootstrapPreservesAndRestoresDevelopmentResources(t *testing.T) {
 	if body, err := os.ReadFile(previous); err != nil || string(body) != string(userSkill) {
 		t.Fatal("previous user-owned skill was changed", err)
 	}
-	readDevelopmentSkill(t, home)
 }

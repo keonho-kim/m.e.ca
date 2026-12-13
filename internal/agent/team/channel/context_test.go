@@ -21,15 +21,16 @@ func TestContextBytesIncludesFrozenAttribution(t *testing.T) {
 
 func TestPublicContextIdentityAndProvenance(t *testing.T) {
 	for _, from := range []string{"user", "Hana"} {
-		message := Message{Sequence: 17, From: from, Text: "Keep the current interface."}.Context()
+		const text = "Keep the current interface."
+		message := Message{Sequence: 17, From: from, Text: text}.Context()
 		sequence, ok := Sequence(message)
-		if !ok || sequence != 17 || IsPeer(message) != (from != "user") {
+		if !ok || sequence != 17 || message.Source == nil || message.Source.Author != from || IsPeer(message) != (from != "user") {
 			t.Fatalf("identity changed: %+v", message)
 		}
-		if from == "user" && (message.Role != "user" || message.Content != "Keep the current interface.") {
+		if from == "user" && (message.Role != "user" || message.Content != text) {
 			t.Fatal("user instruction changed")
 		}
-		if from != "user" && message.Content != "Public conversation — Hana\nKeep the current interface." {
+		if from != "user" && (!strings.Contains(message.Content, from) || !strings.HasSuffix(message.Content, text)) {
 			t.Fatal("peer provenance missing")
 		}
 	}

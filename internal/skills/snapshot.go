@@ -85,7 +85,7 @@ func (r *Reader) snapshot(ctx context.Context, fresh bool) (*catalogSnapshot, er
 	for range 2 {
 		version := r.version()
 		before, beforeValid := r.sourceRevision()
-		items, diagnostics, truncated, err := r.catalog(ctx)
+		items, diagnostics, truncated, err := r.catalog(ctx, nil)
 		if err != nil {
 			return nil, err
 		}

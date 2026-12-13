@@ -78,6 +78,8 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 		return value, nil
 	}
 	action := agentrequest.New(own)
+	action.Runner.SharedCatalog = &r.toolCatalog
+	action.Runner.DiscoverSkills = func(context.Context) string { return r.skillCatalog(own.Skills) }
 	action.ProjectInstructions = func(ctx context.Context) (string, error) {
 		r.instructions.Do(func() { r.projectInstructions, r.instructionsErr = tools.ProjectInstructions(ctx) })
 		value := r.projectInstructions

@@ -52,7 +52,7 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skillPath := filepath.Join(home, ".meca/skills/development/SKILL.md")
+	skillPath := filepath.Join(home, ".meca/skills/architecture/SKILL.md")
 	defaultSkill, err := os.ReadFile(skillPath)
 	if err != nil {
 		t.Fatal(err)

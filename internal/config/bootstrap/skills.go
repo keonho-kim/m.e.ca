@@ -1,6 +1,6 @@
 // Purpose: Publish the bundled skill tree with startup or explicit refresh semantics.
 // Pattern: Embedded asset publication at the startup filesystem boundary.
-// Usage: Initialize preserves existing files; RefreshSkills replaces owned release files under the same lock.
+// Usage: Initialize preserves existing files; Install replaces owned release files under the same lock.
 // Related: internal/config/bootstrap/bootstrap.go, internal/config/bootstrap/refresh_skills.go, internal/config/statefs/files.go.
 package bootstrap
 
@@ -11,6 +11,8 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"strings"
+	"sync"
 
 	"github.com/keonho-kim/meca/internal/config/statefs"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -25,6 +27,8 @@ type skillDirectory struct {
 	files        []string
 	children     []skillDirectory
 }
+
+var bundledTree = sync.OnceValues(func() (skillDirectory, error) { return readSkillDirectory("", "defaults") })
 
 func bootstrapSkills(ctx context.Context, root *os.Root, refresh bool) (err error) {
 	if err := ctx.Err(); err != nil {
@@ -52,15 +56,30 @@ func bootstrapSkills(ctx context.Context, root *os.Root, refresh bool) (err erro
 	if !os.SameFile(current, locked) {
 		return faults.Errorf(diagcatalog.BootstrapChangedDuringInitialization, "skills")
 	}
-	bundle, err := readSkillDirectory("", "defaults")
+	bundle, err := bundledTree()
 	if err != nil {
 		return err
 	}
 	if err := bundle.checkExisting(ctx, directory, "", refresh); err != nil {
 		return err
 	}
-	if err := bundle.publish(ctx, directory, refresh); err != nil {
+	var plan *skillRefresh
+	if refresh {
+		plan, err = prepareRefresh(root)
+		if err != nil {
+			return err
+		}
+	}
+	if err := bundle.publish(ctx, directory, plan); err != nil {
 		return err
+	}
+	if refresh {
+		if err := plan.commit(); err != nil {
+			return err
+		}
+		if err := archiveDevelopmentBundle(ctx, root, directory); err != nil {
+			return err
+		}
 	}
 	if created {
 		return errors.Join(ctx.Err(), statefs.SyncDirectory(root))
@@ -129,7 +148,7 @@ func (d skillDirectory) checkExisting(ctx context.Context, target *os.Root, rela
 	return nil
 }
 
-func (d skillDirectory) publish(ctx context.Context, target *os.Root, refresh bool) error {
+func (d skillDirectory) publish(ctx context.Context, target *os.Root, plan *skillRefresh) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -140,7 +159,11 @@ func (d skillDirectory) publish(ctx context.Context, target *os.Root, refresh bo
 			return err
 		}
 		createdChild = createdChild || created
-		writeErr := child.publish(ctx, directory, refresh)
+		childPlan := plan
+		if created {
+			childPlan = nil
+		}
+		writeErr := child.publish(ctx, directory, childPlan)
 		if err := errors.Join(writeErr, directory.Close()); err != nil {
 			return err
 		}
@@ -151,15 +174,15 @@ func (d skillDirectory) publish(ctx context.Context, target *os.Root, refresh bo
 		}
 		return defaultSkillFiles.ReadFile(path.Join(d.source, name))
 	}
-	if !refresh {
+	if plan == nil {
 		return statefs.PublishMissingFiles(target, d.files, read, createdChild)
 	}
 	for _, name := range d.files {
-		content, err := read(name)
-		if err != nil {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := refreshSkillFile(target, name, content); err != nil {
+		relative := strings.TrimPrefix(path.Join(d.source, name), "defaults/")
+		if err := plan.refresh(target, name, relative, read); err != nil {
 			return err
 		}
 	}

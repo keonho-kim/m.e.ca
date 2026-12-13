@@ -5,8 +5,6 @@
 package main
 
 import (
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
 	"context"
 	"encoding/json"
 	"fmt"
@@ -22,8 +20,8 @@ import (
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
-
 	"github.com/keonho-kim/meca/internal/config/credentials"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
@@ -39,9 +37,9 @@ type communicatingTeamModel struct {
 }
 
 func (g *communicatingTeamModel) Generate(ctx context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
-	id := g.names[0]
-	if strings.Contains(request.Messages[0].Content, "Your peer name is "+g.names[1]+".") {
-		id = g.names[1]
+	id, err := scriptedPeerName(request)
+	if err != nil {
+		return err
 	}
 	g.mu.Lock()
 	step := g.steps[id]
@@ -49,7 +47,7 @@ func (g *communicatingTeamModel) Generate(ctx context.Context, request modelapi.
 	if id == g.names[0] && step == 1 {
 		for _, message := range request.Messages {
 			g.sawFeedback = g.sawFeedback || message.Role == "tool" && strings.Contains(message.Content, "team_contribution_required")
-			g.sawPeer = g.sawPeer || message.Role == "user" && strings.Contains(message.Content, "Public conversation — "+g.names[1]) && strings.Contains(message.Content, "I will implement b.txt")
+			g.sawPeer = g.sawPeer || message.Role == "user" && strings.Contains(message.Content, g.names[1]) && strings.Contains(message.Content, "I will implement b.txt")
 			g.sawDiscussion = g.sawDiscussion || message.Role == "user" && strings.Contains(message.Content, "The locked-account response is 423.")
 		}
 	}

@@ -1,6 +1,6 @@
-// Purpose: Exercise autonomous skill discovery, path loading and versioned reference pagination through native calls.
+// Purpose: Exercise scripted skill discovery, path loading and versioned reference pagination through native calls.
 // Pattern: Runtime integration test using real local tools and scripted model decisions.
-// Usage: go test ./internal/agent/run -run TestSkillToolsPageReferences.
+// Usage: go test ./internal/agent/run -run TestSkillDiscoveryAndReferencePaging.
 // Related: internal/tools/local/catalog/skills.go, internal/tools/local/skills.go, internal/skills/resources.go.
 package run
 
@@ -10,11 +10,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/modeltest"
+	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/skills"
 	"github.com/keonho-kim/meca/internal/skills/instruction"
@@ -50,7 +51,7 @@ func lastSkillToolOutput(t *testing.T, request modelapi.Request, name string, ou
 	t.Fatalf("missing %s result", name)
 }
 
-func TestSkillToolsPageReferences(t *testing.T) {
+func TestSkillDiscoveryAndReferencePaging(t *testing.T) {
 	tools, project := skillDeliveryTools(t)
 	dir := filepath.Join(project, ".agents", "skills", "guide")
 	if err := os.MkdirAll(filepath.Join(dir, "references"), 0700); err != nil {
@@ -83,8 +84,15 @@ func TestSkillToolsPageReferences(t *testing.T) {
 			var doc instruction.Document
 			lastSkillToolOutput(t, request, "load_skill", &doc)
 			id = doc.ID
-			if id == "" {
-				t.Fatal("path load omitted its reference ID")
+			if id == "" || !strings.Contains(doc.Body, "references/guide.txt") {
+				t.Fatal("skill load omitted its ID or instructions")
+			}
+			copies := 0
+			for _, m := range request.Messages {
+				copies += strings.Count(m.Content, "Read references/guide.txt before work.")
+			}
+			if copies != 1 {
+				t.Fatalf("instruction copies=%d", copies)
 			}
 			name, args = "read_skill_file", map[string]any{"id": id, "path": "references/guide.txt", "limit": 8}
 		case 4:
@@ -109,10 +117,20 @@ func TestSkillToolsPageReferences(t *testing.T) {
 		}
 		return emit(modelapi.Event{Done: true, Calls: modeltest.Calls([]toolapi.Call{{ID: "skill_step_" + strconv.Itoa(step), Name: name, Arguments: body}})})
 	})
-	if _, err := r.Run(t.Context(), "Review the available reference guidance", emit); err != nil {
+	var reported bool
+	result, err := r.Run(t.Context(), "Review the available reference guidance", func(e runrecord.Event) error {
+		if e.Skill != nil {
+			reported = true
+			if strings.Contains(e.Text, "Read references/guide.txt before work.") {
+				t.Fatal("instruction leaked into notification")
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if step != 5 {
+	if !reported || result.Status != runrecord.Answered {
 		t.Fatal("incomplete skill workflow", step)
 	}
 }

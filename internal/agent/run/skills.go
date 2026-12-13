@@ -58,7 +58,7 @@ func (s *execution) readMentions(ctx context.Context, text string) error {
 }
 
 func (s *execution) saveSkillRead(ctx context.Context, doc instruction.Document, body string) error {
-	if version := s.context.skillReadRevisions["skill:"+doc.ID]; version == doc.Revision {
+	if version := s.context.guidance.index["skill:"+doc.ID].revision; version == doc.Revision {
 		return nil
 	}
 	content := "Explicitly requested skill instructions:\n" + body

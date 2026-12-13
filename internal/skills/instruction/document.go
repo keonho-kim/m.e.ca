@@ -26,4 +26,5 @@ type Selector struct{ ID, Path string }
 type ReferenceRead struct {
 	ID, Path, Revision string
 	Offset             int64
+	Complete           bool
 }

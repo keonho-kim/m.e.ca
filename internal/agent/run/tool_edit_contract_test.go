@@ -15,6 +15,8 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 func TestToolReadThenEditIsAutomatic(t *testing.T) {
@@ -74,7 +76,7 @@ func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
 	}
 	for _, message := range g.requests[1].Messages {
 		if message.Role == "tool" && message.ToolCallID == "call_1" {
-			if !strings.Contains(message.Content, "missing reason argument") || strings.Contains(message.Content, "old_text must match") {
+			if !strings.Contains(message.Content, "reason") || strings.Contains(message.Content, "old_text") {
 				t.Fatalf("unexpected reason correction: %s", message.Content)
 			}
 			if got, err := os.ReadFile(path); err != nil || string(got) != "status: done\n" {
@@ -92,7 +94,7 @@ func TestRepeatedMissingReasonStopsBeforeEffects(t *testing.T) {
 	g := &generator{replies: []string{invalid, invalid, invalid, "script continued past correction budget"}}
 	r.Generator = g
 	result, err := r.Run(t.Context(), "Create a file.", emit)
-	if err == nil || !strings.Contains(err.Error(), "after 2 corrections") || len(g.requests) != 3 || result.Status != runrecord.Stopped {
+	if faults.Code(err) != diag.FailedPrecondition || len(g.requests) != 3 || result.Status != runrecord.Stopped {
 		t.Fatalf("result=%+v requests=%d err=%v", result, len(g.requests), err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "unexpected")); !os.IsNotExist(err) {

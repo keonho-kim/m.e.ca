@@ -1,6 +1,6 @@
 // Purpose: Discover bounded skill metadata in deterministic source-priority order.
 // Pattern: Bounded discovery with snapshot-bound pagination.
-// Usage: list_skills, !skills and unqualified names call this reader.
+// Usage: Model previews, list_skills, !skills and name lookup use this reader.
 // Related: internal/skills/reader.go, internal/skills/files.go.
 package skills
 
@@ -11,7 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -19,16 +19,19 @@ import (
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
-func (r *Reader) catalog(ctx context.Context) ([]catalogEntry, []Diagnostic, bool, error) {
+func (r *Reader) catalog(ctx context.Context, preview *modelPreview) ([]catalogEntry, []Diagnostic, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, false, err
 	}
 	var items []catalogEntry
 	var diagnostics []Diagnostic
 	seen := make(map[string]bool)
-	count, bytes := 0, 0
+	count, bytes, visited := 0, 0, 0
 	truncated := false
 	for _, source := range r.sources() {
+		if preview != nil && visited == modelCatalogCandidates {
+			return items, diagnostics, true, ctx.Err()
+		}
 		root, _, err := r.openRoot(ctx, source.path)
 		if errors.Is(err, ErrNotFound) {
 			continue
@@ -37,7 +40,9 @@ func (r *Reader) catalog(ctx context.Context) ([]catalogEntry, []Diagnostic, boo
 			if ctx.Err() != nil {
 				return nil, nil, false, ctx.Err()
 			}
-			diagnostics = append(diagnostics, Diagnostic{ID: source.name, Message: diagcatalog.Text(diagcatalog.SkillsSkillSourceIsInaccessible)})
+			if preview == nil {
+				diagnostics = append(diagnostics, Diagnostic{ID: source.name, Message: diagcatalog.Text(diagcatalog.SkillsSkillSourceIsInaccessible)})
+			}
 			continue
 		}
 		file, err := root.Open(".")
@@ -53,7 +58,11 @@ func (r *Reader) catalog(ctx context.Context) ([]catalogEntry, []Diagnostic, boo
 					return nil, nil, false, errors.Join(ErrLimit, file.Close(), root.Close())
 				}
 				if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
-					names = append(names, entry.Name())
+					if preview == nil {
+						names = append(names, entry.Name())
+					} else {
+						names = previewNames(names, entry.Name(), modelCatalogCandidates-visited)
+					}
 				}
 			}
 			if readErr != nil {
@@ -69,13 +78,22 @@ func (r *Reader) catalog(ctx context.Context) ([]catalogEntry, []Diagnostic, boo
 		if err := errors.Join(file.Close(), root.Close()); err != nil {
 			return nil, nil, false, err
 		}
-		sort.Strings(names)
+		if preview == nil {
+			slices.Sort(names)
+		}
 		for _, name := range names {
+			if preview != nil && visited == modelCatalogCandidates {
+				return items, diagnostics, true, ctx.Err()
+			}
+			visited++
 			doc, actual, err := r.document(ctx, filepath.Join(source.path, name), source.name, true)
 			if ctx.Err() != nil {
 				return nil, nil, false, ctx.Err()
 			}
 			if err != nil {
+				if preview != nil {
+					continue
+				}
 				if len(diagnostics) < 16 {
 					message := diagcatalog.Text(diagcatalog.SkillsMetadataUnavailable)
 					if errors.Is(err, ErrInvalid) || errors.Is(err, ErrLimit) {
@@ -91,6 +109,12 @@ func (r *Reader) catalog(ctx context.Context) ([]catalogEntry, []Diagnostic, boo
 				continue
 			}
 			seen[actual] = true
+			if preview != nil {
+				if preview.add(doc.Metadata) {
+					return nil, nil, true, ctx.Err()
+				}
+				continue
+			}
 			entry := newCatalogEntry(doc.Metadata)
 			bytes += entry.bytes
 			if bytes > 8<<20 {

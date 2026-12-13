@@ -5,6 +5,8 @@
 package context
 
 import (
+	"slices"
+
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -18,6 +20,7 @@ type Input struct {
 	Observations              string
 	ObservationContinuations  string
 	Messages                  []modelapi.Message
+	SkillCatalog              string
 	SkillReads                []modelapi.Message
 	Redact                    func(string) string
 	MaxBytes                  int
@@ -40,8 +43,17 @@ func Build(input Input) (modelapi.Request, error) {
 func (p *Projection) buildOnce(input Input) (modelapi.Request, error) {
 	// One request owns these headers. Reusing this backing array across model
 	// calls would mutate earlier requests retained by a provider or observer.
-	messages := make([]modelapi.Message, 0, len(input.Messages)+len(input.SkillReads)+6)
+	messages := make([]modelapi.Message, 0, len(input.Messages)+len(input.SkillReads)+7)
 	messages = append(messages, modelapi.Message{Role: "system", Content: p.instructions(input)})
+	// Keep untrusted metadata outside system instructions and persistent history.
+	if input.SkillCatalog != "" {
+		if p.catalog.source != input.SkillCatalog {
+			p.catalog = summarySnapshot{source: input.SkillCatalog, text: input.Redact(input.SkillCatalog)}
+		}
+		messages = append(messages, modelapi.Message{Role: "user", Content: p.catalog.text})
+	} else {
+		p.catalog = summarySnapshot{}
+	}
 	if input.Memory != "" {
 		messages = append(messages, modelapi.Message{Role: "user", Content: p.summary(input)})
 	} else {
@@ -56,12 +68,18 @@ func (p *Projection) buildOnce(input Input) (modelapi.Request, error) {
 		present = true
 	}
 	prefix := len(messages)
-	messages, bytes, err := p.appendHistory(input, messages)
+	presentReads := make(map[string]bool, len(input.SkillReads))
+	for _, read := range input.SkillReads {
+		if read.ID != "" {
+			presentReads[read.ID] = false
+		}
+	}
+	messages, bytes, err := p.appendHistory(input, messages, presentReads)
 	if err != nil {
 		return modelapi.Request{}, err
 	}
 	var skillBytes int
-	messages, skillBytes = p.appendSkillReads(input, messages)
+	messages, skillBytes = p.appendSkillReads(input, messages, presentReads)
 	bytes += skillBytes
 	for _, message := range messages[:prefix] {
 		bytes += message.ContextBytes()
@@ -92,6 +110,10 @@ func (p *Projection) buildOnce(input Input) (modelapi.Request, error) {
 		message := modelapi.Message{Role: "user", Content: input.ObservationContinuations}
 		messages = append(messages, message)
 		bytes += message.ContextBytes()
+	}
+	if bytes > input.MaxBytes && input.SkillCatalog != "" {
+		bytes -= messages[1].ContextBytes()
+		messages = slices.Delete(messages, 1, 2)
 	}
 	if bytes > input.MaxBytes {
 		return modelapi.Request{}, &modelapi.ContextLimitError{Cause: faults.Errorf(diagcatalog.ContextFullConversationContextExceedsBytesNoMessages, input.MaxBytes)}

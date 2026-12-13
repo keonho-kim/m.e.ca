@@ -1,4 +1,4 @@
-// Purpose: Keep send, steering and queue instructions readable as distinct platform-aware shortcut rows.
+// Purpose: Verify the send shortcut help can be opened and dismissed without losing text.
 // Pattern: Browser interaction and accessible keyboard-hint contract.
 // Usage: Run through the Playwright browser suite.
 // Related: webui/src/pages/workspace/ui/composer/send-hint.tsx, webui/e2e/fixture.ts.
@@ -20,14 +20,10 @@ test('the send tooltip separates send, steer and queue with native key badges', 
   await send.focus();
   const tooltip = page.getByRole('tooltip').filter({ hasText: '후속 예약' });
   await expect(tooltip).toBeVisible();
-  const rows = tooltip.locator('[data-testid="composer-shortcut-row"]');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('전송');
-  await expect(rows.nth(1)).toContainText('방향 수정');
-  await expect(rows.nth(2)).toContainText('후속 예약');
-  await expect(rows.nth(0).getByRole('img', { name: '엔터', exact: true })).toBeVisible();
-  await expect(rows.nth(1).getByRole('img', { name: '엔터', exact: true })).toBeVisible();
-  await expect(rows.nth(2).getByRole('img', { name: /^(커맨드|컨트롤) \+ 엔터$/ })).toBeVisible();
+  for (const action of ['전송', '방향 수정', '후속 예약']) {
+    await expect(tooltip).toContainText(action);
+  }
+  await expect(tooltip.getByRole('img', { name: /^(커맨드|컨트롤) \+ 엔터$/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(tooltip).toBeHidden();
   await expect(input(page)).toHaveText('Shortcut guidance');

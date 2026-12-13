@@ -30,6 +30,16 @@ func Initialize(ctx context.Context, home string) (configuration config.Config, 
 		return configuration, err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
+	return initialize(ctx, root, false)
+}
+
+// Install initializes the leased state and refreshes bundled files in one pass.
+func Install(ctx context.Context, root *os.Root) error {
+	_, err := initialize(ctx, root, true)
+	return err
+}
+
+func initialize(ctx context.Context, root *os.Root, install bool) (configuration config.Config, err error) {
 	content, err := toml.Marshal(config.Defaults())
 	if err != nil {
 		return configuration, err
@@ -53,13 +63,18 @@ func Initialize(ctx context.Context, home string) (configuration config.Config, 
 			return configuration, err
 		}
 	}
-	if err = prompts.Bootstrap(root); err != nil {
+	if install {
+		err = prompts.Refresh(root)
+	} else {
+		err = prompts.Bootstrap(root)
+	}
+	if err != nil {
 		return configuration, err
 	}
-	if err = bootstrapSkills(ctx, root, false); err != nil {
+	if err = bootstrapSkills(ctx, root, install); err != nil {
 		return configuration, err
 	}
-	return config.Load(directory)
+	return config.Load(root.Name())
 }
 
 func openPrivateDirectory(parent *os.Root, name string) (*os.Root, bool, error) {

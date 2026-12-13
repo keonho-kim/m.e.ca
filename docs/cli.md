@@ -73,35 +73,43 @@ meca /path/to/project --session SESSION_ID --diagnose
 
 ## Development reference search
 
-- Search installed `development` references without a model connection.
+- Search installed architecture, backend, frontend and design references without a model connection.
 
 ```sh
 meca develop "delayed task queue"
 meca develop "incremental parsing"
+meca develop "무한스크롤"
+meca develop "알림 재전송"
+meca develop --skill frontend "채팅 재연결"
+meca develop --skill design "dashboard visualization"
+meca develop --skill meca:backend "서킷 브레이커"
+meca develop --skill design "한글 조판"
 meca develop --help
 ```
 
-- Use 2–5 specific English keywords as one string or separate arguments.
-- Match whitespace-separated terms literally and case-insensitively.
-- Rank by matched terms, then heading/path matches. Return up to ten files with the best section's path, line, heading and match count.
+- Use a precise acronym or 2–5 keywords, quoted together or passed separately. Put `--skill architecture`, `--skill backend`, `--skill frontend` or `--skill design` before the query to restrict the search. A returned skill ID such as `meca:backend` also works.
+- Search scans regular Markdown files without following linked reference directories or files. Each line is limited to 1 MiB. Excerpts contain at most 140 Unicode code points. Search compares whole words case-insensitively, splits punctuation and recognizes [selected English and Korean aliases](../internal/config/bootstrap/defaults/architecture/scripts/terms.txt). For example, `INP` does not match `input`. Use keywords without grammatical endings.
+- Joined Korean keywords such as `무한스크롤` and `메시지큐` produce the same results as `무한 스크롤` and `메시지 큐`. An exact dictionary entry takes priority. Otherwise every part must be recognized before the word is split.
+- Combine an application area with a technical constraint, such as `notifications redelivery`. Results retain the best term coverage. At equal coverage, technical references precede application examples. Ranking uses exact phrases, headings, technical keywords, application areas, nearby terms and paths. A single punctuation-separated identifier must match all its parts. Multiword searches, including recognized Korean compounds, require at least half the distinct terms.
+- Read the best matching section using the returned skill ID and relative path. Each of up to ten results includes a line, heading, term count and an excerpt when matching body text is available.
 - Edits apply to the next search.
 
 ```text
-references/algorithms/scheduling-and-streams.md:5: Delayed tasks and expiring entries [3/3 terms]
+meca:architecture references/algorithms/scheduling-and-streams.md:6: Delayed tasks and expiring entries [3/3 terms]
 ```
 
 | Item | Requirement |
 | --- | --- |
 | Executable | `~/.local/bin/meca` |
-| References and search script | `~/.meca/skills/development/` |
-| Host tools | `/bin/sh`, `awk`, `find`, `sort`; directory and file-read access |
+| Reference roots | `~/.meca/skills/<skill>/references/` |
+| Search engine | Built into MECA. Reads current Markdown files and the installed dictionary. |
 | Missing PATH entry | `~/.local/bin/meca develop "keywords"` |
 | Missing skill | `meca install` |
-| Project or shared skill | `sh <skill-root>/scripts/search.sh "keywords"` |
+| Dictionary | `~/.meca/skills/architecture/scripts/terms.txt` |
 
-- A shared lock prevents installation/removal during search. Cancellation joins the process group and releases the lock.
-- In Code Mode, load the skill first. If `tools.execute_command` is available, run `meca develop` in a later call. Otherwise use the skill’s topic map. Read references with `tools.read_skill_file` and the same skill ID.
-- [Development skill](skills.md#bundled-development-guidance-and-references) · [Shell contract](codemode.md#tool-shell-and-file-operations).
+- A shared lock prevents installation/removal during search. Cancellation stops the scan and releases the lock.
+- Use the returned ID with `tools.load_skill`. Supply `topic` for an optional matching guide. Use `tools.read_skill_file` with the ID and relative path if further guidance is needed. These readers work without a shell.
+- [Engineering skills](skills.md#bundled-development-guidance-and-references) · [Shell contract](codemode.md#tool-shell-and-file-operations).
 
 ## Installation, upgrade and removal
 

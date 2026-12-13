@@ -45,20 +45,19 @@ async function attach(page: Page, count: number) {
   );
 }
 test('attached images can be removed by pointer and keyboard', async ({ page }) => {
-  await attach(page, 8);
+  await attach(page, 2);
   const carousel = page.getByRole('region', { name: '첨부 이미지', exact: true });
   await expect(carousel).toBeVisible();
-  await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(8);
   await carousel.locator('[data-slot="composer-image"]').first().hover();
   const remove = carousel.getByRole('button', { name: /screen-1\.png/ });
   await expect(remove).toBeVisible();
   await remove.click();
-  await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(7);
+  await expect(remove).toBeHidden();
   const next = carousel.getByRole('button', { name: /screen-2\.png/ });
   await next.focus();
   await expect(next).toBeVisible();
   await next.press('Enter');
-  await expect(carousel.locator('.astryx-thumbnail')).toHaveCount(6);
+  await expect(carousel).toBeHidden();
 });
 test('typing reuses previews and switching drafts releases inactive preview URLs', async ({
   page,

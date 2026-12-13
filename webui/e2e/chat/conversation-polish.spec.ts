@@ -26,20 +26,17 @@ skillTest(
         'true'
       );
     }
-    await expect(
-      page.locator('[data-testid="composer"] [data-testid="reference-token"]')
-    ).toHaveCount(2);
     await page.getByRole('tab', { name: '스킬', exact: true }).click();
     await page
       .locator('[data-testid="skill-entry"]')
-      .filter({ hasText: 'development' })
+      .filter({ hasText: 'architecture' })
       .getByRole('button', { name: /입력에 스킬 넣기/ })
       .click();
     await expect(page.getByRole('tab', { name: '스킬', exact: true })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    await expect(input(page).locator('[data-astryx-token]')).toHaveCount(1);
+    await expect(input(page)).toContainText('architecture');
     await input(page).pressSequentially(' Inspect these references');
     await page
       .locator('[data-testid="composer"]')
@@ -52,7 +49,9 @@ skillTest(
     const message = page.locator('[data-testid="history-row"][data-message-role="user"]').last();
     await expect(message).toContainText('Inspect these references');
     await expect(message).not.toContainText('Selected path references');
-    await expect(message.locator('[data-testid="reference-token"]')).toHaveCount(2);
+    for (const reference of ['README.md', 'polish-folder', 'architecture']) {
+      await expect(message).toContainText(reference);
+    }
     await expect(page.locator('[data-testid="execution-status"]')).not.toContainText('대기 중');
   }
 );

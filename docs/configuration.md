@@ -164,11 +164,12 @@ max_argument_bytes = 268435456
     compaction.md
 ```
 
-- `system.md`: intent, scope, response, action and completion criteria.
+- `system.md` defines intent, scope, technology selection, communication and completion. Unspecified choices favor a safe, maintained foundation that meets the project's constraints.
+- The single and team prompts direct the agent to publish a **Preflight Summary** immediately before each planned batch of code changes. It covers scope, planned changes, impact and considerations in the user's language. The agent proceeds without waiting for confirmation. Read-only tasks skip the report. This is a prompt instruction. Tool execution proceeds even if the model omits the summary.
 - `compaction.md`: intent, agreements, actual results and pending decisions.
-- Project instructions: root `AGENTS.md`. Development guidance: shared `skills/development/SKILL.md` and references. Collaboration guidance: team system prompt.
+- Project instructions: root `AGENTS.md`. Engineering guidance comes from the architecture, backend, frontend and design skills. Collaboration guidance: team system prompt.
 - Tool specifications come from the [Code Mode catalog](codemode.md#code-and-tool-contract).
-- Ordinary startup publishes missing files; each request rereads edited prompts. `install`/`upgrade` refresh bundled prompts/skills regardless of local edits. Keep personal instructions separately.
+- Ordinary startup publishes missing files; each request rereads edited prompts. `install`/`upgrade` refresh bundled prompts and skills. Review [skill ownership and backups](skills.md#bundled-distribution-and-initialization) and keep personal instructions separately.
 - [Lossless JSON representation](models.md#lossless-model-representation) is automatic under its support conditions and has no configuration key. It is distinct from history compaction.
 - Automatic compaction starts when the next request reaches 75% of the effective context window: 196608 tokens for a 262144-token window.
 - Use actual vLLM text tokenization when available; otherwise extend the latest usage/estimate with newly added context estimates.

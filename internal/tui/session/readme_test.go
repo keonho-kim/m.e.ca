@@ -36,7 +36,7 @@ func TestReadmeRequestWithoutProjectInstructions(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if !strings.Contains(request.Messages[0].Content, fmt.Sprintf("Project directory (project_root): %q", a.opts.Session.ProjectRoot)) {
+		if !strings.Contains(request.Messages[0].Content, fmt.Sprintf("%q", a.opts.Session.ProjectRoot)) {
 			t.Error("tool path base missing from model context")
 		}
 		usedTool := false

@@ -2,7 +2,7 @@
 // Pattern: Installation use case.
 // Usage: cmd/meca invokes Install before terminal startup.
 // Related: internal/commands/install/binary.go, internal/commands/install/shell.go,
-// internal/config/credentials/prepare.go, internal/config/prompts/refresh.go, internal/config/bootstrap/refresh_skills.go.
+// internal/config/credentials/prepare.go, internal/config/bootstrap/bootstrap.go, internal/config/bootstrap/refresh_skills.go.
 package install
 
 import (
@@ -15,7 +15,6 @@ import (
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/bootstrap"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	"github.com/keonho-kim/meca/internal/config/prompts"
 	"github.com/keonho-kim/meca/internal/config/statefs"
 )
 
@@ -98,16 +97,10 @@ func Install(ctx context.Context, options Options) (result Installed, err error)
 	if err := credentials.Prepare(ctx, state.Name()); err != nil {
 		return result, err
 	}
-	if err := prompts.Refresh(state); err != nil {
-		return result, err
-	}
 	if err := config.Upgrade(state); err != nil {
 		return result, err
 	}
-	if _, err := bootstrap.Initialize(ctx, options.Home); err != nil {
-		return result, err
-	}
-	if err := bootstrap.RefreshSkills(ctx, state); err != nil {
+	if err := bootstrap.Install(ctx, state); err != nil {
 		return result, err
 	}
 	next := receipt{Digest: digest}

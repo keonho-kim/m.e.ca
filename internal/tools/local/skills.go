@@ -40,10 +40,17 @@ func (op *skillOperation) Execute(ctx context.Context) (result toolapi.Result, r
 	case "load_skill":
 		var doc instruction.Document
 		doc, err = op.executor.skills.Load(ctx, instruction.Selector{ID: input.SkillID, Path: input.Path}, false)
-		value = doc
 		if err == nil {
-			encoded, encodeErr := json.Marshal(doc)
-			return toolapi.Result{Content: encoded, Summary: "Read skill " + doc.Name, Skill: &doc}, encodeErr
+			selected := op.executor.skills.ForTopic(ctx, doc, input.Topic)
+			if err := ctx.Err(); err != nil {
+				return toolapi.Result{}, err
+			}
+			encoded, encodeErr := json.Marshal(selected)
+			result := toolapi.Result{Content: encoded, Summary: "Read skill " + doc.Name, Skill: &doc}
+			if ref := selected.Reference; ref != nil {
+				result.SkillFile = &instruction.ReferenceRead{ID: doc.ID, Path: ref.Path, Revision: ref.Revision, Complete: true}
+			}
+			return result, encodeErr
 		}
 	case "read_skill_file":
 		limit, offset := skills.MaxResourceBytes, 0
@@ -62,7 +69,7 @@ func (op *skillOperation) Execute(ctx context.Context) (result toolapi.Result, r
 		value, err = resource, readErr
 		if err == nil && !resource.Binary {
 			encoded, encodeErr := json.Marshal(resource)
-			return toolapi.Result{Content: encoded, Summary: op.spec.Label, SkillFile: &instruction.ReferenceRead{ID: file.ID, Path: input.Path, Revision: resource.Revision, Offset: resource.Offset}}, encodeErr
+			return toolapi.Result{Content: encoded, Summary: op.spec.Label, SkillFile: &instruction.ReferenceRead{ID: file.ID, Path: input.Path, Revision: resource.Revision, Offset: resource.Offset, Complete: resource.Offset == 0 && resource.NextOffset == 0}}, encodeErr
 		}
 		if err == nil && resource.Binary && strings.HasPrefix(resource.MediaType, "image/") && offset == 0 && op.executor.skillImageInput.Load() {
 			return op.readImage(ctx, file)

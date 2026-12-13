@@ -5,19 +5,16 @@
 package main
 
 import (
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	teamcatalog "github.com/keonho-kim/meca/internal/tools/team/catalog"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/modeltest"
@@ -25,45 +22,66 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
-
 	"github.com/keonho-kim/meca/internal/config/credentials"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
+	teamcatalog "github.com/keonho-kim/meca/internal/tools/team/catalog"
 )
 
 type teamModel struct {
-	mu          sync.Mutex
-	steps       map[string]int
-	names       []string
-	invitations int
-	restore     bool
-	sawPeer     bool
+	mu            sync.Mutex
+	steps         map[string]int
+	names         []string
+	invitations   int
+	expectedSkill string
+	restore       bool
+	sawPeer       bool
+}
+
+// The model receives its identity in the system message, including for new invitees.
+func scriptedPeerName(request modelapi.Request) (string, error) {
+	if len(request.Messages) > 0 {
+		_, tail, found := strings.Cut(request.Messages[0].Content, "Your peer name is ")
+		name, _, end := strings.Cut(tail, ".")
+		if found && end && name != "" {
+			return name, nil
+		}
+	}
+	return "", fmt.Errorf("missing peer identity")
+}
+
+func workSummary(name string) string {
+	return name + " is creating a separate contribution file."
 }
 
 func (g *teamModel) Generate(ctx context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
-	g.mu.Lock()
-	id := ""
-	for _, name := range g.names {
-		if strings.Contains(request.Messages[0].Content, "Your peer name is "+name+".") {
-			id = name
+	if g.expectedSkill != "" {
+		found := false
+		for _, message := range request.Messages {
+			if message.Role == "user" && strings.Contains(message.Content, g.expectedSkill) {
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("missing current project skill %q", g.expectedSkill)
 		}
 	}
-	if id == "" {
-		_, tail, found := strings.Cut(request.Messages[0].Content, "Your peer name is ")
-		if !found {
-			g.mu.Unlock()
-			return fmt.Errorf("missing peer identity")
-		}
-		id, _, _ = strings.Cut(tail, ".")
+	id, err := scriptedPeerName(request)
+	if err != nil {
+		return err
+	}
+	g.mu.Lock()
+	if !slices.Contains(g.names, id) {
 		g.names = append(g.names, id)
 	}
 	for _, m := range request.Messages {
-		if m.Role == "user" && strings.HasPrefix(m.Content, "Public conversation — ") {
-			speaker := strings.TrimPrefix(m.Content, "Public conversation — ")
-			if end := strings.IndexAny(speaker, " \t\r\n"); end >= 0 {
-				speaker = speaker[:end]
-			}
-			if speaker != id {
+		if m.Role != "user" || g.sawPeer {
+			continue
+		}
+		for _, peer := range g.names {
+			if peer != id && strings.Contains(m.Content, workSummary(peer)) {
 				g.sawPeer = true
+				break
 			}
 		}
 	}
@@ -117,7 +135,7 @@ func (g *teamModel) Generate(ctx context.Context, request modelapi.Request, emit
 			}
 		case 1:
 			name = "set_work"
-			arguments = map[string]any{"summary": "Create my independent file", "paths": []string{id + ".txt"}}
+			arguments = map[string]any{"summary": workSummary(id), "paths": []string{id + ".txt"}}
 		case 2:
 			name = "write_file"
 			arguments = map[string]string{"reason": "Record local contribution", "path": id + ".txt", "content": "A verified local contribution\n"}
@@ -174,7 +192,15 @@ func TestTeamSessionsExecuteAndRestoreWithPrivateDatabases(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	dir := filepath.Join(project, ".agents", "skills", "review")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
 	for round := range 2 {
+		description := fmt.Sprintf("Review criteria for round %d", round)
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: review\ndescription: "+description+"\n---\nReview the request."), 0600); err != nil {
+			t.Fatal(err)
+		}
 		seeded, err := store.TeamMembers(context.Background(), "", expandedTeamSize)
 		if err != nil {
 			t.Fatal(err)
@@ -183,7 +209,7 @@ func TestTeamSessionsExecuteAndRestoreWithPrivateDatabases(t *testing.T) {
 		for _, member := range seeded {
 			names = append(names, member.ID)
 		}
-		model := &teamModel{steps: map[string]int{}, names: names, invitations: expandedTeamSize - 2, restore: round > 0}
+		model := &teamModel{expectedSkill: description, steps: map[string]int{}, names: names, invitations: expandedTeamSize - 2, restore: round > 0}
 		var events []runrecord.Event
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		result, err := service.Run(ctx, agentrequest.Options{Runtime: agentrequest.Runtime{Config: configuration, Session: store.Session(), Selection: connection.Selection{Model: "test-model"}, Vault: vault}, Text: "Create independent contributions inside the project.", Generator: model}, func(event runrecord.Event) error { events = append(events, event); return nil })

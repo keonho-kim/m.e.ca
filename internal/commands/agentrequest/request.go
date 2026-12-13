@@ -77,6 +77,7 @@ func New(options Options) agentsession.Request {
 
 	if options.Skills != nil {
 		runner.Skills = options.Skills
+		runner.DiscoverSkills = options.Skills.ModelCatalog
 	}
 	instructions := options.Tools.ProjectInstructions
 	if options.Host != nil {

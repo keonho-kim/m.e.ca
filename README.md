@@ -106,17 +106,21 @@ meca --mode json "Create the requested file"
 ## Skills
 
 - Browse instructions with `!skills` and select a skill with `#skill-name`.
-- Default prompts require development guidance before code or script work when skill readers are available. Each teammate uses instructions present in its own context; a peer's read report does not supply the body.
+- Choose the engineering skill relevant to the current task. Switch when the work crosses domains. Use `#meca:backend` to select an installed skill explicitly.
 
-| Bundled skill | Purpose |
+| Skill | Responsibility |
 | --- | --- |
-| `#development` | Design, patterns, algorithms, data structures, optimization, applications, UI, backend and verification |
+| `#architecture` | Module boundaries, workflows, algorithms, scripts and coordination |
+| `#backend` | APIs, persistence, transactions, security and recovery |
+| `#frontend` | Client state, controls, keyboard interaction and asynchronous behavior |
+| `#design` | Visual hierarchy, layout, typography, color and motion |
 | `#create-skill` | Skill authoring and reference organization |
 
 - Search development references without a model connection:
 
 ```sh
 meca develop "delayed task queue"
+meca develop --skill frontend "SSR hydration"
 ```
 
 - [Skill usage and authoring](docs/skills.md) · [Bundled skills](docs/skills.md#bundled-library) · [Search command](docs/cli.md#development-reference-search).

@@ -21,8 +21,8 @@ func TestReinstallRefreshesBuiltinSkills(t *testing.T) {
 	root := filepath.Join(o.Home, ".meca", "skills")
 	original := map[string][]byte{}
 	for _, name := range []string{
-		"development/SKILL.md", "create-skill/SKILL.md",
-		"development/references/team-workflow.md", "development/scripts/search.sh",
+		"architecture/SKILL.md", "create-skill/SKILL.md",
+		"architecture/references/team-workflow.md", "architecture/scripts/terms.txt",
 	} {
 		path := filepath.Join(root, name)
 		body, err := os.ReadFile(path)
@@ -34,7 +34,7 @@ func TestReinstallRefreshesBuiltinSkills(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"personal/SKILL.md", "development/local-notes.md"} {
+	for _, name := range []string{"personal/SKILL.md", "architecture/local-notes.md"} {
 		path := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
@@ -60,15 +60,17 @@ func TestReinstallRefreshesBuiltinSkills(t *testing.T) {
 	reader := skills.New(t.TempDir(), o.Home, skills.Options{
 		Redact: func(s string) string { return s }, Check: func(string) error { return nil },
 	})
-	doc, err := reader.Load(t.Context(), instruction.Selector{ID: "meca:development"}, false)
-	if err != nil || doc.Source != "meca" || doc.Body == "" {
-		t.Fatalf("refreshed development skill is not usable: %+v %v", doc, err)
+	for _, name := range []string{"architecture", "backend", "frontend", "design"} {
+		doc, err := reader.Load(t.Context(), instruction.Selector{ID: "meca:" + name}, false)
+		if err != nil || doc.Source != "meca" || doc.Body == "" {
+			t.Fatalf("cannot load %s: %v", name, err)
+		}
 	}
-	page, err := reader.ReadFile(t.Context(), doc.ID, "references/team-workflow.md", 0, skills.MaxResourceBytes, "")
-	if err != nil || page.Text != string(original["development/references/team-workflow.md"]) {
+	page, err := reader.ReadFile(t.Context(), "meca:architecture", "references/team-workflow.md", 0, skills.MaxResourceBytes, "")
+	if err != nil || page.Text != string(original["architecture/references/team-workflow.md"]) {
 		t.Fatalf("reader did not observe the refreshed reference: %+v %v", page, err)
 	}
-	for _, name := range []string{"personal/SKILL.md", "development/local-notes.md"} {
+	for _, name := range []string{"personal/SKILL.md", "architecture/local-notes.md"} {
 		body, err := os.ReadFile(filepath.Join(root, name))
 		if err != nil || string(body) != "user-owned guidance\n" {
 			t.Fatalf("changed independent user resource %s: %v", name, err)
@@ -85,7 +87,7 @@ func TestReinstallRefusesLinkedBuiltinSkill(t *testing.T) {
 	if err := os.WriteFile(outside, []byte("keep this content"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(o.Home, ".meca/skills/development/SKILL.md")
+	path := filepath.Join(o.Home, ".meca/skills/architecture/SKILL.md")
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
@@ -102,5 +104,46 @@ func TestReinstallRefusesLinkedBuiltinSkill(t *testing.T) {
 	target, err := os.Readlink(path)
 	if err != nil || target != outside {
 		t.Fatalf("reinstall replaced the linked skill: %q %v", target, err)
+	}
+}
+
+func TestNewBuiltinPreservesCollidingPersonalFiles(t *testing.T) {
+	o := options(t, "/bin/sh")
+	state := filepath.Join(o.Home, ".meca")
+	path := filepath.Join(state, "skills", "backend", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	const personal = "personal backend guidance"
+	if err := os.WriteFile(path, []byte(personal), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := Install(t.Context(), o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	matches, err := filepath.Glob(filepath.Join(state, "skill-backup-*", "backend", "SKILL.md"))
+	if err != nil || len(matches) != 1 {
+		t.Fatalf("backups %v: %v", matches, err)
+	}
+	if data, err := os.ReadFile(matches[0]); err != nil || string(data) != personal {
+		t.Fatalf("lost original: %q %v", data, err)
+	}
+	reader := skills.New(t.TempDir(), o.Home, skills.Options{Redact: func(s string) string { return s }, Check: func(string) error { return nil }})
+	if _, err := reader.Load(t.Context(), instruction.Selector{ID: "meca:backend"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("local edit"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, "skills-manifest.json"), []byte(`{"version":1,"bundle":"invalid","files":{}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Install(t.Context(), o); err == nil {
+		t.Fatal("accepted a damaged ownership manifest")
+	}
+	if body, err := os.ReadFile(path); err != nil || string(body) != "local edit" {
+		t.Fatalf("changed after rejected manifest: %q %v", body, err)
 	}
 }

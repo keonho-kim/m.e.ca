@@ -17,9 +17,11 @@ func (s *execution) acknowledgeObservations(through int) {
 		if !m.TransientObservation {
 			continue
 		}
+		s.context.historyBytes -= int64(m.ContextBytes())
 		m.Content = toolapi.ObservationRead
 		m.Images = nil
 		m.TransientObservation = false
+		s.context.historyBytes += int64(m.ContextBytes())
 		s.context.projection.ForgetMessage(i)
 	}
 	s.context.observationReadThrough = through

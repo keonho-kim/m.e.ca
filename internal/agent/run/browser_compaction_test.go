@@ -17,7 +17,6 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/compact"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
@@ -55,6 +54,7 @@ func TestBrowserCompactionFlow(t *testing.T) {
 }
 
 func testBrowserCompaction(t *testing.T, otherTool bool) {
+	const summaryPrompt = "COMPACTION_FIXTURE"
 	ctx := t.Context()
 	project, home := t.TempDir(), t.TempDir()
 	sessions, err := sqlite.OpenSessions(filepath.Join(home, "sessions"))
@@ -149,7 +149,7 @@ func testBrowserCompaction(t *testing.T, otherTool bool) {
 			w.WriteHeader(400)
 			fmt.Fprint(w, `{"error":{"type":"BadRequestError","code":400,"message":"You requested 196608 output tokens and your prompt contains at least 65537 input tokens for a total of at least 262145 tokens."}}`)
 		case 4:
-			if len(req.Tools) != 0 || !strings.Contains(req.Messages[0].Content, "Summarize") {
+			if len(req.Tools) != 0 || !strings.Contains(req.Messages[0].Content, summaryPrompt) {
 				t.Error("provider rejection did not trigger a summary first")
 			}
 			for _, m := range req.Messages {
@@ -196,7 +196,7 @@ func testBrowserCompaction(t *testing.T, otherTool bool) {
 	}
 	defer model.Close()
 	redact := func(s string) string { return s }
-	runner := Runner{Generator: model, Journal: db, Session: id, Model: "fixture", Provider: conn.ID, ProjectRoot: project, Redact: redact, Scope: policy.System, Memory: &compact.Controller{Repository: db, Session: id, Model: "fixture", Prompt: prompt.Defaults().Compaction, Settings: compact.Defaults(), Redact: redact}}
+	runner := Runner{Generator: model, Journal: db, Session: id, Model: "fixture", Provider: conn.ID, ProjectRoot: project, Redact: redact, Scope: policy.System, Memory: &compact.Controller{Repository: db, Session: id, Model: "fixture", Prompt: summaryPrompt, Settings: compact.Defaults(), Redact: redact}}
 	wantCalls, wantSteps := 3, 6
 	if otherTool {
 		runner.Memory.Settings.KeepRecentTokens = 1

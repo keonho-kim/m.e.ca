@@ -15,7 +15,10 @@ profile=${1:-unit}
 if [ "$#" -gt 1 ] && [ "$profile" != browser ]; then print_check_usage; fi
 case "$profile" in
     unit) exec go test -short -tags=godbus_no_tcp,server ./... ;;
-    agent) set -- ./internal/agent/... ./internal/processmemory ./internal/skills/... ;;
+    agent)
+        set -- ./internal/agent/... ./internal/processmemory ./internal/skills/... \
+            ./internal/commands/agentrequest ./internal/commands/teamrequest ./internal/commands/develop
+        ;;
     tools) set -- ./internal/tools/... ./internal/policy ./internal/fileview ./internal/media/... ;;
     provider) set -- ./internal/provider/... ./internal/host ./internal/redaction/... ;;
     server) set -- ./internal/commands/server/... ./internal/serverapi/... ./internal/httpencoding ;;
@@ -33,6 +36,7 @@ case "$profile" in
             ./internal/tools/external ./internal/tools/routing ./internal/tools/team \
             ./internal/tools/browser ./internal/tools/browser/chromium \
             ./internal/commands/server ./internal/serverapi ./internal/agent/run \
+            ./internal/commands/teamrequest ./internal/commands/develop \
             ./internal/tui/viewport ./internal/tui/clipboard
         ;;
     web)

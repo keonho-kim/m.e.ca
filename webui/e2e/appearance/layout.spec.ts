@@ -88,13 +88,13 @@ skillTest(
     const dialog = page.getByRole('dialog', { name: '스킬', exact: true });
     await dialog
       .locator('[data-testid="skill-entry"]')
-      .filter({ hasText: 'development' })
+      .filter({ hasText: 'architecture' })
       .getByRole('button')
       .first()
       .click();
     const document = dialog.locator('[data-testid="skill-document"]');
     await expect(
-      document.getByRole('heading', { name: 'Software development', exact: true })
+      document.getByRole('heading', { name: 'Software architecture', exact: true })
     ).toBeVisible();
     await dialog.getByRole('button', { name: '스킬 목록으로', exact: true }).click();
     await expect(dialog.getByRole('textbox', { name: '스킬 검색', exact: true })).toBeVisible();
