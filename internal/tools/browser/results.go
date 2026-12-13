@@ -28,6 +28,7 @@ const (
 )
 
 type Page struct {
+	Reused     bool   `json:"reused,omitempty"`
 	Unchanged  bool   `json:"unchanged,omitempty"`
 	URL        string `json:"url,omitempty"`
 	Text       string `json:"text,omitempty"`

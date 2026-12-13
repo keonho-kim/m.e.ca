@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/processmemory"
@@ -18,7 +19,7 @@ import (
 )
 
 // Run executes an async function body. Only Dispatch can perform host effects.
-func Run(ctx context.Context, code string, names []string, dispatch Dispatch) (result Result, err error) {
+func Run(ctx context.Context, code string, definitions []toolapi.Definition, dispatch Dispatch) (result Result, err error) {
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -52,7 +53,7 @@ func Run(ctx context.Context, code string, names []string, dispatch Dispatch) (r
 	}()
 	r := &runtime{ctx: ctx, vm: vm, remaining: MaxEvaluationTime}
 	defer r.close()
-	if err := r.install(names); err != nil {
+	if err := r.install(definitions); err != nil {
 		return result, err
 	}
 	var promise quickjs.Value

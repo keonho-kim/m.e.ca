@@ -11,7 +11,7 @@ import (
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 )
 
 func TestWebFetchAcceptsPublicURLWithoutRegistration(t *testing.T) {
@@ -20,9 +20,10 @@ func TestWebFetchAcceptsPublicURLWithoutRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("MECA_BROWSER_EXECUTABLE", executable)
-	client := webfetch.NewClient()
+	client := browser.NewEngine()
+	defer client.Close()
 	home := t.TempDir()
-	e, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(value string) string { return value }, Options{WebFetch: client})
+	e, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(value string) string { return value }, Options{Browser: client})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,9 +42,10 @@ func TestWebFetchAcceptsPublicURLWithoutRegistration(t *testing.T) {
 
 func TestWebFetchRequiresInstalledChrome(t *testing.T) {
 	t.Setenv("MECA_BROWSER_EXECUTABLE", filepath.Join(t.TempDir(), "missing-chrome"))
-	client := webfetch.NewClient()
+	client := browser.NewEngine()
+	defer client.Close()
 	home := t.TempDir()
-	e, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(value string) string { return value }, Options{WebFetch: client})
+	e, err := NewExecutor(t.TempDir(), home, filepath.Join(home, ".meca"), func(value string) string { return value }, Options{Browser: client})
 	if err != nil {
 		t.Fatal(err)
 	}

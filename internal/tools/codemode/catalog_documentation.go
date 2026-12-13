@@ -1,6 +1,6 @@
 // Purpose: Generate consistent summary and Args comments from each native tool contract.
 // Pattern: Pure model-documentation projection.
-// Usage: Definition documents every supplied local, memory, team or external-app tool.
+// Usage: Definition documents every supplied local, MCP, team or external-app tool.
 // Related: internal/tools/codemode/catalog.go, internal/tools/codemode/catalog_types.go, internal/agent/tool/schema.go.
 package codemode
 
@@ -27,34 +27,49 @@ func writeToolDocumentation(out catalogWriter, tool toolapi.Definition) {
 	if len(tool.Parameters) == 0 {
 		out.WriteString(" *   None.\n")
 	}
-	writeParameterDocumentation(out, tool.Parameters, "", "  ")
+	writeParameterDocumentation(out, tool.Parameters, "", "  ", tool.Native && tool.Name == "mcp")
 	out.WriteString(" */\n")
 }
 
-func writeParameterDocumentation(out catalogWriter, parameters []toolapi.Parameter, parent, indent string) {
+func writeParameterDocumentation(out catalogWriter, parameters []toolapi.Parameter, parent, indent string, mcp bool) {
 	for _, p := range parameters {
 		name := p.Name
 		if parent != "" {
 			name = parent + "." + name
 		}
 		presence := "optional"
-		if p.Required {
+		if mcp && name == "server" {
+			presence = "required except for list"
+		} else if p.Required {
 			presence = "required"
 		}
-		writeCommentLine(out, indent, name+" ("+presence+"): "+p.Description)
+		if strings.ContainsAny(name, "\n*") || strings.ContainsAny(p.Description, "\n*") {
+			writeCommentLine(out, indent, name+" ("+presence+"): "+p.Description)
+		} else {
+			out.WriteString(" * ")
+			out.WriteString(indent)
+			out.WriteString(name)
+			out.WriteString(" (")
+			out.WriteString(presence)
+			out.WriteString("): ")
+			out.WriteString(p.Description)
+			out.WriteByte('\n')
+		}
 		out.WriteString(" * ")
 		out.WriteString(indent)
 		out.WriteString("  Constraints: ")
 		writeParameterConstraints(out, p)
 		out.WriteString(".\n")
 		if p.Kind == toolapi.ObjectList {
-			writeParameterDocumentation(out, p.Fields, name+"[]", indent+"  ")
+			writeParameterDocumentation(out, p.Fields, name+"[]", indent+"  ", false)
 		}
 	}
 }
 
 func writeParameterConstraints(out catalogWriter, p toolapi.Parameter) {
 	switch p.Kind {
+	case toolapi.JSONObject:
+		fmt.Fprintf(out, "JSON object, max %d UTF-8 bytes", p.MaxBytes)
 	case toolapi.Integer:
 		fmt.Fprintf(out, "integer, 0..%d", p.Max)
 	case toolapi.ObjectList, toolapi.TextList:

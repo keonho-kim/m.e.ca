@@ -13,6 +13,7 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/redaction"
 	"github.com/keonho-kim/meca/internal/tools/codemode"
+	"github.com/keonho-kim/meca/internal/tools/mcptool"
 )
 
 func (d *codeDispatcher) admit(inputs []codemode.Call) error {
@@ -23,6 +24,9 @@ func (d *codeDispatcher) admit(inputs []codemode.Call) error {
 	if err := d.check(); err != nil {
 		return err
 	}
+	// Only calls emitted together can share a discovery response. A later
+	// await resumes with a new group even in the same JS program.
+	ctx := mcptool.DiscoveryGroup(d.ctx, inputs)
 	tasks := make([]*codeTask, len(inputs))
 	problems := make([]error, len(inputs))
 	invalid := false
@@ -46,7 +50,7 @@ func (d *codeDispatcher) admit(inputs []codemode.Call) error {
 			v.call = call
 		}
 		v.call = s.identifyCall(v.call)
-		tasks[i] = &codeTask{id: input.ID, call: v}
+		tasks[i] = &codeTask{ctx: ctx, id: input.ID, call: v}
 	}
 	if !invalid {
 		d.pending = append(d.pending, tasks...)

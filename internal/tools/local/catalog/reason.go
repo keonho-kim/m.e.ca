@@ -29,18 +29,18 @@ var reasonValidationDefinitions = func() map[string]toolapi.Definition {
 	return definitions
 }()
 
-func validateLocalArguments(spec Specification, arguments json.RawMessage) error {
+func validateLocalArguments(spec Specification, arguments json.RawMessage) (toolapi.Values, error) {
 	advertised := toolapi.Definition{Name: spec.Name, Parameters: spec.fields}
 	validation := advertised
 	if definition, ok := reasonValidationDefinitions[spec.Name]; ok {
 		validation = definition
 	}
-	_, err := toolapi.ValidateArguments(validation, arguments)
+	values, err := toolapi.ValidateArguments(validation, arguments)
 	var invalid *toolapi.ArgumentError
 	if errors.As(err, &invalid) && invalid.Name == "reason" {
 		// Only rejected reasons take this path. Accepted calls validate once and
 		// preserve the full text; feedback repeats the model's 64-character rule.
-		_, err = toolapi.ValidateArguments(advertised, arguments)
+		values, err = toolapi.ValidateArguments(advertised, arguments)
 	}
-	return err
+	return values, err
 }

@@ -30,13 +30,16 @@ func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active
 	if len(calls) == 0 || len(active) >= maximum {
 		return idle, nil
 	}
+	if calls[0].Name == "mcp" {
+		return e.planMCP(active, calls, maximum), nil
+	}
 	if len(active) == 0 {
 		return e.planBatch(ctx, scope, calls, maximum)
 	}
 	commands := true
 	for _, call := range active {
 		commands = commands && call.Name == "execute_command"
-		if toolapi.IsBrowserTool(call.Name) || commandControl(call.Name) || call.Name == "view_image" || call.Name == "load_skill" || call.Name == "read_skill_file" {
+		if call.Name == "mcp" || toolapi.IsBrowserTool(call.Name) || commandControl(call.Name) || call.Name == "view_image" || call.Name == "load_skill" || call.Name == "read_skill_file" {
 			return idle, nil
 		}
 	}
@@ -115,7 +118,7 @@ func (e *Executor) planBatch(ctx context.Context, scope policy.Scope, calls []to
 	defer func() { err = errors.Join(err, e.boundary.Check()) }()
 	end := min(len(calls), maximum)
 	for i, call := range calls[:end] {
-		if call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
+		if call.Name == "mcp" || call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
 			return plan(max(1, i), nil)
 		}
 		if err := ctx.Err(); err != nil {

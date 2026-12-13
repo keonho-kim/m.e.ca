@@ -13,7 +13,7 @@ func describeCommand(description string) string { return description }
 
 func TestCommandCatalog(t *testing.T) {
 	supported := map[string]Kind{
-		"!model": Model, "!language": Language, "!dir": Directory, "!new": NewSession,
+		"!mcp": MCP, "!model": Model, "!language": Language, "!dir": Directory, "!new": NewSession,
 		"!quit": Exit, "!team": Team, "!skills": Skills, "!compact": Compact,
 	}
 	terminal := Suggestions("!", describeCommand)

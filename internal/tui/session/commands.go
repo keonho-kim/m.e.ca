@@ -79,6 +79,8 @@ func (a *app) submitCommand(command commands.Command) {
 		return
 	}
 	switch command.Kind {
+	case commands.MCP:
+		a.openMCP()
 	case commands.Skills:
 		a.openSkills()
 	case commands.Model:

@@ -15,7 +15,7 @@ import type { PrepareSession } from '@/pages/workspace/model/use-composer-sessio
 import { call } from '@/shared/api';
 import { failure } from '@/shared/lib/errors';
 
-export function settings(tab: 'model' | 'execution', target: Target) {
+export function settings(tab: 'model' | 'execution' | 'mcp', target: Target) {
   useWorkspaceStore.getState().set({ settings: { tab, target } });
 }
 export function view(mode: 'chat' | 'files' | 'skills', path?: string) {
@@ -41,6 +41,9 @@ export async function command(
   const parsed = reply.parsedInput;
   let destination = target;
   switch (parsed.action) {
+    case 'mcp':
+      settings('mcp', target);
+      break;
     case 'model':
       settings('model', target);
       break;

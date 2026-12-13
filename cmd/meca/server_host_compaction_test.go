@@ -14,6 +14,7 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/host/hosttest"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	models "github.com/keonho-kim/meca/internal/provider/external"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
@@ -39,14 +40,14 @@ func TestExternalHostCompaction(t *testing.T) {
 			request := preparations[p.Ref].Request.Native()
 			if len(request.Tools) == 0 {
 				compactions.Add(1)
-				return emit("done", host.EncodeEvent(model.Event{Done: true, Delta: "## Retained context\nThe user supplied synthetic memory records; preserve their requested conclusions and continue from the latest request."}))
+				return emit("done", hosttest.EncodeEvent(model.Event{Done: true, Delta: "## Retained context\nThe user supplied synthetic memory records; preserve their requested conclusions and continue from the latest request."}))
 			}
 			index := answers.Add(1)
 			hasInstruction := strings.Contains(request.Messages[0].Content, "REQUEST_ONLY_SENTINEL")
 			if index == 1 && !hasInstruction || index > 1 && hasInstruction {
 				t.Error("app instructions crossed their request boundary", index)
 			}
-			return emit("done", host.EncodeEvent(model.Event{Done: true, Delta: fmt.Sprintf("Recorded synthetic fact %d.", index)}))
+			return emit("done", hosttest.EncodeEvent(model.Event{Done: true, Delta: fmt.Sprintf("Recorded synthetic fact %d.", index)}))
 		}
 		return nil
 	})

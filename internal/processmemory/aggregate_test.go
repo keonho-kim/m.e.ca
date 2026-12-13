@@ -72,3 +72,13 @@ func TestAggregateRejectsOversizedRequestBeforeWaiting(t *testing.T) {
 		t.Fatal("rejected request retained capacity", got)
 	}
 }
+
+// Reservation describes logical ownership, not the Go heap, native allocations or external processes.
+type Reservation struct{ Used, Limit, Working, CompletionHeadroom int64 }
+
+func Reserved() Reservation {
+	b := processBudget()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return Reservation{Used: b.used, Limit: b.limit, Working: b.working, CompletionHeadroom: b.limit / 8}
+}

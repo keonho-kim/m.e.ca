@@ -16,7 +16,7 @@ type NativeSource struct {
 	Kind     string
 }
 
-func encodeSource(v *source.Public) *NativeSource {
+func EncodeSource(v *source.Public) *NativeSource {
 	if v == nil {
 		return nil
 	}
@@ -35,12 +35,6 @@ type NativeUsage struct {
 	Cost   *float64
 }
 
-func encodeUsage(v *model.TokenUsage) *NativeUsage {
-	if v == nil {
-		return nil
-	}
-	return &NativeUsage{v.Input, v.Output, v.Cost}
-}
 func (v *NativeUsage) native() *model.TokenUsage {
 	if v == nil {
 		return nil

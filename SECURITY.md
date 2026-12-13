@@ -11,7 +11,9 @@ Report vulnerabilities privately. Keep exploit details, credentials and private 
 
 ## Security boundaries
 
-- MECA executes available commands directly with the host user's permissions. There is no human approval queue or command-policy filter. Project folders and server authentication do not sandbox execution. See [execution boundaries](docs/execution-boundary.md) and [server authentication](docs/server.md#authentication-and-network).
-- Each `tools.*` call inside `codemode` checks arguments, current instructions/targets and resource admission. Successful execution returning `undefined` can automatically forward bounded, redacted tool output to the model; select an explicit return value to control that output. See [Code Mode](docs/codemode.md).
-- External execution hosts are trusted Bearer-authenticated apps that provide model or tool execution to MECA. The app owns provider credentials and target access; MECA binds prepared calls to frozen arguments, request context and connection identity, then records observed effects. Preparation does not request user consent. [Host boundary](docs/host.md#ownership-and-authentication).
-- The [configuration guide](docs/configuration.md#api-key-encryption-and-recovery) owns credential storage, backup and deletion requirements. Keep secrets out of Git and public reports.
+Commands run with the host user's permissions without an approval prompt. A project directory and an authenticated connection do not sandbox execution. Only grant access to trusted clients, servers and applications.
+
+- [Tool execution and data sharing](docs/codemode.md#execution-boundaries)
+- [Server authentication](docs/server.md#authentication-and-network)
+- [External host access](docs/host.md#ownership-and-authentication)
+- [Credential storage and recovery](docs/configuration.md#api-key-encryption-and-recovery)

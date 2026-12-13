@@ -16,7 +16,7 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/provider/connection"
-	toolcatalog "github.com/keonho-kim/meca/internal/tools/local/catalog"
+	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
 func TestNativeChatCallsAssembleAfterCompletion(t *testing.T) {
@@ -92,7 +92,7 @@ func TestNativeToolsAreEncoded(t *testing.T) {
 }
 
 func TestActionReasonIsFirstInWireSchema(t *testing.T) {
-	definitions := toolcatalog.Definitions("edit_file", "write_file", "execute_command")
+	definitions := catalogtest.Only("edit_file", "write_file", "execute_command")
 	request := modelapi.Request{ModelID: "m", Tools: definitions}
 	for _, kind := range []connection.ProviderKind{connection.VLLM, connection.LMStudio, connection.Claude, connection.Gemini} {
 		t.Run(string(kind), func(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	localcatalog "github.com/keonho-kim/meca/internal/tools/local/catalog"
+	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
 func TestWorkReleaseAndNamedRestorationArguments(t *testing.T) {
@@ -23,7 +23,7 @@ func TestWorkReleaseAndNamedRestorationArguments(t *testing.T) {
 	if _, err := Parse(toolapi.Call{Name: "add_team_member", Arguments: []byte(`{"message":"Review","member_name":"Hana"}`)}); err == nil {
 		t.Fatal("missing invitation domain accepted")
 	}
-	definitions := localcatalog.Definitions("create_directory")
+	definitions := catalogtest.Only("create_directory")
 	if _, err := toolapi.ValidateArguments(definitions[0], []byte(`{"paths":[]}`)); err == nil {
 		t.Fatal("work release weakened directory arguments")
 	}

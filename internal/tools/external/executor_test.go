@@ -14,6 +14,7 @@ import (
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/host/hosttest"
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
@@ -55,7 +56,7 @@ func TestCancellationPreservesActualEffect(t *testing.T) {
 					_ = host.Decode(event.Payload, &p)
 					effects.Add(1)
 					cancel()
-					value = Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: host.EncodeResult(tool.Result{Started: true, Failed: true, Content: json.RawMessage(`{"saved":true,"partial":true}`), Versions: map[string]string{"canvas:one": "r2"}})}
+					value = Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: hosttest.EncodeResult(tool.Result{Started: true, Failed: true, Content: json.RawMessage(`{"saved":true,"partial":true}`), Versions: map[string]string{"canvas:one": "r2"}})}
 				default:
 					continue
 				}
@@ -109,7 +110,7 @@ func TestStaleRevisionRetainsNoEffect(t *testing.T) {
 				case "tool.execute":
 					var p ExecuteRequest
 					_ = host.Decode(event.Payload, &p)
-					value = Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: host.EncodeResult(tool.Result{Failed: true, Failure: &fault.Failure{Code: diag.StaleTarget, Detail: diag.Text(diag.HostConflict)}, Content: json.RawMessage(`{}`)})}
+					value = Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: hosttest.EncodeResult(tool.Result{Failed: true, Failure: &fault.Failure{Code: diag.StaleTarget, Detail: diag.Text(diag.HostConflict)}, Content: json.RawMessage(`{}`)})}
 				default:
 					continue
 				}

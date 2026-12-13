@@ -5,13 +5,13 @@
 package browser
 
 import (
-	"github.com/keonho-kim/meca/internal/processmemory"
 	"os"
 	"strconv"
 	"sync"
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/processmemory"
 )
 
 var browserCapacity = sync.OnceValues(func() (chan struct{}, error) {
@@ -26,13 +26,20 @@ var browserCapacity = sync.OnceValues(func() (chan struct{}, error) {
 	return make(chan struct{}, maximum), nil
 })
 
-func acquireBrowser() (func(), error) {
+func checkPressure() error {
 	pressure, err := processmemory.Pressure()
 	if err != nil {
-		return nil, fault.Errorf(diag.BrowserMemoryObservation, err)
+		return fault.Errorf(diag.BrowserMemoryObservation, err)
 	}
 	if pressure {
-		return nil, fault.New(diag.ResourceExhausted, diag.BrowserMemoryPressure)
+		return fault.New(diag.ResourceExhausted, diag.BrowserMemoryPressure)
+	}
+	return nil
+}
+
+func acquireBrowser() (func(), error) {
+	if err := checkPressure(); err != nil {
+		return nil, err
 	}
 	return reserveBrowser()
 }

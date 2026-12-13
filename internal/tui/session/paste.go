@@ -26,6 +26,10 @@ func (a *app) pasteBoundary(start bool) {
 		a.paste = true
 		a.pasted = pasteInput{}
 		switch {
+		case a.question != nil:
+			a.pasted.editor, a.pasted.singleLine = &a.question.editor, true
+		case a.page == "mcp" && a.mcp.editing:
+			a.pasted.editor, a.pasted.singleLine = &a.mcp.editor, true
 		case a.page == "chat" || a.page == "files" && a.files.browser.Input && a.files.filePreview == nil && !a.files.fileSendConfirm:
 			a.pasted.editor = &a.compose.editor
 		case a.page == "model" && a.connection.modelForm != nil && a.connection.modelForm.Editing && !a.connection.modelForm.Confirm:

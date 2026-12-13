@@ -50,6 +50,8 @@ func TestNativeBrowser(t *testing.T) {
 	invoke(Request{Action: "open", URL: server.URL})
 	invoke(Request{Action: "fill", Target: "#entry", Value: "--cdp SECRET"})
 	invoke(Request{Action: "click", Target: "button"})
+	// Reopening the live location must preserve edits and scroll state.
+	invoke(Request{Action: "open", URL: server.URL})
 	out := invoke(Request{View: "text", Selector: "#status"})
 	if !strings.Contains(out.Text, "MASKED") || strings.Contains(out.Text, "SECRET") {
 		t.Fatal(out)

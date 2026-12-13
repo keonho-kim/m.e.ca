@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"path/filepath"
 
 	"github.com/keonho-kim/meca/internal/host"
@@ -30,7 +31,7 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/serverrequests"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
 	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 
@@ -40,7 +41,7 @@ import (
 
 type projectDependencies struct {
 	host        *host.Registry
-	webFetch    *webfetch.Client
+	browsers    *browser.Engine
 	home, state string
 	sessions    *sqlite.Sessions
 	vault       *credentials.Vault
@@ -101,7 +102,10 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 		return
 	}
 	cleanup = append(cleanup, files.Close)
-	application, err := server.New(ctx, server.Options{
+	connections := mcp.New(state, mode.Project, vault)
+	connections.Apps = mode.ServerOptions.UI
+	cleanup = append(cleanup, connections.Close)
+	application, err := server.New(ctx, server.Options{MCP: connections,
 		BindTools: bindServerTools(d.host), Attachments: attachments, WorkspaceID: workspaceID, Feed: feed, Capacity: capacity, Effects: effects, CurrentConfig: current,
 		ModelCredentials: vault,
 		Delete:           func(ctx context.Context, id string) error { return sessions.DeleteConversation(ctx, mode.Project, id) },
@@ -164,7 +168,7 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 		Concurrency: mode.ServerOptions.Concurrency,
 		Config:      cfg, Ledger: ledger, Skills: skillReader, Mutations: mutationLedger, References: sqlite.ProjectReferences{Sessions: sessions, Project: mode.Project},
 		Open: func(ctx context.Context, id string, create bool, defaults config.Config) (*server.Conversation, error) {
-			c, err := openServerSession(ctx, mode, defaults, home, state, sessions, vault, skillReader, id, create, d.webFetch, d.host)
+			c, err := openServerSession(ctx, mode, defaults, home, state, sessions, vault, skillReader, id, create, d.browsers, d.host, connections)
 			if err != nil {
 				return nil, err
 			}

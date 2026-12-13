@@ -19,8 +19,7 @@ func TestNativeArgumentsValidateAndPreserveLiterals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var content string
-	if err := json.Unmarshal(values["content"], &content); err != nil || content != "\n  code\n\n" {
+	if content := values["content"]; content != "\n  code\n\n" {
 		t.Fatalf("content=%q err=%v", content, err)
 	}
 	for _, invalid := range []string{

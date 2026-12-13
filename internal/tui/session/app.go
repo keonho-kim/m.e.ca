@@ -27,6 +27,9 @@ func Run(ctx context.Context, screen tcell.Screen, opts Options) (action Action,
 	app := &app{opts: opts, language: locale.Resolve(ctx, opts.Config.Language), screen: screen, events: make(chan notice, 64), page: "chat", chat: chatState{output: viewport.View{Follow: true, Collapsed: true}}}
 	app.chat.output.AutoCollapseThinking = opts.Config.UI.AutoCollapseThinking
 	app.ctx, app.cancel = context.WithCancel(ctx)
+	if opts.MCP != nil {
+		opts.MCP.NotifyInput = func() { _ = app.post(app.ctx, notice{MCPInput: true}) }
+	}
 	defer app.shutdown()
 	if err = app.restore(); err != nil {
 		return Exit, err

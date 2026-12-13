@@ -25,7 +25,7 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	nativebrowser "github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
-	"github.com/keonho-kim/meca/internal/tools/local/catalog"
+	"github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
 type inspectTools struct {
@@ -34,7 +34,7 @@ type inspectTools struct {
 }
 
 func (e inspectTools) Definitions() []toolapi.Definition {
-	return catalog.Definitions(toolapi.BrowserInspect, "list_skills")
+	return catalogtest.Only(toolapi.BrowserInspect, "list_skills")
 }
 
 func (e inspectTools) ObservationCursors(context.Context) ([]toolapi.ObservationCursor, error) {

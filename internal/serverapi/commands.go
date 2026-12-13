@@ -6,6 +6,7 @@ package serverapi
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"sync"
 	"time"
 
@@ -105,6 +106,17 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		defer release()
 	}
 	switch op := cmd.GetOperation().(type) {
+	case *v1.Command_Mcp:
+		in := op.Mcp
+		if in == nil {
+			return a.errorReply(cmd.GetId(), faults.New(diagcatalog.InvalidArgument, diagcatalog.MCPInvalid, "request")), nil
+		}
+		q := mcp.Request{Action: in.Action, Server: mcp.Server{Sampling: in.Sampling, Roots: in.Roots, Name: in.Name, Scope: in.Scope, Revision: in.Revision, Transport: in.Transport, Target: in.Target, Args: in.Args, Env: in.Env, Disabled: in.Disabled}, Secret: in.Secret, ClearSecret: in.ClearSecret, Params: []byte(in.ParamsJson)}
+		var data []byte
+		data, err = a.Service.MCP(ctx, q)
+		if err == nil {
+			reply.Result = &v1.Reply_Mcp{Mcp: &v1.MCPResult{ResultJson: string(data)}}
+		}
 	case *v1.Command_ListSkills:
 		err = a.listSkills(ctx, op.ListSkills, reply)
 	case *v1.Command_GetSkill:

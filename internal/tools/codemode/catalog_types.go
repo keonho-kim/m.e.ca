@@ -6,12 +6,15 @@ package codemode
 
 import (
 	"encoding/json"
+	"strings"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func parameterType(kind toolapi.ParameterKind) string {
 	switch kind {
+	case toolapi.JSONObject:
+		return "Record<string, unknown>"
 	case toolapi.Integer:
 		return "number"
 	case toolapi.TextList:
@@ -42,8 +45,7 @@ func writeFunctionName(out catalogWriter, name string) {
 func writeObjectType(out catalogWriter, parameters []toolapi.Parameter) {
 	out.WriteString("{\n")
 	for _, p := range parameters {
-		name, _ := json.Marshal(p.Name)
-		out.Write(name)
+		writeLiteral(out, p.Name)
 		if !p.Required {
 			out.WriteByte('?')
 		}
@@ -54,8 +56,7 @@ func writeObjectType(out catalogWriter, parameters []toolapi.Parameter) {
 				if index > 0 {
 					out.WriteString(" | ")
 				}
-				literal, _ := json.Marshal(value)
-				out.Write(literal)
+				writeLiteral(out, value)
 			}
 		case p.Kind == toolapi.ObjectList:
 			writeObjectType(out, p.Fields)
@@ -66,4 +67,19 @@ func writeObjectType(out catalogWriter, parameters []toolapi.Parameter) {
 		out.WriteString(";\n")
 	}
 	out.WriteByte('}')
+}
+
+// Ordinary native names and enums need no escaping. Other values use the
+// JSON encoder, including control bytes and JavaScript line separators.
+func writeLiteral(out catalogWriter, s string) {
+	if strings.IndexFunc(s, func(r rune) bool {
+		return r < 32 || r > 126 || r == '"' || r == '\\' || r == '<' || r == '>' || r == '&'
+	}) >= 0 {
+		data, _ := json.Marshal(s)
+		out.Write(data)
+		return
+	}
+	out.WriteByte('"')
+	out.WriteString(s)
+	out.WriteByte('"')
 }

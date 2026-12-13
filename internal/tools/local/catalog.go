@@ -10,5 +10,6 @@ import (
 )
 
 func (e *Executor) Definitions() []toolapi.Definition {
-	return toolcatalog.AvailableDefinitions(e.browser.AvailableTools())
+	browser, fetch := e.browser.AvailableTools()
+	return toolcatalog.AvailableDefinitions(browser, fetch, e.mcp.EnabledNames())
 }

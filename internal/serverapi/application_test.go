@@ -8,6 +8,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -19,7 +20,7 @@ func TestApplicationCommandsAndEditor(t *testing.T) {
 	f := newFixture(t, nil)
 	transport := nativeTransport(t, f, "sse")
 	catalog := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_CommandCatalog{CommandCatalog: &v1.Empty{}}}).GetCommandCatalog()
-	if len(catalog.GetItems()) != 6 {
+	if !slices.ContainsFunc(catalog.GetItems(), func(item *v1.CommandDescription) bool { return item.Name == "!mcp" }) {
 		t.Fatal(catalog)
 	}
 	for _, text := range []string{"!new", "!quit", ":q"} {

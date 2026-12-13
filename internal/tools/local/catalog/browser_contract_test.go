@@ -46,7 +46,7 @@ func TestCatalogEnumValuesSatisfyTheirParameterContracts(t *testing.T) {
 			check(name+"."+parameter.Name, parameter.Fields)
 		}
 	}
-	for _, definition := range Definitions() {
+	for _, definition := range AvailableDefinitions(true, true, "sample") {
 		check(definition.Name, definition.Parameters)
 	}
 }

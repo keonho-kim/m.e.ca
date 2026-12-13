@@ -19,7 +19,7 @@ func TestCommandWaitArgument(t *testing.T) {
 			t.Fatalf("%s: %v", value, err)
 		}
 	}
-	for _, definition := range Definitions() {
+	for _, definition := range AvailableDefinitions(true, true, "sample") {
 		if definition.Name != "wait_command" {
 			continue
 		}

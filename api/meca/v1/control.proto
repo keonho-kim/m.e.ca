@@ -61,7 +61,24 @@ message Command {
     RequestLookup lookup_mutation = 53;
     SessionTarget session_usage = 51;
     HistorySearch search_history = 54;
+    MCPRequest mcp = 55;
   }
+}
+message MCPRequest {
+  string action = 1;
+  string name = 2;
+  string scope = 3;
+  string revision = 4;
+  string transport = 5;
+  string target = 6;
+  repeated string args = 7;
+  string env = 8;
+  bool disabled = 9;
+  string secret = 10;
+  bool clear_secret = 11;
+  string params_json = 12;
+  bool sampling = 13;
+  bool roots = 14;
 }
 message SelectSession { string session_id = 1; bool create = 2; }
 message SessionListRequest { string cursor = 1; int32 limit = 2; }

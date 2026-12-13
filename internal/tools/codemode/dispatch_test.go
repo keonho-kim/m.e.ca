@@ -8,6 +8,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func replyScript(reply func(context.Context, []Call) ([]Reply, error)) Dispatch {
@@ -38,7 +40,7 @@ func TestFastResultStartsContinuationBeforeSlowSibling(t *testing.T) {
 		const value = await fast;
 		await tools.read({id: value});
 		return await slow;
-	`, []string{"read"}, func(_ context.Context, calls []Call, deliver Deliver) error {
+	`, []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
 		if len(calls) != 2 {
 			t.Fatalf("initial calls=%+v", calls)
 		}
@@ -63,7 +65,7 @@ func TestPendingLimitIncludesAlreadyDispatchedCalls(t *testing.T) {
 		await pending[0];
 		pending.push(tools.read({}), tools.read({}));
 		return await Promise.all(pending);
-	`, []string{"read"}, func(_ context.Context, calls []Call, deliver Deliver) error {
+	`, []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
 		_, err := deliver(calls[0].ID, Reply{Value: json.RawMessage(`true`)})
 		return err
 	})

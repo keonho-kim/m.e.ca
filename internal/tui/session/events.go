@@ -18,6 +18,8 @@ import (
 )
 
 type notice struct {
+	MCPInput        bool
+	MCP             *mcpNotice
 	LanguageSave    *languageSaveResult
 	ImagePaste      *imagePasteNotice
 	Skills          *skillNotice
@@ -88,6 +90,14 @@ func (a *app) receive(n notice) {
 		return
 	}
 
+	if n.MCPInput {
+		a.refreshMCPInput()
+		return
+	}
+	if n.MCP != nil {
+		a.receiveMCP(n.MCP)
+		return
+	}
 	if n.Skills != nil {
 		a.receiveSkills(n.Skills)
 		return

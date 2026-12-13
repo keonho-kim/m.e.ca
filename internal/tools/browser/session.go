@@ -10,16 +10,22 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/tools/browser/runtime"
+	"github.com/keonho-kim/meca/internal/tools/browser/telemetry"
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 )
 
 type Session struct {
+	recent                                   documentView
+	pending                                  string
+	engine                                   *Engine
 	gate                                     chan struct{}
 	mu                                       sync.Mutex
 	address                                  string
@@ -35,8 +41,12 @@ type Session struct {
 	helperStarted, stopped                   bool
 }
 
-func New(state, base string, redact func(string) string, version func() int, access *webfetch.Client) *Session {
-	return &Session{gate: make(chan struct{}, 1), state: state, base: base, redact: redact, version: version, prepare: runtime.OpenInstalled,
+func New(state, base string, redact func(string) string, version func() int, engine *Engine) *Session {
+	var access *webfetch.Client
+	if engine != nil {
+		access = engine.client
+	}
+	return &Session{engine: engine, gate: make(chan struct{}, 1), state: state, base: base, redact: redact, version: version, prepare: runtime.OpenInstalled,
 		documents: webfetch.NewDocuments(access, base, redact, version)}
 }
 
@@ -52,6 +62,18 @@ func (s *Session) setAddress(value string) { s.mu.Lock(); s.address = value; s.m
 func (s *Session) start(ctx context.Context) (err error) {
 	if s.work != "" {
 		return nil
+	}
+	// Register before provisioning so shutdown cannot miss a starting helper.
+	if !s.engine.used(s) {
+		return fault.Errorf(diag.BrowserClosed)
+	}
+	defer func() {
+		if err != nil {
+			s.engine.forget(s)
+		}
+	}()
+	if err := s.engine.evictIdleRenderer(); err != nil {
+		return err
 	}
 	release, err := acquireBrowser()
 	if err != nil {
@@ -109,6 +131,18 @@ func (s *Session) Run(ctx context.Context, r Request, expectedURL string) (out P
 	if err := ctx.Err(); err != nil {
 		return out, err
 	}
+	defer func() {
+		if s.work != "" && !s.stopped {
+			s.engine.used(s)
+			if err == nil && telemetry.Enabled(ctx) {
+				if data, readErr := os.ReadFile(filepath.Join(s.sockets, s.name+".pid")); readErr == nil {
+					if pid, parseErr := strconv.Atoi(strings.TrimSpace(string(data))); parseErr == nil {
+						telemetry.Observe(ctx, pid, "interactive")
+					}
+				}
+			}
+		}
+	}()
 	fresh := s.work == ""
 	defer func() {
 		if (ctx.Err() != nil || fresh && err != nil) && s.work != "" {
@@ -122,6 +156,14 @@ func (s *Session) Run(ctx context.Context, r Request, expectedURL string) (out P
 	}
 	if r.Action == "close" {
 		return out, s.closeLocked(ctx)
+	}
+	if s.work == "" {
+		if r.Interaction() && s.pending != expectedURL {
+			return out, fault.Errorf(diag.BrowserStale)
+		}
+		if page, ok, err := s.reuseDocument(ctx, r); ok || err != nil {
+			return page, err
+		}
 	}
 	if r.Action != "open" && (s.work == "" || s.stopped) {
 		return out, fault.Errorf(diag.BrowserClosed)
@@ -144,6 +186,16 @@ func (s *Session) Run(ctx context.Context, r Request, expectedURL string) (out P
 		}
 		if address != expectedURL {
 			return out, fault.Errorf(diag.BrowserStale)
+		}
+	}
+	// An open of the current live location should not reset forms or scroll.
+	if r.Action == "open" && pageLocation(s.Current()) == pageLocation(r.URL) {
+		current, err := s.url(ctx)
+		if err != nil {
+			return out, err
+		}
+		if pageLocation(current) == pageLocation(r.URL) {
+			return Page{URL: s.redact(current), Text: diag.Text(diag.BrowserActionCompleted)}, nil
 		}
 	}
 	if r.Action == "open" || r.Action == "reload" || r.Action == "back" || r.Action == "forward" {
@@ -187,6 +239,11 @@ func (s *Session) Close(ctx context.Context) error {
 	return errors.Join(documentsErr, s.closeLocked(ctx))
 }
 func (s *Session) closeLocked(ctx context.Context) error {
+	s.recent = documentView{}
+	if s.pending != "" {
+		s.pending = ""
+		s.setAddress("")
+	}
 	if s.work == "" {
 		return nil
 	}
@@ -198,6 +255,7 @@ func (s *Session) closeLocked(ctx context.Context) error {
 			}
 			receipt.Close()
 		}
+		s.engine.forget(s)
 		s.stopped = true
 		s.results = nil
 		s.snapshot = snapshotBaseline{}

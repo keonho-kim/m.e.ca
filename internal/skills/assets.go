@@ -1,7 +1,7 @@
 // Purpose: Read a stable bounded binary reference through the verified skill-file boundary.
 // Pattern: Asset I/O boundary.
 // Usage: The existing local raster decoder consumes ResourceBytes for skill images.
-// Related: internal/skills/resources.go, internal/tools/local/skill_image.go.
+// Related: internal/skills/resources.go, internal/tools/vision/image.go.
 package skills
 
 import (

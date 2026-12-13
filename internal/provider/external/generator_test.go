@@ -13,6 +13,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/model"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/host/hosttest"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
@@ -52,7 +53,7 @@ func TestPreparedLifetimeAndRunIsolation(t *testing.T) {
 				case "model.generate":
 					generates.Add(1)
 					for i, event := range []model.Event{{Delta: "old", Streaming: true}, {Retry: &model.Retry{Attempt: 2, MaxAttempts: 2}}, {Delta: "new", ReplaceOutput: true, Done: true}} {
-						body, _ := json.Marshal(host.EncodeEvent(event))
+						body, _ := json.Marshal(hosttest.EncodeEvent(event))
 						kind := "event"
 						if event.Done {
 							kind = "done"
@@ -128,7 +129,7 @@ func TestIncompleteCallsAreRejected(t *testing.T) {
 					payload = Prepared{Ref: e.Call}
 				case "model.generate":
 					kind = "event"
-					payload = host.EncodeEvent(model.Event{Calls: []tool.Call{{ID: "p", Name: "codemode", Arguments: json.RawMessage(`{"code":"return 1"}`)}}})
+					payload = hosttest.EncodeEvent(model.Event{Calls: []tool.Call{{ID: "p", Name: "codemode", Arguments: json.RawMessage(`{"code":"return 1"}`)}}})
 				default:
 					continue
 				}

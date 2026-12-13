@@ -13,7 +13,7 @@ import (
 )
 
 func TestCatalogDefinitionsDoNotExposePrivateSchema(t *testing.T) {
-	before, err := json.Marshal(Definitions())
+	before, err := json.Marshal(AvailableDefinitions(true, true, "sample"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,10 +27,10 @@ func TestCatalogDefinitionsDoNotExposePrivateSchema(t *testing.T) {
 			mutate(parameters[i].Fields)
 		}
 	}
-	for _, definition := range Definitions() {
+	for _, definition := range AvailableDefinitions(true, true, "sample") {
 		mutate(definition.Parameters)
 	}
-	after, err := json.Marshal(Definitions())
+	after, err := json.Marshal(AvailableDefinitions(true, true, "sample"))
 	if err != nil || string(before) != string(after) {
 		t.Fatal("returned definitions exposed shared mutable schemas")
 	}
@@ -47,11 +47,17 @@ func TestActionReasonContract(t *testing.T) {
 		{"write_file", `"path":"note.txt","content":"ready"`},
 		{"edit_file", `"path":"note.txt","edits":[{"old_text":"ready","new_text":"done"}]`},
 	} {
-		definitions := Definitions(tc.name)
-		if len(definitions) != 1 || !MatchesParameters(definitions[0]) {
+		var definition toolapi.Definition
+		for _, candidate := range AvailableDefinitions(false, false, "") {
+			if candidate.Name == tc.name {
+				definition = candidate
+				break
+			}
+		}
+		if !MatchesParameters(definition) {
 			t.Fatalf("missing or incompatible definition for %s", tc.name)
 		}
-		encoded, err := json.Marshal(definitions[0].JSONSchema())
+		encoded, err := json.Marshal(definition.JSONSchema())
 		var schema struct {
 			Properties map[string]struct{ MaxLength int }
 		}

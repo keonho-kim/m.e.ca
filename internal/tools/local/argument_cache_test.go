@@ -11,12 +11,12 @@ import (
 	"time"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	toolcatalog "github.com/keonho-kim/meca/internal/tools/local/catalog"
+	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
 func TestArgumentAdmissionSharesOnlyMatchingCatalogValidation(t *testing.T) {
 	e := &Executor{}
-	definition := toolcatalog.Definitions("write_file")[0]
+	definition := catalogtest.Only("write_file")[0]
 	call := toolapi.Call{ID: "call_one", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Update local fixture","path":"a","content":"old"}`)}
 	if err := e.ValidateCallArguments(call, definition); err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestArgumentAdmissionSharesOnlyMatchingCatalogValidation(t *testing.T) {
 
 func TestReasonToleranceBeyondArgumentCache(t *testing.T) {
 	e := &Executor{}
-	definition := toolcatalog.Definitions("write_file")[0]
+	definition := catalogtest.Only("write_file")[0]
 	body, err := json.Marshal(map[string]string{
 		"reason": strings.Repeat("r", 65), "path": "note.txt",
 		// The cache charges both raw and parsed bytes. The envelope pushes this over its budget.

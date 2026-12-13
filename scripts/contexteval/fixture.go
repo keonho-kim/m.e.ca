@@ -21,7 +21,7 @@ func executeFixture(ctx context.Context, c evalCase, call toolapi.Call, s *sampl
 		return "", faults.Errorf(diag.ContextEvalCall, call.Name)
 	}
 	s.Trace = append(s.Trace, args.Code)
-	result, cause := codemode.Run(ctx, args.Code, []string{"read_fixture"}, func(_ context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
+	result, cause := codemode.Run(ctx, args.Code, []toolapi.Definition{{Name: "read_fixture"}}, func(_ context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
 		for len(calls) > 0 {
 			pending := calls[0]
 			calls = calls[1:]
@@ -52,7 +52,8 @@ func executeFixture(ctx context.Context, c evalCase, call toolapi.Call, s *sampl
 
 func evaluationRequest(model string, c evalCase, body, prefix string) modelapi.Request {
 	inspect := toolapi.Definition{Name: "read_fixture", Description: "Returns a string containing the complete original JSON envelope {status,result,tool_calls}. Parse the string with JSON.parse, then use .result. Example: const value = JSON.parse(await tools.read_fixture({path:'fixture'})).result; The read is deterministic, in memory, with no external effects.", Parameters: []toolapi.Parameter{{Name: "path", Kind: toolapi.Text, Required: true, MaxBytes: 64}}}
-	return modelapi.Request{ModelID: model, MaxOutput: 16384, Temperature: new(0.0), Thinking: new(false), Tools: []toolapi.Definition{codemode.Definition([]toolapi.Definition{inspect})}, Messages: []modelapi.Message{
+	tools := []toolapi.Definition{inspect}
+	return modelapi.Request{ModelID: model, MaxOutput: 16384, Temperature: new(0.0), Thinking: new(false), Tools: []toolapi.Definition{codemode.SizedDefinition(tools, codemode.DefinitionBytes(tools))}, Messages: []modelapi.Message{
 		{Role: "system", Content: "Read the observed tool result carefully. Answer the question using all records. Output only the requested final JSON, without explanation or code fences. Every codemode call has fresh variables; if computation needs the original value, read JSON.parse(await tools.read_fixture({path:'fixture'})).result."},
 		{Role: "user", Content: prefix + "Inspect the following recorded tool result."},
 		{Role: "assistant", Calls: []toolapi.Call{{ID: "observed", Name: "codemode", Arguments: []byte("{\"code\":\"return JSON.parse(await tools.read_fixture({path:\\\"fixture\\\"})).result;\"}")}}},

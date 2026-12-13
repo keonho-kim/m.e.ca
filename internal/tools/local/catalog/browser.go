@@ -15,14 +15,14 @@ func browserSpecifications() []Specification {
 	text := func(name, description string, max int) tool.Parameter {
 		return tool.Parameter{Name: name, Description: description, Kind: tool.Text, MaxBytes: max, AllowEmpty: true}
 	}
-	action := text("action", "Browser action. Open starts an isolated session with the installed browser and helper. Close releases it. Inspect after dependent actions.", 32)
+	action := text("action", "Browser action. Open reuses the current URL or recent read-only document text. Reload forces a fresh live page. Close releases it. Inspect after dependent actions.", 32)
 	action.Required = true
 	action.Values = []string{"open", "click", "fill", "press", "hover", "select", "check", "uncheck", "scroll", "wait", "back", "forward", "reload", "viewport", "close"}
 	view := text("view", "Choose snapshot to find page elements, text to read content, errors to diagnose failures, or screenshot to check appearance. Omit when continuing with result_id.", 16)
 	view.Values = []string{"snapshot", "text", "screenshot", "errors"}
 	return []Specification{
 		{tool.BrowserAction, "Browser action",
-			"Open a URL, navigate between pages, interact with controls, or prepare a page for inspection by waiting for an element, scrolling or resizing the viewport. " +
+			"Use for interactions or visual checks. Prefer web_fetch for document text. Open a URL or prepare a page by waiting, scrolling or resizing the viewport. " +
 				"Uses one isolated browser for this request. Returns the current page URL (url) and a completion message (text), or an empty object on close. " +
 				"Use tools.browser_inspect to check the resulting page. Requires system scope. " +
 				"Pass structured fields, never shell commands, arbitrary JavaScript, browser flags, local file URLs or user profiles. " +
@@ -54,7 +54,7 @@ func browserSpecifications() []Specification {
 				{Name: "limit", Description: "Text bytes per page: default 2048 for a new observation and 8192 for a stored result; minimum 4, maximum 16384.", Kind: tool.Integer, Max: 16384},
 			}, policy.Command},
 		{tool.WebFetch, diag.Text(diag.WebFetchReading),
-			"Read one HTML, Markdown or plain text document by HTTP(S) URL. Returns a page of body text (text). HTML main content is returned as Markdown. " +
+			"Read a URL including JavaScript-rendered text in one call; reuse this result without opening a second browser. Returns a page of body text (text). HTML main content is returned as Markdown. " +
 				"The first result includes the final URL without query or fragment (url) and the title when available (title). Requires installed Chrome or Chromium. " +
 				"For visual evidence, use tools.browser_inspect with view=screenshot on an open browser. HTML is rendered in an isolated tab with same-origin read requests. " +
 				"Public URLs are available directly. For a local or private address, use the exact URL supplied in the current user instruction. " +

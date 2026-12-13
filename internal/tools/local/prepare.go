@@ -12,6 +12,7 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/tools/local/textformat"
+	"github.com/keonho-kim/meca/internal/tools/mcptool"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
@@ -38,6 +39,17 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 	if err := scope.Check(); err != nil {
 		return nil, err
 	}
+	var remote *mcpOperation
+	if spec.Name == "mcp" {
+		server, metadata, err := mcptool.Bind(executor.mcp, input.Action, input.Server)
+		if err != nil {
+			return nil, err
+		}
+		remote = &mcpOperation{server: server}
+		if metadata {
+			spec.Effect = policy.Read
+		}
+	}
 	if spec.Name == "execute_command" || spec.Effect == policy.Change {
 		release, err := workspacegate.Acquire(ctx)
 		if err != nil {
@@ -51,7 +63,7 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 			}
 		}()
 	}
-	texts := []string{input.Content, input.Command, input.Reason, input.URL, input.Value, input.Target, input.Selector}
+	texts := []string{input.Content, input.Command, input.Reason, input.URL, input.Value, input.Target, input.Selector, string(input.Params)}
 	for _, edit := range input.Edits {
 		texts = append(texts, edit.OldText, edit.NewText)
 	}
@@ -70,6 +82,9 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 		return nil, faults.Errorf(diagcatalog.LocalCommandsAreStillRunningWaitCommandOr)
 	}
 	switch spec.Name {
+	case "mcp":
+		initialize(&remote.operation)
+		return remote, nil
 	case toolapi.WebFetch:
 		op := &webFetchOperation{}
 		initialize(&op.operation)

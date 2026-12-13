@@ -17,6 +17,7 @@ import (
 	"testing/synctest"
 
 	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/tools/vision"
 )
 
 func TestViewImageSnapshotAndPathPolicy(t *testing.T) {
@@ -86,7 +87,7 @@ func TestSharedImageAdmission(t *testing.T) {
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			_, err := (&skillOperation{operation: operation{executor: second}}).readImage(ctx, nil)
+			_, err := vision.Skill(ctx, second.imageReads, nil, "blocked")
 			done <- err
 		}()
 		synctest.Wait()

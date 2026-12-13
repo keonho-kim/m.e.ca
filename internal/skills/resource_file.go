@@ -1,7 +1,7 @@
 // Purpose: Own one verified resource descriptor through sniffing, paging and optional image loading.
 // Pattern: Explicit filesystem read lease.
 // Usage: Server ReadFile and local skill tools close ResourceFile after their complete read.
-// Related: internal/skills/resources.go, internal/skills/assets.go, internal/tools/local/skill_image.go.
+// Related: internal/skills/resources.go, internal/skills/assets.go, internal/tools/vision/image.go.
 package skills
 
 import (

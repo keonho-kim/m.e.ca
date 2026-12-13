@@ -15,6 +15,9 @@ func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active
 	if len(calls) == 0 {
 		return toolapi.BatchPlan{PreparationConcurrency: 1}, nil
 	}
+	if calls[0].Name == "mcp" {
+		return e.Local.ParallelBatch(ctx, scope, active, calls, maximum)
+	}
 	if calls[0].Name != "execute_command" {
 		if len(active) != 0 {
 			return toolapi.BatchPlan{PreparationConcurrency: 1}, nil

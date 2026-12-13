@@ -9,6 +9,10 @@ import (
 )
 
 func (a *app) renderMenu(w, h int) {
+	if a.page == "mcp" {
+		a.renderMCP(w, h)
+		return
+	}
 	if a.page == "skills" {
 		a.renderSkills(w, h)
 		return

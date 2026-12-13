@@ -24,6 +24,7 @@ var catalog = []struct {
 	{"!team", "Toggle team mode", Team},
 	{"!skills", "Skills · descriptions · instructions", Skills},
 	{compactCommand, "Compact conversation context", Compact},
+	{"!mcp", "MCP servers", MCP},
 }
 
 func Suggestions(input string, describe func(string) string) []Suggestion {

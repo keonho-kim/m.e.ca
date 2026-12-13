@@ -6,6 +6,7 @@ package session
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
@@ -26,6 +27,7 @@ import (
 )
 
 type Options struct {
+	MCP          *mcp.Runtime
 	ReadImage    func(context.Context) (media.Image, error)
 	Home, State  string
 	Config       config.Config
@@ -42,6 +44,8 @@ type Options struct {
 	Vault        *credentials.Vault
 }
 type app struct {
+	question                    *mcpPrompt
+	mcp                         mcpScreen
 	skills                      skillBrowserState
 	team                        teamMode
 	files                       fileBrowserState

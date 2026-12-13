@@ -33,6 +33,7 @@ type incoming struct {
 }
 
 type pipe struct {
+	pid        int
 	ctx        context.Context
 	input      *os.File
 	output     *os.File
@@ -51,11 +52,17 @@ func (p *pipe) read() {
 	defer close(p.readerDone)
 	defer close(p.messages)
 	r := bufio.NewReaderSize(p.output, 32<<10)
+	var scratch []byte
 	for {
-		wire, err := readFrame(r)
+		wire, err := readFrame(r, &scratch)
 		var frame message
 		if err == nil {
 			err = json.Unmarshal(wire, &frame)
+			// RawMessage owns its bytes after decoding. A spike must not pin
+			// a multi-megabyte backing array between documents.
+			if cap(scratch) > 512<<10 {
+				scratch = nil
+			}
 		}
 		select {
 		case p.messages <- incoming{message: frame, err: err}:
@@ -68,7 +75,7 @@ func (p *pipe) read() {
 	}
 }
 
-func readFrame(r *bufio.Reader) ([]byte, error) {
+func readFrame(r *bufio.Reader, scratch *[]byte) ([]byte, error) {
 	data, err := r.ReadSlice(0)
 	if err == nil {
 		return data[:len(data)-1], nil
@@ -76,14 +83,24 @@ func readFrame(r *bufio.Reader) ([]byte, error) {
 	if !errors.Is(err, bufio.ErrBufferFull) {
 		return nil, err
 	}
-	frame := append([]byte(nil), data...)
+	frame := (*scratch)[:0]
+	if cap(frame) < 2*len(data) {
+		frame = make([]byte, 0, 2*len(data))
+	}
+	frame = append(frame, data...)
 	for {
 		data, err = r.ReadSlice(0)
 		if len(frame)+len(data) > maxFrame {
 			return nil, fault.Errorf(diag.WebFetchBodyLimit)
 		}
+		if len(frame)+len(data) > cap(frame) {
+			grown := make([]byte, len(frame), min(maxFrame, 2*cap(frame)))
+			copy(grown, frame)
+			frame = grown
+		}
 		frame = append(frame, data...)
 		if err == nil {
+			*scratch = frame[:0]
 			return frame[:len(frame)-1], nil
 		}
 		if !errors.Is(err, bufio.ErrBufferFull) {

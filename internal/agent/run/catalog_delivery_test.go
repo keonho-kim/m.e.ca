@@ -31,7 +31,7 @@ func captureCatalog(t *testing.T, shared *SharedCatalog, browser, images bool) m
 	templates := prompt.Defaults()
 	templates.System = "fixture policy"
 	r.Prompts, r.SharedCatalog, r.ImageInput = &templates, shared, images
-	r.Tools = catalogTools{&executor{}, local.AvailableDefinitions(browser, false)}
+	r.Tools = catalogTools{&executor{}, local.AvailableDefinitions(browser, false, "sample-server")}
 	if _, err := r.Run(t.Context(), "Inspect", emit); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCatalogDelivery(t *testing.T) {
 				t.Fatal(err)
 			}
 			def := wireDeclaration(wire["tools"], code.Name)
-			if def["description"] != code.Description || !strings.Contains(wireInstructions(wire), "fixture policy") {
+			if !strings.Contains(code.Description, "sample-server") || def["description"] != code.Description || !strings.Contains(wireInstructions(wire), "fixture policy") {
 				t.Fatal("provider lost the policy or changed the executable catalog")
 			}
 			props, _ := wireSchema(def)["properties"].(map[string]any)

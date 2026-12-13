@@ -11,7 +11,7 @@ import { Layout, LayoutContent, LayoutPanel, VStack } from '@astryxdesign/core/L
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { changed, stateOptions } from '@/pages/workspace/api/queries';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
@@ -22,6 +22,7 @@ import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { captureError, describeError } from '@/shared/lib/errors';
 
+const MCPSettings = lazy(() => import('@/pages/workspace/ui/settings/mcp-settings'));
 export default function Settings({
   settings,
 }: {
@@ -107,6 +108,11 @@ export default function Settings({
                 onBusy={setModelBusy}
                 onSaved={onSaved}
               />
+              {tab === 'mcp' && (
+                <Suspense fallback={<Text>{t('loading')}</Text>}>
+                  <MCPSettings key={target.workspace} workspace={target.workspace} />
+                </Suspense>
+              )}
               <VStack hidden={tab !== 'execution'} padding={6} gap={5}>
                 <Text type="label" weight="semibold">
                   {t('team')} · {t('currentChat')}

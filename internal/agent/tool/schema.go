@@ -19,6 +19,7 @@ const (
 	SingleLineText ParameterKind = "single_line_text"
 	TextList       ParameterKind = "text_list"
 	LiteralPath    ParameterKind = "literal_path"
+	JSONObject     ParameterKind = "json_object"
 	ObjectList     ParameterKind = "object_list"
 	Integer        ParameterKind = "integer"
 )
@@ -36,7 +37,8 @@ type Parameter struct {
 type Definition struct {
 	// Native marks built-in contracts for Code Mode. External catalogs cannot supply it.
 	Native bool `json:"-"`
-	// ResultType and ResultDeclaration are trusted native catalog annotations.
+	// Native type annotations never cross an external registration boundary.
+	ArgumentType      string `json:"-"`
 	ResultType        string `json:"-"`
 	ResultDeclaration string `json:"-"`
 	Name, Description string

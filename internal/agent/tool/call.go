@@ -7,7 +7,6 @@ package tool
 
 import (
 	"encoding/json"
-
 	"unicode"
 	"unicode/utf8"
 
@@ -69,7 +68,7 @@ func (call Call) Check() error {
 	if err := call.CheckIdentity(); err != nil {
 		return err
 	}
-	if _, err := argumentObject(call.Arguments); err != nil {
+	if _, err := decodeObject(nil, call.Arguments); err != nil {
 		return err
 	}
 	return nil

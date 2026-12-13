@@ -1,27 +1,6 @@
 # Releases
 
-MECA ships `tui`, `server` and `full` archives for macOS/Linux on amd64/arm64.
-
-- [Latest release](https://github.com/keonho-kim/m.e.ca/releases/latest) · [Development](development.md).
-
-## Version rules
-
-- Tags: `v<major>.<minor>.<YYYYMMDD>`; major/minor live in [.release-version](../.release-version).
-- Automatic release dates use the current day in Asia/Seoul. Same-day publication refreshes that tag/assets to the latest verified commit.
-
-## Automatic publication
-
-- The upstream `main` push or manual [Release workflow](../.github/workflows/release.yml) publishes serially.
-
-1. Run the shared contract workflow: documentation/script checks, product race checks, development-tool tests, parser/codec fuzzing and server-tag source checks.
-2. Run native browser and embedded UI integration on Linux/macOS, plus isolated Linux clipboard and installation-recovery checks. Linux also checks WebUI units, reference-host replay and Astryx Doctor against the integration build.
-3. Verify tui/server boundaries before UI generation, build the embedded UI and check source, CLI installation/upgrade and required Chromium scenarios.
-4. Build 12 archives and verify checksums, contents, distribution tags, OS/CPU and `CGO_ENABLED=0` metadata.
-5. Check remote `main`/tag and publish. New releases upload as drafts before publication; same-day replacement confirms new assets before cleanup.
-
-- Preflight failure stops before remote-tag mutation. Publication failure requires inspecting partial tag/asset effects in Actions before retry.
-- Use `GITHUB_TOKEN` with `contents: write`; same-day refresh needs mutable releases.
-- [Contract workflow](../.github/workflows/contracts.yml) · [Integration workflow](../.github/workflows/integration.yml) · [Archive checks](../scripts/release/artifacts.sh) · [Publication](../scripts/release/publish.sh).
+Download a [release](https://github.com/keonho-kim/m.e.ca/releases/latest) for your platform. Check its SHA-256 against `checksums.txt` before extraction. Follow the [installation, upgrade and removal guide](cli.md#installation-upgrade-and-removal).
 
 ## Release archives
 
@@ -40,47 +19,19 @@ MECA ships `tui`, `server` and `full` archives for macOS/Linux on amd64/arm64.
 | `linux_arm64.tar.gz` | Linux arm64 |
 | `linux_amd64.tar.gz` | Linux/WSL x86-64 |
 
-- Every executable is named `meca` and shares installation/state/storage paths. Switching distribution replaces the executable.
-- Common commands: help, develop, install, upgrade, uninstall. The first help line identifies the kind.
-- `server` starts with `meca [path] --server`; it excludes conversation CLI/TUI, WebUI assets, cookies and UI-only routes. [Command matrix](cli.md#supported-commands).
-- Archives include the executable and notices; `full` adds `WEBUI_THIRD_PARTY_NOTICES.txt`.
-- Build with `CGO_ENABLED=0`, `godbus_no_tcp`, and the variant's optional `tui` or `server` tag. Combining both tags is invalid.
-- macOS binaries have no Apple Developer ID signature/notarization.
-- [Build boundaries](development.md#distribution-build-boundaries).
+Each archive contains `meca` and its notices. The full distribution includes WebUI notices. macOS binaries are unsigned by Apple Developer ID and are not notarized.
 
-## Download and installation
+## Version rules
 
-1. Download the matching variant/OS/CPU from the latest release.
-2. Extract and run `./meca install --migrate-sessions` when replacing an installed release. [Options](cli.md#installation).
+Tags use `v<major>.<minor>.<YYYYMMDD>`. The [version file](../.release-version) sets the major and minor numbers. Automatic publication uses the date in Asia/Seoul. A same-day release refreshes that tag and its assets.
 
-### Optional checksum verification
+## Automatic publication
 
-- Compare the archive's SHA-256 with the matching filename in the same release's `checksums.txt` before extraction.
-
-```sh
-# macOS
-shasum -a 256 meca_<version>_tui_macos_arm64.tar.gz
-
-# Linux
-sha256sum meca_<version>_full_linux_amd64.tar.gz
-```
-
-## Source installation and removal
-
-```sh
-git clone https://github.com/keonho-kim/m.e.ca.git
-cd m.e.ca
-./install.sh          # full
-```
-
-- `./install.sh`: build/install full; requires Bun 1.4.4 or later.
-- `./install.sh tui`: build/install TUI/CLI. `./install.sh server`: API only, without Bun.
-- Without Go, use a temporary, checksum-verified official SDK; downloads need curl, tar and sha256sum or shasum.
-- Remove with `meca uninstall`. [Backup/mount/permission handling](cli.md#uninstall) · [Builds](development.md#source-builds).
-
-## Upgrade
-
-- `meca upgrade` installs the latest stable matching variant/platform after checksum verification. [Switching, authentication and manual updates](cli.md#upgrade).
+1. Update [release notes](release-notes.md) for the current capabilities and operating constraints. Check the diff, upstream branch and existing release.
+2. Run the [applicable checks](development.md#change-verification). A push to `main` starts the serialized [release workflow](../.github/workflows/release.yml). Use manual dispatch only when necessary.
+3. Monitor [contracts](../.github/workflows/contracts.yml), [integration](../.github/workflows/integration.yml), build and publication. Keep every required gate enabled.
+4. Verify the public release, tag commit and notes. Confirm four archives per distribution, all 12 archives in total, and the shared `checksums.txt`. Check the [archive verification](../scripts/release/artifacts.sh) result.
+5. On failure, inspect the failed job and any partial tag or asset changes before retrying. Confirm the published commit includes the intended changes before removing merged branches.
 
 ## Local verification
 
@@ -92,20 +43,6 @@ sh scripts/build-ui.sh
 go tool -modfile=devtools/go.mod goreleaser release --snapshot --clean
 ```
 
-- Snapshot output is local `dist/` with no GitHub publication. `--clean` deletes existing outputs; move anything required first.
-- Check all 12 archives, checksums, notices, variant/platform metadata, host help and isolated-home install/uninstall.
-- For server, check non-TTY startup, authentication, absent UI routes, shutdown and upgrade variant retention.
-- Native execution requires the actual OS; cross-compilation establishes build compatibility only.
-- Publication failure/replacement/cleanup tests: `go test ./scripts/release -run TestPublishRelease`.
-- [Behavior and platform checks](development.md#change-verification).
+- Snapshot output is local `dist/` with no GitHub publication. `--clean` deletes existing outputs. Move anything required first.
 
-## GitHub publication
-
-- Inspect Actions after `main` pushes. Manual publication uses Run workflow or:
-
-```sh
-gh workflow run release.yml --ref main
-```
-
-- Body: [current release features](release-notes.md). Title/tag come from the workflow.
-- Confirm tag commit, four archives per variant and shared `checksums.txt`.
+Use the [publication script](../scripts/release/publish.sh) and workflow as the authoritative implementation. Test failure recovery with `go test ./scripts/release -run TestPublishRelease`.

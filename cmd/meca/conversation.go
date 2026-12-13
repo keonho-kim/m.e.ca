@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/mcp"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -17,12 +18,12 @@ import (
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
 	tuisession "github.com/keonho-kim/meca/internal/tui/session"
 )
 
-func runConversation(ctx context.Context, screen tcell.Screen, configuration config.Config, home, state string, store *sqlite.Store, web *webfetch.Client) (action tuisession.Action, err error) {
+func runConversation(ctx context.Context, screen tcell.Screen, configuration config.Config, home, state string, store *sqlite.Store, web *browser.Engine) (action tuisession.Action, err error) {
 	session := store.Session()
 	defer func() { err = errors.Join(err, store.Close()) }()
 	lease, leaseErr := store.LeaseSession()
@@ -34,12 +35,14 @@ func runConversation(ctx context.Context, screen tcell.Screen, configuration con
 		return tuisession.Exit, err
 	}
 	vault := &credentials.Vault{State: state}
-	executor, err := local.NewExecutor(session.ProjectRoot, home, state, vault.Redact, local.Options{WebFetch: web, RedactRange: vault.RedactRange, RedactionVersion: vault.RedactionVersion, NewChunkMask: vault.NewChunkMask})
+	connections := mcp.New(state, session.ProjectRoot, vault)
+	defer connections.Close()
+	executor, err := local.NewExecutor(session.ProjectRoot, home, state, vault.Redact, local.Options{MCP: connections, Browser: web, RedactRange: vault.RedactRange, RedactionVersion: vault.RedactionVersion, NewChunkMask: vault.NewChunkMask})
 	if err != nil {
 		return tuisession.Exit, err
 	}
 	defer func() { err = errors.Join(err, executor.Close()) }()
-	return tuisession.Run(ctx, screen, tuisession.Options{Home: home, State: state, Config: configuration, Store: store, Session: session, Tools: executor, Skills: executor.Skills(), Files: executor.Files, Vault: vault, Team: teamService(store, home, state, vault, web, nil), LoadTeamMode: store.TeamMode, SaveTeamMode: store.SetTeamMode, LoadPrompts: func() (prompt.Templates, error) { return prompts.Load(state) }, UpdateConfig: func(ctx context.Context, apply func(*config.Config)) (config.Config, error) {
+	return tuisession.Run(ctx, screen, tuisession.Options{MCP: connections, Home: home, State: state, Config: configuration, Store: store, Session: session, Tools: executor, Skills: executor.Skills(), Files: executor.Files, Vault: vault, Team: teamService(store, home, state, vault, web, nil, connections), LoadTeamMode: store.TeamMode, SaveTeamMode: store.SetTeamMode, LoadPrompts: func() (prompt.Templates, error) { return prompts.Load(state) }, UpdateConfig: func(ctx context.Context, apply func(*config.Config)) (config.Config, error) {
 		return config.Update(ctx, state, apply)
 	}})
 }

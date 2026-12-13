@@ -7,9 +7,9 @@ package codemode
 import (
 	"context"
 	"encoding/json"
-	"strconv"
 	"time"
 
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"modernc.org/quickjs"
@@ -36,11 +36,21 @@ func (r *runtime) close() {
 	}
 }
 
-func (r *runtime) install(names []string) error {
-	r.names = make(map[string]bool, len(names))
+func (r *runtime) install(definitions []toolapi.Definition) error {
+	names := make([]string, len(definitions))
+	var skills, mcp bool
+	r.names = make(map[string]bool, len(definitions))
 	r.active = make(map[int]bool)
-	for _, name := range names {
-		r.names[name] = true
+	for i, d := range definitions {
+		names[i] = d.Name
+		if d.Native {
+			skills = skills || d.Name == "list_skills"
+			mcp = mcp || d.Name == "mcp"
+		}
+		r.names[d.Name] = true
+	}
+	if err := r.vm.RegisterHostFunc("__mecaLookup", lookup(definitions)); err != nil {
+		return runtimeError(err)
 	}
 	if err := r.vm.RegisterHostFunc("__mecaCall", r.enqueue); err != nil {
 		return runtimeError(err)
@@ -49,49 +59,13 @@ func (r *runtime) install(names []string) error {
 	if err != nil {
 		return runtimeError(err)
 	}
-	if names == nil {
-		encoded = []byte(`[]`)
-	}
 	return r.step(func() error {
-		var err error
-		controller, err := r.vm.EvalValue(`(() => {
-			const call = globalThis.__mecaCall;
-			delete globalThis.__mecaCall;
-			const stringify = JSON.stringify, parse = JSON.parse;
-			const encodeUTF8 = encodeURIComponent, decodeBytes = unescape;
-			const ascii = Function.prototype.call.bind(RegExp.prototype.exec, /^[\x00-\x7f]*$/);
-			const ToolError = Error;
-			const ToolPromise = Promise;
-			const pending = new Map();
-			const tools = Object.create(null);
-			for (const name of `+string(encoded)+`) {
-				tools[name] = (args = {}) => {
-					const id = call(name, stringify(args));
-					return new ToolPromise((resolve, reject) => pending.set(id, {resolve, reject}));
-				};
-			}
-			return { tools: Object.freeze(tools), serialize(value) {
-				const text = stringify(value);
-				if (typeof text !== "string") throw new ToolError("unsupported returned JSON value");
-				const limit = `+strconv.Itoa(MaxResultBytes)+`;
-				if (text.length > limit) throw new ToolError("returned JSON size exceeds " + limit + " UTF-8 bytes");
-				if (text.length > limit / 3 && !ascii(text)) {
-					// Native codecs count UTF-8 bytes inside the bounded JS heap.
-					// JSON.stringify escapes lone surrogates before this conversion.
-					if (decodeBytes(encodeUTF8(text)).length > limit) throw new ToolError("returned JSON size exceeds " + limit + " UTF-8 bytes");
-				}
-				return text;
-			}, deliver(id, encoded, error) {
-				const entry = pending.get(id);
-				pending.delete(id);
-				const result = parse(encoded);
-				if (error) {
-					const failure = new ToolError(error);
-					failure.output = result;
-					entry.reject(failure);
-				} else entry.resolve(result);
-			}};
-		})()`, quickjs.EvalGlobal)
+		factory, err := bridgeFactory(r.vm)
+		if err != nil {
+			return err
+		}
+		defer factory.Free()
+		controller, err := factory.CallValue(quickjs.UndefinedValue, string(encoded), skills, mcp, MaxResultBytes)
 		if err != nil {
 			return err
 		}

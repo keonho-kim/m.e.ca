@@ -16,7 +16,7 @@ import (
 )
 
 func TestCatalogDeclarationsAreUsable(t *testing.T) {
-	definitions := append(local.Definitions(), team.Definitions()...)
+	definitions := append(local.AvailableDefinitions(true, true, "sample"), team.Definitions()...)
 	// A valid app name can begin with a digit. Text supplied by the app must
 	// stay inside the comment even when it contains a comment terminator.
 	definitions = append(definitions, tool.Definition{
@@ -25,7 +25,15 @@ func TestCatalogDeclarationsAreUsable(t *testing.T) {
 			{Name: "value", Description: "Choose */ an item", Kind: tool.Text, Required: true, MaxBytes: 32, Values: []string{"a*/b", "other"}},
 		}}},
 	})
-	description := codemode.Definition(definitions).Description
+	description := codemode.SizedDefinition(definitions, codemode.DefinitionBytes(definitions)).Description
+	resultLookup, err := codemode.Run(t.Context(), `
+ const names = catalog.search("set_work");
+ return [names.includes("set_work"), await catalog.browse("tools/set_work")];
+ `, definitions, nil)
+	if err != nil || !strings.Contains(string(resultLookup.Value), "[true,") || !strings.Contains(string(resultLookup.Value), "set_work(args:") || !strings.Contains(string(resultLookup.Value), "Constraints:") {
+		t.Fatalf("missing dynamic help: %s %v", resultLookup.Value, err)
+	}
+
 	start := strings.Index(description, "type ModelInput<")
 	if start < 0 {
 		t.Fatal("missing model input declarations")

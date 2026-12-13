@@ -13,6 +13,7 @@ const (
 	BrowserDownload    Message = "browser runtime download returned HTTP %d"
 	BrowserLimit       Message = "browser output exceeds its capture budget; narrow the inspected region"
 	BrowserFailed      Message = "browser operation failed: %s; inspect current state before retrying an action"
+	BrowserReuse       Message = "Reused recent WebFetch text. Inspect text or reload for a fresh page. Interactive requests open a separate live page."
 	BrowserClosed      Message = "browser session is closed or has not been opened"
 	BrowserStale       Message = "browser page changed after preparation; inspect the current page and prepare the action again"
 	BrowserResult      Message = "browser result is unavailable or expired; inspect the current page again"

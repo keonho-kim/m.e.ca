@@ -9,6 +9,7 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -17,16 +18,20 @@ import (
 )
 
 type codeTask struct {
+	ctx   context.Context
 	id    int
 	call  validatedCall
 	ready *readyExecution
 }
+
 type codeCompletion struct {
 	task    *codeTask
 	outcome toolapi.Result
 	err     error
 }
+
 type codeDispatcher struct {
+	samples                   chan model.Sample
 	execution                 *execution
 	ctx                       context.Context
 	pending, active, feedback []*codeTask
@@ -106,6 +111,8 @@ func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, de
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case job := <-d.samples:
+			s.sample(job)
 		case completion := <-d.completed:
 			if _, err = d.accept(completion); err != nil {
 				return err

@@ -50,7 +50,7 @@ func EncodeRequest(r model.Request) ModelRequest {
 		out.Messages = make([]Message, len(r.Messages))
 	}
 	for i, m := range r.Messages {
-		v := Message{Message: m, Source: encodeSource(m.Source)}
+		v := Message{Message: m, Source: EncodeSource(m.Source)}
 		v.Message.Calls = nil
 		v.Message.Source = nil
 		if m.Calls != nil {
@@ -93,15 +93,6 @@ type ModelEvent struct {
 	Calls          []NativeCall
 }
 
-func EncodeEvent(e model.Event) ModelEvent {
-	v := ModelEvent{Event: e, Usage: encodeUsage(e.Usage), DecodeDuration: int64(e.DecodeDuration), InputBytes: e.InputBytes}
-	v.Event.Calls = nil
-	v.Event.Usage = nil
-	for _, c := range e.Calls {
-		v.Calls = append(v.Calls, EncodeCall(c))
-	}
-	return v
-}
 func (e ModelEvent) Native() model.Event {
 	v := e.Event
 	v.DecodeDuration = time.Duration(e.DecodeDuration)
@@ -121,13 +112,6 @@ type ToolResult struct {
 	Capture []byte
 }
 
-func EncodeResult(r tool.Result) ToolResult {
-	v := ToolResult{Result: r, Started: &r.Started, Source: encodeSource(r.Source), Content: r.Content, Capture: r.Capture}
-	v.Result.Content = nil
-	v.Result.Source = nil
-	v.Result.Capture = nil
-	return v
-}
 func (r ToolResult) Native() tool.Result {
 	v := r.Result
 	if r.Started != nil {

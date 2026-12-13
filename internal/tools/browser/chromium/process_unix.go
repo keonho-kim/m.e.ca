@@ -2,7 +2,7 @@
 
 // Purpose: Own a disposable Chromium process, short socket directory, private pipe and rejecting proxy.
 // Pattern: Headless process boundary with joined cancellation.
-// Usage: One document render owns one profile; the interactive browser keeps its own profile.
+// Usage: Each read-only renderer owns one profile; the interactive browser keeps its own profile.
 // Related: internal/tools/browser/chromium/pipe.go, internal/tools/browser/webfetch.go.
 package chromium
 
@@ -74,7 +74,7 @@ func start(ctx context.Context, executable, base string) (_ *pipe, _ func() erro
 		"--disable-component-update", "--disable-default-apps", "--disable-extensions",
 		"--disable-sync", "--disable-breakpad", "--disable-crash-reporter", "--disable-domain-reliability", "--disable-client-side-phishing-detection",
 		"--disable-features=MediaRouter,OptimizationHints,AutofillServerCommunication",
-		"about:blank",
+		"--no-startup-window",
 	}
 	command := exec.CommandContext(lifetime, executable, args...)
 	command.ExtraFiles = []*os.File{childInput, childOutput}
@@ -95,6 +95,7 @@ func start(ctx context.Context, executable, base string) (_ *pipe, _ func() erro
 	}
 	started = true
 	p := newPipe(lifetime, input, output)
+	p.pid = command.Process.Pid
 	closeBrowser := func() error {
 		cancel()
 		stopErr := command.Cancel()

@@ -15,6 +15,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/model"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/host/hosttest"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	models "github.com/keonho-kim/meca/internal/provider/external"
@@ -67,7 +68,7 @@ func TestExternalHostTeam(t *testing.T) {
 				if event.Done {
 					kind = "done"
 				}
-				return emit(kind, host.EncodeEvent(event))
+				return emit(kind, hosttest.EncodeEvent(event))
 			})
 		case "tool.prepare":
 			var p tools.PrepareRequest
@@ -81,7 +82,7 @@ func TestExternalHostTeam(t *testing.T) {
 				return err
 			}
 			effects.Add(1)
-			return emit("done", tools.Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: host.EncodeResult(tool.Result{Started: true, Content: json.RawMessage(`{"saved":true}`), Summary: "Saved peer canvas"})})
+			return emit("done", tools.Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: hosttest.EncodeResult(tool.Result{Started: true, Content: json.RawMessage(`{"saved":true}`), Summary: "Saved peer canvas"})})
 		}
 		return nil
 	})

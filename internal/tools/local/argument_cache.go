@@ -40,11 +40,13 @@ func (c *argumentCache) clear() {
 	c.bytes = 0
 	c.generation++
 }
+
 func cloneArguments(input toolcatalog.Arguments) toolcatalog.Arguments {
 	input.Paths = slices.Clone(input.Paths)
 	input.Edits = slices.Clone(input.Edits)
 	return input
 }
+
 func (e *Executor) parsedCall(call toolapi.Call) (toolcatalog.Specification, toolcatalog.Arguments, error) {
 	parsed, err := e.cachedArguments(call)
 	return parsed.spec, cloneArguments(parsed.input), err

@@ -1,23 +1,19 @@
 // Purpose: Read a stable policy-checked raster snapshot without recording a filesystem mutation.
 // Pattern: Read-only filesystem adapter with one decoder at a time per executor.
 // Usage: Prepared view_image operations call viewImage after path revalidation.
-// Related: internal/tools/local/image_read.go, internal/media/imagefile/decode.go, internal/tools/local/paths.go.
+// Related: internal/tools/local/image_read.go, internal/tools/vision/image.go, internal/tools/local/paths.go.
 package local
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"syscall"
 
-	"github.com/keonho-kim/meca/internal/agent/media"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/media/imagefile"
+	"github.com/keonho-kim/meca/internal/tools/vision"
 )
 
 func (op *imageOperation) viewImage(ctx context.Context) (out toolapi.Result, err error) {
@@ -61,25 +57,5 @@ func (op *imageOperation) viewImage(ctx context.Context) (out toolapi.Result, er
 	if current.absolute != op.source.absolute || !os.SameFile(before, after) || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
 		return out, &faults.Failure{Code: diagcatalog.StaleTarget, Detail: diagcatalog.Text(diagcatalog.LocalImageChangedWhileReadingItsSnapshot), Next: diagcatalog.Text(diagcatalog.LocalViewTheIntendedImageAgain)}
 	}
-	image, err := imagefile.Decode(ctx, op.executor.redact(op.source.absolute), data)
-	if err != nil {
-		return out, err
-	}
-	// Unchanged transport bytes already have a digest. Rehash the source only
-	// when a container/frame conversion produced different compressed bytes.
-	sourceDigest := image.Digest
-	if len(data) != len(image.Data) || &data[0] != &image.Data[0] {
-		digest := sha256.Sum256(data)
-		sourceDigest = fmt.Sprintf("%x", digest)
-	}
-	metadata := struct {
-		Path, Format, MIME       string
-		Width, Height, SizeBytes int
-		Representative           bool
-	}{image.Path, image.Format, image.MIME, image.Width, image.Height, len(image.Data), image.Representative}
-	body, err := json.Marshal(metadata)
-	if err != nil {
-		return out, err
-	}
-	return toolapi.Result{Images: []media.Image{image}, Content: body, Summary: "Image loaded", Versions: map[string]string{op.source.absolute: sourceDigest}}, nil
+	return vision.Snapshot(ctx, op.source.absolute, op.executor.redact(op.source.absolute), data)
 }

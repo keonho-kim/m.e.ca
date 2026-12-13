@@ -45,7 +45,7 @@ export interface WorkspaceState {
   languageMenu: boolean;
   streamStatus: string;
   removedTarget: Target | null;
-  settings: null | { tab: 'model' | 'execution'; target: Target };
+  settings: null | { tab: 'model' | 'execution' | 'mcp'; target: Target };
   inputs: Record<string, Input>;
   queues: Record<string, Queued[]>;
   pausedQueues: Record<string, boolean>;

@@ -114,6 +114,7 @@ type Reply struct {
 	//	*Reply_Usage
 	//	*Reply_EditorVersion
 	//	*Reply_HistoryMatches
+	//	*Reply_Mcp
 	Result        isReply_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -440,6 +441,15 @@ func (x *Reply) GetHistoryMatches() *HistoryMatches {
 	return nil
 }
 
+func (x *Reply) GetMcp() *MCPResult {
+	if x != nil {
+		if x, ok := x.Result.(*Reply_Mcp); ok {
+			return x.Mcp
+		}
+	}
+	return nil
+}
+
 type isReply_Result interface {
 	isReply_Result()
 }
@@ -564,6 +574,10 @@ type Reply_HistoryMatches struct {
 	HistoryMatches *HistoryMatches `protobuf:"bytes,39,opt,name=history_matches,json=historyMatches,proto3,oneof"`
 }
 
+type Reply_Mcp struct {
+	Mcp *MCPResult `protobuf:"bytes,40,opt,name=mcp,proto3,oneof"`
+}
+
 func (*Reply_Ok) isReply_Result() {}
 
 func (*Reply_Error) isReply_Result() {}
@@ -624,6 +638,52 @@ func (*Reply_EditorVersion) isReply_Result() {}
 
 func (*Reply_HistoryMatches) isReply_Result() {}
 
+func (*Reply_Mcp) isReply_Result() {}
+
+type MCPResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ResultJson    string                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MCPResult) Reset() {
+	*x = MCPResult{}
+	mi := &file_meca_v1_state_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MCPResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MCPResult) ProtoMessage() {}
+
+func (x *MCPResult) ProtoReflect() protoreflect.Message {
+	mi := &file_meca_v1_state_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MCPResult.ProtoReflect.Descriptor instead.
+func (*MCPResult) Descriptor() ([]byte, []int) {
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MCPResult) GetResultJson() string {
+	if x != nil {
+		return x.ResultJson
+	}
+	return ""
+}
+
 type EmptyResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -632,7 +692,7 @@ type EmptyResult struct {
 
 func (x *EmptyResult) Reset() {
 	*x = EmptyResult{}
-	mi := &file_meca_v1_state_proto_msgTypes[2]
+	mi := &file_meca_v1_state_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +704,7 @@ func (x *EmptyResult) String() string {
 func (*EmptyResult) ProtoMessage() {}
 
 func (x *EmptyResult) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[2]
+	mi := &file_meca_v1_state_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -657,7 +717,7 @@ func (x *EmptyResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyResult.ProtoReflect.Descriptor instead.
 func (*EmptyResult) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{2}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{3}
 }
 
 type HistoryMatch struct {
@@ -673,7 +733,7 @@ type HistoryMatch struct {
 
 func (x *HistoryMatch) Reset() {
 	*x = HistoryMatch{}
-	mi := &file_meca_v1_state_proto_msgTypes[3]
+	mi := &file_meca_v1_state_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -685,7 +745,7 @@ func (x *HistoryMatch) String() string {
 func (*HistoryMatch) ProtoMessage() {}
 
 func (x *HistoryMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[3]
+	mi := &file_meca_v1_state_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -698,7 +758,7 @@ func (x *HistoryMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryMatch.ProtoReflect.Descriptor instead.
 func (*HistoryMatch) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{3}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HistoryMatch) GetSequence() int64 {
@@ -746,7 +806,7 @@ type HistoryMatches struct {
 
 func (x *HistoryMatches) Reset() {
 	*x = HistoryMatches{}
-	mi := &file_meca_v1_state_proto_msgTypes[4]
+	mi := &file_meca_v1_state_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +818,7 @@ func (x *HistoryMatches) String() string {
 func (*HistoryMatches) ProtoMessage() {}
 
 func (x *HistoryMatches) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[4]
+	mi := &file_meca_v1_state_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +831,7 @@ func (x *HistoryMatches) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryMatches.ProtoReflect.Descriptor instead.
 func (*HistoryMatches) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{4}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HistoryMatches) GetItems() []*HistoryMatch {
@@ -803,7 +863,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_meca_v1_state_proto_msgTypes[5]
+	mi := &file_meca_v1_state_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -815,7 +875,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[5]
+	mi := &file_meca_v1_state_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -828,7 +888,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{5}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Session) GetId() string {
@@ -890,7 +950,7 @@ type Sessions struct {
 
 func (x *Sessions) Reset() {
 	*x = Sessions{}
-	mi := &file_meca_v1_state_proto_msgTypes[6]
+	mi := &file_meca_v1_state_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -902,7 +962,7 @@ func (x *Sessions) String() string {
 func (*Sessions) ProtoMessage() {}
 
 func (x *Sessions) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[6]
+	mi := &file_meca_v1_state_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -915,7 +975,7 @@ func (x *Sessions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Sessions.ProtoReflect.Descriptor instead.
 func (*Sessions) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{6}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Sessions) GetItems() []*Session {
@@ -956,7 +1016,7 @@ type Model struct {
 
 func (x *Model) Reset() {
 	*x = Model{}
-	mi := &file_meca_v1_state_proto_msgTypes[7]
+	mi := &file_meca_v1_state_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -968,7 +1028,7 @@ func (x *Model) String() string {
 func (*Model) ProtoMessage() {}
 
 func (x *Model) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[7]
+	mi := &file_meca_v1_state_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -981,7 +1041,7 @@ func (x *Model) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Model.ProtoReflect.Descriptor instead.
 func (*Model) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{7}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Model) GetExternalStatus() string {
@@ -1118,7 +1178,7 @@ type Draft struct {
 
 func (x *Draft) Reset() {
 	*x = Draft{}
-	mi := &file_meca_v1_state_proto_msgTypes[8]
+	mi := &file_meca_v1_state_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1190,7 @@ func (x *Draft) String() string {
 func (*Draft) ProtoMessage() {}
 
 func (x *Draft) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[8]
+	mi := &file_meca_v1_state_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1203,7 @@ func (x *Draft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Draft.ProtoReflect.Descriptor instead.
 func (*Draft) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{8}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Draft) GetPresentation() string {
@@ -1244,7 +1304,7 @@ type Execution struct {
 
 func (x *Execution) Reset() {
 	*x = Execution{}
-	mi := &file_meca_v1_state_proto_msgTypes[9]
+	mi := &file_meca_v1_state_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +1316,7 @@ func (x *Execution) String() string {
 func (*Execution) ProtoMessage() {}
 
 func (x *Execution) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[9]
+	mi := &file_meca_v1_state_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1329,7 @@ func (x *Execution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Execution.ProtoReflect.Descriptor instead.
 func (*Execution) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{9}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Execution) GetSession() *Session {
@@ -1338,7 +1398,7 @@ type Snapshot struct {
 
 func (x *Snapshot) Reset() {
 	*x = Snapshot{}
-	mi := &file_meca_v1_state_proto_msgTypes[10]
+	mi := &file_meca_v1_state_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1410,7 @@ func (x *Snapshot) String() string {
 func (*Snapshot) ProtoMessage() {}
 
 func (x *Snapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[10]
+	mi := &file_meca_v1_state_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1423,7 @@ func (x *Snapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Snapshot.ProtoReflect.Descriptor instead.
 func (*Snapshot) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{10}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Snapshot) GetWorkspaceId() string {
@@ -1495,7 +1555,7 @@ type HistoryItem struct {
 
 func (x *HistoryItem) Reset() {
 	*x = HistoryItem{}
-	mi := &file_meca_v1_state_proto_msgTypes[11]
+	mi := &file_meca_v1_state_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1507,7 +1567,7 @@ func (x *HistoryItem) String() string {
 func (*HistoryItem) ProtoMessage() {}
 
 func (x *HistoryItem) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[11]
+	mi := &file_meca_v1_state_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1520,7 +1580,7 @@ func (x *HistoryItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryItem.ProtoReflect.Descriptor instead.
 func (*HistoryItem) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{11}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *HistoryItem) GetPresentation() string {
@@ -1611,7 +1671,7 @@ type HistoryPage struct {
 
 func (x *HistoryPage) Reset() {
 	*x = HistoryPage{}
-	mi := &file_meca_v1_state_proto_msgTypes[12]
+	mi := &file_meca_v1_state_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1623,7 +1683,7 @@ func (x *HistoryPage) String() string {
 func (*HistoryPage) ProtoMessage() {}
 
 func (x *HistoryPage) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[12]
+	mi := &file_meca_v1_state_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1636,7 +1696,7 @@ func (x *HistoryPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryPage.ProtoReflect.Descriptor instead.
 func (*HistoryPage) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{12}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *HistoryPage) GetItems() []*HistoryItem {
@@ -1674,7 +1734,7 @@ type DetailPage struct {
 
 func (x *DetailPage) Reset() {
 	*x = DetailPage{}
-	mi := &file_meca_v1_state_proto_msgTypes[13]
+	mi := &file_meca_v1_state_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1686,7 +1746,7 @@ func (x *DetailPage) String() string {
 func (*DetailPage) ProtoMessage() {}
 
 func (x *DetailPage) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[13]
+	mi := &file_meca_v1_state_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1699,7 +1759,7 @@ func (x *DetailPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetailPage.ProtoReflect.Descriptor instead.
 func (*DetailPage) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{13}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DetailPage) GetText() string {
@@ -1758,7 +1818,7 @@ type Notification struct {
 
 func (x *Notification) Reset() {
 	*x = Notification{}
-	mi := &file_meca_v1_state_proto_msgTypes[14]
+	mi := &file_meca_v1_state_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1770,7 +1830,7 @@ func (x *Notification) String() string {
 func (*Notification) ProtoMessage() {}
 
 func (x *Notification) ProtoReflect() protoreflect.Message {
-	mi := &file_meca_v1_state_proto_msgTypes[14]
+	mi := &file_meca_v1_state_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1783,7 +1843,7 @@ func (x *Notification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Notification.ProtoReflect.Descriptor instead.
 func (*Notification) Descriptor() ([]byte, []int) {
-	return file_meca_v1_state_proto_rawDescGZIP(), []int{14}
+	return file_meca_v1_state_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Notification) GetBody() isNotification_Body {
@@ -1849,7 +1909,7 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"\x13meca/v1/state.proto\x12\ameca.v1\x1a\x12meca/v1/host.proto\x1a\x14meca/v1/events.proto\x1a\x14meca/v1/skills.proto\x1a\x17meca/v1/workspace.proto\x1a\x19meca/v1/application.proto\"5\n" +
 	"\x05Error\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\xe1\f\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\x89\r\n" +
 	"\x05Reply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12&\n" +
@@ -1888,8 +1948,12 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"\rfile_mutation\x18$ \x01(\v2\x1b.meca.v1.FileMutationResultH\x00R\ffileMutation\x12&\n" +
 	"\x05usage\x18% \x01(\v2\x0e.meca.v1.UsageH\x00R\x05usage\x12?\n" +
 	"\x0eeditor_version\x18& \x01(\v2\x16.meca.v1.EditorVersionH\x00R\reditorVersion\x12B\n" +
-	"\x0fhistory_matches\x18' \x01(\v2\x17.meca.v1.HistoryMatchesH\x00R\x0ehistoryMatchesB\b\n" +
-	"\x06result\"\r\n" +
+	"\x0fhistory_matches\x18' \x01(\v2\x17.meca.v1.HistoryMatchesH\x00R\x0ehistoryMatches\x12&\n" +
+	"\x03mcp\x18( \x01(\v2\x12.meca.v1.MCPResultH\x00R\x03mcpB\b\n" +
+	"\x06result\",\n" +
+	"\tMCPResult\x12\x1f\n" +
+	"\vresult_json\x18\x01 \x01(\tR\n" +
+	"resultJson\"\r\n" +
 	"\vEmptyResult\"\x94\x01\n" +
 	"\fHistoryMatch\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x03R\bsequence\x12\x18\n" +
@@ -2025,109 +2089,111 @@ func file_meca_v1_state_proto_rawDescGZIP() []byte {
 	return file_meca_v1_state_proto_rawDescData
 }
 
-var file_meca_v1_state_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_meca_v1_state_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_meca_v1_state_proto_goTypes = []any{
 	(*Error)(nil),              // 0: meca.v1.Error
 	(*Reply)(nil),              // 1: meca.v1.Reply
-	(*EmptyResult)(nil),        // 2: meca.v1.EmptyResult
-	(*HistoryMatch)(nil),       // 3: meca.v1.HistoryMatch
-	(*HistoryMatches)(nil),     // 4: meca.v1.HistoryMatches
-	(*Session)(nil),            // 5: meca.v1.Session
-	(*Sessions)(nil),           // 6: meca.v1.Sessions
-	(*Model)(nil),              // 7: meca.v1.Model
-	(*Draft)(nil),              // 8: meca.v1.Draft
-	(*Execution)(nil),          // 9: meca.v1.Execution
-	(*Snapshot)(nil),           // 10: meca.v1.Snapshot
-	(*HistoryItem)(nil),        // 11: meca.v1.HistoryItem
-	(*HistoryPage)(nil),        // 12: meca.v1.HistoryPage
-	(*DetailPage)(nil),         // 13: meca.v1.DetailPage
-	(*Notification)(nil),       // 14: meca.v1.Notification
-	(*Task)(nil),               // 15: meca.v1.Task
-	(*Skills)(nil),             // 16: meca.v1.Skills
-	(*SkillDocument)(nil),      // 17: meca.v1.SkillDocument
-	(*SkillFile)(nil),          // 18: meca.v1.SkillFile
-	(*Capabilities)(nil),       // 19: meca.v1.Capabilities
-	(*Providers)(nil),          // 20: meca.v1.Providers
-	(*Models)(nil),             // 21: meca.v1.Models
-	(*DirectoryPage)(nil),      // 22: meca.v1.DirectoryPage
-	(*FilePreview)(nil),        // 23: meca.v1.FilePreview
-	(*FileSelections)(nil),     // 24: meca.v1.FileSelections
-	(*ImageMetadata)(nil),      // 25: meca.v1.ImageMetadata
-	(*DraftPage)(nil),          // 26: meca.v1.DraftPage
-	(*TaskPage)(nil),           // 27: meca.v1.TaskPage
-	(*CommandStates)(nil),      // 28: meca.v1.CommandStates
-	(*Resources)(nil),          // 29: meca.v1.Resources
-	(*Workspaces)(nil),         // 30: meca.v1.Workspaces
-	(*CommandCatalog)(nil),     // 31: meca.v1.CommandCatalog
-	(*ParsedInput)(nil),        // 32: meca.v1.ParsedInput
-	(*EditorDocument)(nil),     // 33: meca.v1.EditorDocument
-	(*DiagnosticResult)(nil),   // 34: meca.v1.DiagnosticResult
-	(*FileMutationResult)(nil), // 35: meca.v1.FileMutationResult
-	(*Usage)(nil),              // 36: meca.v1.Usage
-	(*EditorVersion)(nil),      // 37: meca.v1.EditorVersion
-	(*HostReference)(nil),      // 38: meca.v1.HostReference
-	(*Statistics)(nil),         // 39: meca.v1.Statistics
-	(*Event)(nil),              // 40: meca.v1.Event
-	(*TranscriptMessage)(nil),  // 41: meca.v1.TranscriptMessage
-	(*RunCompletion)(nil),      // 42: meca.v1.RunCompletion
+	(*MCPResult)(nil),          // 2: meca.v1.MCPResult
+	(*EmptyResult)(nil),        // 3: meca.v1.EmptyResult
+	(*HistoryMatch)(nil),       // 4: meca.v1.HistoryMatch
+	(*HistoryMatches)(nil),     // 5: meca.v1.HistoryMatches
+	(*Session)(nil),            // 6: meca.v1.Session
+	(*Sessions)(nil),           // 7: meca.v1.Sessions
+	(*Model)(nil),              // 8: meca.v1.Model
+	(*Draft)(nil),              // 9: meca.v1.Draft
+	(*Execution)(nil),          // 10: meca.v1.Execution
+	(*Snapshot)(nil),           // 11: meca.v1.Snapshot
+	(*HistoryItem)(nil),        // 12: meca.v1.HistoryItem
+	(*HistoryPage)(nil),        // 13: meca.v1.HistoryPage
+	(*DetailPage)(nil),         // 14: meca.v1.DetailPage
+	(*Notification)(nil),       // 15: meca.v1.Notification
+	(*Task)(nil),               // 16: meca.v1.Task
+	(*Skills)(nil),             // 17: meca.v1.Skills
+	(*SkillDocument)(nil),      // 18: meca.v1.SkillDocument
+	(*SkillFile)(nil),          // 19: meca.v1.SkillFile
+	(*Capabilities)(nil),       // 20: meca.v1.Capabilities
+	(*Providers)(nil),          // 21: meca.v1.Providers
+	(*Models)(nil),             // 22: meca.v1.Models
+	(*DirectoryPage)(nil),      // 23: meca.v1.DirectoryPage
+	(*FilePreview)(nil),        // 24: meca.v1.FilePreview
+	(*FileSelections)(nil),     // 25: meca.v1.FileSelections
+	(*ImageMetadata)(nil),      // 26: meca.v1.ImageMetadata
+	(*DraftPage)(nil),          // 27: meca.v1.DraftPage
+	(*TaskPage)(nil),           // 28: meca.v1.TaskPage
+	(*CommandStates)(nil),      // 29: meca.v1.CommandStates
+	(*Resources)(nil),          // 30: meca.v1.Resources
+	(*Workspaces)(nil),         // 31: meca.v1.Workspaces
+	(*CommandCatalog)(nil),     // 32: meca.v1.CommandCatalog
+	(*ParsedInput)(nil),        // 33: meca.v1.ParsedInput
+	(*EditorDocument)(nil),     // 34: meca.v1.EditorDocument
+	(*DiagnosticResult)(nil),   // 35: meca.v1.DiagnosticResult
+	(*FileMutationResult)(nil), // 36: meca.v1.FileMutationResult
+	(*Usage)(nil),              // 37: meca.v1.Usage
+	(*EditorVersion)(nil),      // 38: meca.v1.EditorVersion
+	(*HostReference)(nil),      // 39: meca.v1.HostReference
+	(*Statistics)(nil),         // 40: meca.v1.Statistics
+	(*Event)(nil),              // 41: meca.v1.Event
+	(*TranscriptMessage)(nil),  // 42: meca.v1.TranscriptMessage
+	(*RunCompletion)(nil),      // 43: meca.v1.RunCompletion
 }
 var file_meca_v1_state_proto_depIdxs = []int32{
-	2,  // 0: meca.v1.Reply.ok:type_name -> meca.v1.EmptyResult
+	3,  // 0: meca.v1.Reply.ok:type_name -> meca.v1.EmptyResult
 	0,  // 1: meca.v1.Reply.error:type_name -> meca.v1.Error
-	6,  // 2: meca.v1.Reply.sessions:type_name -> meca.v1.Sessions
-	10, // 3: meca.v1.Reply.state:type_name -> meca.v1.Snapshot
-	12, // 4: meca.v1.Reply.history:type_name -> meca.v1.HistoryPage
-	13, // 5: meca.v1.Reply.detail:type_name -> meca.v1.DetailPage
-	15, // 6: meca.v1.Reply.task:type_name -> meca.v1.Task
-	16, // 7: meca.v1.Reply.skills:type_name -> meca.v1.Skills
-	17, // 8: meca.v1.Reply.skill:type_name -> meca.v1.SkillDocument
-	18, // 9: meca.v1.Reply.skill_file:type_name -> meca.v1.SkillFile
-	19, // 10: meca.v1.Reply.capabilities:type_name -> meca.v1.Capabilities
-	20, // 11: meca.v1.Reply.providers:type_name -> meca.v1.Providers
-	21, // 12: meca.v1.Reply.models:type_name -> meca.v1.Models
-	22, // 13: meca.v1.Reply.directory:type_name -> meca.v1.DirectoryPage
-	23, // 14: meca.v1.Reply.file_preview:type_name -> meca.v1.FilePreview
-	24, // 15: meca.v1.Reply.file_selections:type_name -> meca.v1.FileSelections
-	25, // 16: meca.v1.Reply.image:type_name -> meca.v1.ImageMetadata
-	26, // 17: meca.v1.Reply.draft:type_name -> meca.v1.DraftPage
-	27, // 18: meca.v1.Reply.tasks:type_name -> meca.v1.TaskPage
-	28, // 19: meca.v1.Reply.commands:type_name -> meca.v1.CommandStates
-	29, // 20: meca.v1.Reply.resources:type_name -> meca.v1.Resources
-	30, // 21: meca.v1.Reply.workspaces:type_name -> meca.v1.Workspaces
-	31, // 22: meca.v1.Reply.command_catalog:type_name -> meca.v1.CommandCatalog
-	32, // 23: meca.v1.Reply.parsed_input:type_name -> meca.v1.ParsedInput
-	33, // 24: meca.v1.Reply.editor:type_name -> meca.v1.EditorDocument
-	34, // 25: meca.v1.Reply.diagnostic:type_name -> meca.v1.DiagnosticResult
-	35, // 26: meca.v1.Reply.file_mutation:type_name -> meca.v1.FileMutationResult
-	36, // 27: meca.v1.Reply.usage:type_name -> meca.v1.Usage
-	37, // 28: meca.v1.Reply.editor_version:type_name -> meca.v1.EditorVersion
-	4,  // 29: meca.v1.Reply.history_matches:type_name -> meca.v1.HistoryMatches
-	3,  // 30: meca.v1.HistoryMatches.items:type_name -> meca.v1.HistoryMatch
-	5,  // 31: meca.v1.Sessions.items:type_name -> meca.v1.Session
-	38, // 32: meca.v1.Model.external:type_name -> meca.v1.HostReference
-	5,  // 33: meca.v1.Execution.session:type_name -> meca.v1.Session
-	7,  // 34: meca.v1.Execution.model:type_name -> meca.v1.Model
-	39, // 35: meca.v1.Execution.statistics:type_name -> meca.v1.Statistics
-	5,  // 36: meca.v1.Snapshot.session:type_name -> meca.v1.Session
-	15, // 37: meca.v1.Snapshot.task:type_name -> meca.v1.Task
-	7,  // 38: meca.v1.Snapshot.model:type_name -> meca.v1.Model
-	8,  // 39: meca.v1.Snapshot.drafts:type_name -> meca.v1.Draft
-	9,  // 40: meca.v1.Snapshot.execution:type_name -> meca.v1.Execution
-	15, // 41: meca.v1.Snapshot.tasks:type_name -> meca.v1.Task
-	9,  // 42: meca.v1.Snapshot.executions:type_name -> meca.v1.Execution
-	40, // 43: meca.v1.Snapshot.activity:type_name -> meca.v1.Event
-	41, // 44: meca.v1.HistoryItem.message:type_name -> meca.v1.TranscriptMessage
-	40, // 45: meca.v1.HistoryItem.event:type_name -> meca.v1.Event
-	42, // 46: meca.v1.HistoryItem.completion:type_name -> meca.v1.RunCompletion
-	11, // 47: meca.v1.HistoryPage.items:type_name -> meca.v1.HistoryItem
-	1,  // 48: meca.v1.Notification.reply:type_name -> meca.v1.Reply
-	10, // 49: meca.v1.Notification.snapshot:type_name -> meca.v1.Snapshot
-	40, // 50: meca.v1.Notification.event:type_name -> meca.v1.Event
-	51, // [51:51] is the sub-list for method output_type
-	51, // [51:51] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	7,  // 2: meca.v1.Reply.sessions:type_name -> meca.v1.Sessions
+	11, // 3: meca.v1.Reply.state:type_name -> meca.v1.Snapshot
+	13, // 4: meca.v1.Reply.history:type_name -> meca.v1.HistoryPage
+	14, // 5: meca.v1.Reply.detail:type_name -> meca.v1.DetailPage
+	16, // 6: meca.v1.Reply.task:type_name -> meca.v1.Task
+	17, // 7: meca.v1.Reply.skills:type_name -> meca.v1.Skills
+	18, // 8: meca.v1.Reply.skill:type_name -> meca.v1.SkillDocument
+	19, // 9: meca.v1.Reply.skill_file:type_name -> meca.v1.SkillFile
+	20, // 10: meca.v1.Reply.capabilities:type_name -> meca.v1.Capabilities
+	21, // 11: meca.v1.Reply.providers:type_name -> meca.v1.Providers
+	22, // 12: meca.v1.Reply.models:type_name -> meca.v1.Models
+	23, // 13: meca.v1.Reply.directory:type_name -> meca.v1.DirectoryPage
+	24, // 14: meca.v1.Reply.file_preview:type_name -> meca.v1.FilePreview
+	25, // 15: meca.v1.Reply.file_selections:type_name -> meca.v1.FileSelections
+	26, // 16: meca.v1.Reply.image:type_name -> meca.v1.ImageMetadata
+	27, // 17: meca.v1.Reply.draft:type_name -> meca.v1.DraftPage
+	28, // 18: meca.v1.Reply.tasks:type_name -> meca.v1.TaskPage
+	29, // 19: meca.v1.Reply.commands:type_name -> meca.v1.CommandStates
+	30, // 20: meca.v1.Reply.resources:type_name -> meca.v1.Resources
+	31, // 21: meca.v1.Reply.workspaces:type_name -> meca.v1.Workspaces
+	32, // 22: meca.v1.Reply.command_catalog:type_name -> meca.v1.CommandCatalog
+	33, // 23: meca.v1.Reply.parsed_input:type_name -> meca.v1.ParsedInput
+	34, // 24: meca.v1.Reply.editor:type_name -> meca.v1.EditorDocument
+	35, // 25: meca.v1.Reply.diagnostic:type_name -> meca.v1.DiagnosticResult
+	36, // 26: meca.v1.Reply.file_mutation:type_name -> meca.v1.FileMutationResult
+	37, // 27: meca.v1.Reply.usage:type_name -> meca.v1.Usage
+	38, // 28: meca.v1.Reply.editor_version:type_name -> meca.v1.EditorVersion
+	5,  // 29: meca.v1.Reply.history_matches:type_name -> meca.v1.HistoryMatches
+	2,  // 30: meca.v1.Reply.mcp:type_name -> meca.v1.MCPResult
+	4,  // 31: meca.v1.HistoryMatches.items:type_name -> meca.v1.HistoryMatch
+	6,  // 32: meca.v1.Sessions.items:type_name -> meca.v1.Session
+	39, // 33: meca.v1.Model.external:type_name -> meca.v1.HostReference
+	6,  // 34: meca.v1.Execution.session:type_name -> meca.v1.Session
+	8,  // 35: meca.v1.Execution.model:type_name -> meca.v1.Model
+	40, // 36: meca.v1.Execution.statistics:type_name -> meca.v1.Statistics
+	6,  // 37: meca.v1.Snapshot.session:type_name -> meca.v1.Session
+	16, // 38: meca.v1.Snapshot.task:type_name -> meca.v1.Task
+	8,  // 39: meca.v1.Snapshot.model:type_name -> meca.v1.Model
+	9,  // 40: meca.v1.Snapshot.drafts:type_name -> meca.v1.Draft
+	10, // 41: meca.v1.Snapshot.execution:type_name -> meca.v1.Execution
+	16, // 42: meca.v1.Snapshot.tasks:type_name -> meca.v1.Task
+	10, // 43: meca.v1.Snapshot.executions:type_name -> meca.v1.Execution
+	41, // 44: meca.v1.Snapshot.activity:type_name -> meca.v1.Event
+	42, // 45: meca.v1.HistoryItem.message:type_name -> meca.v1.TranscriptMessage
+	41, // 46: meca.v1.HistoryItem.event:type_name -> meca.v1.Event
+	43, // 47: meca.v1.HistoryItem.completion:type_name -> meca.v1.RunCompletion
+	12, // 48: meca.v1.HistoryPage.items:type_name -> meca.v1.HistoryItem
+	1,  // 49: meca.v1.Notification.reply:type_name -> meca.v1.Reply
+	11, // 50: meca.v1.Notification.snapshot:type_name -> meca.v1.Snapshot
+	41, // 51: meca.v1.Notification.event:type_name -> meca.v1.Event
+	52, // [52:52] is the sub-list for method output_type
+	52, // [52:52] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_meca_v1_state_proto_init() }
@@ -2171,14 +2237,15 @@ func file_meca_v1_state_proto_init() {
 		(*Reply_Usage)(nil),
 		(*Reply_EditorVersion)(nil),
 		(*Reply_HistoryMatches)(nil),
+		(*Reply_Mcp)(nil),
 	}
-	file_meca_v1_state_proto_msgTypes[7].OneofWrappers = []any{}
-	file_meca_v1_state_proto_msgTypes[11].OneofWrappers = []any{
+	file_meca_v1_state_proto_msgTypes[8].OneofWrappers = []any{}
+	file_meca_v1_state_proto_msgTypes[12].OneofWrappers = []any{
 		(*HistoryItem_Message)(nil),
 		(*HistoryItem_Event)(nil),
 		(*HistoryItem_Completion)(nil),
 	}
-	file_meca_v1_state_proto_msgTypes[14].OneofWrappers = []any{
+	file_meca_v1_state_proto_msgTypes[15].OneofWrappers = []any{
 		(*Notification_Reply)(nil),
 		(*Notification_Snapshot)(nil),
 		(*Notification_Event)(nil),
@@ -2189,7 +2256,7 @@ func file_meca_v1_state_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meca_v1_state_proto_rawDesc), len(file_meca_v1_state_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

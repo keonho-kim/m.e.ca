@@ -32,6 +32,9 @@ func (e *Executor) reserve(ctx context.Context, call toolapi.Call) (*workspace.L
 	if call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
 		return nil, nil, nil
 	}
+	if call.Name == "mcp" {
+		return nil, nil, e.Peer.CheckUserDecision()
+	}
 	if call.Name == "execute_command" {
 		// Mutation targets are available after local shell analysis. Reserve them
 		// at execution, so freezing a batch cannot wait on its own pending calls.

@@ -1,35 +1,22 @@
-# Documentation
+# MECA guides
 
-Choose a guide by the task you need to complete. Each contract has one detailed owner; architecture summaries link to it.
+Start with [installation and your first request](../README.md).
 
-| Use | Guide |
-| --- | --- |
-| Install and choose an interface | [Project overview](../README.md) |
-| Read, compose, browse and manage conversations | [TUI and WebUI](usage.md) |
-| Run commands and automate work | [CLI](cli.md) |
-| Configure settings, credentials and recovery | [Configuration](configuration.md) |
-| Connect models and use images | [Models and image input](models.md) |
-| Discover, invoke or author skills | [Skills and bundled library](skills.md) |
-| Understand requests and cooperative work | [Runtime and teams](runtime.md) |
-| Understand context, persistence and RAM | [Memory](memory.md) |
-| Execute programs and native tools | [Code Mode and host functions](codemode.md) |
-| Understand execution and partial effects | [Execution boundaries](execution-boundary.md) |
-| Integrate or operate the server/browser API | [Server](server.md) |
-| Use MECA as an app's agent engine with app-owned models/tools | [External hosts](host.md) |
-| Interpret errors and operational logs | [Diagnostics](diagnostics.md) |
-| Build, contribute and verify changes | [Development](development.md) |
-| Install distributions and publish releases | [Releases](releases.md) |
-| Read the published release body | [Release features](release-notes.md) |
+## Use MECA
 
-## Document ownership
+- [Terminal and WebUI](usage.md) covers conversation controls, files and teams.
+- [CLI](cli.md) covers automation, session export, upgrades and removal.
+- [Configuration](configuration.md) covers models, MCP, backups and troubleshooting.
+- [Skills](skills.md) explains how to find instructions and write your own.
 
-| Owner | Detailed responsibility |
-| --- | --- |
-| [SYSTEM.md](../SYSTEM.md) | Product architecture, package/state boundaries and execution invariants |
-| Feature guides above | Current user actions, public contracts, limits and operating procedures |
-| [Development](development.md) | Reproducible checks, measurement workloads and acceptance criteria |
-| [WebUI design](../webui/DESIGN.md) | Frontend presentation, state, component and resource ownership |
-| [Contribution policy](../CONTRIBUTING.md), [security policy](../SECURITY.md) | Reporting and contribution procedures |
-| [License](../LICENSE), [notice](../NOTICE), [third-party notices](../THIRD_PARTY_NOTICES.md) | Redistribution terms and required attribution |
+## Integrate
 
-Bundled engineering references guide projects edited by MECA. They are a separate instruction library, not additional product architecture documents. See [the bundled library](skills.md#bundled-library).
+- [Code Mode](codemode.md) describes agent tools and their execution boundaries.
+- [Server API](server.md) explains how to submit work, follow events and reconnect.
+- [External hosts](host.md) covers app-provided models and tools.
+
+## Develop and distribute
+
+[Architecture and memory](../SYSTEM.md) · [Development](development.md) · [WebUI design](../webui/DESIGN.md) · [Releases](releases.md) · [Release notes](release-notes.md)
+
+[Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [License](../LICENSE) · [Notices](../THIRD_PARTY_NOTICES.md)

@@ -44,6 +44,9 @@ func TestNativeWebFetch(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/isolation":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			io.WriteString(w, `<main id="value"></main><script>document.getElementById("value").innerText=localStorage.previous||"isolated";localStorage.previous="contaminated";</script>`)
 		case "/manual":
 			mainHits.Add(1)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -75,7 +78,8 @@ fetch("/data").then(r => r.json()).then(data => {
 		}
 	}))
 	defer server.Close()
-	client := webfetch.NewClient()
+	client := NewEngine()
+	defer client.Close()
 	session := New(state, artifacts, func(value string) string { return value }, nil, client)
 	defer session.Close(t.Context())
 	if _, documents := session.AvailableTools(); !documents {
@@ -107,6 +111,27 @@ fetch("/data").then(r => r.json()).then(data => {
 	}
 	if mainHits.Load() != 1 || scriptHits.Load() != 1 || dataHits.Load() != 1 || deniedHits.Load() != 0 || writeHits.Load() != 0 {
 		t.Fatalf("unexpected requests main=%d script=%d data=%d denied=%d write=%d", mainHits.Load(), scriptHits.Load(), dataHits.Load(), deniedHits.Load(), writeHits.Load())
+	}
+	// Readers share the renderer, never a page, local storage or cached text.
+	url := server.URL + "/isolation"
+	for range 2 {
+		reader := New(state, t.TempDir(), func(s string) string { return s }, nil, client)
+		defer reader.Close(t.Context())
+		req, err := reader.PrepareDocument(webfetch.Input{URL: url})
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := reader.ReadDocument(toolapi.WithWebFetchDecision(testCtx, 64<<10, url), req)
+		if err != nil || body.Text != "isolated" {
+			t.Fatal("document state crossed readers", body, err)
+		}
+		if _, err := reader.Run(testCtx, Request{Action: "open", URL: url}, ""); err != nil {
+			t.Fatal(err)
+		}
+		observed, err := reader.Run(testCtx, Request{View: "text"}, url)
+		if err != nil || !observed.Reused || observed.Text != "isolated" || !observed.Untrusted {
+			t.Fatal("read-only view unavailable", observed, err)
+		}
 	}
 	entries, err := os.ReadDir(artifacts)
 	if err != nil || len(entries) != 1 || !strings.HasPrefix(entries[0].Name(), "web-observations-") {

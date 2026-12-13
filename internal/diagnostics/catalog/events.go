@@ -26,6 +26,7 @@ const (
 	ServerListening        Event = Event(MecaServerListening)
 	RotationDeferred       Event = Event(CredentialsCredentialRotationDeferred)
 	UIOperationFailed      Event = Event(SessionUiOperationFailed)
+	BrowserResident        Event = "browser_resident"
 	BrowserLaunchFailed    Event = "browser_launch_failed"
 	FolderSelectionFailed  Event = "folder_selection_failed"
 	HTTPServerError        Event = "http_server_error"
@@ -46,7 +47,7 @@ func Level(event Event) (slog.Level, bool) {
 		return slog.LevelWarn, true
 	case RunStarted, RunFinished, RequestStarted, RequestFinished, ServerListening, ReporterSummary:
 		return slog.LevelInfo, true
-	case StorageCommitted, ControlCompleted, StreamClosed, TeamInvitationPhase, ContextRepresented:
+	case BrowserResident, StorageCommitted, ControlCompleted, StreamClosed, TeamInvitationPhase, ContextRepresented:
 		return slog.LevelDebug, true
 	case "skill_loaded":
 		return slog.LevelInfo, true

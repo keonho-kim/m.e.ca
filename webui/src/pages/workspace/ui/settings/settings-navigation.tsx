@@ -7,13 +7,14 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
-import { Package, Play } from 'lucide-react';
+import { Package, Play, Plug } from 'lucide-react';
 import { useLocale } from '@/shared/i18n';
 
-type Section = 'model' | 'execution';
+type Section = 'model' | 'execution' | 'mcp';
 const sections = [
   { id: 'model', icon: Package },
   { id: 'execution', icon: Play },
+  { id: 'mcp', icon: Plug },
 ] as const;
 
 export function SettingsNavigation({
@@ -33,7 +34,7 @@ export function SettingsNavigation({
         value={tab}
         options={[...sections.map(({ id }) => ({ value: id, label: t(id) }))]}
         onChange={(value) => {
-          if (value === 'model' || value === 'execution') onChange(value);
+          if (value === 'model' || value === 'execution' || value === 'mcp') onChange(value);
         }}
       />
     );

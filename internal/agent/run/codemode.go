@@ -101,13 +101,9 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	if err := json.Unmarshal(call.Arguments, &input); err != nil {
 		return errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", err))
 	}
-	names := make([]string, len(s.context.definitions))
-	for i, definition := range s.context.definitions {
-		names[i] = definition.Name
-	}
 	codeCtx, cancel := context.WithDeadline(ctx, s.usage.deadline)
 	defer cancel()
-	result, err := codemode.Run(codeCtx, input.Code, names, func(ctx context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
+	result, err := codemode.Run(codeCtx, input.Code, s.context.definitions, func(ctx context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
 		return s.dispatchCode(ctx, calls, deliver)
 	})
 	state.calls = result.Calls

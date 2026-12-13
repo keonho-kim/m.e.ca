@@ -30,6 +30,7 @@ import { type CopyKey, useLocale } from '@/shared/i18n';
 import { referenceToken } from '@/shared/ui/reference-token';
 
 const commandDisplay: Partial<Record<string, { description: CopyKey; icon: LucideIcon }>> = {
+  '!mcp': { description: 'mcp', icon: Settings },
   '!model': { description: 'commandModel', icon: Settings },
   '!language': { description: 'commandLanguage', icon: Languages },
   '!dir': { description: 'commandFiles', icon: FolderOpen },

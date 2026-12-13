@@ -6,7 +6,8 @@ package browser
 
 import (
 	"context"
-	"errors"
+	"strings"
+	"time"
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -39,19 +40,22 @@ func (s *Session) ReadDocument(ctx context.Context, request webfetch.Request) (w
 	if request.StartsDocument() && !runtime.ChromeAvailable(s.state) {
 		return webfetch.Page{}, fault.New(diag.FailedPrecondition, diag.WebFetchBrowser)
 	}
-	return s.documents.Read(ctx, request, s.renderDocument)
-}
-
-func (s *Session) renderDocument(ctx context.Context, address string, main chromium.Response, load chromium.LoadResource) (_ string, err error) {
-	release, err := acquireBrowser()
-	if err != nil {
-		return "", err
+	var next documentView
+	mask := s.maskVersion()
+	page, err := s.documents.Read(ctx, request, func(ctx context.Context, address string, main chromium.Response, load chromium.LoadResource) (string, error) {
+		next.address = address
+		return s.engine.render(ctx, s.state, address, main, load, &next.text)
+	})
+	if request.StartsDocument() {
+		s.recent = documentView{}
+		if err == nil && next.text != "" && next.address == page.URL && !strings.ContainsAny(next.address, "?#") && mask == s.maskVersion() {
+			next.text = s.redact(next.text)
+			next.mask = mask
+			next.until = time.Now().Add(30 * time.Second)
+			if len(next.text) <= 16384 {
+				s.recent = next
+			}
+		}
 	}
-	defer release()
-	paths, err := runtime.OpenChrome(ctx, s.state)
-	if err != nil {
-		return "", err
-	}
-	defer func() { err = errors.Join(err, paths.Close()) }()
-	return chromium.RenderHTML(ctx, paths.Browser, s.base, address, main, load)
+	return page, err
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/host/hosttest"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	models "github.com/keonho-kim/meca/internal/provider/external"
@@ -48,7 +49,7 @@ func TestExternalHostCodeMode(t *testing.T) {
 						t.Error("model tool contract changed")
 					}
 					if generations.Add(1) == 1 {
-						return emit("done", host.EncodeEvent(model.Event{Done: true, ReasoningState: []byte("opaque-host-continuation"), Calls: modeltest.Calls([]tool.Call{{ID: "canvas", Name: "canvas_render", Arguments: json.RawMessage(`{"text":"hello"}`)}})}))
+						return emit("done", hosttest.EncodeEvent(model.Event{Done: true, ReasoningState: []byte("opaque-host-continuation"), Calls: modeltest.Calls([]tool.Call{{ID: "canvas", Name: "canvas_render", Arguments: json.RawMessage(`{"text":"hello"}`)}})}))
 					}
 					continuation := false
 					for _, m := range request.Messages {
@@ -64,7 +65,7 @@ func TestExternalHostCodeMode(t *testing.T) {
 					if !found {
 						t.Error("tool result did not reach the next model decision")
 					}
-					return emit("done", host.EncodeEvent(model.Event{Done: true, Delta: "Canvas saved"}))
+					return emit("done", hosttest.EncodeEvent(model.Event{Done: true, Delta: "Canvas saved"}))
 				case "tool.prepare":
 					var p tools.PrepareRequest
 					if err := host.Decode(e.Payload, &p); err != nil {
@@ -78,7 +79,7 @@ func TestExternalHostCodeMode(t *testing.T) {
 					}
 
 					effects.Add(1)
-					return emit("done", tools.Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: host.EncodeResult(tool.Result{Content: json.RawMessage(`{"stored":true,"integer":9007199254740993}`), Summary: "saved", Started: true, Versions: map[string]string{"canvas:one": "r2"}})})
+					return emit("done", tools.Executed{Ref: p.Prepared.Ref, Binding: p.Prepared.Binding, Result: hosttest.EncodeResult(tool.Result{Content: json.RawMessage(`{"stored":true,"integer":9007199254740993}`), Summary: "saved", Started: true, Versions: map[string]string{"canvas:one": "r2"}})})
 				}
 				return nil
 			})

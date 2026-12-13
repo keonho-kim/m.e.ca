@@ -6,7 +6,6 @@ package catalog
 
 import (
 	"fmt"
-	"slices"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
@@ -50,6 +49,7 @@ func buildSpecifications() []Specification {
 	}
 	specs = append(specs, commandSpecifications()...)
 	specs = append(specs, skillSpecifications()...)
+	specs = append(specs, mcpSpecification())
 	specs = append(specs, browserSpecifications()...)
 	for index := range specs {
 		if specs[index].Name == "edit_file" || specs[index].Name == "write_file" {
@@ -60,33 +60,25 @@ func buildSpecifications() []Specification {
 	return specs
 }
 
-// Definitions copies all tools, or only named tools, without allocating discarded schemas.
-func Definitions(names ...string) []toolapi.Definition {
-	return definitions(true, true, names)
-}
-
 // AvailableDefinitions copies the tool schema for the configured runtime.
-func AvailableDefinitions(browser, webFetch bool) []toolapi.Definition {
-	return definitions(browser, webFetch, nil)
-}
-
-func definitions(browser, webFetch bool, names []string) []toolapi.Definition {
-	capacity := len(catalog)
-	if len(names) > 0 {
-		capacity = min(capacity, len(names))
-	}
-	out := make([]toolapi.Definition, 0, capacity)
+func AvailableDefinitions(browser, webFetch bool, servers string) []toolapi.Definition {
+	out := make([]toolapi.Definition, 0, len(catalog))
 	for _, spec := range catalog {
+		if servers == "" && spec.Name == "mcp" {
+			continue
+		}
 		if !browser && (spec.Name == toolapi.BrowserAction || spec.Name == toolapi.BrowserInspect) {
 			continue
 		}
 		if !webFetch && spec.Name == toolapi.WebFetch {
 			continue
 		}
-		if len(names) > 0 && !slices.Contains(names, spec.Name) {
-			continue
-		}
 		d := toolapi.Definition{Native: true, Name: spec.Name, Description: spec.description, Parameters: spec.fields, Effect: spec.Effect, ResultType: resultType(spec.Name)}
+		if spec.Name == "mcp" {
+			d.ArgumentType = modelArguments
+
+			d.Description = "Enabled MCP servers: " + servers + ". " + d.Description
+		}
 		if d.ResultType == "CommandResult" {
 			d.ResultDeclaration = commandDeclaration
 		}

@@ -21,6 +21,10 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		return
 	}
 	e = input.NormalizeKey(e)
+	if a.question != nil {
+		a.inputMCPKey(e)
+		return
+	}
 	if a.pendingDeleteKey(e) || a.selectionKey(e) {
 		return
 	}
@@ -42,6 +46,10 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 	focus := a.focus()
 	if focus == focusFileConfirmation {
 		a.fileSendKey(e)
+		return
+	}
+	if a.page == "mcp" {
+		a.mcpKey(e)
 		return
 	}
 	if a.exitCommandKey(e, focus) {

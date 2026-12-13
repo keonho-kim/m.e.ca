@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestTypeScriptComposesAndFiltersToolResults(t *testing.T) {
@@ -23,7 +25,7 @@ func TestTypeScriptComposesAndFiltersToolResults(t *testing.T) {
 			if (item.active) selected.push(id);
 		}
 		return selected;
-	`, []string{"list", "read"}, replyScript(func(_ context.Context, calls []Call) ([]Reply, error) {
+	`, []toolapi.Definition{{Name: "list"}, {Name: "read"}}, replyScript(func(_ context.Context, calls []Call) ([]Reply, error) {
 		if len(calls) != 1 {
 			t.Fatalf("dependent calls were batched: %+v", calls)
 		}
@@ -45,7 +47,7 @@ func TestPromisesBatchIndependentCallsAndFreezeArguments(t *testing.T) {
 		const a = tools.read(args); args.id = 9;
 		const b = tools.read({id: 2});
 		return await Promise.all([a, b]);
-	`, []string{"read"}, replyScript(func(_ context.Context, calls []Call) ([]Reply, error) {
+	`, []toolapi.Definition{{Name: "read"}}, replyScript(func(_ context.Context, calls []Call) ([]Reply, error) {
 		if len(calls) != 2 || string(calls[0].Arguments) != `{"id":1}` || string(calls[1].Arguments) != `{"id":2}` {
 			t.Fatalf("calls=%+v", calls)
 		}
@@ -78,7 +80,7 @@ func TestReturnValueDistinguishesUndefinedFromJSONValues(t *testing.T) {
 }
 
 func TestToolFailureCanBeHandledButHostTerminationCannot(t *testing.T) {
-	result, err := Run(t.Context(), `try { await tools.read({}); } catch (e) { return e.output; }`, []string{"read"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
+	result, err := Run(t.Context(), `try { await tools.read({}); } catch (e) { return e.output; }`, []toolapi.Definition{{Name: "read"}}, replyScript(func(context.Context, []Call) ([]Reply, error) {
 		return []Reply{{Value: json.RawMessage(`{"partial":true}`), Error: "read failed"}}, nil
 	}))
 	if err != nil || string(result.Value) != `{"partial":true}` {
@@ -86,7 +88,7 @@ func TestToolFailureCanBeHandledButHostTerminationCannot(t *testing.T) {
 	}
 	stopped := errors.New("host execution stopped")
 	calls := 0
-	_, err = Run(t.Context(), `try { await tools.read({}); } catch {} await tools.read({}); return true;`, []string{"read"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
+	_, err = Run(t.Context(), `try { await tools.read({}); } catch {} await tools.read({}); return true;`, []toolapi.Definition{{Name: "read"}}, replyScript(func(context.Context, []Call) ([]Reply, error) {
 		calls++
 		return nil, stopped
 	}))
@@ -104,7 +106,7 @@ func TestInvalidOrUnawaitedProgramsDoNotExecuteTools(t *testing.T) {
 		`await tools.read({value: 1n});`,
 	} {
 		t.Run(code, func(t *testing.T) {
-			_, err := Run(t.Context(), code, []string{"read"}, replyScript(func(context.Context, []Call) ([]Reply, error) { t.Fatal("unexpected effect"); return nil, nil }))
+			_, err := Run(t.Context(), code, []toolapi.Definition{{Name: "read"}}, replyScript(func(context.Context, []Call) ([]Reply, error) { t.Fatal("unexpected effect"); return nil, nil }))
 			if err == nil {
 				t.Fatal("invalid program succeeded")
 			}
@@ -114,7 +116,7 @@ func TestInvalidOrUnawaitedProgramsDoNotExecuteTools(t *testing.T) {
 
 func TestRuntimeFailureRetainsOneCompletedHostCall(t *testing.T) {
 	committed := 0
-	result, err := Run(t.Context(), `await tools.write({value:1}); throw new Error("after write");`, []string{"write"}, replyScript(func(context.Context, []Call) ([]Reply, error) {
+	result, err := Run(t.Context(), `await tools.write({value:1}); throw new Error("after write");`, []toolapi.Definition{{Name: "write"}}, replyScript(func(context.Context, []Call) ([]Reply, error) {
 		committed++
 		return []Reply{{Value: json.RawMessage(`{"changed":true}`)}}, nil
 	}))

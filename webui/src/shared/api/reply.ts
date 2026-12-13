@@ -52,6 +52,7 @@ const results = {
   sessionUsage: 'usage',
   editorProbe: 'editorVersion',
   lookupMutation: 'fileMutation',
+  mcp: 'mcp',
 } as const satisfies Record<Exclude<keyof CommandJson, 'id' | 'workspaceId'>, keyof ReplyJson>;
 
 type Operation = keyof typeof results;

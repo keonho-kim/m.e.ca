@@ -47,6 +47,11 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
+	if a.question != nil {
+		a.renderMCPInput(w, h)
+		a.screen.Show()
+		return
+	}
 	body, footer := a.footerLayout(w, h)
 	a.footerRows = h - body
 	switch page {

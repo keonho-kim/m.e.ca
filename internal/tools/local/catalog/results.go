@@ -12,6 +12,8 @@ const commandDeclaration = `type CommandResult = {command_id:string; Stdout:stri
 func resultType(name string) string {
 	const metadata = "{id:string; name:string; description:string; source:string; manual_only?:boolean; compatibility?:string; warnings?:string[]}"
 	switch name {
+	case "mcp":
+		return "{id:string;name:string;scope:string}[] | {tools?:unknown[];alternatives?:unknown[];partialMatch?:boolean;narrowQuery?:boolean;resources?:unknown[];prompts?:unknown[];nextCursor?:string;content?:unknown[];isError?:boolean;[key:string]:unknown}"
 	case "list_skills":
 		return "{items:" + metadata + "[]; next_cursor?:string; diagnostics?:{ID:string; Message:string}[]; diagnostics_truncated?:boolean}"
 	case "load_skill":
@@ -29,7 +31,7 @@ func resultType(name string) string {
 	case "write_file", "edit_file":
 		return "{action:string; path:string; changed:boolean; size_bytes:number; lines?:{OldStartLine:number; OldEndLine:number; NewStartLine:number; NewEndLine:number; Removed:boolean}[]}"
 	case toolapi.BrowserAction, toolapi.BrowserInspect:
-		return "{url?:string; text?:string; result_id?:string; revision?:string; offset?:number; next_offset?:number; total_bytes?:number; untrusted?:boolean; unchanged?:boolean}"
+		return "{url?:string; text?:string; reused?:boolean; result_id?:string; revision?:string; offset?:number; next_offset?:number; total_bytes?:number; untrusted?:boolean; unchanged?:boolean}"
 	case toolapi.WebFetch:
 		return "{text:string; untrusted:boolean; url?:string; title?:string; result_id?:string; revision?:string; offset?:number; next_offset?:number; total_bytes?:number}"
 

@@ -1,7 +1,7 @@
 // Purpose: Verify native skill reads preserve private-path guards and reuse bounded image decoding.
 // Pattern: Local tool integration tests.
 // Usage: go test ./internal/tools/local -run TestSkill.
-// Related: internal/tools/local/skills.go, internal/tools/local/skill_image.go.
+// Related: internal/tools/local/skills.go, internal/tools/vision/image.go.
 package local
 
 import (

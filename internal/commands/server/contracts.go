@@ -6,6 +6,7 @@ package server
 
 import (
 	"context"
+	"github.com/keonho-kim/meca/internal/mcp"
 
 	"sync"
 	"time"
@@ -78,6 +79,7 @@ type Ledger interface {
 }
 
 type Options struct {
+	MCP              *mcp.Runtime
 	BindTools        func(context.Context, host.Context, agentrequest.Tools) (agentrequest.Tools, error)
 	Attachments      *AttachmentPool
 	WorkspaceID      string

@@ -6,6 +6,7 @@ package run
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/processmemory"
+	"github.com/keonho-kim/meca/internal/processmemory/memorytest"
 )
 
 type imageCatalogTools struct{ *executor }
@@ -53,15 +55,20 @@ func TestCodeCatalogRefreshesAfterImageRejection(t *testing.T) {
 }
 
 func TestCatalogMemoryAdmissionPrecedesConstruction(t *testing.T) {
-	before := processmemory.Reserved()
+	available := memorytest.AvailableContext()
 	occupied := processmemory.NewContextLease()
 	defer occupied.Close()
-	if err := occupied.Resize(before.Limit - before.CompletionHeadroom - before.Working - (64 << 10)); err != nil {
+	if err := occupied.Resize(available - (64 << 10)); err != nil {
 		t.Fatal(err)
 	}
 	memory := processmemory.NewContextLease()
 	defer memory.Close()
-	s := execution{context: contextState{contextMemory: memory, definitions: []toolapi.Definition{{Name: "large_catalog", Description: strings.Repeat("x", 128<<10)}}}}
+	// Use many distinct callable signatures. Long descriptions alone are lazy.
+	definitions := make([]toolapi.Definition, 512)
+	for i := range definitions {
+		definitions[i] = toolapi.Definition{Name: "operation_" + strconv.Itoa(i), Description: strings.Repeat("x", 180)}
+	}
+	s := execution{context: contextState{contextMemory: memory, definitions: definitions}}
 	if err := s.refreshCodeDefinition(); err == nil {
 		t.Fatal("oversized catalog was built without available capacity")
 	}

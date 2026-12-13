@@ -37,6 +37,7 @@ func (t *Transport) enableUI(handler http.Handler) error {
 	t.ui.handler = handler
 	t.ui.sessions = &browserSessions{values: make(map[[32]byte]*browserSession)}
 	mux := t.handler.(*http.ServeMux)
+	mux.HandleFunc("GET /ui/mcp-frame", mcpFrame)
 	mux.Handle("GET /ui/", handler)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {

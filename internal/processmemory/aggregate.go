@@ -1,7 +1,7 @@
 // Purpose: Coordinate retained context and transient work under one configurable process reservation budget.
 // Pattern: Process-owned nonblocking admission with reserved payload-completion headroom.
 // Usage: Category reservations charge this ledger before allocating and return their charge on release.
-// Related: internal/processmemory/context.go, internal/processmemory/transient.go, docs/memory.md.
+// Related: internal/processmemory/context.go, internal/processmemory/transient.go, SYSTEM.md.
 package processmemory
 
 import (
@@ -53,14 +53,4 @@ func (b *aggregateBudget) resize(delta int64, working bool) error {
 		b.working += delta
 	}
 	return nil
-}
-
-// Reservation describes logical ownership, not the Go heap, native allocations or external processes.
-type Reservation struct{ Used, Limit, Working, CompletionHeadroom int64 }
-
-func Reserved() Reservation {
-	b := processBudget()
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return Reservation{Used: b.used, Limit: b.limit, Working: b.working, CompletionHeadroom: b.limit / 8}
 }

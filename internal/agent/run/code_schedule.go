@@ -4,7 +4,11 @@
 // Related: internal/agent/run/batch.go, internal/agent/run/batch_wave.go.
 package run
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
+)
 
 func (d *codeDispatcher) start() (bool, error) {
 	s := d.execution
@@ -84,8 +88,15 @@ func (d *codeDispatcher) start() (bool, error) {
 	for i, task := range tasks {
 		task.ready = ready[i]
 		d.active = append(d.active, task)
+		ctx := task.ctx
+		if task.call.call.Name == "mcp" {
+			if d.samples == nil {
+				d.samples = make(chan model.Sample)
+			}
+			ctx = model.WithSamples(ctx, d.samples)
+		}
 		d.workers.Go(func() {
-			outcome, err := executePrepared(d.ctx, task.ready)
+			outcome, err := executePrepared(ctx, task.ready)
 			d.completed <- codeCompletion{task: task, outcome: outcome, err: err}
 		})
 	}

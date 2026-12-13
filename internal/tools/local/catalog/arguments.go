@@ -15,6 +15,8 @@ import (
 )
 
 type Arguments struct {
+	Server       string          `json:"server"`
+	Params       json.RawMessage `json:"params"`
 	Action       string          `json:"action"`
 	URL          string          `json:"url"`
 	Target       string          `json:"target"`
@@ -33,8 +35,8 @@ type Arguments struct {
 	Cursor       string          `json:"cursor"`
 	Offset       *int            `json:"offset,omitempty"`
 	Limit        *int            `json:"limit,omitempty"`
-	CommandID    string          "json:\"command_id\""
-	WaitSeconds  *int            "json:\"wait_seconds,omitempty\""
+	CommandID    string          `json:"command_id"`
+	WaitSeconds  *int            `json:"wait_seconds,omitempty"`
 	Paths        []string        `json:"paths"`
 	FormatPolicy string          `json:"format_policy,omitempty"`
 	Reason       string          `json:"reason"`
@@ -67,12 +69,81 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 	if spec.Name == "" {
 		return spec, Arguments{}, faults.Errorf(diagcatalog.CatalogUnknownTool, call.Name)
 	}
-	if err := validateLocalArguments(spec, call.Arguments); err != nil {
+	values, err := validateLocalArguments(spec, call.Arguments)
+	if err != nil {
 		return spec, Arguments{}, err
 	}
 	var input Arguments
-	if err := json.Unmarshal(call.Arguments, &input); err != nil {
-		return spec, input, err
+	for name, value := range values {
+		switch name {
+		case "server":
+			input.Server = value.(string)
+		case "params":
+			input.Params = value.(json.RawMessage)
+		case "action":
+			input.Action = value.(string)
+		case "url":
+			input.URL = value.(string)
+		case "target":
+			input.Target = value.(string)
+		case "value":
+			input.Value = value.(string)
+		case "direction":
+			input.Direction = value.(string)
+		case "view":
+			input.View = value.(string)
+		case "selector":
+			input.Selector = value.(string)
+		case "result_id":
+			input.ResultID = value.(string)
+		case "width":
+			input.Width = value.(int)
+		case "height":
+			input.Height = value.(int)
+		case "pixels":
+			input.Pixels = value.(int)
+		case "depth":
+			input.Depth = value.(int)
+		case "revision":
+			input.Revision = value.(string)
+		case "id":
+			input.SkillID = value.(string)
+		case "topic":
+			input.Topic = value.(string)
+		case "cursor":
+			input.Cursor = value.(string)
+		case "offset":
+			n := value.(int)
+			input.Offset = &n
+		case "limit":
+			n := value.(int)
+			input.Limit = &n
+		case "command_id":
+			input.CommandID = value.(string)
+		case "wait_seconds":
+			n := value.(int)
+			input.WaitSeconds = &n
+		case "paths":
+			input.Paths = value.([]string)
+		case "format_policy":
+			input.FormatPolicy = value.(string)
+		case "reason":
+			input.Reason = value.(string)
+		case "path":
+			input.Path = value.(string)
+		case "content":
+			input.Content = value.(string)
+		case "edits":
+			edits := value.([]toolapi.Values)
+			input.Edits = make([]textedit.Edit, len(edits))
+			for i, e := range edits {
+				input.Edits[i] = textedit.Edit{OldText: e["old_text"].(string), NewText: e["new_text"].(string)}
+			}
+		case "command":
+			input.Command = value.(string)
+		default:
+			return spec, Arguments{}, faults.Errorf(diagcatalog.ToolUnexpectedArgument, spec.Name, name)
+		}
 	}
 	if input.Topic != "" && input.SkillID == "" {
 		return spec, input, faults.Errorf(diagcatalog.CatalogTopicRequiresID)

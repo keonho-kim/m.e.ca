@@ -1,5 +1,5 @@
 // Purpose: Render one requested main document and capture its live HTML with a hard lifetime.
-// Pattern: Single-page DevTools controller over a private Chromium process.
+// Pattern: Isolated browser context per document in a private Chromium process.
 // Usage: WebFetch supplies pre-validated document bytes and a bounded resource loader.
 // Related: internal/tools/browser/chromium/resources.go, internal/tools/browser/webfetch/document.go.
 package chromium
@@ -7,13 +7,13 @@ package chromium
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"time"
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/processmemory"
+	"github.com/keonho-kim/meca/internal/tools/browser/telemetry"
 )
 
 type Response struct {
@@ -28,22 +28,57 @@ type Render func(context.Context, string, Response, LoadResource) (string, error
 
 const maximumHTML = 2 << 20
 
-func RenderHTML(ctx context.Context, executable, base, address string, main Response, load LoadResource) (html string, err error) {
+// Renderer owns an isolated, network-denied Chromium. The engine serializes
+// access. A cancelled or failed render retires the whole renderer.
+type Renderer struct {
+	browser      *pipe
+	cancel       context.CancelFunc
+	closeBrowser func() error
+}
+
+func Open(executable, base string) (*Renderer, error) {
+	lifetime, cancel := context.WithCancel(context.Background())
+	browser, closeBrowser, err := start(lifetime, executable, base)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	return &Renderer{browser, cancel, closeBrowser}, nil
+}
+func (r *Renderer) Close() error { r.cancel(); return r.closeBrowser() }
+
+func (r *Renderer) Render(ctx context.Context, address string, main Response, load LoadResource, visible *string) (html string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 22*time.Second)
 	defer cancel()
 	memory := processmemory.NewPayloadLease()
 	defer memory.Close()
-	// A frame, its decoded result, and the encoded response can briefly coexist.
 	if err := memory.Resize(4 * maxFrame); err != nil {
 		return "", err
 	}
-	browser, closeBrowser, err := start(ctx, executable, base)
+	stop := context.AfterFunc(ctx, r.cancel)
+	defer func() {
+		if !stop() {
+			err = ctx.Err()
+		}
+	}()
+	var isolated struct{ BrowserContextID string }
+	if err := r.browser.call("", "Target.createBrowserContext", map[string]bool{"disposeOnDetach": true}, &isolated, nil); err != nil {
+		return "", err
+	}
+	if isolated.BrowserContextID == "" {
+		return "", fault.Errorf(diag.WebFetchNavigation)
+	}
+	p := page{browser: r.browser, address: address, main: main, load: load}
+	html, err = p.render(isolated.BrowserContextID)
 	if err != nil {
 		return "", err
 	}
-	defer func() { err = errors.Join(err, closeBrowser()) }()
-	p := page{browser: browser, address: address, main: main, load: load}
-	return p.render()
+	if visible != nil && len(html) <= 64<<10 {
+		*visible = p.visibleText()
+	}
+	telemetry.Observe(ctx, r.browser.pid, "web_fetch")
+	err = r.browser.call("", "Target.disposeBrowserContext", map[string]string{"browserContextId": isolated.BrowserContextID}, nil, nil)
+	return html, err
 }
 
 type page struct {
@@ -55,16 +90,16 @@ type page struct {
 	requests, bytes                 int
 }
 
-func (p *page) render() (string, error) {
-	if err := p.browser.call("", "Browser.setDownloadBehavior", map[string]string{"behavior": "deny"}, nil, nil); err != nil {
+func (p *page) render(contextID string) (string, error) {
+	if err := p.browser.call("", "Browser.setDownloadBehavior", map[string]string{"behavior": "deny", "browserContextId": contextID}, nil, nil); err != nil {
 		return "", err
 	}
-	target, err := p.documentTarget()
-	if err != nil {
+	var target struct{ TargetID string }
+	if err := p.browser.call("", "Target.createTarget", map[string]string{"url": "about:blank", "browserContextId": contextID}, &target, nil); err != nil {
 		return "", err
 	}
 	var attached struct{ SessionID string }
-	if err := p.browser.call("", "Target.attachToTarget", map[string]any{"targetId": target, "flatten": true}, &attached, nil); err != nil {
+	if err := p.browser.call("", "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true}, &attached, nil); err != nil {
 		return "", err
 	}
 	p.session = attached.SessionID
@@ -115,23 +150,6 @@ func (p *page) render() (string, error) {
 		return "", fault.New(diag.ResourceExhausted, diag.WebFetchBodyLimit)
 	}
 	return content.OuterHTML, nil
-}
-
-func (p *page) documentTarget() (string, error) {
-	var targets struct {
-		TargetInfos []struct{ TargetID, Type, URL string }
-	}
-	if err := p.browser.call("", "Target.getTargets", nil, &targets, nil); err != nil {
-		return "", err
-	}
-	for _, target := range targets.TargetInfos {
-		if target.Type == "page" && target.URL == "about:blank" {
-			return target.TargetID, nil
-		}
-	}
-	var target struct{ TargetID string }
-	err := p.browser.call("", "Target.createTarget", map[string]any{"url": "about:blank"}, &target, nil)
-	return target.TargetID, err
 }
 
 // Disable peer transport and new-window entry points before document scripts run.
@@ -206,4 +224,19 @@ func (p *page) waitForDocument(loader string) error {
 			}
 		}
 	}
+}
+
+// Capture a bounded rendered body, not the Markdown projection. An isolated
+// world avoids page-defined getters. If unavailable, interactive open stays live.
+func (p *page) visibleText() string {
+	var world struct{ ExecutionContextID int }
+	if err := p.call("Page.createIsolatedWorld", map[string]string{"frameId": p.frame, "worldName": "meca-reader"}, &world); err != nil || world.ExecutionContextID == 0 {
+		return ""
+	}
+	var response struct{ Result struct{ Value string } }
+	params := map[string]any{"contextId": world.ExecutionContextID, "returnByValue": true, "expression": `(() => { const s=document.body?.innerText; return s && s.length<=16384 ? s : ""; })()`}
+	if err := p.call("Runtime.evaluate", params, &response); err != nil || len(response.Result.Value) > 16384 {
+		return ""
+	}
+	return response.Result.Value
 }

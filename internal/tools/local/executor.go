@@ -7,6 +7,7 @@ package local
 import (
 	"context"
 	"errors"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 
 	"os"
@@ -19,12 +20,13 @@ import (
 	"github.com/keonho-kim/meca/internal/fileview"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/skills"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+
 	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	"github.com/keonho-kim/meca/internal/tools/local/process"
 )
 
 type Executor struct {
+	mcp                     *mcp.Runtime
 	browser                 *browser.Session
 	arguments               argumentCache
 	skills                  *skills.Reader
@@ -46,7 +48,8 @@ type Executor struct {
 }
 
 type Options struct {
-	WebFetch         *webfetch.Client
+	MCP              *mcp.Runtime
+	Browser          *browser.Engine
 	Skills           *skills.Reader
 	Images           chan struct{}
 	RedactRange      func(string, int, int) (string, error)
@@ -71,7 +74,7 @@ func NewExecutor(project, home, private string, redact func(string) string, opti
 	if err != nil {
 		return nil, errors.Join(err, root.Close())
 	}
-	executor := &Executor{imageReads: make(chan struct{}, 1), project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
+	executor := &Executor{mcp: options.MCP, imageReads: make(chan struct{}, 1), project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
 	if options.Images != nil {
 		executor.imageReads = options.Images
 	}
@@ -90,7 +93,7 @@ func NewExecutor(project, home, private string, redact func(string) string, opti
 	if err != nil {
 		return nil, errors.Join(err, executor.Close())
 	}
-	executor.browser = browser.New(private, executor.artifacts, redact, executor.redactionVersion, options.WebFetch)
+	executor.browser = browser.New(private, executor.artifacts, redact, executor.redactionVersion, options.Browser)
 	executor.commands.CaptureDirectory = executor.artifacts
 	return executor, nil
 }

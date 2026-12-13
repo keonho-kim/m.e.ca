@@ -28,7 +28,7 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
 )
 
@@ -71,8 +71,9 @@ func TestWebFetchCompactionPreservesPendingPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	redact := func(text string) string { return text }
-	client := webfetch.NewClient()
-	tools, err := local.NewExecutor(project, home, filepath.Join(home, ".meca"), redact, local.Options{WebFetch: client})
+	client := browser.NewEngine()
+	defer client.Close()
+	tools, err := local.NewExecutor(project, home, filepath.Join(home, ".meca"), redact, local.Options{Browser: client})
 	if err != nil {
 		t.Fatal(err)
 	}

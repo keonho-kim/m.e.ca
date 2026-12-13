@@ -28,6 +28,7 @@ const (
 	Team
 	Skills
 	Compact
+	MCP
 )
 
 const MaxInputBytes = 16 * 1024 * 1024

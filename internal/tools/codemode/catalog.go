@@ -12,10 +12,6 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func Definition(tools []toolapi.Definition) toolapi.Definition {
-	return SizedDefinition(tools, DefinitionBytes(tools))
-}
-
 // SizedDefinition reuses the exact byte count reserved by the caller.
 func SizedDefinition(tools []toolapi.Definition, size int64) toolapi.Definition {
 	var description strings.Builder
@@ -26,7 +22,7 @@ func SizedDefinition(tools []toolapi.Definition, size int64) toolapi.Definition 
 }
 
 func writeDefinition(description catalogWriter, tools []toolapi.Definition) {
-	fmt.Fprintf(description, `Supply a JS/TS async function body without wrappers, fences or imports. No type checking. Call tools.* here only. Result fields are case-sensitive.
+	fmt.Fprintf(description, `Supply a JS/TS async function body without wrappers, fences or imports. No type checking. Call tools.* here only. Use known tools directly. For unfamiliar inputs return catalog.describe('name'); find local tools with catalog.search('keywords'). Result fields are case-sensitive.
 
 Await every call. Use return await tools.<name>({...}). Independent calls may overlap. Failures reject with an Error carrying output. Check partial effects before retry. Cancellation and persistence failures stop execution.
 
@@ -42,21 +38,33 @@ Input rules: objects reject undeclared fields and null values. Strings are UTF-8
 	writeCatalogPrelude(description, tools)
 	description.WriteString("declare const tools: {\n")
 	for _, tool := range tools {
-		writeToolDocumentation(description, tool)
-		writeFunctionName(description, tool.Name)
-		description.WriteString("(args: ")
-		if tool.Native && tool.Name == "load_skill" {
-			description.WriteString("{id: string; topic?: string; path?: never} | {path: string; id?: never; topic?: never}")
+		if inlineHelp(tool) {
+			writeToolDocumentation(description, tool)
 		} else {
-			writeObjectType(description, tool.Parameters)
+			description.WriteString("/** ")
+			description.WriteString(summary(tool))
+			description.WriteString(" */\n")
 		}
-		description.WriteString("): Promise<")
-		if tool.Native && tool.ResultType != "" {
-			description.WriteString(tool.ResultType)
-		} else {
-			description.WriteString("unknown")
-		}
-		description.WriteString(">;\n")
+		writeSignature(description, tool)
 	}
 	description.WriteString("};")
+}
+
+func writeSignature(description catalogWriter, tool toolapi.Definition) {
+	writeFunctionName(description, tool.Name)
+	description.WriteString("(args: ")
+	if tool.Native && tool.ArgumentType != "" {
+		description.WriteString(tool.ArgumentType)
+	} else if tool.Native && tool.Name == "load_skill" {
+		description.WriteString("{id: string; topic?: string; path?: never} | {path: string; id?: never; topic?: never}")
+	} else {
+		writeObjectType(description, tool.Parameters)
+	}
+	description.WriteString("): Promise<")
+	if tool.Native && tool.ResultType != "" {
+		description.WriteString(tool.ResultType)
+	} else {
+		description.WriteString("unknown")
+	}
+	description.WriteString(">;\n")
 }

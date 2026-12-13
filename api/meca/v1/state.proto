@@ -46,8 +46,10 @@ message Reply {
     Usage usage = 37;
     EditorVersion editor_version = 38;
     HistoryMatches history_matches = 39;
+    MCPResult mcp = 40;
   }
 }
+message MCPResult { string result_json = 1; }
 message EmptyResult {}
 message HistoryMatch { int64 sequence = 1; string excerpt = 2; bool thinking = 3; int64 offset = 4; string revision = 5; }
 message HistoryMatches { repeated HistoryMatch items = 1; string cursor = 2; }

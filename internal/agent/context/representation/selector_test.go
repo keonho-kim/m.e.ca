@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/processmemory"
+	"github.com/keonho-kim/meca/internal/processmemory/memorytest"
 )
 
 type selectorCounter struct {
@@ -27,7 +28,7 @@ func (c *selectorCounter) CompareTextTokens(context.Context, string, string, str
 func TestSelectorMemoryAdmissionAndRelease(t *testing.T) {
 	occupied := processmemory.NewContextLease()
 	defer occupied.Close()
-	working := processmemory.Reserved().Limit - processmemory.Reserved().CompletionHeadroom
+	working := memorytest.AvailableContext()
 	if err := occupied.Resize(working); err != nil {
 		t.Fatal(err)
 	}

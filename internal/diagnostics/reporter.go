@@ -30,6 +30,13 @@ func WithFields(ctx context.Context, fields ...any) context.Context {
 	return ctx
 }
 
+// Enabled avoids collecting expensive telemetry when its level is disabled.
+func Enabled(ctx context.Context, event catalog.Event) bool {
+	level, ok := catalog.Level(event)
+	l := logger(ctx)
+	return ok && l != nil && l.Enabled(ctx, level)
+}
+
 func Log(ctx context.Context, event catalog.Event, fields ...any) {
 	level, registered := catalog.Level(event)
 	if !registered {

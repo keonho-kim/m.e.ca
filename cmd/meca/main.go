@@ -23,7 +23,7 @@ import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 )
 
 func main() {
@@ -126,9 +126,10 @@ func start(ctx context.Context) (err error) {
 	if err != nil {
 		return faults.Errorf(diagcatalog.MecaBootstrapConfiguration, err)
 	}
-	var web *webfetch.Client
+	var web *browser.Engine
 	if !mode.Export && !mode.Diagnose {
-		web = webfetch.NewClient()
+		web = browser.NewEngine()
+		defer func() { err = errors.Join(err, web.Close()) }()
 	}
 	state := filepath.Join(home, statefs.DirectoryName)
 	ctx, closeLogs, err := loggingContext(ctx, state, mode)

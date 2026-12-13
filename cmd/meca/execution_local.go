@@ -17,7 +17,7 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
-	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
+	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tui/clipboard"
 	tuisession "github.com/keonho-kim/meca/internal/tui/session"
 	"golang.org/x/term"
@@ -25,7 +25,7 @@ import (
 
 func runClipboardWorker(args []string) (bool, int) { return clipboard.RunWorker(args) }
 
-func runMode(ctx context.Context, mode startup.Mode, configuration config.Config, home, state string, sessions *sqlite.Sessions, web *webfetch.Client) error {
+func runMode(ctx context.Context, mode startup.Mode, configuration config.Config, home, state string, sessions *sqlite.Sessions, web *browser.Engine) error {
 	if mode.Print {
 		return runHeadless(ctx, mode, configuration, home, state, sessions, web)
 	}
