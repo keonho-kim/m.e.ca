@@ -88,3 +88,31 @@ test('invalid provider addresses return focus to the field and explain the error
     page.getByText('올바른 HTTP 또는 HTTPS 서버 주소를 입력해 주세요.', { exact: true })
   ).toBeVisible();
 });
+
+test('OpenRouter routing survives model selection and reopening settings', async ({
+  page,
+  server,
+}) => {
+  await connectBrowser(page, server);
+  const settings = page.getByRole('button', { name: '설정', exact: true });
+  await settings.click();
+  const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+  await dialog.getByRole('combobox', { name: 'Provider' }).click();
+  await page.getByRole('option', { name: 'OpenRouter', exact: true }).click();
+  await dialog.getByRole('textbox', { name: /^Base URL/ }).fill(server.provider);
+  await dialog.getByLabel('API Key', { exact: true }).fill('local-fixture');
+  const standard = dialog.getByRole('radio', { name: /균형/ });
+  await standard.press('ArrowRight');
+  await expect(dialog.getByRole('radio', { name: /Nitro/ })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await dialog.getByRole('combobox', { name: /^모델 ID/ }).fill('fixture SELECTED');
+  await page.getByRole('option', { name: 'selected-fixture-model', exact: true }).click();
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '네', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await settings.click();
+  await expect(dialog.getByRole('radio', { name: /Floor/ })).toBeChecked();
+  await expect(
+    dialog.getByRole('button', { name: /^모델 ID.*selected-fixture-model$/ })
+  ).toBeVisible();
+});

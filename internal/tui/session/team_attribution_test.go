@@ -10,12 +10,13 @@ import (
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 func TestTeamDeliveredAttribution(t *testing.T) {
 	a := screenFixture(t)
 	a.screen.SetSize(80, 40)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	delivery := requestDelivery{team: true}
 	queue := make(chan notice, 16)

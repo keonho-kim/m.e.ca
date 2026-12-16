@@ -55,8 +55,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 			return err
 		}
 	}
-	var outputBytes int64
-	var inputBytes int64
+	var outputBytes, inputBytes int64
 	var budget modelapi.InputBudget
 	var metrics attemptMetrics
 	startAttempt := func() error {
@@ -123,15 +122,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 			if err := flush(); err != nil {
 				return err
 			}
-			if err := s.modelCall(ctx); err != nil {
-				return faults.Errorf(diagcatalog.RunBeforeProviderRetry, err, reason)
-			}
-			s.checkpoint.ModelCalls = s.usage.ModelCalls
-			message := fmt.Sprintf("Provider retry %d/%d: %s", event.Retry.Attempt, event.Retry.MaxAttempts, reason)
-			if err := s.emit(runrecord.Event{Kind: "retry", Text: message, ErrorCode: diagcatalog.Text(diagcatalog.RunProviderRetry)}); err != nil {
-				return err
-			}
-			if err := s.acquireModel(ctx); err != nil {
+			if err := s.retryGeneration(ctx, reason, event.Retry.Attempt, event.Retry.MaxAttempts); err != nil {
 				return err
 			}
 			started = time.Now()
@@ -206,4 +197,16 @@ func (s *execution) recordUsage(ctx context.Context, usage *modelapi.TokenUsage,
 	final.Activity = activity
 	final.MeasuredDuration = measured
 	return s.emit(final)
+}
+
+func (s *execution) retryGeneration(ctx context.Context, reason string, attempt, maximum int) error {
+	if err := s.modelCall(ctx); err != nil {
+		return faults.Errorf(diagcatalog.RunBeforeProviderRetry, err, reason)
+	}
+	s.checkpoint.ModelCalls = s.usage.ModelCalls
+	message := fmt.Sprintf("Provider retry %d/%d: %s", attempt, maximum, reason)
+	if err := s.emit(runrecord.Event{Kind: "retry", Text: message, ErrorCode: diagcatalog.Text(diagcatalog.RunProviderRetry)}); err != nil {
+		return err
+	}
+	return s.acquireModel(ctx)
 }

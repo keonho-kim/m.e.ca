@@ -50,14 +50,16 @@ func (s *Service) StatePage(ctx context.Context, session, taskID, after string, 
 	defer done()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	value := s.sessionSnapshot(c)
-	if taskID != "" {
-		value = s.snapshotPage(taskID, "", 1)
-		value.setSwarm(c)
-		value.Session, value.Selection, value.Team = c.Runtime.Session, c.Runtime.Selection, c.TeamEnabled
-		value.TotalTasks = len(value.Tasks)
-		value.NextTask = ""
+	if taskID == "" {
+		return s.sessionSnapshot(c), nil
 	}
+	value := s.snapshotPage(taskID, "", 1)
+	if value.Execution == nil {
+		value.setMode(c)
+	}
+	value.Session, value.Selection = c.Runtime.Session, c.Runtime.Selection
+	value.TotalTasks = len(value.Tasks)
+	value.NextTask = ""
 	return value, nil
 }
 

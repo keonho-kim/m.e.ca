@@ -14,7 +14,7 @@ import (
 )
 
 type ChatDisplay struct {
-	Swarm      SwarmHUD
+	Swarm      *SwarmHUD
 	Notice     string
 	Activity   Activity
 	Usage      modelapi.TokenUsage
@@ -34,8 +34,10 @@ func TranscriptWidth(width int) int { return max(1, width-1-5) }
 func Chat(screen tcell.Screen, display ChatDisplay, width int) {
 	Header(screen, "", display.Usage, width, display.Activity)
 	contentWidth := TranscriptWidth(width)
-	y := 1
-	for i := 0; i < len(display.Lines) && y-1 < display.Layout.TranscriptRows; i++ {
+	layout := display.Layout
+	display.Swarm.draw(screen, width, layout, display.Activity)
+	y := layout.TranscriptY()
+	for i := 0; i < len(display.Lines) && i < layout.TranscriptRows; i++ {
 		style := tcell.StyleDefault
 		if display.Lines[i].Thinking {
 			style = style.Dim(true)
@@ -55,9 +57,7 @@ func Chat(screen tcell.Screen, display ChatDisplay, width int) {
 		}
 		y++
 	}
-	Scrollbar(screen, width-1, 1, display.Scrollbar)
-	layout := display.Layout
-	display.Swarm.draw(screen, width, layout, display.Activity)
+	Scrollbar(screen, width-1, layout.TranscriptY(), display.Scrollbar)
 	candidates(screen, display.Candidates, layout.CandidateY, width, layout.CandidateEnd)
 	drawReferences(screen, display.References, layout.ReferenceY, width, layout.ReferenceRows)
 	if display.Notice != "" && layout.InputY > 1 {

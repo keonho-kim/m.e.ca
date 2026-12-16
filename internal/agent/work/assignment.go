@@ -5,10 +5,12 @@
 package work
 
 type Assignment struct {
-	ID                        string
-	Revision                  uint32
-	Status, Time, Mode, Title string
-	Phase, Tool, Progress     string
+	ID                 string
+	Revision           uint32
+	Status, Time, Mode string
+	// Title is the redacted parent objective. Incremental notices omit it.
+	Title                 string
+	Phase, Tool, Progress string
 }
 
 type AssignmentUpdate struct {

@@ -11,6 +11,9 @@ import (
 
 func TestSuggestionsLiteralThenAbbreviation(t *testing.T) {
 	models := []string{"vendor/Qwen-3.8-27B", "other/q38", "Gemma-4"}
+	if got := suggestions(models, "27b QWEN"); !slices.Equal(got, models[:1]) {
+		t.Fatal(got)
+	}
 	if got := suggestions(models, "Q38"); !slices.Equal(got, []string{"other/q38"}) {
 		t.Fatal(got)
 	}

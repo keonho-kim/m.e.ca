@@ -7,9 +7,6 @@ package local
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/mcp"
-	"github.com/keonho-kim/meca/internal/tools/browser"
-
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -18,9 +15,10 @@ import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/fileview"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/skills"
-
+	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	"github.com/keonho-kim/meca/internal/tools/local/process"
 )
@@ -74,9 +72,9 @@ func NewExecutor(project, home, private string, redact func(string) string, opti
 	if err != nil {
 		return nil, errors.Join(err, root.Close())
 	}
-	executor := &Executor{mcp: options.MCP, imageReads: make(chan struct{}, 1), project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
-	if options.Images != nil {
-		executor.imageReads = options.Images
+	executor := &Executor{mcp: options.MCP, imageReads: options.Images, project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
+	if executor.imageReads == nil {
+		executor.imageReads = make(chan struct{}, 1)
 	}
 	executor.redactionVersion = options.RedactionVersion
 	executor.newChunkMask = options.NewChunkMask

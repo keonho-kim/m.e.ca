@@ -3,14 +3,51 @@
 // Usage: The MECA theme merges these rules with its materials and motion.
 // Related: webui/src/app/styles/theme.ts, webui/src/app/styles/content.css.
 export const layoutComponents = {
-  center: { base: { minWidth: '0' } },
+  center: {
+    base: {
+      minWidth: '0',
+      ':is([data-slot="message-window"])': { flex: '1 1 0%', minHeight: '0' },
+    },
+  },
   stack: {
     base: {
       minWidth: '0',
       ':is([data-content="inline-value"])': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
       ':is([data-slot="transcript"])': { maxWidth: '100%', overflowWrap: 'anywhere' },
       ':is([data-slot="composer-frame"])': { marginInline: 'auto' },
-      ':is([data-slot="swarm-objective"])': { flexGrow: '1', flexBasis: '0' },
+      ':is([data-slot="swarm-frame"])': {
+        flexShrink: '0',
+        maxHeight: 'min(58%, max(15rem, calc(100% - 21rem)))',
+        minHeight: '0',
+      },
+      ':is([data-surface="swarm"])': {
+        '--color-accent': 'var(--meca-run)',
+        '--color-accent-muted': 'color-mix(in srgb, var(--meca-run) 8%, transparent)',
+        '--color-neutral': 'color-mix(in srgb, var(--meca-run) 8%, transparent)',
+        minHeight: '0',
+        overflowWrap: 'anywhere',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-container)',
+      },
+      ':is([data-slot="swarm-body"])': { minHeight: '0', flex: '1 1 auto' },
+      ':is([data-slot="swarm-roster"], [data-slot="swarm-log"])': {
+        // Five compact rows and their four inter-row gaps. Short lists size to content.
+        flex: '0 1 calc(5 * var(--spacing-8) + 4 * var(--spacing-0-5))',
+        minHeight: '0',
+        maxHeight: 'max-content',
+      },
+      ':is([data-slot="swarm-roster"])': { marginBlockEnd: 'var(--spacing-2)' },
+      ':is([data-slot="swarm-section"])': {
+        borderTop: '1px solid var(--color-border)',
+        flexShrink: '0',
+      },
+      ':is([data-slot="swarm-value"])': { flex: '1 1 0%' },
+      ':is([data-slot="swarm-detail"])': { borderInlineStart: '2px solid var(--meca-run)' },
+      ':is([data-slot="swarm-summary"])': { flexShrink: '0' },
+      ':is([data-swarm-status="running"])': { '--color-text-primary': 'var(--meca-run)' },
+      ':is([data-swarm-status="completed"])': { '--color-text-primary': 'var(--meca-done)' },
+      ':is([data-swarm-status="blocked"])': { '--color-text-primary': 'var(--meca-wait)' },
+      ':is([data-swarm-status="failed"])': { '--color-text-primary': 'var(--meca-failed)' },
       ':is([data-slot="document-title"])': {
         flexGrow: '1',
         flexBasis: 'calc(var(--spacing-12) * 4)',

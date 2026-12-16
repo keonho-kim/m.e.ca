@@ -144,15 +144,11 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 			if err != nil {
 				return nil, errors.Join(err, store.Close())
 			}
-			team, err := store.TeamMode(ctx)
+			executionMode, err := store.ExecutionMode(ctx)
 			if err != nil {
 				return nil, errors.Join(err, store.Close())
 			}
-			swarm, err := store.SwarmMode(ctx)
-			if err != nil {
-				return nil, errors.Join(err, store.Close())
-			}
-			return &server.Conversation{Runtime: agentrequest.Runtime{Session: store.Session(), Selection: selected}, History: store, TeamEnabled: team, SwarmEnabled: swarm, InheritsModel: inheritsModel, Close: store.Close}, nil
+			return &server.Conversation{Runtime: agentrequest.Runtime{Session: store.Session(), Selection: selected}, History: store, Mode: executionMode, InheritsModel: inheritsModel, Close: store.Close}, nil
 		},
 		Discover: func(ctx context.Context, selected connection.Selection, key string, defaults setup.Defaults) ([]connection.ModelInfo, *connection.Selection, error) {
 			if selected.External != nil {

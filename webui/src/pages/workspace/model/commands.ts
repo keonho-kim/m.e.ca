@@ -3,7 +3,6 @@
 // Usage: Composer, header and settings shortcuts call these functions.
 // Related: internal/commands/browser.go, webui/src/pages/workspace/model/store.ts.
 import { reportError } from '@/entities/server-session';
-import { savePreferences } from '@/pages/workspace/api/execution-state';
 import {
   emptyInput,
   type Target,
@@ -27,10 +26,16 @@ export function view(mode: 'chat' | 'files' | 'skills', path?: string) {
   state.set({ mode, ...(mode === 'files' ? { folder: path ?? state.folder } : {}) });
   return true;
 }
-export async function team(target: Target, value: boolean) {
-  if (!target.session) throw failure('no_session');
-  await savePreferences(target, { team: value });
+export type ExecutionMode = 'single' | 'team' | 'swarm';
+
+export function executionMode(value?: { team?: boolean; swarm?: boolean }): ExecutionMode {
+  return value?.swarm ? 'swarm' : value?.team ? 'team' : 'single';
 }
+
+export function modeSettings(mode: ExecutionMode) {
+  return { team: mode === 'team', swarm: mode === 'swarm' };
+}
+
 export async function command(
   target: Target,
   text: string,
@@ -63,23 +68,11 @@ export async function command(
       if (targetKey(useWorkspaceStore.getState().selection) === targetKey(target)) view('chat');
       return target;
     }
+    case 'mode':
     case 'config':
-      settings('execution', target);
+      destination = target.session ? target : await prepareSession();
+      settings('execution', destination);
       break;
-    case 'swarm': {
-      destination = await prepareSession(async (next) => {
-        const snapshot = await call(next.workspace, { state: { sessionId: next.session } });
-        await savePreferences(next, { swarm: !snapshot.state.swarm });
-      });
-      break;
-    }
-    case 'team': {
-      destination = await prepareSession(async (next) => {
-        const state = await call(next.workspace, { state: { sessionId: next.session } });
-        await team(next, !state.state.team);
-      });
-      break;
-    }
     default:
       return false;
   }

@@ -87,7 +87,7 @@ func TestModelThinkingUsesKnownDefaultAndStagesChanges(t *testing.T) {
 		a.connection.selection = connection.Selection{Connection: conn, Model: "alias", Details: &connection.ModelInfo{ID: "alias", Reasoning: r}, ThinkingSupported: true}
 		a.openModel()
 		f := a.connection.modelForm
-		line := screenLineAfterModelRender(a, 2+modelsettings.Thinking)
+		line := thinkingLine(t, a)
 		if known && (strings.Contains(line, "DEFAULT") || !strings.Contains(line, "ON")) {
 			t.Fatal(line)
 		}
@@ -102,7 +102,15 @@ func TestModelThinkingUsesKnownDefaultAndStagesChanges(t *testing.T) {
 	}
 }
 
-func screenLineAfterModelRender(a *app, row int) string {
+func thinkingLine(t *testing.T, a *app) string {
+	t.Helper()
 	a.render()
-	return screenLine(a.screen, row, 80)
+	_, height := a.screen.Size()
+	for _, line := range screenRows(a, height) {
+		if strings.HasPrefix(strings.TrimLeft(line, "> "), a.language.Text("thinking")+" ") {
+			return line
+		}
+	}
+	t.Fatal("missing Thinking control")
+	return ""
 }

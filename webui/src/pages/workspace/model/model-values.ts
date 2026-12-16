@@ -11,6 +11,7 @@ export const modelSchema = z
     externalApp: z.optional(z.string()),
     externalRef: z.optional(z.string()),
     externalVersion: z.optional(z.string()),
+    routing: z.enum(['standard', 'nitro', 'floor']),
     model: z.string().check(z.trim(), z.minLength(1)),
     credential: z.string().check(
       z.maxLength(2048),
@@ -54,11 +55,25 @@ export function modelConnection(
 }
 export type ModelValues = z.infer<typeof modelSchema>;
 
+export function splitRouting(id: string) {
+  if (id.endsWith(':nitro')) return { model: id.slice(0, -6), routing: 'nitro' as const };
+  if (id.endsWith(':floor')) return { model: id.slice(0, -6), routing: 'floor' as const };
+  return { model: id, routing: 'standard' as const };
+}
+
+export function requestModel({ provider, model, routing }: ModelValues) {
+  if (provider !== 'openrouter') return model;
+  const base = splitRouting(model).model;
+  return routing === 'standard' ? base : `${base}:${routing}`;
+}
+
 export function restoredModel(model: NonNullable<SnapshotJson['model']>): ModelValues {
   return {
     provider: model.external ? 'external' : (model.provider ?? 'ollama'),
     endpoint: model.endpoint ?? '',
-    model: model.model ?? '',
+    ...(model.provider === 'openrouter' && !model.external
+      ? splitRouting(model.model ?? '')
+      : { model: model.model ?? '', routing: 'standard' as const }),
     credential: '',
     thinking: model.thinking === undefined ? 'default' : model.thinking ? 'on' : 'off',
     effort: model.reasoningEffort ?? '',

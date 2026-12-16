@@ -1,4 +1,4 @@
-// Purpose: Verify indexed and short literal searches against the same private session list.
+// Purpose: Verify case-insensitive and multilingual title searches against the same private session list.
 // Pattern: SQLite integration.
 // Usage: go test ./internal/storage/sqlite -run TestTitleSearch.
 // Related: internal/storage/sqlite/title_search.go.
@@ -14,13 +14,19 @@ import (
 
 func TestTitleSearch(t *testing.T) {
 	list := TitleSearch{Items: make([]session.Conversation, 100)}
-	defer list.Close()
+	list.Items[45].ID = "chosen"
 	list.Items[45].Summary = `Find "ABC" 무한스크롤`
 	for _, term := range []string{"한스크", "무한", `"abc"`} {
 		hits, err := list.Find(t.Context(), term)
 		if err != nil || len(hits) != 1 || hits[0].Summary != list.Items[45].Summary {
 			t.Fatal(term, hits, err)
 		}
+	}
+	changed := list.Items[45]
+	changed.Summary = "Renamed"
+	list.Replace(changed)
+	if hits, err := list.Find(t.Context(), "renamed"); err != nil || len(hits) != 1 {
+		t.Fatal(hits, err)
 	}
 }
 

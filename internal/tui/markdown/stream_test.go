@@ -19,6 +19,7 @@ func TestStreamMatchesCompleteRendering(t *testing.T) {
 		"title\n=====\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nnext",
 		"before\n\n| Name | Description | State |\n|---|---|---:|\n| 파일 | **한글 👨‍👩‍👧‍👦 " + strings.Repeat("long text ", 12) + "** | OK |\n\nnext\n\nlast",
 		"[later][id]\n\nother\n\n[id]: https://example.com\n",
+		"[id]: /early\n\none\n\ntwo\n\nthree\n\n[resolved][id]\n\nfour\n\nfive\n\n[s][late]\n\nsix\n\nseven\n\n[late]: /end\n",
 		"> quote\n>\n> more\n\n---\n\nlast\n\n",
 	} {
 		var stream Stream

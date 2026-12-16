@@ -9,6 +9,25 @@ import (
 )
 
 func (a *app) mouse(e *tcell.EventMouse) {
+	if a.configPanel != nil || a.question != nil {
+		return
+	}
+	_, y := e.Position()
+	if a.page == "chat" && y > 0 && y < a.scrollbar.y {
+		switch {
+		case e.Buttons()&tcell.Button1 != 0 && !a.textSelection.Dragging():
+			if a.team.hud.ClickRow(y) {
+				a.clearSelection()
+				return
+			}
+		case e.Buttons()&tcell.WheelUp != 0:
+			a.team.hud.Wheel(y, -1)
+			return
+		case e.Buttons()&tcell.WheelDown != 0:
+			a.team.hud.Wheel(y, 1)
+			return
+		}
+	}
 	if a.scrollbarMouse(e) {
 		return
 	}

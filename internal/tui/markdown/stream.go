@@ -33,8 +33,8 @@ func (s *Stream) RetainedBytes() int {
 }
 
 // Render accepts snapshots. The last two top-level blocks remain mutable for
-// list continuation, tables and setext headings. References can affect earlier
-// blocks, so a possible reference definition (]:) triggers complete parsing.
+// list continuation, tables and setext headings. A new definition can change earlier links.
+// A link in a new block can depend on an earlier definition.
 // A width change invalidates retained table layouts as well as the mutable tail.
 func (s *Stream) Render(text string, width int) []Line {
 	if s.width != width {
@@ -54,10 +54,15 @@ func (s *Stream) Render(text string, width int) []Line {
 		}
 		s.fence = nil
 	}
-	if len(text) > MaxParseBytes || strings.Contains(text, "]:") {
+	if len(text) > MaxParseBytes {
 		return s.whole(text, width)
 	}
 	if s.cut > len(text) || s.cut > len(s.source) || text[:s.cut] != s.source[:s.cut] {
+		*s = Stream{width: width}
+	}
+	// Rebuild across a possible reference boundary. Keep the resulting
+	// checkpoints so subsequent plain blocks can stream incrementally.
+	if s.cut > 0 && (strings.Contains(text[s.cut:], "]:") || strings.Contains(s.source[s.cut:], "]:") || (strings.Contains(text[s.cut:], "[") && strings.Contains(text[:s.cut], "]:"))) {
 		*s = Stream{width: width}
 	}
 	source := []byte(text[s.cut:])

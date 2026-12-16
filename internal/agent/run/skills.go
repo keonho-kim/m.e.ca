@@ -50,22 +50,22 @@ func (s *execution) readMentions(ctx context.Context, text string) error {
 			continue
 		}
 		s.allowExplicitSkill(doc.ID)
-		body, err := json.Marshal(doc)
-		if err != nil {
-			return err
-		}
-		if err := s.saveSkillRead(ctx, doc, string(body)); err != nil {
+		if err := s.saveSkillRead(ctx, doc); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *execution) saveSkillRead(ctx context.Context, doc instruction.Document, body string) error {
+func (s *execution) saveSkillRead(ctx context.Context, doc instruction.Document) error {
 	if version := s.context.guidance.index["skill:"+doc.ID].revision; version == doc.Revision {
 		return nil
 	}
-	content := "Explicitly requested skill instructions:\n" + body
+	body, err := json.Marshal(doc)
+	if err != nil {
+		return err
+	}
+	content := "Explicitly requested skill instructions:\n" + string(body)
 	message := modelapi.Message{ID: "skill_" + rand.Text(), Role: "system", Content: content}
 	message.Content = s.runner.Redact(message.Content)
 	if err := s.checkInstruction("skill:"+doc.ID, "", message); err != nil {

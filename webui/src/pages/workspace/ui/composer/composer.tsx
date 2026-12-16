@@ -49,14 +49,10 @@ import { useComposerSession } from '@/pages/workspace/model/use-composer-session
 import { useInputEdit } from '@/pages/workspace/model/use-input-edit';
 import { chatWidth } from '@/pages/workspace/ui/chat/layout';
 import { AttachmentMenu } from '@/pages/workspace/ui/composer/attachment-menu';
-import {
-  ComposerActions,
-  ComposerQueueAction,
-} from '@/pages/workspace/ui/composer/composer-actions';
+import { ComposerQueueAction } from '@/pages/workspace/ui/composer/composer-actions';
 import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { Queue } from '@/pages/workspace/ui/composer/queue';
 import { ComposerSendHint } from '@/pages/workspace/ui/composer/send-hint';
-import { SwarmStatus } from '@/pages/workspace/ui/composer/swarm-status';
 import { useComposerTriggers } from '@/pages/workspace/ui/composer/use-composer-triggers';
 import { SkillPicker } from '@/pages/workspace/ui/skills/skill-picker';
 import { cancelTask } from '@/shared/api';
@@ -115,7 +111,7 @@ export function Composer({
   const state = useQuery({
     ...stateOptions(target),
     enabled: !!target.session,
-    select: ({ model, team, swarm }) => ({ model, team, swarm }),
+    select: ({ model, swarm }) => ({ model, swarm }),
   });
   const defaultModel = useQuery({ ...defaultModelOptions, enabled: !target.session });
   const capabilities = useQuery(capabilitiesOptions);
@@ -159,7 +155,6 @@ export function Composer({
       <Text id={sendLabel} hidden>
         {t(showStop ? 'stop' : task ? 'steer' : 'send')}
       </Text>
-      {showStatus && state.data?.swarm && <SwarmStatus target={target} active={!!task} />}
       <Queue target={target} />
       {task && (
         <Suspense fallback={null}>
@@ -249,14 +244,6 @@ export function Composer({
               maxFiles={capabilities.data?.inputImages ?? 8}
               maxSize={Number(capabilities.data?.imageBytes ?? 67108864)}
             />
-            {!state.data?.swarm && (
-              <ComposerActions
-                target={target}
-                prepareSession={prepareSession}
-                teamEnabled={!!target.session && !!state.data?.team}
-                busy={busy}
-              />
-            )}
           </HStack>
         }
         sendActions={

@@ -32,8 +32,6 @@ type Options struct {
 	Config       config.Config
 	LoadPrompts  func() (prompt.Templates, error)
 	Team         *teamrequest.Service
-	LoadTeamMode func(context.Context) (bool, error)
-	SaveTeamMode func(context.Context, bool) error
 	UpdateConfig func(context.Context, func(*config.Config)) (config.Config, error)
 	Store        Store
 	Session      sessionstate.Session

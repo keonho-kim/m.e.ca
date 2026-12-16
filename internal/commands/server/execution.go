@@ -12,9 +12,9 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/run"
-	agentsession "github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
+	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -33,7 +33,14 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		return Task{}, err
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
-	r := &request{releaseCapacity: release, teamEnabled: c.TeamEnabled && !c.SwarmEnabled && !compactOnly, swarmEnabled: c.SwarmEnabled && !compactOnly, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
+	mode := c.Mode
+	if compactOnly {
+		mode = work.Single
+	} else if mode == work.Swarm && c.Team != nil {
+		// Reconnecting after request_started must never see the previous batch.
+		c.Team.ClearAssignments()
+	}
+	r := &request{releaseCapacity: release, mode: mode, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
 	r.task.Status = "running"
 	r.task.Persistence = PersistencePending
 	if s.requests.active == nil {
@@ -90,26 +97,17 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 				return err
 			}
 		}
-		if !r.teamEnabled {
-			var err error
-			input := agentrequest.New(options)
-			if r.swarmEnabled {
-				id := options.Session.ID
-				options.AssignmentsChanged = func(update work.AssignmentUpdate) {
-					s.mu.Lock()
-					defer s.mu.Unlock()
-					if !s.closed {
-						s.publish(Event{Session: id, Task: r.task.ID, Record: eventKind("swarm_changed"), Assignments: &update})
-					}
+		if r.mode == work.Swarm {
+			options.AssignmentsChanged = func(update work.AssignmentUpdate) {
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				if !s.closed {
+					s.publish(Event{Session: options.Session.ID, Task: r.task.ID, Record: eventKind("swarm_changed"), Assignments: &update})
 				}
-				input = c.Team.Swarm(options)
 			}
-			options.Images = nil
-			result, err = agentsession.Execute(ctx, input, emit)
-			return err
 		}
-		value, err := c.Team.Run(ctx, options, emit)
-		result.Status, result.Text, result.End = value.Status, value.Text, value.End
+		var err error
+		result, err = teamrequest.Execute(ctx, c.Team, r.mode, options, emit)
 		return err
 	})
 	s.mu.Lock()

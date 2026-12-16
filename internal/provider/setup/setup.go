@@ -6,16 +6,13 @@ package setup
 
 import (
 	"context"
-
 	"strings"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/diagnostic"
-	"github.com/keonho-kim/meca/internal/provider/discovery"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
-	"github.com/keonho-kim/meca/internal/provider/transport"
 )
 
 type Credentials interface {
@@ -56,9 +53,7 @@ func Prepare(ctx context.Context, connectionValue connection.Connection, key, mo
 			client.Close()
 		}
 	}()
-	metadataHTTP := transport.New(key, connectionValue.Kind)
-	defer metadataHTTP.Close()
-	catalog := discovery.Client{Connection: connectionValue, HTTP: metadataHTTP}
+	catalog := client.Discovery()
 	selected := connection.Selection{Connection: connectionValue, Model: model}
 	if model == "" {
 		prepared.Models, err = catalog.ListModels(ctx)

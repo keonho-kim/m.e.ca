@@ -53,9 +53,18 @@ func (f *Form) Change(direction int) (ControlAction, string) {
 		f.Provider = (f.Provider + direction + len(providers)) % len(providers)
 		f.Endpoint.Set(providers[f.Provider].Endpoint)
 		f.Name.Set("")
+		f.route = 0
 		f.Credential.Set("")
 		f.KeyChanged = true
 		f.Invalidate(true)
+	case Routing:
+		f.route = (f.route + direction + len(routes)) % len(routes)
+		f.Revision++
+		// A route change keeps model controls but needs a new request binding.
+		if f.Client != nil {
+			f.Client.Close()
+			f.Client = nil
+		}
 	case Endpoint, Credential, Name:
 		if direction < 0 {
 			return NoAction, ""

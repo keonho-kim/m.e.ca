@@ -7,7 +7,6 @@ package discovery
 import (
 	"context"
 	"encoding/json"
-
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -30,6 +29,8 @@ func (c *Client) Identify(ctx context.Context, model string) (identity.Report, e
 	switch c.Connection.Kind {
 	case connection.Claude, connection.Gemini:
 		report = identity.Report{Unavailable: true}
+	case connection.OpenRouter:
+		report, err = c.identifyRouter(ctx, model)
 	case connection.Ollama:
 		report, err = c.identifyOllama(ctx, model)
 	case connection.SGLang:

@@ -7,7 +7,6 @@ package session
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/keonho-kim/meca/internal/provider/selection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
@@ -103,7 +102,7 @@ func (a *app) saveModelForm() {
 		a.status = a.language.Text(err.Error())
 		return
 	}
-	model := strings.TrimSpace(f.Name.String())
+	model := f.ModelID()
 	if model == "" {
 		f.Confirm = false
 		a.status = a.language.Text("Enter a model ID before saving")

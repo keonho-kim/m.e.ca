@@ -8,10 +8,10 @@ import (
 	"context"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	tasksession "github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
+	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
@@ -20,16 +20,18 @@ func (a *app) startRequest(input requestinput.Request) {
 	if a.work.state.active() {
 		return
 	}
-	swarmMode := a.team.swarm && !input.CompactOnly
-	teamMode := !swarmMode && a.team.enabled && !input.CompactOnly
-	if (swarmMode || teamMode) && a.opts.Team == nil {
+	mode := a.team.mode
+	if input.CompactOnly {
+		mode = work.Single
+	}
+	if mode != work.Single && a.opts.Team == nil {
 		a.status = a.language.Text("Team execution is unavailable")
 		return
 	}
-	if a.team.swarm {
+	if a.team.mode == work.Swarm {
 		a.team.hud = view.SwarmHUD{}
 	}
-	if teamMode {
+	if mode == work.Team {
 		a.team.begin()
 	}
 	a.chat.output.Follow = true
@@ -50,7 +52,7 @@ func (a *app) startRequest(input requestinput.Request) {
 	}
 	a.compose.steering = steering
 	var steeringReady chan struct{}
-	if teamMode {
+	if mode == work.Team {
 		steeringReady = make(chan struct{}, 1)
 	}
 	a.compose.steeringReady = steeringReady
@@ -80,21 +82,14 @@ func (a *app) startRequest(input requestinput.Request) {
 		defer cancel()
 		options.Text = input.Resolve(ctx, exists)
 		options.Images = input.Images
-		delivery := requestDelivery{team: teamMode}
+		delivery := requestDelivery{team: mode == work.Team}
 		emit := func(event runrecord.Event) error {
 			return delivery.emit(ctx, a.ctx, a.events, event)
 		}
-		if teamMode {
-			result, err := a.opts.Team.Run(ctx, options, emit)
-			delivery.post(a.ctx, a.events, notice{Done: true, Err: err, RunStatus: result.Status})
-			return
-		}
-		request := agentrequest.New(options)
-		if swarmMode {
+		if mode == work.Swarm {
 			options.AssignmentsChanged = func(update work.AssignmentUpdate) { _ = a.post(ctx, notice{SwarmChanged: &update}) }
-			request = a.opts.Team.Swarm(options)
 		}
-		result, err := tasksession.Execute(ctx, request, emit)
+		result, err := teamrequest.Execute(ctx, a.opts.Team, mode, options, emit)
 		delivery.post(a.ctx, a.events, notice{Done: true, CompactOnly: input.CompactOnly, Err: err, RunStatus: result.Status})
 	}()
 }

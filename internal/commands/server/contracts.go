@@ -35,7 +35,7 @@ type History interface {
 	TimelineHead(context.Context, string) (int64, error)
 	TimelineSummaries(context.Context, string, int64, int, history.ReadBounds) ([]history.Record, int64, error)
 	ToolEvent(context.Context, record.EventReference, history.ReadBounds) (record.Event, error)
-	SetExecutionModes(context.Context, *bool, *bool) error
+	SetExecutionMode(context.Context, work.Mode) error
 }
 
 // Conversation transfers its resources to Service only after Open succeeds.
@@ -44,8 +44,7 @@ type Conversation struct {
 	History       History
 	Models        modelchange.SelectionStore
 	Team          *teamrequest.Service
-	TeamEnabled   bool
-	SwarmEnabled  bool
+	Mode          work.Mode
 	Close         func() error
 	Model         *conversationruntime.Model
 	InheritsModel bool

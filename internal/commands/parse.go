@@ -25,8 +25,7 @@ const (
 	Exit
 	NewSession
 	Language
-	Team
-	Swarm
+	Mode
 	Config
 	Skills
 	Compact

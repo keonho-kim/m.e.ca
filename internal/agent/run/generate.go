@@ -35,13 +35,16 @@ func (s *execution) askResponse(ctx context.Context, request modelapi.Request, s
 	var maskReply, maskThinking func(string, bool) string
 	var replay replyReplay
 	var retained, attemptBytes int64
-	beginAttempt := func() error {
+	resetOutput := func() {
 		reply.Reset()
 		thinking.Reset()
 		maskReply, maskThinking = s.streamMask(), nil
 		if !hideThinking {
 			maskThinking = s.streamMask()
 		}
+	}
+	beginAttempt := func() error {
+		resetOutput()
 		retained = draft.output.bytes()
 		attemptBytes = 0
 		replay = replyReplay{catchingUp: draft.output.visible(hideThinking) != (replyOutput{})}
@@ -102,12 +105,7 @@ func (s *execution) askResponse(ctx context.Context, request modelapi.Request, s
 			return beginAttempt()
 		}
 		if e.ReplaceOutput {
-			reply.Reset()
-			thinking.Reset()
-			maskReply, maskThinking = s.streamMask(), nil
-			if !hideThinking {
-				maskThinking = s.streamMask()
-			}
+			resetOutput()
 		}
 		if len(e.Calls) > 0 {
 			if len(request.Tools) == 0 || !e.Done || len(calls) != 0 || len(e.Calls) > toolapi.MaxCalls {

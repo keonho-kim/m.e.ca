@@ -1,4 +1,4 @@
-// Purpose: Own the shared settings, access gate and completion boundary of one team request.
+// Purpose: Dispatch an execution mode and assemble equal peers for a team request.
 // Pattern: Request-scoped application composition.
 // Usage: Service.Run snapshots prompts and dispatches independent peer lifetimes through team.Run.
 // Related: internal/commands/teamrequest/service.go, internal/commands/teamrequest/peer.go.
@@ -9,11 +9,12 @@ import (
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
-
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/run"
+	"github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/team"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -24,7 +25,26 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/team/workspace"
 )
 
+// Execute chooses the request once, before creating any mode-specific runner.
+func Execute(ctx context.Context, s *Service, mode work.Mode, options agentrequest.Options, emit func(runrecord.Event) error) (run.Result, error) {
+	switch mode {
+	case work.Single:
+		return session.Execute(ctx, agentrequest.New(options), emit)
+	case work.Team:
+		if s != nil {
+			r, err := s.Run(ctx, options, emit)
+			return run.Result{Status: r.Status, Text: r.Text, End: r.End}, err
+		}
+	case work.Swarm:
+		if s != nil && s.Spawn != nil {
+			return session.Execute(ctx, s.Swarm(options), emit)
+		}
+	}
+	return run.Result{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerTeamServiceIsUnavailable)
+}
+
 type request struct {
+	track     func(string, commandSource)
 	service   *Service
 	options   agentrequest.Options
 	templates prompt.Templates
@@ -32,13 +52,16 @@ type request struct {
 	images    chan struct{}
 
 	toolCatalog         run.SharedCatalog
-	skillCatalog        func(*skills.Reader) string
 	instructions        sync.Once
 	projectInstructions string
 	instructionsErr     error
 }
 
 func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit func(runrecord.Event) error) (team.Result, error) {
+	return s.run(ctx, options, emit, s.track)
+}
+
+func (s *Service) run(ctx context.Context, options agentrequest.Options, emit func(runrecord.Event) error, track func(string, commandSource)) (team.Result, error) {
 	if s.Open == nil || s.NewTools == nil || s.LoadPrompts == nil || s.Repository == nil || s.Record == nil || emit == nil {
 		return team.Result{}, faults.Errorf(diagcatalog.TeamrequestTeamIOFactoriesAndCallbacksAre)
 	}
@@ -65,20 +88,10 @@ func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit fu
 		options.EncodingBudget = run.NewEncodingBudget()
 	}
 	current := &request{
-		service: s, options: options, templates: templates, access: workspace.New(),
+		service: s, track: track, options: options, templates: templates, access: workspace.New(),
 		images: make(chan struct{}, 1),
 	}
-	// Some teams create the reader only when the first peer opens its tools.
-	// Discovery belongs to the parent task, even if that peer is cancelled.
-	var once sync.Once
-	var preview string
-	current.skillCatalog = func(reader *skills.Reader) string {
-		if reader == nil {
-			return ""
-		}
-		once.Do(func() { preview = reader.ModelCatalog(ctx) })
-		return preview
-	}
+	shareSkillPreview(ctx, &current.options)
 	ctx = process.WithProjectionBudget(ctx)
 	return team.Run(ctx, team.Options{
 		Images: options.Images, Store: s.Repository, Execute: current.execute, Emit: emit, Record: s.Record,
@@ -86,4 +99,26 @@ func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit fu
 		MaxModelCalls: options.Config.Loop.MaxModelCalls, MaxSeconds: options.Config.Loop.MaxSeconds,
 		ProjectRoot: options.Session.ProjectRoot, MemoryPressure: processmemory.Pressure,
 	}, options.Text)
+}
+
+// Siblings share the initial discovery hint. Explicit skill loads stay live.
+// A cancelled peer must not cancel discovery for its siblings.
+func shareSkillPreview(ctx context.Context, options *agentrequest.Options) {
+	if options.SkillCatalog != nil {
+		return
+	}
+	var once sync.Once
+	var preview string
+	vault := options.Vault
+	version := vault.RedactionVersion()
+	options.SkillCatalog = func(reader *skills.Reader) string {
+		if reader == nil {
+			return ""
+		}
+		once.Do(func() { preview = reader.ModelCatalog(ctx) })
+		if vault.RedactionVersion() != version {
+			return ""
+		}
+		return preview
+	}
 }

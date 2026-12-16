@@ -59,24 +59,20 @@ export function projectEventCache(events: EventJson[]) {
         return {
           ...old,
           ...(started && old.swarm ? { assignments: [] } : {}),
-          ...(started || finished
+          task,
+          tasks: [
+            ...(old.tasks ?? []).filter((value) => value.id !== task.id),
+            ...(started ? [task] : []),
+          ],
+          execution: started
             ? {
-                task,
-                tasks: [
-                  ...(old.tasks ?? []).filter((value) => value.id !== task.id),
-                  ...(started ? [task] : []),
-                ],
-                execution: started
-                  ? {
-                      taskId: task.id,
-                      session: old.session,
-                      model: old.model,
-                      team: old.team,
-                      startedAt: event.occurredAt,
-                    }
-                  : old.execution,
+                taskId: task.id,
+                session: old.session,
+                model: old.model,
+                team: old.team,
+                startedAt: event.occurredAt,
               }
-            : {}),
+            : old.execution,
         };
       });
     }

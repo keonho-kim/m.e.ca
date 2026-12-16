@@ -8,9 +8,9 @@ import (
 	"context"
 	"sort"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/storage/history"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 )
@@ -23,8 +23,17 @@ func (s *Service) State() Snapshot {
 
 func (s *Service) snapshot() Snapshot { return s.snapshotPage("", "", 32) }
 
+func (r *request) executionState() ExecutionState {
+	c := r.conversation
+	return ExecutionState{Task: r.task.ID, Session: c.Runtime.Session, Selection: c.Runtime.Selection, Team: r.mode == work.Team, StartedAt: r.started, Statistics: r.statistics()}
+}
+
 func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 	value := s.baseSnapshot()
+	selected := s.requests.active[taskID]
+	if taskID == "" {
+		selected = s.displayRequest()
+	}
 	var ids []string
 	if taskID != "" {
 		if r := s.requests.active[taskID]; r != nil && taskID > after {
@@ -44,12 +53,19 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 		value.NextTask = ids[limit-1]
 		ids = ids[:limit]
 	}
+	if len(ids) > 0 {
+		value.Tasks = make([]Task, 0, len(ids))
+		value.Executions = make([]ExecutionState, 0, len(ids))
+	}
 	draftBudget, activityBudget := 512<<10, 256<<10
 	for _, id := range ids {
 		r := s.requests.active[id]
 		value.Tasks = append(value.Tasks, r.task)
-		if c := r.conversation; c != nil {
-			value.Executions = append(value.Executions, ExecutionState{Task: r.task.ID, Session: c.Runtime.Session, Selection: c.Runtime.Selection, Team: r.teamEnabled, StartedAt: r.started, Statistics: r.statistics()})
+		if r.conversation != nil {
+			value.Executions = append(value.Executions, r.executionState())
+			if r == selected {
+				value.Execution = &value.Executions[len(value.Executions)-1]
+			}
 		}
 		for _, draft := range r.drafts {
 			d := draft.Draft
@@ -70,38 +86,26 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 			}
 		}
 	}
-	sort.Slice(value.Tasks, func(i, j int) bool { return value.Tasks[i].ID < value.Tasks[j].ID })
-	if c := s.conversations.conversation; c != nil {
-		value.setSwarm(c)
-		value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
-	}
-	if s.requests.last != nil {
-		task := *s.requests.last
-		value.Task = &task
-	}
-	var r *request
+	// IDs are already ordered before paging.
 	if taskID == "" {
-		r = s.displayRequest()
-	}
-	if taskID != "" {
-		r = s.requests.active[taskID]
-		value.Task, value.Execution = nil, nil
-		value.Swarm, value.Assignments = false, nil
-		value.Session, value.Selection, value.Team = sessionstate.Session{}, connection.Selection{}, false
-		if s.requests.last != nil && s.requests.last.ID == taskID {
-			copy := *s.requests.last
-			value.Task = &copy
+		if c := s.conversations.conversation; c != nil {
+			value.setMode(c)
+			value.Session, value.Selection = c.Runtime.Session, s.observedModel(c)
 		}
+	} else if selected != nil && selected.conversation != nil {
+		c := selected.conversation
+		value.setMode(c)
+		value.Session, value.Selection = c.Runtime.Session, c.Runtime.Selection
 	}
-	if r != nil {
-		if c := r.conversation; c != nil {
-			if taskID != "" {
-				value.setSwarm(c)
-				value.Session, value.Selection, value.Team = c.Runtime.Session, c.Runtime.Selection, c.TeamEnabled
-			}
-			value.Execution = &ExecutionState{Task: r.task.ID, Session: c.Runtime.Session, Selection: c.Runtime.Selection, Team: r.teamEnabled, StartedAt: r.started, Statistics: r.statistics()}
+	if selected != nil {
+		task := selected.task
+		value.Task = &task
+		if selected.conversation != nil && value.Execution == nil {
+			state := selected.executionState()
+			value.Execution = &state
 		}
-		task := r.task
+	} else if last := s.requests.last; last != nil && (taskID == "" || last.ID == taskID) {
+		task := *last
 		value.Task = &task
 	}
 	sort.Slice(value.Drafts, func(i, j int) bool {
@@ -116,7 +120,6 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 		}
 		return value.Activity[i].Sequence < value.Activity[j].Sequence
 	})
-	sort.Slice(value.Executions, func(i, j int) bool { return value.Executions[i].Task < value.Executions[j].Task })
 	return value
 }
 

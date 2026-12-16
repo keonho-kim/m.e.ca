@@ -94,6 +94,8 @@ For authenticated GitHub downloads, MECA checks `GH_TOKEN`, then `GITHUB_TOKEN`,
 
 The installer refreshes bundled prompts and skills, publishes the executable and migrates supported session databases. For a manual upgrade, extract the matching archive and run `./meca install --no-shell --migrate-sessions`.
 
+The session migration preserves the selected execution mode, titles and pins. Conflicting execution settings stop migration for the affected database. Keep its original files for recovery.
+
 **If an upgrade stops**, check the reported failure before running it again. Cancellation rolls back the open database transaction. Completed migrations and a published executable can remain in place. Preserve unsupported databases and restore from a complete backup if needed.
 
 ### Uninstall

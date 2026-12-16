@@ -41,6 +41,12 @@ var requiredSchemaRevisions = []schemaRevision{{
 	id: "29.swarm", objects: []string{"swarm_jobs", "session_options"},
 	checksum: sha256.Sum256([]byte(swarmTable)),
 	apply:    func(ctx context.Context, tx *sql.Tx) error { _, err := tx.ExecContext(ctx, swarmTable); return err },
+}, {
+	id: "29.execution_mode", checksum: sha256.Sum256([]byte(migrateExecutionMode)),
+	apply: func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, migrateExecutionMode)
+		return err
+	},
 }}
 
 type revisionReader interface {

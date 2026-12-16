@@ -36,7 +36,7 @@ Choose a [release archive](https://github.com/keonho-kim/m.e.ca/releases/latest)
 
 ## Models
 
-Connect to Ollama, LM Studio, vLLM, SGLang or LiteLLM, or use OpenRouter, OpenAI, Claude or Gemini. Start self-hosted endpoints before connecting. Image input, reasoning controls, usage and cost reporting depend on the provider and model.
+Connect to Ollama, LM Studio, Unsloth Studio, vLLM, SGLang or LiteLLM, or use OpenRouter, OpenAI, Claude or Gemini. Start self-hosted endpoints before connecting. Image input, reasoning controls, usage and cost reporting depend on the provider and model.
 
 [Connection settings and diagnostics](docs/configuration.md#model-connections)
 

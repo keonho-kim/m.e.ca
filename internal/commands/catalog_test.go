@@ -14,7 +14,7 @@ func describeCommand(description string) string { return description }
 func TestCommandCatalog(t *testing.T) {
 	supported := map[string]Kind{
 		"!mcp": MCP, "!model": Model, "!language": Language, "!dir": Directory, "!new": NewSession,
-		"!quit": Exit, "!team": Team, "!swarm": Swarm, "!config": Config, "!skills": Skills, "!compact": Compact,
+		"!quit": Exit, "!mode": Mode, "!config": Config, "!skills": Skills, "!compact": Compact,
 	}
 	terminal := Suggestions("!", describeCommand)
 	browser := BrowserCatalog()
@@ -52,14 +52,14 @@ func TestCommandSearch(t *testing.T) {
 		query string
 		want  []string
 	}{
-		{"!mo", []string{"!model", "!team"}},
+		{"!mo", []string{"!model", "!mode"}},
 		{"!odel", []string{"!model"}},
 		{"!model", []string{"!model"}},
 		{"!thinking", []string{"!model"}},
 		{"!lang", []string{"!language"}},
 		{"!interface", []string{"!language"}},
 		{"!new", []string{"!new"}},
-		{"!d", []string{"!dir", "!model", "!team", "!swarm", "!config", "!skills"}},
+		{"!d", []string{"!dir", "!model", "!mode", "!config", "!skills"}},
 		{"!mdl", []string{"!model"}},
 		{"!lng", []string{"!language"}},
 		{"!qt", []string{"!quit"}},

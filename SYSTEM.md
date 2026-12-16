@@ -1,6 +1,6 @@
 # MECA architecture
 
-The terminal, one-shot CLI and server share an execution engine. A project defines the working directory and instructions. A session owns the conversation, execution mode and model selection. A request owns one run, including its model calls, tool effects and cancellation.
+The terminal, one-shot CLI and server share an execution engine. A project defines the working directory and instructions. A session owns the conversation, one execution mode (Single, Team or Swarm) and model selection. The server projects this mode into mutually exclusive Team and Swarm flags. A request owns one run, including its model calls, tool effects and cancellation.
 
 [Using MECA](docs/usage.md) · [Server API](docs/server.md) · [Development](docs/development.md)
 
@@ -22,7 +22,7 @@ A plain answer completes a contribution. The room serializes departures, deliver
 
 ## Swarm execution
 
-The parent coordinates private Single and Team sessions through [direct delegation or Code Mode](docs/codemode.md#swarm-delegation). Children own skill discovery and execution. The runtime forwards explicit user skill mentions to them. Children run in the MECA process. Each child has its own journal, generation identity and workspace lease. Team children also coordinate file reservations among their members.
+The parent runs outside Team mode and coordinates private Single and Team sessions through [direct delegation or Code Mode](docs/codemode.md#swarm-delegation). Children share a batch-scoped skill catalog preview and load their own instructions. The runtime forwards explicit user skill mentions to them. Children run in the MECA process. Each child has its own journal, generation identity and workspace lease. Team children also coordinate file reservations among their members.
 
 - Each request accepts one batch of two to eight assignments. At least two children must start and at least one must complete. The parent receives no tools for final reporting.
 - The parent and children share the model-call allowance and cancellation lifetime. Children cannot consume the last call reserved for the parent. A single server task owns the request. The scheduler admits ready children in assignment order, with one slot per session. It checks memory pressure before admitting additional work. Agent generation uses a separate [process-wide limit](docs/configuration.md#resource-limits) shared by Single sessions, parents and Team members.
@@ -41,9 +41,9 @@ The process owns the browser engine. Read-only HTML rendering uses fresh browser
 
 ## Persistent and external state
 
-Conversation data and credentials live under `~/.meca`. Stop running processes before backup or upgrade. [Storage and recovery](docs/configuration.md#api-key-encryption-and-recovery)
+SQLite stores one execution mode per conversation. Conversation data and credentials live under `~/.meca`. Stop running processes before backup or upgrade. [Storage and recovery](docs/configuration.md#api-key-encryption-and-recovery)
 
-The [conversation picker](docs/usage.md#find-and-manage-saved-conversations) searches local session metadata. It uses a temporary SQLite FTS5 trigram index for eligible queries and literal matching for shorter queries or lists outside the index bounds. Message search within a conversation uses the server's `searchHistory` operation.
+The [conversation picker](docs/usage.md#find-and-manage-saved-conversations) searches local session metadata. It reuses normalized labels for case-insensitive substring matches across titles, project paths and session IDs. Message search within a conversation uses the server's `searchHistory` operation.
 
 Server tasks continue when an observer disconnects. An external host can provide a model, tools or both. MECA manages scheduling, context and history. [Server](docs/server.md) · [Host integration](docs/host.md)
 

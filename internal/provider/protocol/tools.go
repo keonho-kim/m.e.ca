@@ -6,13 +6,12 @@ package protocol
 
 import (
 	"github.com/keonho-kim/meca/internal/agent/media"
-	"github.com/keonho-kim/meca/internal/provider/protocol/chat"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
+	"github.com/keonho-kim/meca/internal/provider/protocol/chat"
 )
 
 func Messages(kind connection.ProviderKind, source []modelapi.Message) ([]Message, error) {
@@ -54,7 +53,7 @@ func Messages(kind connection.ProviderKind, source []modelapi.Message) ([]Messag
 		}
 		if kind == connection.Ollama {
 			message.Thinking = m.Reasoning
-		} else if kind == connection.SGLang || kind == connection.LiteLLM {
+		} else if kind == connection.SGLang || kind == connection.LiteLLM || kind == connection.UnslothStudio {
 			message.ReasoningContent = m.Reasoning
 		} else {
 			message.Reasoning = m.Reasoning

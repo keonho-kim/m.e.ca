@@ -52,8 +52,7 @@ skillTest(
     }
     await dialog.getByRole('button', { name: '닫기', exact: true }).click();
     const composer = page.locator('[data-testid="composer"]');
-    await composer.getByRole('button', { name: '팀 모드', exact: true }).hover();
-    await expect(page.getByRole('tooltip')).toContainText('팀 모드');
+    await expect(page.getByTestId('execution-status')).toContainText('Single');
     await composer.getByRole('button', { name: '첨부 및 스킬', exact: true }).click();
     await page.getByRole('menuitem', { name: '스킬 목록 보기', exact: true }).click();
     const skills = page.getByRole('dialog', { name: '스킬', exact: true });

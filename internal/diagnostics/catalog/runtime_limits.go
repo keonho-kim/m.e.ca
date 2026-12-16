@@ -12,7 +12,7 @@ const (
 	SwarmSession              Message = "omit session for new work. Only reuse an exact session ID previously returned for this parent and mode, once per batch"
 	SwarmDuplicate            Message = "each Swarm assignment needs a distinct objective"
 	ExecutionSettingsPartial  Message = "session mode saved but the global Swarm limit could not be saved: %w"
-	ExecutionSettingsConflict Message = "edit Team while Swarm is off and concurrency while Swarm is on"
+	ExecutionSettingsConflict Message = "select exactly one execution mode"
 	SwarmDisabled             Message = "enable Swarm in this session before changing swarm_concurrency"
 	SwarmConcurrencyRange     Message = "swarm_concurrency must be between 1 and %d"
 	SwarmBusy                 Message = "Swarm already delegated this request. Report the results without starting more sessions"

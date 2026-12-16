@@ -21,8 +21,7 @@ var catalog = []struct {
 	{"!dir", "Browse files", Directory},
 	{"!new", "New session", NewSession},
 	{"!quit", "Exit application", Exit},
-	{"!team", "Toggle team mode", Team},
-	{"!swarm", "Toggle orchestrated sessions", Swarm},
+	{"!mode", "Choose execution mode", Mode},
 	{"!config", "Session and runtime information", Config},
 	{"!skills", "Skills · descriptions · instructions", Skills},
 	{compactCommand, "Compact conversation context", Compact},
@@ -34,6 +33,11 @@ func Suggestions(input string, describe func(string) string) []Suggestion {
 		return nil
 	}
 	query := strings.ToLower(strings.TrimPrefix(input, "!"))
+	for _, command := range catalog {
+		if command.name == "!"+query {
+			return []Suggestion{{command.name, describe(command.description)}}
+		}
+	}
 	var matches []Suggestion
 	// Preserve short command prefixes as the first Enter choice, then include
 	// substring and description matches in the fixed catalog order.

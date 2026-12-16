@@ -73,11 +73,7 @@ func searchTools(ctx context.Context, c *connection, data json.RawMessage) (any,
 		if t == nil {
 			continue
 		}
-		var schema string
-		if raw, ok := t.InputSchema.(json.RawMessage); ok && len(raw) <= 32<<10 {
-			schema = strings.ToLower(string(raw))
-		}
-		rank.Consider(t, t.Name, strings.ToLower(t.Description), schema)
+		rank.Consider(t, t.Name, strings.ToLower(t.Description), parameterHints(t.InputSchema))
 	}
 	result := map[string]any{"tools": rank.Matches, "nextCursor": page.NextCursor, "narrowQuery": rank.More}
 	if rank.Partial() {
@@ -91,6 +87,26 @@ func searchTools(ctx context.Context, c *connection, data json.RawMessage) (any,
 		}
 	}
 	return result, nil
+}
+
+// The SDK decodes a remote schema as JSON objects. Only search input names
+// and descriptions, never defaults, examples or arbitrary nested values.
+func parameterHints(schema any) string {
+	root, _ := schema.(map[string]any)
+	fields, _ := root["properties"].(map[string]any)
+	var hints strings.Builder
+	for name, field := range fields {
+		property, _ := field.(map[string]any)
+		description, _ := property["description"].(string)
+		if hints.Len()+len(name)+len(description)+2 > 32<<10 {
+			return ""
+		}
+		hints.WriteString(name)
+		hints.WriteByte(' ')
+		hints.WriteString(description)
+		hints.WriteByte(' ')
+	}
+	return strings.ToLower(hints.String())
 }
 
 // A URI alone does not establish skill provenance. Verify the selected file

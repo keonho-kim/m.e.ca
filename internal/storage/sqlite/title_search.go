@@ -1,12 +1,11 @@
 // Purpose: Search a picker-owned title snapshot with substring semantics for any language.
-// Pattern: Lazy, in-memory SQLite FTS5 projection.
-// Usage: The startup picker shares this index across edits and closes it on selection.
+// Pattern: Lazy, normalized labels owned by the open picker.
+// Usage: The picker owns the labels until selection and invalidates edited rows.
 // Related: internal/tui/startup/resume.go, internal/storage/sqlite/conversations.go.
 package sqlite
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"strings"
 	"unicode"
@@ -18,93 +17,44 @@ import (
 )
 
 type TitleSearch struct {
-	Items []session.Conversation
-	db    *sql.DB
+	Items  []session.Conversation
+	labels []string
 }
 
-func (t *TitleSearch) Close() error {
-	if t.db == nil {
-		return nil
-	}
-	db := t.db
-	t.db = nil
-	return db.Close()
-}
-
-func titleText(c session.Conversation) string {
-	return strings.ToLower(c.Summary + "\n" + c.DisplayRoot + "\n" + c.ID)
-}
-
-func (t *TitleSearch) build(ctx context.Context) error {
-	db, err := sql.Open("sqlite", ":memory:")
-	if err != nil {
-		return err
-	}
-	db.SetMaxOpenConns(1)
-	defer func() {
-		if t.db == nil {
-			db.Close()
-		}
-	}()
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `CREATE VIRTUAL TABLE titles USING fts5(label, tokenize='trigram case_sensitive 1',content='')`); err != nil {
-		return err
-	}
-	insert, err := tx.PrepareContext(ctx, "INSERT INTO titles(rowid,label) VALUES(?,?)")
-	if err != nil {
-		return err
-	}
-	defer insert.Close()
-	for i, c := range t.Items {
-		if _, err := insert.ExecContext(ctx, i+1, titleText(c)); err != nil {
-			return err
+// Replace invalidates only the edited label in the shared picker snapshot.
+func (t *TitleSearch) Replace(row session.Conversation) {
+	for i, old := range t.Items {
+		if old.Session == row.Session {
+			t.Items[i] = row
+			if i < len(t.labels) {
+				t.labels[i] = ""
+			}
+			return
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	t.db = db
-	return nil
 }
 
 func (t *TitleSearch) Find(ctx context.Context, query string) ([]session.Conversation, error) {
 	query = strings.ToLower(strings.TrimSpace(query))
 	if query == "" {
-		return t.Items, nil
+		return t.Items, ctx.Err()
+	}
+	if len(t.labels) != len(t.Items) {
+		t.labels = make([]string, len(t.Items))
 	}
 	var hits []session.Conversation
-	// A trigram index cannot represent shorter queries. Avoid building one for small lists.
-	if utf8.RuneCountInString(query) < 3 || len(t.Items) < 64 || len(t.Items) > 4096 {
-		for _, c := range t.Items {
-			if strings.Contains(titleText(c), query) {
-				hits = append(hits, c)
-			}
+	for i, c := range t.Items {
+		if i%128 == 0 && ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
-		return hits, ctx.Err()
-	}
-	if t.db == nil {
-		if err := t.build(ctx); err != nil {
-			return nil, err
+		if t.labels[i] == "" {
+			t.labels[i] = strings.ToLower(c.Summary + "\n" + c.DisplayRoot + "\n" + c.ID)
+		}
+		if strings.Contains(t.labels[i], query) {
+			hits = append(hits, c)
 		}
 	}
-	phrase := `"` + strings.ReplaceAll(query, `"`, `""`) + `"`
-	rows, err := t.db.QueryContext(ctx, "SELECT rowid FROM titles WHERE titles MATCH ? ORDER BY rowid", phrase)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var n int
-		if err := rows.Scan(&n); err != nil {
-			return nil, err
-		}
-		hits = append(hits, t.Items[n-1])
-	}
-	return hits, rows.Err()
+	return hits, ctx.Err()
 }
 
 // SaveTitle takes the same writer lease as execution, so a busy session cannot be edited.

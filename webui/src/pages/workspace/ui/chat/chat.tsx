@@ -65,7 +65,10 @@ export function Chat({
     Object.values(s.drafts).some((draft) => draft.text || draft.thinking)
   );
   const followedTask = useRef<string | undefined>(undefined);
-  const state = useQuery(stateOptions(target));
+  const state = useQuery({
+    ...stateOptions(target),
+    select: ({ swarm, task }) => ({ swarm, error: task?.error }),
+  });
   const [searchOpen, setSearchOpen] = useState(false),
     [match, setMatch] = useState<HistoryJump>();
   const searchRequested = useRef(false);
@@ -130,8 +133,8 @@ export function Chat({
     >
       <VStack
         width={chatWidth}
-        paddingBlock={4}
-        gap={5}
+        paddingBlock={state.data?.swarm ? 2 : 4}
+        gap={state.data?.swarm ? 2 : 5}
         data-testid="chat-content"
         data-slot="transcript"
       >
@@ -163,7 +166,7 @@ export function Chat({
             />
           </Suspense>
         )}
-        {empty && <EmptyChat />}
+        {empty && !state.data?.swarm && <EmptyChat />}
         {before !== '0' && (
           <Button
             size="sm"
@@ -223,7 +226,7 @@ export function Chat({
               )}
           </ChatMessageList>
         )}
-        {state.data?.task?.error && <Banner status="error" title={state.data.task.error} />}
+        {state.data?.error && <Banner status="error" title={state.data.error} />}
         <ConversationInspector value={inspector.value} close={inspector.close} />
       </VStack>
     </Center>

@@ -73,6 +73,7 @@ type unreadableSelection struct{}
 func (unreadableSelection) SaveSelection(context.Context, string, connection.Selection) error {
 	return errors.New("commit acknowledgement lost")
 }
+
 func (unreadableSelection) Selection(context.Context, string) (connection.Selection, error) {
 	return connection.Selection{}, errors.New("database unavailable")
 }
@@ -100,17 +101,20 @@ func TestSwarmSettingsPartialSave(t *testing.T) {
 	s := detailFixture(&detailHistory{}, &credentials.Vault{})
 	defer s.Close()
 	c := s.conversations.conversation
-	c.Team = &teamrequest.Service{Spawn: func(context.Context, string, string, string) (teamrequest.Worker, error) {
+	c.Team = &teamrequest.Service{Spawn: func(context.Context, string, string) (teamrequest.Worker, error) {
 		panic("unexpected execution")
 	}}
 	s.options.Config = config.Defaults()
+	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, ExecutionSettings{Team: new(true)}); err != nil || !state.Team || state.Swarm {
+		t.Fatal(state.Team, state.Swarm, err)
+	}
 	failure := errors.New("write failed")
 	s.options.UpdateConfig = func(context.Context, func(*config.Config)) (config.Config, error) { return config.Config{}, failure }
 	patch := ExecutionSettings{Swarm: new(true), SwarmConcurrency: new(int32(7))}
 	if _, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	if state := s.State(); !state.Swarm || state.SwarmConcurrency != config.DefaultSwarmConcurrency {
+	if state := s.State(); !state.Swarm || state.Team || state.SwarmConcurrency != config.DefaultSwarmConcurrency {
 		t.Fatal("reported preferences do not match committed values")
 	}
 	s.options.UpdateConfig = func(_ context.Context, apply func(*config.Config)) (config.Config, error) {
@@ -120,5 +124,12 @@ func TestSwarmSettingsPartialSave(t *testing.T) {
 	}
 	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); err != nil || !state.Swarm || state.SwarmConcurrency != 7 {
 		t.Fatal(state.SwarmConcurrency, err)
+	}
+
+	if _, err := s.Configure(t.Context(), c.Runtime.Session.ID, ExecutionSettings{Team: new(true), Swarm: new(true)}); err == nil {
+		t.Fatal("accepted conflicting modes")
+	}
+	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, ExecutionSettings{Swarm: new(false)}); err != nil || state.Team || state.Swarm {
+		t.Fatal("expected Single after Swarm", err)
 	}
 }

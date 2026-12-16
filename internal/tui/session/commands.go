@@ -54,20 +54,14 @@ func (a *app) submitCommand(command commands.Command) {
 		a.exit = true
 		return
 	}
-	if command.Kind == commands.Swarm || command.Kind == commands.Config {
+	if command.Kind == commands.Mode || command.Kind == commands.Config {
 		a.compose.editor.Set("")
 		a.closeCommandHints()
-		if command.Kind == commands.Swarm {
-			a.toggleSwarm()
+		if command.Kind == commands.Mode {
+			a.configPanel = &configPanel{mode: a.team.mode, value: a.opts.Config.SwarmConcurrency}
 		} else {
 			a.showConfig()
 		}
-		return
-	}
-	if command.Kind == commands.Team {
-		a.toggleTeam()
-		a.compose.editor.Set("")
-		a.closeCommandHints()
 		return
 	}
 	if command.Kind == commands.Message && a.files.fileSelectionBusy {
@@ -122,5 +116,5 @@ func (a *app) submitCommand(command commands.Command) {
 }
 
 func (a *app) canSubmit(kind commands.Kind) bool {
-	return !a.work.state.active() || kind == commands.Config || kind == commands.Swarm || kind == commands.Team || kind == commands.Directory || kind == commands.Skills || kind == commands.Exit || kind == commands.NewSession
+	return !a.work.state.active() || kind == commands.Config || kind == commands.Mode || kind == commands.Directory || kind == commands.Skills || kind == commands.Exit || kind == commands.NewSession
 }

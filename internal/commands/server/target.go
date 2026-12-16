@@ -49,15 +49,19 @@ func (s *Service) targetState(c *Conversation) Snapshot {
 
 // sessionSnapshot requires s.mu and never includes another session's work.
 func (s *Service) sessionSnapshot(c *Conversation) Snapshot {
+	if r := s.sessionRequest(c.Runtime.Session.ID); r != nil && r.conversation == c {
+		value := s.snapshotPage(r.task.ID, "", 1)
+		value.Selection = s.observedModel(c)
+		value.TotalTasks = len(value.Tasks)
+		return value
+	}
 	value := s.baseSnapshot()
-	if r := s.sessionRequest(c.Runtime.Session.ID); r != nil {
-		value = s.snapshotPage(r.task.ID, "", 1)
-	} else if s.requests.last != nil && s.requests.last.Session == c.Runtime.Session.ID {
+	if s.requests.last != nil && s.requests.last.Session == c.Runtime.Session.ID {
 		copy := *s.requests.last
 		value.Task = &copy
 	}
-	value.setSwarm(c)
-	value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
+	value.setMode(c)
+	value.Session, value.Selection = c.Runtime.Session, s.observedModel(c)
 	value.TotalTasks = len(value.Tasks)
 	value.NextTask = ""
 	return value

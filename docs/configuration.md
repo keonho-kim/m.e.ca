@@ -14,11 +14,18 @@ Enter a base URL without a generation path. Supply an API key if the provider re
 | vLLM | `vllm` | `http://localhost:8000/v1` | Chat Completions |
 | SGLang | `sglang` | `http://localhost:8000/v1` | Chat Completions |
 | LM Studio | `lm-studio` | `http://localhost:1234` | Responses |
+| Unsloth Studio | `unsloth-studio` | `http://127.0.0.1:8888/v1` | Chat Completions |
 | LiteLLM | `litellm` | `http://localhost:4000/v1` | Chat Completions |
 | OpenRouter | `openrouter` | `https://openrouter.ai/api/v1` | Chat Completions |
 | OpenAI | `openai` | `https://api.openai.com/v1` | Responses |
 | Claude | `claude` | `https://api.anthropic.com/v1` | Messages |
 | Gemini | `gemini` | `https://generativelanguage.googleapis.com/v1beta` | GenerateContent |
+
+Search **Model ID** with parts of the ID in any order, such as `deepseek flash 1214`. In the terminal, press Right on **Model ID**, clear an existing value with Ctrl+U, then use Up and Down to highlight a match and Tab to select it. In the WebUI, clear the current selection and type into the field.
+
+For OpenRouter, choose **Mode** above **Model ID**. In the terminal use Left and Right. **Standard (Balanced)** uses the default route. **Fastest (Nitro)** prioritizes throughput. **Cheapest (Floor)** prioritizes price. MECA saves the model ID with `:nitro` or `:floor` for these priorities. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) describes how endpoints are selected.
+
+For Unsloth Studio, start Studio and enter its API key when authentication is enabled. Select the exact serving ID from `/v1/models`, including the quantization suffix when present. MECA uses the active context length when available, then the advertised maximum or native window. Loading and hardware settings belong to Studio.
 
 Tool use requires native tool calling. Images require image input support. Reasoning controls depend on the selected model and provider. Folding Thinking in the terminal only changes its display.
 
@@ -79,7 +86,7 @@ The context includes both input and output. Zero selects automatic output sizing
 | `loop.max_model_seconds` | 600 | Model receive inactivity in seconds |
 | `loop.max_context_bytes` | 256 MiB | Byte budget for the working context |
 
-All agent sessions in a MECA process share four slots for preparing and sending model requests. At most two can use local connections (LM Studio, Ollama or a loopback endpoint). A session waiting for a model does not hold up independent tool work. When the OS reports memory pressure, Swarm lets active sessions finish and admits one at a time until pressure clears.
+All agent sessions in a MECA process share four slots for preparing and sending model requests. At most two can use local connections (LM Studio, Unsloth Studio, Ollama or a loopback endpoint). A session waiting for a model does not hold up independent tool work. When the OS reports memory pressure, Swarm lets active sessions finish and admits one at a time until pressure clears.
 
 Use `[compaction]` for summarization and `[diagnostics]` for connection checks. Keep the token window, working-context bytes and process memory budget separate when tuning large tasks.
 

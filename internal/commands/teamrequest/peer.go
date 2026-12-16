@@ -36,8 +36,8 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	if err != nil {
 		return result, err
 	}
-	r.service.track(member.ID, local)
-	defer func() { r.service.track(member.ID, nil); resultErr = errors.Join(resultErr, local.Close()) }()
+	r.track(member.ID, local)
+	defer func() { r.track(member.ID, nil); resultErr = errors.Join(resultErr, local.Close()) }()
 	tools := &teamtools.Executor{Local: local, Peer: peer, Workspace: r.access, Project: r.options.Session.ProjectRoot}
 	cursor, err := child.Store.ContextCursor(ctx, child.Session.ID)
 	if err != nil {
@@ -62,7 +62,6 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	}
 	action := agentrequest.New(own)
 	action.Runner.SharedCatalog = &r.toolCatalog
-	action.Runner.DiscoverSkills = func(context.Context) string { return r.skillCatalog(own.Skills) }
 	action.ProjectInstructions = func(ctx context.Context) (string, error) {
 		r.instructions.Do(func() { r.projectInstructions, r.instructionsErr = tools.ProjectInstructions(ctx) })
 		value := r.projectInstructions

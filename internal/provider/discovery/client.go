@@ -1,6 +1,6 @@
 // Purpose: Bind one serial metadata preparation and its last GET outcome to a caller-owned transport.
 // Pattern: Metadata adapter.
-// Usage: Setup supplies and closes HTTP after metadata discovery.
+// Usage: Model setup borrows the transport from its HTTP client.
 // Related: internal/provider/discovery/discovery.go, internal/provider/transport/client.go.
 package discovery
 
@@ -12,6 +12,8 @@ import (
 )
 
 type Client struct {
+	router         *routerCatalog
+	routerErr      error
 	imageModel     string
 	imageInput     connection.ImageInput
 	ollamaName     string

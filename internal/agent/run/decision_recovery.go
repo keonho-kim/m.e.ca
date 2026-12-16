@@ -1,0 +1,82 @@
+// Purpose: Decide whether an unsuccessful generation may safely be retried.
+// Pattern: Decision-scoped recovery state.
+// Usage: drive retries only on nil and drops the prepared request before compaction.
+// Related: internal/agent/run/loop.go, internal/agent/run/text_continuation.go, internal/agent/run/memory.go.
+package run
+
+import (
+	"context"
+	"errors"
+
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+)
+
+type decisionRecovery struct {
+	compacted, capacity, corrected bool
+}
+
+func (s *execution) recoverDecision(ctx context.Context, decision *decisionRequest, draft *replyDraft, retry *decisionRecovery, askErr error) error {
+	if ctx.Err() != nil || errors.Is(askErr, errRuntimeRecord) {
+		return askErr
+	}
+	if tail := draft.continuation; tail != nil {
+		if errors.Is(askErr, tail.cause) {
+			return askErr
+		}
+		return errors.Join(tail.cause, askErr)
+	}
+	if draft.truncatedText && decision.request.MaxOutput == 0 && decision.prepared.Budget.InputTokens > 0 &&
+		s.usage.ModelCalls < s.limits.MaxModelCalls {
+		draft.continuation = &textContinuation{text: draft.output.text, revision: decision.instructionRevision, cause: askErr}
+		return nil
+	}
+	var limit *modelapi.OutputLimitError
+	if errors.As(askErr, &limit) {
+		return askErr
+	}
+	var malformed *modelapi.ToolCallError
+	if errors.As(askErr, &malformed) {
+		s.result.HadToolFailure = true
+	}
+	empty := errors.Is(askErr, errEmptyReply)
+	if !empty && malformed == nil && draft.output.bytes() != 0 {
+		return askErr
+	}
+	if handled, imageErr := s.recoverImages(ctx, askErr); handled {
+		return imageErr
+	}
+	var capacity *modelapi.ContextLimitError
+	if !retry.capacity && errors.As(askErr, &capacity) && !capacity.Partial {
+		if s.context.skillCatalog != "" {
+			s.context.skillCatalog = ""
+			return nil
+		}
+		retry.capacity = true
+		*decision = decisionRequest{}
+		if err := s.compactMemory(ctx, modelapi.InputBudget{}, capacity, nil); err != nil {
+			return errors.Join(askErr, err)
+		}
+		retry.compacted = true
+		return nil
+	}
+	if (!empty && malformed == nil) || retry.corrected {
+		return askErr
+	}
+	if s.usage.ModelCalls >= s.limits.MaxModelCalls {
+		return errors.Join(askErr, errModelBudget)
+	}
+	retry.corrected = true
+	notice := diagcatalog.RunRetryInvalidToolCall
+	if empty {
+		notice = diagcatalog.RunRetryEmptyReply
+		s.checkpoint.Observation = "The previous decision ended without an answer or tool call. Provide the final answer or the native tool call needed for the current task."
+	} else {
+		s.checkpoint.Observation = "The previous response contained an invalid tool call. No operations from that response executed. Reconsider the next response from the user's requested outcome; a further tool call is appropriate only if it is still needed. Validation error: " + s.runner.Redact(askErr.Error())
+	}
+	if err := s.save(ctx, modelapi.Message{Role: "system", Content: s.checkpoint.Observation}); err != nil {
+		return err
+	}
+	return s.emit(runrecord.Event{Kind: "retry", Text: diagcatalog.Text(notice)})
+}

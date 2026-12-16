@@ -13,11 +13,12 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 func TestRecoveredPeerClearsOnlyItsRetryNotice(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	a.receiveRuntime(&runrecord.Event{Kind: "retry", Agent: "Hana", Text: "Provider retry 2/3"})
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Agent: "Ren", Text: "Other peer continues"})
@@ -39,7 +40,7 @@ func TestRecoveredPeerClearsOnlyItsRetryNotice(t *testing.T) {
 
 func TestReasoningUsageClearsOnlyRecoveredSourcesRetry(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	a.receiveRuntime(&runrecord.Event{Kind: "retry", Agent: "Hana", Text: "Provider retry 2/3"})
 	for _, e := range []runrecord.Event{
@@ -88,7 +89,7 @@ func TestCanceledRequestDoesNotAdmitFreshWork(t *testing.T) {
 
 func TestCanceledTeamStillReceivesDurableTerminalResult(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	a.work.state = workerAgent
 	ctx, cancel := context.WithCancel(a.ctx)
@@ -123,7 +124,7 @@ func TestCanceledTeamStillReceivesDurableTerminalResult(t *testing.T) {
 
 func TestCanceledTeamStillReceivesCommittedFinalAnswer(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	ctx, cancel := context.WithCancel(a.ctx)
 	cancel()

@@ -36,6 +36,7 @@ func (a *app) modelSettingsKey(e *tcell.EventKey) {
 			a.page = "chat"
 			return
 		}
+		f.ReadRoute()
 		f.Confirm, f.Editing, f.Hints = true, false, nil
 		a.menuInput.Set("")
 		return
@@ -56,6 +57,7 @@ func (a *app) modelSettingsKey(e *tcell.EventKey) {
 			return
 		}
 		if f.Editing {
+			f.ReadRoute()
 			f.Editing = false
 			f.Hints = nil
 			return
@@ -94,9 +96,9 @@ func (a *app) modelSettingsKey(e *tcell.EventKey) {
 			delta = -1
 		}
 		wasModel := f.Row == modelsettings.Name && f.Editing
-		f.Row, f.Editing, f.Hints = (f.Row+delta+modelsettings.RowCount)%modelsettings.RowCount, false, nil
+		f.Move(delta)
 		if wasModel && f.Prepared == nil && strings.TrimSpace(f.Name.String()) != "" {
-			a.queryModelForm(strings.TrimSpace(f.Name.String()))
+			a.queryModelForm(f.ModelID())
 		}
 	case tcell.KeyRight, tcell.KeyLeft:
 		if f.Editing {
@@ -138,7 +140,7 @@ func (a *app) changeModelRow(direction int) {
 	case modelsettings.ListModels:
 		a.queryModelForm("")
 	case modelsettings.InspectModel:
-		a.queryModelForm(strings.TrimSpace(f.Name.String()))
+		a.queryModelForm(f.ModelID())
 	case modelsettings.DiagnoseConnection:
 		selected := f.Selection()
 		if selected.Connection.ID != a.connection.selection.Connection.ID || selected.Model != a.connection.selection.Model || f.ControlsChanged || f.KeyChanged {

@@ -60,13 +60,13 @@ function presentation(value: unknown) {
   const sequence = BigInt(value.slice(value.indexOf('.') + 1));
   if (sequence === 0n || sequence > 18446744073709551615n) throw failure('invalid_response');
 }
-function assignments(rows: unknown) {
+function assignments(rows: unknown, replace = true) {
   if (!Array.isArray(rows) || rows.length > 8 || !rows.length) throw failure('invalid_response');
   for (const row of rows) {
     object(row);
     if (
       !row.id ||
-      !row.title ||
+      (replace && !row.title) ||
       !row.time ||
       !Number.isSafeInteger(row.revision) ||
       Number(row.revision) < 1 ||
@@ -76,7 +76,8 @@ function assignments(rows: unknown) {
       )
     )
       throw failure('invalid_response');
-    for (const key of ['id', 'title', 'time', 'tool', 'progress', 'phase', 'status', 'mode'])
+    text(row.title, 8192);
+    for (const key of ['id', 'time', 'tool', 'progress', 'phase', 'status', 'mode'])
       text(row[key], 256);
   }
 }
@@ -92,7 +93,7 @@ export function parseEvent(value: unknown): EventJson {
     if (value.kind !== 'swarm_changed') throw failure('invalid_response');
     object(value.assignmentUpdate);
     boolean(value.assignmentUpdate.replace);
-    assignments(value.assignmentUpdate.rows);
+    assignments(value.assignmentUpdate.rows, value.assignmentUpdate.replace === true);
     if (!value.assignmentUpdate.replace && (value.assignmentUpdate.rows as unknown[]).length !== 1)
       throw failure('invalid_response');
   }

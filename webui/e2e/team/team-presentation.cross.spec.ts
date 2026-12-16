@@ -3,16 +3,14 @@
 // Usage: Run through the Playwright browser suite.
 // Related: cmd/meca/ui_team_provider_test.go, webui/src/pages/workspace/ui/chat/team-work-row.tsx.
 import { expect } from '@playwright/test';
-import { connectBrowser, create, send, test } from '#e2e/fixture';
+import { chooseMode, connectBrowser, create, send, test } from '#e2e/fixture';
 
 test('team work and final speech retain their own rows through persistence and reconnect', {
   tag: '@smoke',
 }, async ({ server: fixture, page }) => {
   await connectBrowser(page, fixture);
   await create(page);
-  const team = page.getByRole('button', { name: '팀 모드', exact: true });
-  await team.click();
-  await expect(team).toHaveAttribute('aria-pressed', 'true');
+  await chooseMode(page, 'Team');
   await send(page, 'TEAM_PRESENTATION_FIXTURE: verify the API together and report.');
   await expect(page.locator('[data-testid="completion-row"]')).toHaveCount(1);
   const contributions = page

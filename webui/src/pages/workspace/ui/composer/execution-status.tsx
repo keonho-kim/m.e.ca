@@ -1,4 +1,4 @@
-// Purpose: Show a single line of conversation usage and current execution measurements.
+// Purpose: Show the current mode beside memory use and live conversation measurements.
 // Pattern: Isolated status subscriber with terminal-event refresh of durable totals.
 // Usage: The chat composer mounts this below the input.
 // Related: internal/commands/server/session_usage.go, webui/src/pages/workspace/ui/chat/format-statistics.ts.
@@ -8,6 +8,7 @@ import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { stateOptions } from '@/pages/workspace/api/queries';
+import { executionMode } from '@/pages/workspace/model/commands';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { activeTask } from '@/pages/workspace/model/task-state';
 import { duration, useMeasurements } from '@/pages/workspace/ui/chat/format-statistics';
@@ -22,6 +23,7 @@ export function ExecutionStatus({ target }: { target: Target }) {
   const { data } = useQuery({
     ...stateOptions(target),
     enabled: !!target.session,
+    select: ({ team, swarm, execution, model }) => ({ team, swarm, execution, model }),
   });
   const usage = useQuery({
     queryKey: ['session-usage', target.workspace, target.session],
@@ -51,11 +53,11 @@ export function ExecutionStatus({ target }: { target: Target }) {
   }, [started]);
   const stats = latest ?? execution?.statistics;
   const resident = Number(resources.data?.residentBytes ?? 0);
+  const mode = { single: 'Single', team: 'Team', swarm: 'Swarm' }[executionMode(data)];
   const summary = [
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
       : '',
-    resident > 0 ? `${t('memory')} ${memory(resident)}` : '',
     ...tokenSummary(usage.data, t, data?.model?.provider === 'openrouter'),
     usage.data?.cacheRead ? `Cache ↓ ${usage.data.cacheRead}` : '',
     usage.data?.cacheWrite ? `Cache ↑ ${usage.data.cacheWrite}` : '',
@@ -72,6 +74,16 @@ export function ExecutionStatus({ target }: { target: Target }) {
         data-testid="execution-status"
         data-content="inline-value"
       >
+        <HStack align="center" gap={2}>
+          <Text type="supporting" size="base" weight="medium">
+            {mode}
+          </Text>
+          {resident > 0 && (
+            <Text type="supporting" size="base" hasTabularNumbers color="secondary">
+              {t('memory')} {memory(resident)}
+            </Text>
+          )}
+        </HStack>
         {summary.map((value, index) => (
           <Text
             key={index}

@@ -6,7 +6,6 @@ package run
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -38,11 +37,7 @@ func (s *execution) startConversation(ctx context.Context, input string) error {
 	s.runner.Images = nil
 	for _, doc := range r.SkillReads {
 		s.allowExplicitSkill(doc.ID)
-		body, err := json.Marshal(doc)
-		if err != nil {
-			return err
-		}
-		if err := s.saveSkillRead(ctx, doc, string(body)); err != nil {
+		if err := s.saveSkillRead(ctx, doc); err != nil {
 			return err
 		}
 	}

@@ -7,6 +7,7 @@ package server
 import (
 	"context"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/config"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -35,43 +36,38 @@ func (s *Service) Configure(ctx context.Context, id string, patch ExecutionSetti
 	if c == nil {
 		return Snapshot{}, fault.New(diag.FailedPrecondition, diag.ServerOpenASessionFirst)
 	}
-	swarm, team := c.SwarmEnabled, c.TeamEnabled
-	if patch.Swarm != nil {
-		swarm = *patch.Swarm
-	}
-	if patch.Team != nil {
-		team = *patch.Team
-	}
-	if swarm && patch.Team != nil {
+	mode := c.Mode
+	switch {
+	case patch.Team != nil && *patch.Team && patch.Swarm != nil && *patch.Swarm:
 		return Snapshot{}, fault.New(diag.InvalidArgument, diag.ExecutionSettingsConflict)
+	case patch.Swarm != nil && *patch.Swarm:
+		mode = work.Swarm
+	case patch.Team != nil && *patch.Team:
+		mode = work.Team
+	case mode == work.Team && patch.Team != nil, mode == work.Swarm && patch.Swarm != nil:
+		mode = work.Single
 	}
-	if !swarm && patch.SwarmConcurrency != nil {
+	if mode != work.Swarm && patch.SwarmConcurrency != nil {
 		return Snapshot{}, fault.New(diag.FailedPrecondition, diag.SwarmDisabled)
 	}
-	if swarm != c.SwarmEnabled {
+	modeChanged := mode != c.Mode
+	if modeChanged && (mode == work.Swarm || c.Mode == work.Swarm) {
 		if err := s.sessionIdle(c); err != nil {
 			return Snapshot{}, err
 		}
-		if c.Team == nil || c.Team.Spawn == nil {
-			return Snapshot{}, fault.New(diag.FailedPrecondition, diag.ServerTeamServiceIsUnavailable)
-		}
-	} else {
-		patch.Swarm = nil
 	}
-	if team == c.TeamEnabled {
-		patch.Team = nil
-	} else if team && c.Team == nil {
+	if mode != work.Single && (c.Team == nil || mode == work.Swarm && c.Team.Spawn == nil) {
 		return Snapshot{}, fault.New(diag.FailedPrecondition, diag.ServerTeamServiceIsUnavailable)
 	}
 	if patch.SwarmConcurrency != nil && int(*patch.SwarmConcurrency) == change.config.SwarmConcurrency {
 		patch.SwarmConcurrency = nil
 	}
-	modes := patch.Swarm != nil || patch.Team != nil
-	if !modes && patch.SwarmConcurrency == nil {
+
+	if !modeChanged && patch.SwarmConcurrency == nil {
 		return s.targetState(c), nil
 	}
-	if modes {
-		if err := c.History.SetExecutionModes(change.ctx, patch.Team, patch.Swarm); err != nil {
+	if modeChanged {
+		if err := c.History.SetExecutionMode(change.ctx, mode); err != nil {
 			return Snapshot{}, err
 		}
 	}
@@ -80,7 +76,7 @@ func (s *Service) Configure(ctx context.Context, id string, patch ExecutionSetti
 	if n := patch.SwarmConcurrency; n != nil {
 		next, err = s.options.UpdateConfig(change.ctx, func(cfg *config.Config) { cfg.SwarmConcurrency = int(*n) })
 		if err != nil {
-			if !modes {
+			if !modeChanged {
 				return Snapshot{}, err
 			}
 			patch.SwarmConcurrency = nil
@@ -89,10 +85,11 @@ func (s *Service) Configure(ctx context.Context, id string, patch ExecutionSetti
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if patch.Swarm != nil {
+	if modeChanged && c.Team != nil {
 		c.Team.ClearAssignments()
 	}
-	c.SwarmEnabled, c.TeamEnabled = swarm, team
+	c.Mode = mode
+	team, swarm := mode == work.Team, mode == work.Swarm
 	if patch.SwarmConcurrency != nil {
 		s.options.Config = next
 	}
@@ -100,8 +97,9 @@ func (s *Service) Configure(ctx context.Context, id string, patch ExecutionSetti
 	return s.sessionSnapshot(c), err
 }
 
-func (value *Snapshot) setSwarm(c *Conversation) {
-	value.Swarm = c.SwarmEnabled
+func (value *Snapshot) setMode(c *Conversation) {
+	value.Team = c.Mode == work.Team
+	value.Swarm = c.Mode == work.Swarm
 	value.Assignments = nil
 	if value.Swarm {
 		value.Assignments = c.Team.Assignments()

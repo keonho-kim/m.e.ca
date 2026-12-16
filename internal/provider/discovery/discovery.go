@@ -7,7 +7,6 @@ package discovery
 
 import (
 	"context"
-
 	"sort"
 	"strings"
 
@@ -39,6 +38,9 @@ func (client *Client) ListModels(ctx context.Context) (models []modelconn.ModelI
 		Data []struct {
 			ID            string `json:"id"`
 			ContextWindow int    `json:"max_model_len"`
+			Runtime       int    `json:"context_length"`
+			Maximum       int    `json:"max_context_length"`
+			Native        int    `json:"native_context_length"`
 		} `json:"data"`
 	}
 	if err := readMetadata(ctx, client, endpoint, &listing); err != nil {
@@ -74,7 +76,17 @@ func (client *Client) ListModels(ctx context.Context) (models []modelconn.ModelI
 		}
 	}
 	for _, model := range listing.Data {
-		if err := appendModel(model.ID, model.ContextWindow); err != nil {
+		window := model.ContextWindow
+		if client.Connection.Kind == modelconn.UnslothStudio {
+			// A loaded model can have a smaller KV window than the advertised maximum.
+			for _, n := range []int{model.Runtime, model.Maximum, model.Native} {
+				if n > 0 {
+					window = n
+					break
+				}
+			}
+		}
+		if err := appendModel(model.ID, window); err != nil {
 			return nil, err
 		}
 	}

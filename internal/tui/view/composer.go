@@ -22,3 +22,6 @@ func Composer(rows, height int, choices Candidates, notice string, references in
 	candidateY := end - count
 	return ComposerLayout{InputY: inputY, ReferenceY: referenceY, ReferenceRows: references, CandidateY: candidateY, CandidateEnd: end, TranscriptRows: max(0, candidateY-2)}
 }
+
+// TranscriptY includes the header and the optional Swarm board.
+func (layout ComposerLayout) TranscriptY() int { return 1 + layout.SwarmRows }

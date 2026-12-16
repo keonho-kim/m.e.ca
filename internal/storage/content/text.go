@@ -11,30 +11,32 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func textSource(body, refsBody []byte) (json.RawMessage, string, error) {
-	var message struct {
-		Content json.RawMessage `json:"content"`
-	}
-	if err := json.Unmarshal(body, &message); err != nil {
-		return nil, "", err
+// MessageText can be embedded in a larger envelope to avoid parsing it twice.
+type MessageText struct {
+	Content json.RawMessage `json:"content"`
+}
+
+func (message MessageText) reference(refsBody []byte) (string, error) {
+	if string(refsBody) == "{}" {
+		return "", nil
 	}
 	var refs map[string]string
 	if err := json.Unmarshal(refsBody, &refs); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	reference := ""
 	for key, id := range refs {
 		var path []string
 		if err := json.Unmarshal([]byte(key), &path); err != nil || len(path) == 0 {
-			return nil, "", faults.Errorf(diagcatalog.ContentInvalidStoredPayloadPath)
+			return "", faults.Errorf(diagcatalog.ContentInvalidStoredPayloadPath)
 		}
 		if path[0] != "content" {
 			continue
 		}
 		if len(path) != 1 || string(message.Content) != "null" || reference != "" || id == "" {
-			return nil, "", faults.Errorf(diagcatalog.ContentInvalidStoredContentPlaceholder)
+			return "", faults.Errorf(diagcatalog.ContentInvalidStoredContentPlaceholder)
 		}
 		reference = id
 	}
-	return message.Content, reference, nil
+	return reference, nil
 }

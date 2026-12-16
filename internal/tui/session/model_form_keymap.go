@@ -52,7 +52,7 @@ func (a *app) modelSettingsShortcuts() []view.Shortcut {
 	switch f.Row {
 	case modelsettings.Endpoint, modelsettings.Credential, modelsettings.Name:
 		label = "Input"
-	case modelsettings.Provider, modelsettings.Destination:
+	case modelsettings.Provider, modelsettings.Routing, modelsettings.Destination:
 		label, previous = "Next value", true
 	case modelsettings.Thinking, modelsettings.Effort:
 		if f.Prepared == nil && strings.TrimSpace(f.Name.String()) != "" {

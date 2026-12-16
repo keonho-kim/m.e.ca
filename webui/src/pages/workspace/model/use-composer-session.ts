@@ -1,6 +1,6 @@
 // Purpose: Create a conversation on first use and transfer its workspace draft without copying payloads.
 // Pattern: Composer-owned single-flight creation with stale-view rejection.
-// Usage: Composer prepares a session before submitting work or changing team mode.
+// Usage: Composer prepares a session before submitting work or changing execution mode.
 // Related: webui/src/pages/workspace/model/store.ts, webui/src/pages/workspace/api/queries.ts.
 import { useEffect, useRef } from 'react';
 import { useServerSession } from '@/entities/server-session';
@@ -9,7 +9,7 @@ import { type Target, targetKey, useWorkspaceStore } from '@/pages/workspace/mod
 import { call } from '@/shared/api';
 import { failure } from '@/shared/lib/errors';
 
-export type PrepareSession = (initialize?: (next: Target) => Promise<void>) => Promise<Target>;
+export type PrepareSession = () => Promise<Target>;
 
 export function useComposerSession(target: Target, onCreated: (next: Target) => void) {
   const pending = useRef<Promise<Target> | null>(null);
@@ -20,13 +20,9 @@ export function useComposerSession(target: Target, onCreated: (next: Target) => 
       alive.current = false;
     };
   }, []);
-  const prepare: PrepareSession = async (initialize) => {
-    const existing = target.session ? target : pending.current && (await pending.current);
-    if (existing) {
-      const next = existing;
-      await initialize?.(next);
-      return next;
-    }
+  const prepare: PrepareSession = async () => {
+    if (target.session) return target;
+    if (pending.current) return pending.current;
     if (!target.workspace) throw failure('no_session');
     const create = async () => {
       if (useWorkspaceStore.getState().fileDirty) throw failure('draft_changed');
@@ -35,31 +31,22 @@ export function useComposerSession(target: Target, onCreated: (next: Target) => 
       if (!session) throw failure('invalid_response');
       const next = { workspace: target.workspace, session };
       changed(next);
-      const current = () => {
-        const state = useWorkspaceStore.getState();
-        if (
-          !alive.current ||
-          !useServerSession.getState().connected ||
-          targetKey(state.selection) !== targetKey(target)
-        )
-          throw new DOMException(failure('cancelled').message, 'AbortError');
-        if (state.fileDirty) throw failure('draft_changed');
-        return state;
-      };
-      current();
-      try {
-        // Apply initial settings before navigation starts snapshot subscriptions.
-        await initialize?.(next);
-      } finally {
-        const state = current();
-        // Transfer the latest draft atomically; never keep a second image/text owner.
-        const inputs = { ...state.inputs };
-        const input = inputs[targetKey(target)];
-        delete inputs[targetKey(target)];
-        if (input) inputs[targetKey(next)] = input;
-        state.set({ inputs });
-        onCreated(next);
+      const state = useWorkspaceStore.getState();
+      if (
+        !alive.current ||
+        !useServerSession.getState().connected ||
+        targetKey(state.selection) !== targetKey(target)
+      ) {
+        throw new DOMException(failure('cancelled').message, 'AbortError');
       }
+      if (state.fileDirty) throw failure('draft_changed');
+      // Transfer the latest draft atomically, keeping a single owner for attachments.
+      const inputs = { ...state.inputs };
+      const input = inputs[targetKey(target)];
+      delete inputs[targetKey(target)];
+      if (input) inputs[targetKey(next)] = input;
+      state.set({ inputs });
+      onCreated(next);
       return next;
     };
     pending.current = create();

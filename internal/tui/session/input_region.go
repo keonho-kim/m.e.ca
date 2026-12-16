@@ -24,10 +24,10 @@ func (r inputRegion) contains(x, y int) bool {
 	return r.editor != nil && x >= r.x && x < r.x+r.width && y >= r.y && y < r.y+len(r.window.Rows)
 }
 
-func (a *app) captureChatSources(lines []viewport.Line, count int) {
+func (a *app) captureChatSources(lines []viewport.Line, count, top int) {
 	a.chat.chatVisible = lines[:min(len(lines), count)]
 	for i := 0; i < len(lines) && i < count; i++ {
-		a.selectionSources[1+i] = lines[i].Copy
+		a.selectionSources[top+i] = lines[i].Copy
 	}
 }
 

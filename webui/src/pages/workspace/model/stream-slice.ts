@@ -21,6 +21,7 @@ type StreamSlice = Pick<
   | 'drafts'
   | 'tasks'
   | 'events'
+  | 'swarmLog'
   | 'bootstrap'
   | 'receive'
   | 'acknowledgeHistory'
@@ -81,6 +82,7 @@ export const createStreamSlice: StateCreator<WorkspaceState, [], [], StreamSlice
       statistics: snapshot.execution?.statistics ?? null,
       tasks,
       events: snapshot.activity ?? [],
+      swarmLog: undefined,
     });
   },
   receive: (batch) => {

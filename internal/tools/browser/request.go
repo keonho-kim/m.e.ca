@@ -19,87 +19,114 @@ type Request struct {
 	Width, Height, Pixels, Depth, Offset, Limit int
 }
 
+func invalidInput(reason diag.Message) error {
+	return fault.Errorf(diag.BrowserInput, diag.Text(reason))
+}
+
 func (r Request) Validate() error {
-	invalid := func(reason string) error { return fault.Errorf(diag.BrowserInput, reason) }
+
 	for _, value := range []string{r.Target, r.Value, r.Selector} {
 		if strings.ContainsRune(value, 0) || len(value) > 8192 {
-			return invalid(diag.Text(diag.BrowserInvalidText))
+			return invalidInput(diag.BrowserInvalidText)
 		}
 	}
 	for _, value := range []string{r.Target, r.Selector} {
 		if strings.HasPrefix(value, "-") {
-			return invalid(diag.Text(diag.BrowserInvalidSelector))
+			return invalidInput(diag.BrowserInvalidSelector)
 		}
 	}
 	if r.Action != "fill" && strings.HasPrefix(r.Value, "-") {
-		return invalid(diag.Text(diag.BrowserInvalidValue))
+		return invalidInput(diag.BrowserInvalidValue)
 	}
 	if r.Offset < 0 || r.Limit < 0 || r.Limit > 16384 || r.Limit > 0 && r.Limit < 4 {
-		return invalid(diag.Text(diag.BrowserInvalidBounds))
+		return invalidInput(diag.BrowserInvalidBounds)
 	}
 	if r.ResultID != "" {
 		if r.Offset == 0 || r.Revision == "" {
-			return invalid(diag.Text(diag.BrowserInvalidCursor))
+			return invalidInput(diag.BrowserInvalidCursor)
 		}
-		if r.Action != "" || r.View != "" || r.URL != "" || r.Target != "" || r.Value != "" || r.Selector != "" || r.Depth != 0 || r.Width != 0 || r.Height != 0 || r.Pixels != 0 || r.Direction != "" || len(r.ResultID) > 64 || len(r.Revision) > 64 {
-			return invalid(diag.Text(diag.BrowserInvalidResultRead))
+		if len(r.ResultID) > 64 || len(r.Revision) > 64 || r != (Request{ResultID: r.ResultID, Revision: r.Revision, Offset: r.Offset, Limit: r.Limit}) {
+			return invalidInput(diag.BrowserInvalidResultRead)
 		}
 		return nil
 	}
 	if r.Offset != 0 || r.Revision != "" {
-		return invalid(diag.Text(diag.BrowserMissingResult))
+		return invalidInput(diag.BrowserMissingResult)
 	}
 	if r.View != "" {
-		if r.Action != "" {
-			return invalid(diag.Text(diag.BrowserMixedInput))
-		}
-		if r.URL != "" || r.Target != "" || r.Value != "" || r.Direction != "" || r.Width != 0 || r.Height != 0 || r.Pixels != 0 || r.View != "snapshot" && r.Depth != 0 || r.View != "snapshot" && r.View != "text" && r.Selector != "" {
-			return invalid(diag.Text(diag.BrowserUnexpectedFields))
-		}
-		switch r.View {
-		case "snapshot", "text", "screenshot", "errors":
-		default:
-			return invalid(diag.Text(diag.BrowserUnknownView))
-		}
-		if r.Depth < 0 || r.Depth > 12 {
-			return invalid(diag.Text(diag.BrowserInvalidDepth))
-		}
-		return nil
+		return r.validateView()
 	}
-	if r.Selector != "" || r.Depth != 0 || r.Limit != 0 || r.Action != "viewport" && (r.Width != 0 || r.Height != 0) || r.Action != "scroll" && (r.Direction != "" || r.Pixels != 0) || r.Action != "fill" && r.Action != "select" && r.Action != "press" && r.Value != "" {
-		return invalid(diag.Text(diag.BrowserUnexpectedFields))
+	return r.validateAction()
+}
+
+func (r Request) validateView() error {
+	if r.Action != "" {
+		return invalidInput(diag.BrowserMixedInput)
+	}
+	allowed := Request{View: r.View, Limit: r.Limit}
+	switch r.View {
+	case "snapshot":
+		allowed.Depth = r.Depth
+		allowed.Selector = r.Selector
+	case "text":
+		allowed.Selector = r.Selector
+	case "screenshot", "errors":
+	default:
+		return invalidInput(diag.BrowserUnknownView)
+	}
+	if r != allowed {
+		return invalidInput(diag.BrowserUnexpectedFields)
+	}
+	if r.Depth < 0 || r.Depth > 12 {
+		return invalidInput(diag.BrowserInvalidDepth)
+	}
+	return nil
+}
+
+func (r Request) validateAction() error {
+	allowed := Request{Action: r.Action, URL: r.URL, Target: r.Target}
+	switch r.Action {
+	case "viewport":
+		allowed.Width, allowed.Height = r.Width, r.Height
+	case "scroll":
+		allowed.Direction, allowed.Pixels = r.Direction, r.Pixels
+	case "fill", "select", "press":
+		allowed.Value = r.Value
+	}
+	if r != allowed {
+		return invalidInput(diag.BrowserUnexpectedFields)
 	}
 	switch r.Action {
 	case "open":
 		u, err := url.Parse(r.URL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || len(r.URL) > 8192 {
-			return invalid(diag.Text(diag.BrowserInvalidURL))
+			return invalidInput(diag.BrowserInvalidURL)
 		}
 	case "click", "fill", "hover", "select", "check", "uncheck", "wait":
-		if r.Target == "" || strings.HasPrefix(r.Target, "-") {
-			return invalid(diag.Text(diag.BrowserMissingTarget))
+		if r.Target == "" {
+			return invalidInput(diag.BrowserMissingTarget)
 		}
 	case "press":
-		if r.Value == "" || strings.HasPrefix(r.Value, "-") {
-			return invalid(diag.Text(diag.BrowserMissingKey))
+		if r.Value == "" {
+			return invalidInput(diag.BrowserMissingKey)
 		}
 	case "scroll":
 		if r.Direction != "up" && r.Direction != "down" && r.Direction != "left" && r.Direction != "right" {
-			return invalid(diag.Text(diag.BrowserInvalidDirection))
+			return invalidInput(diag.BrowserInvalidDirection)
 		}
 		if r.Pixels < 0 || r.Pixels > 10000 {
-			return invalid(diag.Text(diag.BrowserInvalidDistance))
+			return invalidInput(diag.BrowserInvalidDistance)
 		}
 	case "viewport":
 		if r.Width < 320 || r.Width > 2560 || r.Height < 240 || r.Height > 1600 {
-			return invalid(diag.Text(diag.BrowserInvalidViewport))
+			return invalidInput(diag.BrowserInvalidViewport)
 		}
 	case "back", "forward", "reload", "close":
 	default:
-		return invalid(diag.Text(diag.BrowserUnknownAction))
+		return invalidInput(diag.BrowserUnknownAction)
 	}
 	if r.Action != "open" && r.URL != "" {
-		return invalid(diag.Text(diag.BrowserUnexpectedURL))
+		return invalidInput(diag.BrowserUnexpectedURL)
 	}
 	return nil
 }

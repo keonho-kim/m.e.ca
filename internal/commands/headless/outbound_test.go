@@ -13,14 +13,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keonho-kim/meca/internal/agent/compact"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
-	"github.com/keonho-kim/meca/internal/agent/run"
-	sessionrun "github.com/keonho-kim/meca/internal/agent/session"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/agent/work"
+	"github.com/keonho-kim/meca/internal/commands/agentrequest"
+	"github.com/keonho-kim/meca/internal/config"
+	"github.com/keonho-kim/meca/internal/config/credentials"
+	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/local"
 )
@@ -79,9 +80,9 @@ func TestNoninteractiveOutboundExecutesDirectly(t *testing.T) {
 		}
 	})
 	g := &outboundScript{}
-	runner := run.Runner{Generator: g, Journal: store, Tools: tools, Session: store.Session().ID, Model: "fixture", Scope: policy.System, Redact: func(text string) string { return text }}
+
 	var output bytes.Buffer
-	err = Run(ctx, sessionrun.Request{Runner: runner, Store: store, Text: "perform work", Compaction: compact.Defaults(), ProjectInstructions: tools.ProjectInstructions, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, &output, true)
+	err = Run(ctx, nil, work.Single, agentrequest.Options{Generator: g, Text: "perform work", Runtime: agentrequest.Runtime{Config: config.Defaults(), Selection: connection.Selection{Model: "fixture"}, Vault: &credentials.Vault{}, Tools: tools, Store: store, Session: store.Session(), LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}}, &output, true)
 	if err != nil || g.calls != 2 || !strings.Contains(output.String(), `"kind":"run_finished","status":"answered"`) {
 		t.Fatal(err, output.String())
 	}

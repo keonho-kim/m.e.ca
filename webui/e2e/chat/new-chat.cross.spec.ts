@@ -3,7 +3,16 @@
 // Usage: Run through the Playwright browser suite.
 // Related: webui/src/pages/workspace/ui/workspace-page.tsx.
 import { expect } from '@playwright/test';
-import { connectBrowser, create, input, rpc, send, test, workspaceButton } from '#e2e/fixture';
+import {
+  chooseMode,
+  connectBrowser,
+  create,
+  input,
+  rpc,
+  send,
+  test,
+  workspaceButton,
+} from '#e2e/fixture';
 
 test('workspace selection enables the same empty chat without a new-chat click', async ({
   server: fixture,
@@ -131,7 +140,7 @@ test('config only edits concurrency with Swarm enabled and saves the execution p
   const dialog = page.getByRole('dialog', { name: '설정', exact: true });
   const field = dialog.getByLabel('Swarm 동시 실행 세션 수', { exact: true });
   await expect(field).toBeDisabled();
-  await dialog.getByRole('switch', { name: 'Swarm', exact: true }).click();
+  await dialog.getByRole('radio', { name: 'Swarm', exact: true }).click();
   await expect(field).toBeEnabled();
   await expect(field).toHaveValue('4');
   await dialog.getByRole('button', { name: '동시 실행 수 줄이기' }).click();
@@ -147,7 +156,7 @@ test('config only edits concurrency with Swarm enabled and saves the execution p
   await field.fill('7');
   await dialog.getByRole('button', { name: '저장', exact: true }).click();
   await expect.poll(async () => (await rpc(page, { state: {} })).state?.swarmConcurrency).toBe(7);
-  await dialog.getByRole('switch', { name: 'Swarm', exact: true }).click();
+  await dialog.getByRole('radio', { name: 'Single', exact: true }).click();
   await expect(field).toBeDisabled();
   await dialog.getByRole('button', { name: '저장', exact: true }).click();
   await expect.poll(async () => !!(await rpc(page, { state: {} })).state?.swarm).toBe(false);
@@ -159,48 +168,53 @@ test('Swarm shows two live assignments across reload and lets the parent stop th
 }) => {
   await connectBrowser(page, fixture);
   await workspaceButton(page, 'alpha').click();
-  await send(page, '!swarm');
+  await chooseMode(page, 'Team');
+  await chooseMode(page, 'Swarm');
   await expect(page).toHaveURL(/\/c\/session_/);
   const mode = page.getByTestId('swarm-status');
   await expect(mode).toContainText('준비됨');
+  await expect.poll(async () => !!(await rpc(page, { state: {} })).state?.team).toBe(false);
   await send(page, 'SWARM_DASHBOARD_FIXTURE');
   await expect(mode).toContainText('Inspect the API');
   await expect(mode).toContainText('Review the tests');
+  const board = page.getByRole('region', { name: 'Swarm 보드' });
+  const log = board.getByRole('group', { name: '활동', exact: true });
+  await expect(log.getByText('Inspect the API', { exact: true }).first()).toBeVisible();
+  const follow = board.getByRole('button', { name: '최신 활동 따라가기' });
+  await follow.click();
+  await expect(follow).toHaveAttribute('aria-pressed', 'false');
+  await follow.click();
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(mode.getByText('응답 생성 중', { exact: true })).toHaveCount(2);
+  const roster = mode.getByRole('group', { name: '업무 배정', exact: true });
+  await expect(roster.getByText('응답 생성 중', { exact: true })).toHaveCount(2);
+  await roster.getByRole('button').first().click();
+  await expect(roster).toContainText('Verify routes');
+  await board.getByRole('button', { name: '접기', exact: true }).click();
+  await expect(roster.getByRole('button')).toHaveCount(2);
   const stop = page.getByRole('button', { name: '작업 중지', exact: true });
   await stop.click();
   await expect(stop).toBeHidden();
-  await send(page, '!swarm');
+  await chooseMode(page, 'Single');
   await expect(mode).toHaveCount(0);
 });
 
-test('team command and toggle prepare a conversation and preserve draft ownership', async ({
+test('mode command and selection prepare a conversation and preserve draft ownership', async ({
   server: fixture,
   page,
 }) => {
   await connectBrowser(page, fixture);
   await workspaceButton(page, 'alpha').click();
-  await send(page, '!team');
+  await chooseMode(page, 'Team');
   await expect(page).toHaveURL(/\/c\/session_/);
-  await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
   await expect(input(page)).toHaveText('');
   await workspaceButton(page, 'beta').click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
-  await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false'
-  );
+  await expect(page.getByTestId('execution-status')).toContainText('Single');
   await input(page).fill('Team draft');
-  await page.getByRole('button', { name: '팀 모드', exact: true }).click();
-  await expect(page).toHaveURL(/\/c\/session_/);
-  await expect(page.getByRole('button', { name: '팀 모드', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await openModeFromPalette(page);
+  const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
   await expect(input(page)).toHaveText('Team draft');
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
 });
@@ -220,7 +234,7 @@ test('unsaved files prevent session creation without moving the draft', async ({
     if (route.request().postDataJSON().selectSession?.create) creations++;
     await route.continue();
   });
-  await page.getByRole('button', { name: '팀 모드', exact: true }).click();
+  await openModeFromPalette(page);
   await expect(
     page.getByText('작성 중인 내용을 저장하거나 버린 뒤 이동해 주세요.', { exact: true })
   ).toBeVisible();
@@ -228,3 +242,13 @@ test('unsaved files prevent session creation without moving the draft', async ({
   await expect(input(page)).toHaveText('Draft beside an edited file');
   await expect(page.getByRole('textbox', { name: /sample\.go$/ })).toHaveValue('package changed');
 });
+
+async function openModeFromPalette(page: import('@playwright/test').Page) {
+  await input(page).press('Control+k');
+  const palette = page.getByRole('dialog', { name: '명령 및 스킬' });
+  await palette.getByRole('combobox').fill('!mode');
+  await palette
+    .getByRole('option')
+    .filter({ hasText: /!mode(?!l)/ })
+    .click();
+}

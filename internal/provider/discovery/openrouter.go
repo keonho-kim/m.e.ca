@@ -7,40 +7,74 @@ package discovery
 import (
 	"context"
 	"encoding/json"
-
+	"net/http"
 	"sort"
 	"strings"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
+	"github.com/keonho-kim/meca/internal/provider/identity"
+	"github.com/keonho-kim/meca/internal/provider/transport"
 )
 
-func (c *Client) openRouterModels(ctx context.Context) ([]connection.ModelInfo, error) {
-	var listing struct {
-		Data []struct {
-			ID           string `json:"id"`
-			Architecture struct {
-				Input []string `json:"input_modalities"`
-			} `json:"architecture"`
+type routerCatalog struct {
+	Data []struct {
+		ID           string `json:"id"`
+		Canonical    string `json:"canonical_slug"`
+		Name         string `json:"name"`
+		Architecture struct {
+			Input []string `json:"input_modalities"`
+		} `json:"architecture"`
+		ContextLength int `json:"context_length"`
+		TopProvider   struct {
 			ContextLength int `json:"context_length"`
-			TopProvider   struct {
-				ContextLength int `json:"context_length"`
-				MaxCompletion int `json:"max_completion_tokens"`
-			} `json:"top_provider"`
-			Reasoning *struct {
-				Efforts   json.RawMessage `json:"supported_efforts"`
-				Default   string          `json:"default_effort"`
-				Mandatory bool            `json:"mandatory"`
-				Enabled   *bool           `json:"default_enabled"`
-			} `json:"reasoning"`
-		} `json:"data"`
-	}
-	if err := readMetadata(ctx, c, c.url("models"), &listing); err != nil {
+			MaxCompletion int `json:"max_completion_tokens"`
+		} `json:"top_provider"`
+		Reasoning *struct {
+			Efforts   json.RawMessage `json:"supported_efforts"`
+			Default   string          `json:"default_effort"`
+			Mandatory bool            `json:"mandatory"`
+			Enabled   *bool           `json:"default_enabled"`
+		} `json:"reasoning"`
+	} `json:"data"`
+}
+
+func (c *Client) routerModels(ctx context.Context) (*routerCatalog, error) {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if listing.Data == nil || len(listing.Data) > 10000 {
-		return nil, faults.Errorf(diagcatalog.DiscoveryInvalidOpenRouterModelCatalog)
+	if c.router == nil {
+		c.router = &routerCatalog{}
+		c.routerErr = transport.ReadMetadata(ctx, c.HTTP, http.MethodGet, c.url("models"), nil, 16<<20, c.router)
+		if c.routerErr == nil && (c.router.Data == nil || len(c.router.Data) > 10000) {
+			c.routerErr = faults.Errorf(diagcatalog.DiscoveryInvalidOpenRouterModelCatalog)
+		}
+	}
+	return c.router, c.routerErr
+}
+
+func (c *Client) identifyRouter(ctx context.Context, model string) (identity.Report, error) {
+	listing, err := c.routerModels(ctx)
+	if err != nil {
+		return identity.Report{}, err
+	}
+	model, _ = connection.SplitOpenRouterModel(model)
+	for _, row := range listing.Data {
+		if row.ID == model {
+			var report identity.Report
+			report.Add("/api/v1/models.canonical_slug", "original", row.Canonical)
+			report.Add("/api/v1/models.name", "label", row.Name)
+			return report, nil
+		}
+	}
+	return identity.Report{Unavailable: true}, nil
+}
+
+func (c *Client) openRouterModels(ctx context.Context) ([]connection.ModelInfo, error) {
+	listing, err := c.routerModels(ctx)
+	if err != nil {
+		return nil, err
 	}
 	models := make([]connection.ModelInfo, 0, len(listing.Data))
 	seen := make(map[string]bool)

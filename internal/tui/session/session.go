@@ -12,17 +12,9 @@ import (
 func (a *app) restore() error {
 	var err error
 	ctx := a.ctx
-	if a.opts.LoadTeamMode != nil {
-		a.team.enabled, err = a.opts.LoadTeamMode(ctx)
-		if err != nil {
-			return err
-		}
-	}
-	if modes, ok := a.opts.Store.(swarmStore); ok {
-		a.team.swarm, err = modes.SwarmMode(ctx)
-		if err != nil {
-			return err
-		}
+	a.team.mode, err = a.opts.Store.ExecutionMode(ctx)
+	if err != nil {
+		return err
 	}
 	a.chat.tokenTotal, err = a.opts.Store.TokenUsage(ctx, a.opts.Session.ID)
 	if err != nil {

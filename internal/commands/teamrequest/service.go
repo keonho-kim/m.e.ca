@@ -34,7 +34,7 @@ type LocalOptions struct {
 	Images chan struct{}
 }
 type Service struct {
-	Spawn       func(context.Context, string, string, string) (Worker, error)
+	Spawn       func(context.Context, string, string) (Worker, error)
 	assignments []work.Assignment
 	Repository  team.Repository
 	Open        func(context.Context, string) (Child, error)

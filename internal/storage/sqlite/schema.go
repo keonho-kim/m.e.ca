@@ -21,7 +21,6 @@ CREATE TABLE sessions (
  display_root TEXT NOT NULL,
  created_at TEXT NOT NULL,
  updated_at TEXT NOT NULL,
- team_enabled INTEGER NOT NULL DEFAULT 0,
  context_cursor INTEGER NOT NULL DEFAULT 0,
  selection BLOB,
  summary TEXT
@@ -84,7 +83,12 @@ CREATE TABLE timeline (
 );
 ` + schemaRevisionTableV29 + `
 ` + visibleTimelineTableV29 + `
-` + payloadBlocksTableV29 + swarmTable + `
+` + payloadBlocksTableV29 + jobsTable + `
+CREATE TABLE session_options(
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), title TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0,
+ ` + modeColumn + `
+);
+INSERT INTO session_options(singleton) VALUES(1);
 CREATE TABLE conversation_tokens (
  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
  singleton INTEGER NOT NULL UNIQUE DEFAULT 1 CHECK(singleton=1),

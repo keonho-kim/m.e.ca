@@ -61,6 +61,18 @@ export async function send(page: Page, text: string) {
   await input(page).fill(text);
   await page.getByRole('button', { name: /^(전송|보내기)$/, exact: true }).click();
 }
+export async function chooseMode(page: Page, mode: 'Single' | 'Team' | 'Swarm') {
+  await send(page, '!mode');
+  const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+  await dialog.getByRole('radio', { name: mode, exact: true }).click();
+  const save = dialog.getByRole('button', { name: '저장', exact: true });
+  await save.click();
+  await expect(dialog.getByTestId('execution-status')).toContainText(mode);
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('execution-status')).toContainText(mode);
+}
+
 export async function rpc(
   page: Page,
   command: import('@/shared/api').CommandJson,

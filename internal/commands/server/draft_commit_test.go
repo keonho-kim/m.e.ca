@@ -11,12 +11,13 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/team/channel"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 )
 
 func TestDraftsIncludeEveryActiveTeamSource(t *testing.T) {
 	s, r := projectionFixture()
-	r.teamEnabled = true
+	r.mode = work.Team
 	r.originals = map[string]*draftOriginal{}
 	t.Cleanup(func() { cleanupDraftFixture(t, r) })
 	for i := 1; i <= 17; i++ {

@@ -1,4 +1,4 @@
-// Purpose: Show live Swarm assignments without consuming editable input or file reference rows.
+// Purpose: Own the active Swarm overview and allocate space above a compact response window.
 // Pattern: Bounded presentation snapshot, refreshed only on assignment changes.
 // Usage: Session receives assignment snapshots and Chat reserves and draws the visible rows.
 // Related: internal/tui/session/render_chat.go, internal/commands/teamrequest/dashboard.go.
@@ -9,26 +9,58 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v3"
-	"github.com/gdamore/tcell/v3/color"
+
 	"github.com/keonho-kim/meca/internal/agent/work"
+	"github.com/keonho-kim/meca/internal/tui/markdown"
+	"github.com/keonho-kim/meca/internal/tui/textlayout"
 )
 
-var swarmAccent = tcell.StyleDefault.Foreground(color.DeepSkyBlue).Bold(true)
+// Preserve the user's terminal background and foreground. Glyphs carry the
+// same state as the color even when the terminal reduces the palette.
+var (
+	swarmAccent  = tcell.StyleDefault.Foreground(tcell.NewHexColor(0x588ab4)).Bold(true)
+	swarmSuccess = tcell.StyleDefault.Foreground(tcell.NewHexColor(0x31947d))
+	swarmWarning = tcell.StyleDefault.Foreground(tcell.NewHexColor(0xb58236))
+	swarmError   = tcell.StyleDefault.Foreground(tcell.NewHexColor(0xd36262))
+	swarmMuted   = tcell.StyleDefault.Dim(true)
+)
 
-// Running and blocked work takes precedence when only a few rows fit.
-var swarmStates = [...]struct{ status, key string }{
-	{"running", "Running"}, {"failed", "Failed"}, {"blocked", "Swarm blocked"},
-	{"cancelled", "Swarm cancelled"}, {"queued", "Swarm queued"}, {"completed", "Completed"},
+// Prioritize running and blocked assignments when space is limited.
+type swarmState struct {
+	status, key, mark string
+	style             tcell.Style
+}
+
+var swarmStates = [...]swarmState{
+	{"running", "Running", "●", swarmAccent},
+	{"failed", "Failed", "×", swarmError},
+	{"blocked", "Swarm blocked", "!", swarmWarning},
+	{"cancelled", "Swarm cancelled", "–", swarmMuted},
+	{"queued", "Swarm queued", "○", swarmMuted},
+	{"completed", "Completed", "✓", swarmSuccess},
+}
+
+func statusFor(row work.Assignment) swarmState {
+	for _, state := range swarmStates {
+		if state.status == row.Status {
+			return state
+		}
+	}
+	return swarmState{key: row.Status, mark: "·", style: swarmMuted}
 }
 
 type SwarmHUD struct {
+	board                             swarmBoard
 	rows                              []work.Assignment
+	previews                          [][]markdown.Span
 	finished, failed, running, queued int
 }
 
 func NewSwarmHUD(rows []work.Assignment) SwarmHUD {
-	h := SwarmHUD{rows: rows}
-	for _, row := range rows {
+	h := SwarmHUD{rows: rows, previews: make([][]markdown.Span, len(rows))}
+	for i, row := range rows {
+		h.previews[i] = previewMarkdown(row.Title)
+		h.board.record(i, row)
 		h.count(row, 1)
 	}
 	return h
@@ -36,7 +68,9 @@ func NewSwarmHUD(rows []work.Assignment) SwarmHUD {
 
 func (h *SwarmHUD) Apply(update work.AssignmentUpdate) {
 	if update.Replace {
+		focused := h.board.focused
 		*h = NewSwarmHUD(update.Rows)
+		h.board.focused = focused
 		return
 	}
 	for _, row := range update.Rows {
@@ -44,8 +78,11 @@ func (h *SwarmHUD) Apply(update work.AssignmentUpdate) {
 			if old.ID != row.ID || old.Revision >= row.Revision {
 				continue
 			}
+			// Status revisions reuse the original objective, even if a user is reading it.
+			row.Title = old.Title
 			h.count(old, -1)
 			h.rows[i] = row
+			h.board.record(i, row)
 			h.count(row, 1)
 			break
 		}
@@ -82,98 +119,133 @@ func activityLabel(a Activity, row work.Assignment, fallback string) string {
 	return a.Language.Text(fallback)
 }
 
-func (h SwarmHUD) Height(available int, active bool) int {
-	// Keep at least two transcript rows and give the input menu priority.
+// Each list scrolls independently. The board also reserves a summary, activity
+// heading, footer and up to two blank lines when the terminal has room.
+const swarmWindow = 5
+const boardRows = 5 + 2*swarmWindow
+
+// Height returns unused rows to the conversation, including during inspection.
+func (h SwarmHUD) Height(available int) int {
 	if available < 3 {
 		return 0
 	}
-	if !active {
-		return 1
+	limit := min(available-2, max(1, (available*7+5)/10))
+	if len(h.rows) == 0 {
+		return min(2, limit)
 	}
-	count := min(len(h.rows), 4)
-	details := 0
-	for _, r := range h.rows {
-		if r.Status == "running" && r.Progress != "" {
-			details++
-		}
+	if h.board.detail != nil {
+		return min(limit, boardRows)
 	}
-	return min(available-2, 1+count+min(count, details), max(2, available/2))
+	return min(limit, 5+min(swarmWindow, h.rosterCount())+min(swarmWindow, len(h.board.entries)))
 }
 
-func (h SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a Activity) {
-	if layout.SwarmRows == 0 {
-		return
+func swarmInset(width int) int {
+	if width >= 68 {
+		return 2
 	}
-	y := layout.CandidateY - layout.SwarmRows
-	label := a.Language.Text("Swarm ready")
-	if a.Running {
-		label = a.Language.Text("Assigning work")
-	}
+	return 0
+}
+
+func (h SwarmHUD) drawSummary(screen tcell.Screen, a Activity, width int) {
+	x := swarmInset(width)
 	total := len(h.rows)
-	if total > 0 {
-		key := "Swarm progress"
-		if h.finished == total {
-			key = "Swarm settled"
+	if total == 0 {
+		key := "Swarm ready"
+		if a.Running {
+			key = "Assigning work"
 		}
-		label = fmt.Sprintf("%s %d/%d", a.Language.Text(key), h.finished, total)
-		if width >= 62 {
-			label = strings.Repeat("■", h.finished) + strings.Repeat("□", total-h.finished) + " " + label
-		}
-		if h.running > 0 {
-			label += fmt.Sprintf(" · %s %d", a.Language.Text("Running"), h.running)
-		}
-		if h.queued > 0 {
-			label += fmt.Sprintf(" · %s %d", a.Language.Text("Swarm queued"), h.queued)
-		}
-		if h.failed > 0 {
-			label += fmt.Sprintf(" · %s %d", a.Language.Text("Swarm incomplete"), h.failed)
-		}
-	}
-	x := Text(screen, 0, y, width, "─ "+label+" ", swarmAccent)
-	if x < width {
-		screen.FillArea(x, y, width-x, 1, '─', swarmAccent.Dim(true))
-	}
-	remaining := layout.SwarmRows - 1
-	if remaining == 0 {
+		Text(screen, x, 1, width-x, a.Language.Text(key), swarmMuted)
 		return
 	}
-	visible := min(remaining, len(h.rows), 4)
-	for _, phase := range swarmStates {
+	done := h.finished - h.failed
+	label := fmt.Sprintf("%s  %d/%d", a.Language.Text("Assignments"), done, total)
+	x += Text(screen, x, 1, width-x, label, tcell.StyleDefault.Bold(true))
+	if width >= 68 {
+		x += 2
+		x += Text(screen, x, 1, width-x, strings.Repeat("■", done), swarmSuccess)
+		x += Text(screen, x, 1, width-x, strings.Repeat("×", h.failed), swarmError)
+		x += Text(screen, x, 1, width-x, strings.Repeat("□", total-h.finished), swarmMuted)
+	}
+	for _, stat := range []struct {
+		key   string
+		n     int
+		style tcell.Style
+	}{
+		{"Swarm incomplete", h.failed, swarmWarning}, {"Running", h.running, swarmAccent}, {"Swarm queued", h.queued, swarmMuted},
+	} {
+		if stat.n > 0 && x+2 < width {
+			x += 2
+			x += Text(screen, x, 1, width-x, fmt.Sprintf("%s %d", a.Language.Text(stat.key), stat.n), stat.style)
+		}
+	}
+}
+
+func (h SwarmHUD) rosterCount() int {
+	done := h.finished - h.failed
+	n := len(h.rows)
+	if h.board.roster > 0 {
+		return n
+	}
+	if done > 0 {
+		n++
+		if !h.board.showDone {
+			n -= done
+		}
+	}
+	return n
+}
+
+func (h *SwarmHUD) drawRoster(screen tcell.Screen, width, y, count int, a Activity) int {
+	columns := 0
+	for _, row := range h.rows {
+		columns = max(columns, textlayout.Width(activityLabel(a, row, statusFor(row).key)))
+	}
+	b := &h.board
+	b.rosterEnd = y + count
+	b.rosterOverflow = max(0, h.rosterCount()-count)
+	b.rosterOffset = min(b.rosterOffset, b.rosterOverflow)
+	if selected := b.roster; selected > 0 {
+		// Keep the keyboard order stable while statuses change.
+		first := max(0, selected-count)
+		for i := first; i < first+count; i++ {
+			row := h.rows[i]
+			h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, i+1 == selected)
+			y++
+		}
+		return y
+	}
+	done := h.finished - h.failed
+	if done > 0 && count > 0 {
+		mark := "▸"
+		if h.board.showDone {
+			mark = "▾"
+		}
+		x := swarmInset(width)
+		Text(screen, x, y, width-x, fmt.Sprintf("%s %s  %d", mark, a.Language.Text("Completed"), done), swarmSuccess)
+		h.board.targets[y] = toggleDone
+		y++
+		count--
+	}
+	skip := b.rosterOffset
+	for _, state := range swarmStates {
+		if state.status == "completed" && !h.board.showDone {
+			continue
+		}
 		for i, row := range h.rows {
-			if row.Status != phase.status {
+			if row.Status != state.status {
 				continue
 			}
+			if count == 0 {
+				return y
+			}
+			if skip > 0 {
+				skip--
+				continue
+			}
+			h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, false)
 			y++
-			state := activityLabel(a, row, phase.key)
-			style := tcell.StyleDefault
-			switch phase.status {
-			case "running":
-				style = swarmAccent
-			case "failed", "blocked", "cancelled":
-				style = style.Foreground(color.Orange)
-			default:
-				style = style.Dim(true)
-			}
-			mode := "Single"
-			if row.Mode == "team" {
-				mode = "Team"
-			}
-			prefix := fmt.Sprintf(" %d  %s · %s · ", i+1, mode, state)
-			if width >= 64 {
-				prefix += row.Time + " · "
-			}
-			x := Text(screen, 0, y, width, prefix, style)
-			Text(screen, x, y, width-x, row.Title, tcell.StyleDefault)
-			visible--
-			remaining--
-			if remaining > visible && row.Progress != "" {
-				y++
-				Text(screen, 0, y, width, "    ↳ "+row.Progress, tcell.StyleDefault.Dim(true))
-				remaining--
-			}
-			if visible == 0 {
-				return
-			}
+			count--
 		}
 	}
+	return y
 }

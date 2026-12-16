@@ -9,9 +9,8 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 | Command | Action | WebUI location |
 | --- | --- | --- |
 | `!model` | Connect a model and configure reasoning | Settings → Model |
-| `!config` | Inspect the session and adjust Swarm concurrency | Settings → Execution |
-| `!team` | Toggle a team for the conversation | Composer or Execution |
-| `!swarm` | Toggle delegated sessions | Execution |
+| `!mode` | Choose Single, Team or Swarm | Settings → Execution |
+| `!config` | Inspect the session, choose a mode and adjust Swarm concurrency | Settings → Execution |
 | `!mcp` | [Manage MCP servers](configuration.md#mcp-servers) | Settings → MCP servers |
 | `!language` | Choose the interface language | Header language menu |
 | `!dir [path]` | Browse files and choose references | Files tab |
@@ -22,6 +21,8 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 
 ## Execution modes
 
+Each conversation has one mode. In the terminal, open `!mode`, choose with the arrows and press Enter to apply or Esc to cancel. In the WebUI, the status line below the composer shows the mode beside memory usage. Open `!mode` or `!config`, select a mode in execution settings and choose **Save**.
+
 | Mode | Who handles the request | When to use it |
 | --- | --- | --- |
 | Single | One agent works in the selected conversation. | A focused change or question |
@@ -30,23 +31,25 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 
 ### Team mode
 
-Turn off Swarm before using `!team`. In the terminal, changing Team during a task affects the next request. Peers can inspect the project immediately. To specify a division of work, describe it in the request. For unassigned independent items, the starting peers are prompted to split the list in alternating order. They declare their work before edits and coordinate access to shared files. Conflicting changes can wait until another agent releases the target. Each peer can finish with a plain answer. The last peer reports the combined result. [Team execution](../SYSTEM.md#team-execution)
+Switching between Single and Team during a task affects the next request. Peers can inspect the project immediately. To specify a division of work, describe it in the request. For unassigned independent items, the starting peers are prompted to split the list in alternating order. They declare their work before edits and coordinate access to shared files. Conflicting changes can wait until another agent releases the target. Each peer can finish with a plain answer. The last peer reports the combined result. [Team execution](../SYSTEM.md#team-execution)
 
 ### Swarm mode
 
-Use `!swarm` in an idle conversation to turn Swarm on or off. The setting persists for that conversation. Leaving Swarm restores its Team preference.
+Choose Swarm while the conversation is idle. The parent leaves Team mode. Each child independently runs in Single or Team mode.
 
 - Turning on Swarm or entering a local command starts no child sessions. Each message sent to the model, including a short question, requires at least two child sessions. This uses additional model calls.
-- Describe the outcome and any ordering constraints. The parent chooses the assignments and their modes. Children receive skills named with `#` in your request and can look up more guidance. It can continue a child session for follow-up work.
+- Describe the outcome and any ordering constraints. The parent chooses the assignments and their modes. Children receive skills named with `#` in your request and can look up more guidance. The parent can continue a child session for follow-up work.
 - The parent delegates two to eight assignments in one batch per request. After all children finish, it reports the results. Send a new request for follow-up work. Each Single or Team assignment uses one session slot. Up to four run at once by default. Adjust [Swarm concurrency](configuration.md#resource-limits) to match available resources. A failed prerequisite blocks its dependents.
-- The dashboard shows running, queued, finished and incomplete assignments for the request. Each row shows the assignment, latest activity and any brief progress message. The terminal prioritizes up to four rows. Longer WebUI lists scroll. Both retain a summary after the request ends.
-- To leave during a task, stop the request with Esc in the terminal or Stop in the WebUI. Wait for the parent and children to finish stopping, then use `!swarm`. Files already changed remain changed.
+- The board shows up to five assignments and five activity entries at a time. Scroll each list independently. The remaining space below the board shows the parent conversation. Completed assignments fold into a count. Select the count to show them. Select a row to read the parent's original assignment in Markdown. **Collapse** returns to the list.
+- Activity follows new updates within its own viewport. Scrolling back pauses following. Each view keeps the latest 48 observed updates for this batch. Reloading the browser starts from the latest snapshot. Select **Follow latest** to return to the newest activity.
+- In the terminal, use F2 to focus activity and Tab to switch between activity and all assignments. Use Up and Down to select, Enter to expand and Esc to collapse. End resumes following in the activity list. Esc or F2 returns focus from the list to the draft.
+- To leave during a task, stop the request with Esc in the terminal or Stop in the WebUI. Wait for the parent and children to finish stopping, then use `!mode` to choose Single or Team. Files already changed remain changed.
 
 ## Session information
 
-In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, generation speed when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Enable `!swarm` before opening `!config` to edit `swarm_concurrency` with Left and Right. The value is read-only while Swarm is off. Press Enter to save or Esc to discard changes.
+In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, generation speed when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Use Left and Right to select a mode. With Swarm selected, use Up, Down or Tab to move between mode and `swarm_concurrency`. Press Left or Right to adjust the selected value. Press Enter to save or Esc to discard changes.
 
-In the WebUI, `!config` opens execution settings. Turn on Swarm to enable the minus and plus buttons and numeric field. Select **Save** at the bottom right to apply the execution settings. Swarm must be off to edit Team. In both interfaces, the [global limit](configuration.md#resource-limits) applies to new requests and leaves active sessions unchanged. The composer status line shows usage and current work. Cache counts describe provider-reported activity. [Resource limits](configuration.md#resource-limits) explains the separate memory budget.
+In the WebUI, `!config` opens execution settings. Select Swarm to enable the minus and plus buttons and numeric field. Select **Save** at the bottom right to apply the execution settings. In both interfaces, the [global limit](configuration.md#resource-limits) applies to new requests and leaves active sessions unchanged. The composer status line shows usage and current work. Cache counts describe provider-reported activity. [Resource limits](configuration.md#resource-limits) explains the separate memory budget.
 
 ## During a task
 

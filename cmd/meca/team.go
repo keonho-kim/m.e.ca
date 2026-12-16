@@ -28,8 +28,8 @@ import (
 func teamService(root *sqlite.Store, home, state string, vault *credentials.Vault, web *browser.Engine, executionHost *host.Registry, connections *mcp.Runtime) *teamrequest.Service {
 	return &teamrequest.Service{
 		Repository: root,
-		Spawn: func(ctx context.Context, id, mode, objective string) (teamrequest.Worker, error) {
-			child, lease, generation, err := root.OpenSwarmChild(ctx, id, mode, objective)
+		Spawn: func(ctx context.Context, id, mode string) (teamrequest.Worker, error) {
+			child, lease, generation, err := root.OpenSwarmChild(ctx, id, mode)
 			if err != nil {
 				return teamrequest.Worker{}, err
 			}

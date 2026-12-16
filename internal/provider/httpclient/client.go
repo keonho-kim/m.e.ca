@@ -12,6 +12,7 @@ import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	modelconn "github.com/keonho-kim/meca/internal/provider/connection"
+	"github.com/keonho-kim/meca/internal/provider/discovery"
 	"github.com/keonho-kim/meca/internal/provider/transport"
 )
 
@@ -42,3 +43,9 @@ func NewClient(connection modelconn.Connection, key string) (*Client, error) {
 
 // Close releases this adapter's idle HTTP connections after its task owner has joined.
 func (client *Client) Close() { client.transport.Close() }
+
+// Discovery borrows this connection's transport during serial model setup.
+// Only the generation client closes the transport.
+func (c *Client) Discovery() discovery.Client {
+	return discovery.Client{Connection: c.connection, HTTP: c.transport}
+}

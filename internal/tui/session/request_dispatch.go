@@ -6,6 +6,7 @@ package session
 
 import (
 	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
@@ -32,7 +33,7 @@ func (a *app) dispatchRequest(request requestinput.Request) bool {
 		return false
 	}
 	a.compose.rememberInput(request.Text)
-	if a.team.enabled && !a.team.swarm {
+	if a.team.mode == work.Team {
 		a.chat.output.Append("> "+a.opts.Vault.Redact(request.Text)+"\n\n", false)
 	} else {
 		a.chat.output.Append((transcript.Formatter{Language: a.language, Redact: a.opts.Vault.Redact}).User(a.opts.Vault.Redact(request.Text)), false)

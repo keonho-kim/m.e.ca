@@ -131,19 +131,9 @@ func runHeadless(ctx context.Context, mode startup.Mode, cfg config.Config, home
 	options := agentrequest.Options{Runtime: agentrequest.Runtime{Config: cfg, Selection: selected, Session: store.Session(),
 		Tools: executor, Skills: executor.Skills(), Store: store, Vault: vault,
 		LoadPrompts: func() (prompt.Templates, error) { return prompts.Load(state) }}, Text: text, Generator: prepared.Client}
-	teamMode, err := store.TeamMode(ctx)
+	executionMode, err := store.ExecutionMode(ctx)
 	if err != nil {
 		return err
 	}
-	swarmMode, err := store.SwarmMode(ctx)
-	if err != nil {
-		return err
-	}
-	if swarmMode {
-		return headless.Run(ctx, teamService(store, home, state, vault, web, nil, connections).Swarm(options), os.Stdout, mode.Output == "json")
-	}
-	if teamMode {
-		return headless.RunTeam(ctx, teamService(store, home, state, vault, web, nil, connections), options, os.Stdout, mode.Output == "json")
-	}
-	return headless.Run(ctx, agentrequest.New(options), os.Stdout, mode.Output == "json")
+	return headless.Run(ctx, teamService(store, home, state, vault, web, nil, connections), executionMode, options, os.Stdout, mode.Output == "json")
 }

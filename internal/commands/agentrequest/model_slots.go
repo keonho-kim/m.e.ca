@@ -22,7 +22,7 @@ type generationSlots struct {
 var modelSlots = generationSlots{all: semaphore.NewWeighted(4), local: semaphore.NewWeighted(2)}
 
 func localEndpoint(c connection.Connection) bool {
-	if c.Kind == connection.Ollama || c.Kind == connection.LMStudio {
+	if c.Kind == connection.Ollama || c.Kind == connection.LMStudio || c.Kind == connection.UnslothStudio {
 		return true
 	}
 	u, err := url.Parse(c.Endpoint)

@@ -1,18 +1,19 @@
-// Purpose: Verify IRC attribution, independent streams, hidden reasoning and team-only mode controls.
+// Purpose: Verify execution mode controls, independent team streams and Swarm board interaction.
 // Pattern: Virtual terminal behavior tests.
-// Usage: go test ./internal/tui/session -run TestTeam.
+// Usage: go test ./internal/tui/session -run 'Team|Swarm|ModeSelection'.
 // Related: internal/tui/session/team_events.go, internal/tui/session/team_state.go.
 package session
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/agent/work"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config"
@@ -22,7 +23,7 @@ import (
 
 func TestTeamStreamsStayInTheirOwnMessageBlocks(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	for _, event := range []runrecord.Event{
 		{Kind: "generation_started", Agent: "Hana"},
@@ -52,36 +53,32 @@ func TestTeamStreamsStayInTheirOwnMessageBlocks(t *testing.T) {
 	}
 	a.render()
 }
-func TestTeamCommandTogglesWithoutCallingModel(t *testing.T) {
-	a := screenFixture(t)
-	a.submitCommand(commands.Command{Kind: commands.Team})
-	if !a.team.enabled || a.work.state.active() {
-		t.Fatal("mode toggle started a model request")
-	}
-	a.submitCommand(commands.Command{Kind: commands.Team})
-	if a.team.enabled {
-		t.Fatal("mode did not turn off")
-	}
-}
 
-func TestTeamModeChangeDuringWorkIsLocalizedAndDeferred(t *testing.T) {
-	a := screenFixture(t)
-	a.language = locale.English
-	a.work.state = workerAgent
-	a.team.active = true
-	a.toggleTeam()
-	if a.stopNotice != "Team mode ON · Applies to the next request" || !a.team.active {
-		t.Fatalf("state changed during work or untranslated notice: %q", a.stopNotice)
+func TestModeSelectionPersistsWithoutStartingWork(t *testing.T) {
+	a := fixture(t)
+	a.opts.Team = &teamrequest.Service{}
+	typeInput(a, "!mode")
+	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
+	if a.configPanel == nil {
+		t.Fatal("expected mode picker")
 	}
-	a.team.finish(&a.chat.output)
-	if a.team.view.Count() != 0 {
-		t.Fatal("finished team retained display registries")
+	a.configKey(tcell.KeyRight)
+	a.configKey(tcell.KeyEnter)
+	selected, err := a.opts.Store.ExecutionMode(a.ctx)
+	if err != nil || selected != work.Team || a.team.mode != work.Team || a.work.state.active() {
+		t.Fatal(selected, err)
+	}
+	a.showConfig()
+	a.configKey(tcell.KeyLeft)
+	a.configKey(tcell.KeyEnter)
+	if mode, err := a.opts.Store.ExecutionMode(a.ctx); err != nil || mode != work.Single {
+		t.Fatal(mode, err)
 	}
 }
 
 func TestTeamCancellationFinishesEveryStream(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	for range 3 {
 		a.team.begin()
 		for _, id := range []string{"Hana", "Ren"} {
@@ -102,7 +99,7 @@ func TestTeamFooterShowsActiveNamesInJoinOrder(t *testing.T) {
 	for _, language := range []locale.Language{locale.Korean, locale.English} {
 		a := screenFixture(t)
 		a.language = language
-		a.team.enabled = true
+		a.team.mode = work.Team
 		a.team.begin()
 		a.connection.selection.Model = "test-model"
 		label := "Team"
@@ -136,7 +133,7 @@ func TestTeamFooterShowsActiveNamesInJoinOrder(t *testing.T) {
 		if a.teamCaption() != label+" Hana Ren" {
 			t.Fatal("unjoined peer appeared in the footer")
 		}
-		a.toggleTeam()
+		a.team.mode = work.Single
 		if a.teamCaption() != label+" Hana Ren" {
 			t.Fatal("deferred mode change hid the active request")
 		}
@@ -144,7 +141,7 @@ func TestTeamFooterShowsActiveNamesInJoinOrder(t *testing.T) {
 		if a.teamCaption() != "" {
 			t.Fatal("finished team retained active names")
 		}
-		a.team.enabled = true
+		a.team.mode = work.Team
 		if a.teamCaption() != label {
 			t.Fatal("completed request retained previous peer names")
 		}
@@ -154,17 +151,21 @@ func TestTeamFooterShowsActiveNamesInJoinOrder(t *testing.T) {
 func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 	a := fixture(t)
 	a.language = locale.English
-	a.opts.Team = &teamrequest.Service{Spawn: func(context.Context, string, string, string) (teamrequest.Worker, error) {
+	a.opts.Team = &teamrequest.Service{Spawn: func(context.Context, string, string) (teamrequest.Worker, error) {
 		t.Fatal("opening Swarm launched a child without work")
 		return teamrequest.Worker{}, nil
 	}}
-	toggle := func() { a.submitCommand(commands.Command{Kind: commands.Swarm}) }
+	choose := func(k tcell.Key) {
+		a.submitCommand(commands.Command{Kind: commands.Mode})
+		a.configKey(k)
+		a.configKey(tcell.KeyEnter)
+	}
 	shown := func() string {
 		a.render()
 		_, height := a.screen.Size()
 		return strings.Join(screenRows(a, height), "\n")
 	}
-	toggle()
+	choose(tcell.KeyLeft)
 	if text := shown(); !strings.Contains(text, "SWARM") || !strings.Contains(text, "Ready") {
 		t.Fatal(text)
 	}
@@ -181,12 +182,26 @@ func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 			t.Fatal(text)
 		}
 	}
-	toggle()
-	if !a.team.swarm {
+	key := func(k tcell.Key) { a.keyEvent(tcell.NewEventKey(k, "", 0)) }
+	a.screen.SetSize(88, 34)
+	if text := shown(); !strings.Contains(text, "Activity") || !strings.Contains(text, "follow-up") {
+		t.Fatal(text)
+	}
+	key(tcell.KeyF2)
+	if text := shown(); !strings.Contains(text, "Activity") || !strings.Contains(text, "Review tests") {
+		t.Fatal(text)
+	}
+	key(tcell.KeyUp)
+	key(tcell.KeyEscape)
+	if a.team.hud.BoardFocused() || a.compose.editor.String() != "follow-up" || !a.work.state.active() {
+		t.Fatal("board changed running request or draft")
+	}
+	choose(tcell.KeyRight)
+	if a.team.mode != work.Swarm {
 		t.Fatal("mode changed during a task")
 	}
 	a.work.state = workerIdle
-	toggle()
+	choose(tcell.KeyRight)
 	if text := shown(); strings.Contains(text, "SWARM") || strings.Contains(text, "Inspect API") {
 		t.Fatal(text)
 	}
@@ -202,8 +217,9 @@ func TestSwarmConfigKeys(t *testing.T) {
 		t.Fatal("disabled Swarm accepted edits")
 	}
 	key(tcell.KeyEscape)
-	a.team.swarm = true
+	a.team.mode = work.Swarm
 	open()
+	key(tcell.KeyDown)
 	for range 10 {
 		key(tcell.KeyLeft)
 	}
@@ -212,6 +228,7 @@ func TestSwarmConfigKeys(t *testing.T) {
 		t.Fatal("cancel committed the draft")
 	}
 	open()
+	key(tcell.KeyDown)
 	for range 10 {
 		key(tcell.KeyRight)
 	}
@@ -226,5 +243,74 @@ func TestSwarmConfigKeys(t *testing.T) {
 	saved, err := config.Load(a.opts.State)
 	if err != nil || saved.SwarmConcurrency != 7 || a.opts.Config.SwarmConcurrency != 7 || a.configPanel != nil {
 		t.Fatal(saved.SwarmConcurrency, err)
+	}
+}
+
+func TestSwarmInspectAssignmentAcrossCompletion(t *testing.T) {
+	a := screenFixture(t)
+	a.language = locale.English
+	a.screen.SetSize(88, 30)
+	a.team.mode = work.Swarm
+	a.team.hud = view.NewSwarmHUD([]work.Assignment{{
+		ID: "one", Revision: 1, Mode: "single", Status: "running", Title: "**Review**\n\n- Check routes",
+	}})
+	a.compose.editor.Set("next request")
+	a.render()
+	if text := strings.Join(screenRows(a, 9), "\n"); strings.Contains(text, "**") || strings.Count(text, "Review") < 2 {
+		t.Fatal(text)
+	}
+	click := func(y int) {
+		a.mouse(tcell.NewEventMouse(3, y, tcell.Button1, 0))
+		a.mouse(tcell.NewEventMouse(3, y, tcell.ButtonNone, 0))
+		a.render()
+	}
+	click(2)
+	a.team.hud.Apply(work.AssignmentUpdate{Rows: []work.Assignment{{
+		ID: "one", Revision: 2, Mode: "single", Status: "completed",
+	}}})
+	a.render()
+	_, style, _ := a.screen.Get(2, 3)
+	if !strings.Contains(screenLine(a.screen, 2, 88), "Collapse") || style.GetAttributes()&tcell.AttrBold == 0 {
+		t.Fatal(screenRows(a, 9))
+	}
+	click(2)
+	if row := screenLine(a.screen, 2, 88); !strings.Contains(row, "Completed") {
+		t.Fatal(row)
+	}
+	click(2)
+	click(3)
+	if !strings.Contains(strings.Join(screenRows(a, 9), "\n"), "Check routes") || a.compose.editor.String() != "next request" {
+		t.Fatal(screenRows(a, 9))
+	}
+}
+
+func TestSwarmScrollsAssignmentsAndActivityIndependently(t *testing.T) {
+	a := screenFixture(t)
+	a.language = locale.English
+	a.screen.SetSize(100, 35)
+	a.team.mode = work.Swarm
+	jobs := make([]work.Assignment, 8)
+	for i := range jobs {
+		id := fmt.Sprintf("Job-%d", i+1)
+		jobs[i] = work.Assignment{ID: id, Revision: 1, Status: "running", Mode: "single", Title: id, Progress: fmt.Sprintf("Step-%d", i+1)}
+	}
+	a.team.hud = view.NewSwarmHUD(jobs)
+	render := func() string {
+		a.render()
+		return strings.Join(screenRows(a, 35), "\n")
+	}
+	shown := render()
+	if strings.Count(shown, "Job-") != 5 || strings.Count(shown, "Step-") != 5 || !strings.Contains(shown, "Step-8") {
+		t.Fatal(shown)
+	}
+	for range 3 {
+		a.mouse(tcell.NewEventMouse(4, 3, tcell.WheelDown, 0))
+	}
+	if shown = render(); !strings.Contains(shown, "Job-8") || !strings.Contains(shown, "Step-8") {
+		t.Fatal(shown)
+	}
+	a.mouse(tcell.NewEventMouse(4, 10, tcell.WheelUp, 0))
+	if shown = render(); !strings.Contains(shown, "Job-8") || strings.Contains(shown, "Step-8") {
+		t.Fatal(shown)
 	}
 }

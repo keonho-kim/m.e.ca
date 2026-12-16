@@ -22,32 +22,29 @@ func (s *Service) emit(r *request, value record.Event) {
 	}
 	r.outputMu.Lock()
 	defer r.outputMu.Unlock()
+	streaming := value.Kind == "stream" || value.Kind == "generation_started"
+	var generation uint64
 	maskVersion := 0
-	if r.conversation != nil && r.conversation.Runtime.Vault != nil {
-		maskVersion = r.conversation.Runtime.Vault.RedactionVersion()
-	}
-	if (value.Kind == "stream" || value.Kind == "generation_started") && r.conversation != nil && r.conversation.Runtime.Vault != nil {
+	if streaming {
+		hasVault := r.conversation != nil && r.conversation.Runtime.Vault != nil
+		if hasVault {
+			maskVersion = r.conversation.Runtime.Vault.RedactionVersion()
+		}
 		s.mu.Lock()
 		previous := r.drafts[value.Agent]
 		changed := previous != nil && previous.maskVersion != maskVersion
-		s.mu.Unlock()
-		if changed {
-			value.Text = r.conversation.Runtime.Vault.NewStreamMask()(value.Text, false)
-			value.Thinking = r.conversation.Runtime.Vault.NewStreamMask()(value.Thinking, false)
-		}
-	}
-	var generation uint64
-	if value.Kind == "stream" || value.Kind == "generation_started" {
-		s.mu.Lock()
-		previous := r.drafts[value.Agent]
-		reset := previous == nil || value.Kind == "generation_started" || len(value.Text) < previous.textBytes || len(value.Thinking) < previous.thinkingBytes || previous.maskVersion != maskVersion || previous.runID != value.RunID
-		if reset {
+		if previous == nil || changed || value.Kind == "generation_started" || previous.runID != value.RunID ||
+			len(value.Text) < previous.textBytes || len(value.Thinking) < previous.thinkingBytes {
 			r.draftGeneration++
 			generation = r.draftGeneration
 		} else {
 			generation = previous.Generation
 		}
 		s.mu.Unlock()
+		if changed && hasVault {
+			value.Text = r.conversation.Runtime.Vault.NewStreamMask()(value.Text, false)
+			value.Thinking = r.conversation.Runtime.Vault.NewStreamMask()(value.Thinking, false)
+		}
 	}
 	r.retainDraft(value, generation)
 	s.mu.Lock()
@@ -58,7 +55,7 @@ func (s *Service) emit(r *request, value record.Event) {
 		stats := r.statistics()
 		value.Statistics = &stats
 	}
-	if value.Kind != "stream" && value.Kind != "generation_started" {
+	if !streaming {
 		s.publish(Event{Task: r.task.ID, Record: value})
 		if value.Kind == "team_notice" && value.Text == "left" {
 			if draft := r.drafts[value.Agent]; draft != nil {

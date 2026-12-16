@@ -7,15 +7,14 @@ package session
 import (
 	"context"
 
+	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/modelchange"
 	"github.com/keonho-kim/meca/internal/config"
-	"github.com/keonho-kim/meca/internal/tui/browser/controller"
-
-	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/fileview"
 	modelconn "github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
+	"github.com/keonho-kim/meca/internal/tui/browser/controller"
 )
 
 type notice struct {
@@ -89,7 +88,7 @@ func (a *app) receive(n notice) {
 		return
 	}
 	if n.SwarmChanged != nil {
-		if a.team.swarm {
+		if a.team.mode == work.Swarm {
 			a.team.hud.Apply(*n.SwarmChanged)
 		}
 		return

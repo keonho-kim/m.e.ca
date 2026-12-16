@@ -16,9 +16,16 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
+const beforeRevisions = `ALTER TABLE sessions ADD COLUMN team_enabled INTEGER NOT NULL DEFAULT 0;
+DROP TABLE IF EXISTS swarm_jobs;
+DROP TABLE IF EXISTS session_options;
+DROP TABLE payload_blocks;
+DROP TABLE visible_timeline;
+DROP TABLE schema_revisions`
+
 func downgradeSessionTo28(t *testing.T, store *Store) {
 	t.Helper()
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE IF EXISTS swarm_jobs; DROP TABLE IF EXISTS session_options; DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=28"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), beforeRevisions+"; PRAGMA user_version=28"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -173,7 +180,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE IF EXISTS swarm_jobs; DROP TABLE IF EXISTS session_options; DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), beforeRevisions); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Close(); err != nil {

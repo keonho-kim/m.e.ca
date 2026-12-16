@@ -83,26 +83,11 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 	if len(cmd.GetId()) > 128 {
 		return a.errorReply("", faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerapiCommandIDExceedsBytes)), nil
 	}
-	var err error
-	switch cmd.GetOperation().(type) {
-	case *v1.Command_EditorProbe, *v1.Command_EditorRead, *v1.Command_EditorSave, *v1.Command_History, *v1.Command_SearchHistory, *v1.Command_Detail, *v1.Command_HistoryImage, *v1.Command_PreviewFile:
-		weight := int64(2)
-		if cmd.GetHistory() != nil {
-			weight = 1
-		}
-		if cmd.GetHistoryImage() != nil {
-			weight = 1
-		}
-		release, ok := a.readLimit().Try(weight)
-		if !ok {
-			return a.errorReply(cmd.GetId(), faults.New(diagcatalog.ResourceExhausted, diagcatalog.ServerOriginalReadBusy)), nil
-		}
-		defer release()
-	case *v1.Command_LookupMutation, *v1.Command_SuggestSkills, *v1.Command_BrowseFolders, *v1.Command_DiagnoseModel, *v1.Command_ListSessions, *v1.Command_ListTasks, *v1.Command_ListSkills, *v1.Command_GetSkill, *v1.Command_ReadSkillFile, *v1.Command_Directory, *v1.Command_DiscoverModels, *v1.Command_SessionUsage:
-		release, ok := a.browseLimit().Try(1)
-		if !ok {
-			return a.errorReply(cmd.GetId(), faults.New(diagcatalog.ResourceExhausted, diagcatalog.ServerBrowseBusy)), nil
-		}
+	release, err := a.admitCommand(cmd)
+	if err != nil {
+		return a.errorReply(cmd.GetId(), err), nil
+	}
+	if release != nil {
 		defer release()
 	}
 	switch op := cmd.GetOperation().(type) {
@@ -235,4 +220,27 @@ func (a *API) errorReply(id string, err error) *v1.Reply {
 	a.projectHostState(reply.GetState())
 	a.sanitize(reply)
 	return reply
+}
+
+// Control commands must stay available when read budgets are full.
+func (a *API) admitCommand(cmd *v1.Command) (func(), error) {
+	switch cmd.GetOperation().(type) {
+	case *v1.Command_EditorProbe, *v1.Command_EditorRead, *v1.Command_EditorSave, *v1.Command_History, *v1.Command_SearchHistory, *v1.Command_Detail, *v1.Command_HistoryImage, *v1.Command_PreviewFile:
+		weight := int64(2)
+		if cmd.GetHistory() != nil || cmd.GetHistoryImage() != nil {
+			weight = 1
+		}
+		release, ok := a.readLimit().Try(weight)
+		if !ok {
+			return nil, faults.New(diagcatalog.ResourceExhausted, diagcatalog.ServerOriginalReadBusy)
+		}
+		return release, nil
+	case *v1.Command_LookupMutation, *v1.Command_SuggestSkills, *v1.Command_BrowseFolders, *v1.Command_DiagnoseModel, *v1.Command_ListSessions, *v1.Command_ListTasks, *v1.Command_ListSkills, *v1.Command_GetSkill, *v1.Command_ReadSkillFile, *v1.Command_Directory, *v1.Command_DiscoverModels, *v1.Command_SessionUsage:
+		release, ok := a.browseLimit().Try(1)
+		if !ok {
+			return nil, faults.New(diagcatalog.ResourceExhausted, diagcatalog.ServerBrowseBusy)
+		}
+		return release, nil
+	}
+	return nil, nil
 }

@@ -9,6 +9,7 @@ import (
 	"sort"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 type CommandState struct {
@@ -30,7 +31,7 @@ func (s *Service) Commands(ctx context.Context, id string) ([]CommandState, erro
 	if r != nil {
 		c = r.conversation
 		if c != nil {
-			team = r.teamEnabled || r.swarmEnabled
+			team = r.mode != work.Single
 			c, ctx, release, err = s.borrowReadLocked(ctx, c)
 		}
 	}
@@ -54,6 +55,11 @@ func (s *Service) Commands(ctx context.Context, id string) ([]CommandState, erro
 			values = append(values, CommandState{Task: id, Run: run})
 		}
 	}
-	sort.Slice(values, func(i, j int) bool { return values[i].Agent+values[i].Run.ID < values[j].Agent+values[j].Run.ID })
+	sort.Slice(values, func(i, j int) bool {
+		if values[i].Agent != values[j].Agent {
+			return values[i].Agent < values[j].Agent
+		}
+		return values[i].Run.ID < values[j].Run.ID
+	})
 	return values, ctx.Err()
 }

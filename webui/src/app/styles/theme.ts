@@ -23,6 +23,10 @@ export const mecaTheme = defineTheme({
   },
   motion: { fast: 130, medium: 220, slow: 360, ratio: 0.8, character: 'crisp' },
   localTokens: {
+    '--meca-run': ['#286395', '#8fc3f4'],
+    '--meca-done': ['#10715f', '#6ed4b8'],
+    '--meca-wait': ['#89530e', '#e9ba73'],
+    '--meca-failed': ['#aa3941', '#ff979b'],
     '--meca-glass-surface': ['rgb(255 255 255 / 78%)', 'rgb(23 25 31 / 84%)'],
     '--meca-glass-filter': 'blur(18px) saturate(115%)',
     '--meca-glass-edge': [
@@ -90,11 +94,6 @@ export const mecaTheme = defineTheme({
     center: {
       base: {
         ...layoutComponents.center.base,
-        ':is([data-surface="swarm"])': {
-          backgroundColor: 'var(--color-background-muted)',
-          borderRadius: 'var(--radius-container)',
-          boxShadow: 'inset 0 0 0 1px var(--color-border)',
-        },
         ':is([data-surface="startup"])': {
           backgroundImage:
             'linear-gradient(145deg, var(--color-background-surface), var(--color-background-body))',
@@ -108,11 +107,6 @@ export const mecaTheme = defineTheme({
           '--color-text-primary': 'currentColor',
           '--color-neutral': 'color-mix(in srgb, currentColor 12%, transparent)',
           '--color-border-emphasized': 'color-mix(in srgb, currentColor 30%, transparent)',
-        },
-        ':is([data-surface="swarm"])': {
-          backgroundColor: 'var(--color-background-muted)',
-          borderRadius: 'var(--radius-container)',
-          boxShadow: 'inset 0 0 0 1px var(--color-border)',
         },
         ':is([data-surface="startup"])': {
           backgroundColor: 'var(--meca-glass-surface)',

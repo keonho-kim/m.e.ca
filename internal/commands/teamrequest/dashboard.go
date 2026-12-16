@@ -42,7 +42,7 @@ func (b *batch) publishBatch() {
 	at := time.Now().Format("15:04:05")
 	rows := make([]work.Assignment, len(b.Tasks))
 	for i, t := range b.Tasks {
-		rows[i] = work.Assignment{ID: batchID + "-" + strconv.Itoa(i+1), Revision: 1, Status: "queued", Time: at, Mode: t.Mode, Title: b.owner.caption(t.Objective, 96)}
+		rows[i] = work.Assignment{ID: batchID + "-" + strconv.Itoa(i+1), Revision: 1, Status: "queued", Time: at, Mode: t.Mode, Title: b.owner.base.Vault.Redact(t.Objective)}
 		if t.After > 0 {
 			rows[i].Phase = "dependency"
 		}
@@ -67,7 +67,7 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 	switch phase {
 	case "completed", "blocked", "failed", "cancelled", "running":
 		row.Status = phase
-		row.Phase, row.Tool, row.Progress = "", "", ""
+		row.Phase, row.Tool = "", ""
 	case "progress":
 		row.Progress = progress
 	default:
@@ -79,6 +79,8 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 	}
 	row.Revision++
 	updated := *row
+	// The immutable parent objective travels once per batch or full snapshot.
+	updated.Title = ""
 	s.mu.Unlock()
 	if send := c.base.AssignmentsChanged; send != nil {
 		send(work.AssignmentUpdate{Rows: []work.Assignment{updated}})
@@ -95,8 +97,12 @@ func (c *coordinator) observe(i int, e record.Event) {
 		if e.Call != nil {
 			c.phase(i, "tool", c.caption(e.Call.Name, 48), "")
 		}
-	case "progress", "team_progress":
-		if text := c.caption(e.Text, 160); text != "" {
+	case "progress", "team_progress", "team_discussion", "team_message":
+		text := c.caption(e.Text, 160)
+		if text != "" && e.Agent != "" {
+			text = brief(c.caption(e.Agent, 32)+" · "+text, 160)
+		}
+		if text != "" {
 			c.phase(i, "progress", "", text)
 		}
 	}

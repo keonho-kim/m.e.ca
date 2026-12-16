@@ -8,7 +8,9 @@ package local
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestArtifactLeaseReclaimsOnlyInactiveDirectories(t *testing.T) {
@@ -29,11 +31,15 @@ func TestArtifactLeaseReclaimsOnlyInactiveDirectories(t *testing.T) {
 	if err := lease.Close(); err != nil {
 		t.Fatal(err)
 	}
-	_, third, err := newArtifacts()
+	base := filepath.Dir(first)
+	root, err := os.OpenRoot(base)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { third.Close() })
+	defer root.Close()
+	if err := sweepCaptures(base, root, time.Now().Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(first); !os.IsNotExist(err) {
 		t.Fatal("abandoned capture retained", err)
 	}

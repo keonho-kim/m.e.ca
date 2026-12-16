@@ -5,6 +5,7 @@
 package session
 
 import (
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/tui/input"
 	"github.com/keonho-kim/meca/internal/tui/view"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
@@ -19,8 +20,8 @@ func (a *app) chatComposer(width, height int) (input.Window, view.ComposerLayout
 	window := a.composerWindow(width, min(a.opts.Config.UI.InputMaxLines, max(1, height-1)))
 	references := a.selectedReferenceLines(width, height-len(window.Rows)-2)
 	layout := view.Composer(len(window.Rows), height, a.candidates(), a.composerNotice(), len(references))
-	if a.team.swarm {
-		layout.SwarmRows = a.team.hud.Height(layout.TranscriptRows, a.work.state.agent())
+	if a.team.mode == work.Swarm {
+		layout.SwarmRows = a.team.hud.Height(layout.TranscriptRows)
 		layout.TranscriptRows -= layout.SwarmRows
 	}
 	return window, layout, references
@@ -39,7 +40,7 @@ func (a *app) renderChat(width, height int) {
 	if a.scrollbar.x != width-1 {
 		a.scrollbar.dragging = false
 	}
-	a.scrollbar.x, a.scrollbar.y = width-1, 1
+	a.scrollbar.x, a.scrollbar.y = width-1, layout.TranscriptY()
 	a.scrollbar.bar = viewport.NewScrollbar(transcript.Count(), available, start)
 	if !a.scrollbar.bar.Visible() {
 		a.scrollbar.dragging = false
@@ -47,6 +48,6 @@ func (a *app) renderChat(width, height int) {
 	if a.chat.selectedTranscript != nil && (a.textSelection.Active() || a.textSelection.Dragging()) {
 		lines = a.chat.selectedTranscript
 	}
-	view.Chat(a.screen, view.ChatDisplay{Swarm: a.team.hud, Notice: a.composerNotice(), Activity: a.activity(), Usage: a.chat.displayTokens(), Lines: lines, FocusedID: a.chat.chatProjection.focusedID, Scrollbar: a.scrollbar.bar, Input: window, References: references, Layout: layout, Candidates: a.candidates()}, width)
-	a.captureChatSources(lines, available)
+	view.Chat(a.screen, view.ChatDisplay{Swarm: &a.team.hud, Notice: a.composerNotice(), Activity: a.activity(), Usage: a.chat.displayTokens(), Lines: lines, FocusedID: a.chat.chatProjection.focusedID, Scrollbar: a.scrollbar.bar, Input: window, References: references, Layout: layout, Candidates: a.candidates()}, width)
+	a.captureChatSources(lines, available, layout.TranscriptY())
 }

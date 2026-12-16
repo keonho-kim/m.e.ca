@@ -4,11 +4,12 @@
 // Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/ui/settings/model-id-input.tsx.
 
 import { FormLayout } from '@astryxdesign/core/FormLayout';
+import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useMemo } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
-import type { ModelValues } from '@/pages/workspace/model/model-values';
+import { type ModelValues, splitRouting } from '@/pages/workspace/model/model-values';
 import { ExternalModelFields } from '@/pages/workspace/ui/settings/external-model-fields';
 import { ModelIdInput } from '@/pages/workspace/ui/settings/model-id-input';
 import type { ModelCandidateJson, ProviderJson, SnapshotJson } from '@/shared/api';
@@ -64,8 +65,8 @@ export function ModelFields({
     return {
       bootstrap: items,
       search: async (query: string) => {
-        const normalized = query.toLowerCase();
-        return (await items()).filter((item) => item.search.includes(normalized));
+        const words = query.trim().toLowerCase().split(/\s+/);
+        return (await items()).filter((item) => words.every((word) => item.search.includes(word)));
       },
     };
   }, [loadModels]);
@@ -143,7 +144,27 @@ export function ModelFields({
             )}
           />
         </>
-      )}{' '}
+      )}
+      {provider === 'openrouter' && (
+        <Controller
+          control={form.control}
+          name="routing"
+          render={({ field }) => (
+            <RadioList
+              size="sm"
+              label={t('executionMode')}
+              htmlName="routing"
+              value={field.value}
+              onChange={field.onChange}
+              isDisabled={busy}
+            >
+              <RadioListItem value="standard" label={t('routingStandard')} />
+              <RadioListItem value="nitro" label={t('routingNitro')} />
+              <RadioListItem value="floor" label={t('routingFloor')} />
+            </RadioList>
+          )}
+        />
+      )}
       <Controller
         control={form.control}
         name="model"
@@ -155,7 +176,17 @@ export function ModelFields({
             label={t('modelId')}
             value={field.value}
             searchSource={source}
-            onChange={field.onChange}
+            onChange={(value) => {
+              if (provider === 'openrouter') {
+                const parsed = splitRouting(value.trim());
+                if (parsed.routing !== 'standard') {
+                  form.setValue('routing', parsed.routing, { shouldDirty: true });
+                  field.onChange(parsed.model);
+                  return;
+                }
+              }
+              field.onChange(value);
+            }}
             onSelect={async (id) => {
               if (external) {
                 const models = await loadModels();

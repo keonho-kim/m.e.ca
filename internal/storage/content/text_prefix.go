@@ -7,7 +7,6 @@ package content
 import (
 	"bytes"
 	"encoding/json"
-
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -18,7 +17,16 @@ import (
 )
 
 func TextPrefix(body, refs []byte, load func(string, int) (string, bool, error), limit int) (string, bool, error) {
-	raw, reference, err := textSource(body, refs)
+	var message MessageText
+	if err := json.Unmarshal(body, &message); err != nil {
+		return "", false, err
+	}
+	return message.Prefix(refs, load, limit)
+}
+
+func (m MessageText) Prefix(refs []byte, load func(string, int) (string, bool, error), limit int) (string, bool, error) {
+	raw := m.Content
+	reference, err := m.reference(refs)
 	if err == nil && reference != "" {
 		return load(reference, limit)
 	}

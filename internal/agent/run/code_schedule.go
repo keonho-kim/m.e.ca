@@ -38,8 +38,8 @@ func (d *codeDispatcher) start() (bool, error) {
 		}
 	}
 	plan.PreparationConcurrency = min(plan.PreparationConcurrency, plan.Count)
-	tasks := append([]*codeTask(nil), d.pending[:plan.Count]...)
-	clear(d.pending[:plan.Count])
+	tasks := d.pending[:plan.Count:plan.Count]
+	defer clear(tasks)
 	d.pending = d.pending[plan.Count:]
 	calls = calls[:plan.Count]
 	if len(calls) > 1 {

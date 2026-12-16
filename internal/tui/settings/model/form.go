@@ -18,6 +18,7 @@ const (
 	Provider = iota
 	Endpoint
 	Credential
+	Routing
 	Name
 	Thinking
 	Effort
@@ -28,7 +29,7 @@ const (
 )
 
 type Form struct {
-	Provider, Row                                         int
+	Provider, Row, route                                  int
 	Endpoint, Credential, Name                            input.Editor
 	Editing, Confirm, Global, KeyChanged, ControlsChanged bool
 	Saving                                                bool
@@ -60,6 +61,7 @@ func New(selected connection.Selection) *Form {
 	if selected.Model != "" {
 		f.Endpoint.Set(selected.Connection.Endpoint)
 		f.Name.Set(selected.Model)
+		f.ReadRoute()
 		f.credentialRef, f.credentialOwner = selected.Connection.CredentialRef, selected.Connection.ID
 		f.Prepared = &selected
 		f.Thinking, f.Effort = selected.Thinking, selected.Effort()
@@ -102,7 +104,7 @@ func (f *Form) Connection() (connection.Connection, error) {
 
 func (f *Form) Selection() connection.Selection {
 	c, _ := f.Connection()
-	next := connection.Selection{Connection: c, Model: strings.TrimSpace(f.Name.String())}
+	next := connection.Selection{Connection: c, Model: f.ModelID()}
 	if f.Prepared != nil && f.Prepared.Connection.ID == c.ID && f.Prepared.Model == next.Model {
 		next = *f.Prepared
 		next.Connection = c
@@ -116,8 +118,11 @@ func (f *Form) Selection() connection.Selection {
 }
 
 func (f *Form) Options() connection.Reasoning {
-	next := f.Selection()
-	return connection.ReasoningOptions(next.Connection.Kind, next.Details)
+	kind := connection.Providers()[f.Provider].Kind
+	if f.Prepared != nil {
+		return connection.ReasoningOptions(kind, f.Prepared.Details)
+	}
+	return connection.ReasoningOptions(kind, nil)
 }
 
 func (f *Form) ApplyDefaults() {
@@ -148,4 +153,48 @@ func (f *Form) RefreshHints() {
 		f.Hints = suggestions(f.Models, f.Name.String())
 		f.Hint = 0
 	}
+}
+
+var routes = [...]string{"", connection.Nitro, connection.Floor}
+
+func (f *Form) openRouter() bool {
+	return connection.Providers()[f.Provider].Kind == connection.OpenRouter
+}
+
+// ReadRoute separates a saved or pasted routing shortcut from the editable catalog ID.
+func (f *Form) ReadRoute() {
+	if !f.openRouter() {
+		return
+	}
+	base, suffix := connection.SplitOpenRouterModel(strings.TrimSpace(f.Name.String()))
+	if suffix != "" {
+		f.Name.Set(base)
+		for i, s := range routes {
+			if suffix == s {
+				f.route = i
+			}
+		}
+	}
+}
+
+func (f *Form) ModelID() string {
+	id := strings.TrimSpace(f.Name.String())
+	if id == "" || !f.openRouter() {
+		return id
+	}
+	if _, suffix := connection.SplitOpenRouterModel(id); suffix != "" {
+		return id
+	}
+	return id + routes[f.route]
+}
+
+func (f *Form) Move(delta int) {
+	if f.Row == Name {
+		f.ReadRoute()
+	}
+	f.Row = (f.Row + delta + RowCount) % RowCount
+	if f.Row == Routing && !f.openRouter() {
+		f.Row += delta
+	}
+	f.Editing, f.Hints = false, nil
 }

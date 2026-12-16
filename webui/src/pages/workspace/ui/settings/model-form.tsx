@@ -24,6 +24,7 @@ import {
   type ModelValues,
   modelConnection,
   modelSchema,
+  requestModel,
   restoredModel,
 } from '@/pages/workspace/model/model-values';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
@@ -76,6 +77,7 @@ export function ModelForm({
       provider: 'ollama',
       endpoint: 'http://127.0.0.1:11434',
       model: '',
+      routing: 'standard',
       credential: '',
       thinking: 'default',
       effort: '',
@@ -147,7 +149,7 @@ export function ModelForm({
         {
           diagnoseModel: {
             ...modelConnection(value),
-            model: value.model,
+            model: requestModel(value),
           },
         },
         request()
@@ -174,7 +176,7 @@ export function ModelForm({
           setModel: {
             defaultModel: true,
             ...modelConnection(value),
-            model: value.model,
+            model: requestModel(value),
             ...(value.thinking === 'default' ? {} : { thinking: value.thinking === 'on' }),
             ...(value.effort ? { reasoningEffort: value.effort } : {}),
           },
@@ -251,6 +253,7 @@ export function ModelForm({
           form.setValue('provider', id, { shouldDirty: true });
           form.setValue('credential', '', { shouldDirty: true });
           form.setValue('model', '', { shouldDirty: true });
+          form.setValue('routing', 'standard', { shouldDirty: true });
           form.setValue('thinking', 'default', { shouldDirty: true });
           form.setValue('effort', '', { shouldDirty: true });
           const provider = providers.data?.find((v) => v.id === id);

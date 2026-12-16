@@ -14,10 +14,11 @@ import (
 	"sync/atomic"
 	"testing"
 
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/credentials/credentialtest"
 	"github.com/keonho-kim/meca/internal/mcp"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func TestRegisteredServer(t *testing.T) {
@@ -89,6 +90,11 @@ func TestRegisteredServer(t *testing.T) {
 	if !strings.Contains(hits, "echo") || !strings.Contains(hits, `"partialMatch":true`) {
 		t.Fatal("missing related tool for an over-specific query")
 	}
+	search.Params = json.RawMessage(`{"query":"text"}`)
+	var results struct{ Tools []sdk.Tool }
+	if json.Unmarshal([]byte(run(search)), &results) != nil || len(results.Tools) != 1 || results.Tools[0].Name != "echo" {
+		t.Fatal("input name did not match echo")
+	}
 	search.Params = json.RawMessage(`{"query":"missing"}`)
 	if !strings.Contains(run(search), `"alternatives":[`) {
 		t.Fatal("small catalog unavailable after a miss")
@@ -99,6 +105,14 @@ func TestRegisteredServer(t *testing.T) {
 	q := mcp.Request{Action: "tools/call", Server: s, Params: json.RawMessage(`{"name":"echo","arguments":{"text":"hello"}}`)}
 	if !strings.Contains(run(q), "hello") {
 		t.Fatal("missing result")
+	}
+	if err := vault.Remember("protected-A&B"); err != nil {
+		t.Fatal(err)
+	}
+	q.Params = json.RawMessage(`{"name":"echo","arguments":{"text":"protected-A&B"}}`)
+	var decoded struct{ StructuredContent input }
+	if json.Unmarshal([]byte(run(q)), &decoded) != nil || decoded.StructuredContent.Text != "[redacted]" {
+		t.Fatal("escaped credential in structured result")
 	}
 	// A large inactive registration must not hide the active server or
 	// prevent reloading its original launch arguments for editing.

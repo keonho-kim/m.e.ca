@@ -98,27 +98,38 @@ func Run(ctx context.Context, options Options, text string) (Result, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	r := &Room{options: options, ctx: ctx, cancel: cancel, changed: make(chan struct{}, 1), active: map[string]*participant{}, input: text, runID: "run_" + rand.Text()}
 	r.result.Started, r.deadline = started, deadline
-	defer func() { cancel(nil); r.workers.Wait() }()
-	if err := r.initialize(); err != nil {
-		cancel(err)
+	cause := r.wait()
+	return r.complete(cause)
+}
+
+func (r *Room) wait() (cause error) {
+	// Join every admitted peer before reading the final result, including
+	// on failed initialization, cancellation and panic unwinding.
+	settled := false
+	defer func() {
+		if !settled {
+			r.cancel(cause)
+		}
 		r.workers.Wait()
-		return r.complete(err)
+		if cause == nil {
+			cause = context.Cause(r.ctx)
+		}
+		r.cancel(nil)
+	}()
+	if err := r.initialize(); err != nil {
+		return err
 	}
-	inputReady := options.SteeringReady
+	inputReady := r.options.SteeringReady
 	for {
 		select {
-		case <-ctx.Done():
-			cancel(nil)
-			r.workers.Wait()
-			return r.complete(context.Cause(ctx))
+		case <-r.ctx.Done():
+			return context.Cause(r.ctx)
 		case _, open := <-inputReady:
 			if !open {
 				inputReady = nil
 			}
 			if err := r.admitUser(); err != nil {
-				cancel(err)
-				r.workers.Wait()
-				return r.complete(err)
+				return err
 			}
 		case <-r.changed:
 		}
@@ -126,10 +137,8 @@ func Run(ctx context.Context, options Options, text string) (Result, error) {
 		done := r.countLocked() == 0
 		r.mu.Unlock()
 		if done {
-			r.workers.Wait()
-			cause := context.Cause(ctx)
-			cancel(nil)
-			return r.complete(cause)
+			settled = true
+			return nil
 		}
 	}
 }
@@ -164,6 +173,7 @@ func (r *Room) initialize() error {
 	}
 	return nil
 }
+
 func (r *Room) countLocked() int {
 	n := 0
 	for _, p := range r.active {
@@ -173,6 +183,7 @@ func (r *Room) countLocked() int {
 	}
 	return n
 }
+
 func (r *Room) remainingLocked() int {
 	n := 0
 	for _, p := range r.active {
@@ -182,6 +193,7 @@ func (r *Room) remainingLocked() int {
 	}
 	return n
 }
+
 func (r *Room) notify() {
 	select {
 	case r.changed <- struct{}{}:

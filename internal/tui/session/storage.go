@@ -9,12 +9,15 @@ import (
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	tasksession "github.com/keonho-kim/meca/internal/agent/session"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	modelconn "github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
 type Store interface {
 	tasksession.Store
+	ExecutionMode(context.Context) (work.Mode, error)
+	SetExecutionMode(context.Context, work.Mode) error
 	Selection(context.Context, string) (modelconn.Selection, error)
 	SaveSelection(context.Context, string, modelconn.Selection) error
 	RecentInputs(context.Context, string, int) ([]string, error)

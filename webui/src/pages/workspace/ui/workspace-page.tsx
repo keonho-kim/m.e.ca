@@ -32,7 +32,12 @@ import {
 } from '@/entities/server-session';
 import { observeConversationCache } from '@/pages/workspace/api/cache-policy';
 import { observe } from '@/pages/workspace/api/events';
-import { capabilitiesOptions, changed, workspaceOptions } from '@/pages/workspace/api/queries';
+import {
+  capabilitiesOptions,
+  changed,
+  stateOptions,
+  workspaceOptions,
+} from '@/pages/workspace/api/queries';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { observeUnsavedWork } from '@/pages/workspace/model/unsaved-work';
 import { useFileReferences } from '@/pages/workspace/model/use-file-references';
@@ -49,6 +54,7 @@ import { discardRecoveryFile } from '@/shared/lib/reload';
 import { FeatureBoundary } from '@/shared/ui/recovery';
 
 const Settings = lazy(() => import('@/pages/workspace/ui/settings/settings'));
+const SwarmBoard = lazy(() => import('@/pages/workspace/ui/chat/swarm-board'));
 const Chat = lazy(() =>
   import('@/pages/workspace/ui/chat/chat').then((module) => ({ default: module.Chat }))
 );
@@ -107,6 +113,11 @@ export default function WorkspaceShell() {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
   const [landing, setLanding] = useState(false);
+  const { data: swarm } = useQuery({
+    ...stateOptions(target),
+    enabled: false,
+    select: (state) => !!state.swarm,
+  });
   const [isCollapsed, onCollapsedChange] = useState(false);
   const collapsible = useMemo<SideNavControlledCollapsible>(
     () => ({ isCollapsed, onCollapsedChange, hasButton: false }),
@@ -217,41 +228,48 @@ export default function WorkspaceShell() {
             )}
             {workspaces.error && <Button label={t('retry')} onClick={() => workspaces.refetch()} />}
             {mode === 'chat' ? (
-              <Center height="100%" width="100%">
-                <ChatLayout
-                  key={`${target.workspace}/${target.session}`}
-                  ref={setScroller}
-                  data-testid="workspace-body"
-                  density="balanced"
-                  composer={composer}
-                  data-landing={!target.session || landing}
-                >
-                  <FeatureBoundary key={`chat:${target.workspace}/${target.session}`}>
-                    <Suspense
-                      fallback={
-                        <Center padding={6}>
-                          <Spinner label={t('loading')} />
-                        </Center>
-                      }
-                    >
-                      {target.session ? (
-                        <Chat
-                          target={target}
-                          scroller={scroller}
-                          searchSlot={searchSlot}
-                          onEmpty={setLanding}
-                        />
-                      ) : (
-                        <Center width="100%">
-                          <VStack width={chatWidth} paddingBlock={4} gap={5}>
-                            <EmptyChat hasWorkspace={!!target.workspace} />
-                          </VStack>
-                        </Center>
-                      )}
-                    </Suspense>
-                  </FeatureBoundary>
-                </ChatLayout>
-              </Center>
+              <VStack height="100%" width="100%" gap={0} align="center">
+                {target.session && swarm && (
+                  <Suspense fallback={null}>
+                    <SwarmBoard key={target.session} target={target} />
+                  </Suspense>
+                )}
+                <Center width="100%" data-slot="message-window">
+                  <ChatLayout
+                    key={`${target.workspace}/${target.session}`}
+                    ref={setScroller}
+                    data-testid="workspace-body"
+                    density={swarm ? 'compact' : 'balanced'}
+                    composer={composer}
+                    data-landing={!target.session || (landing && !swarm)}
+                  >
+                    <FeatureBoundary key={`chat:${target.workspace}/${target.session}`}>
+                      <Suspense
+                        fallback={
+                          <Center padding={6}>
+                            <Spinner label={t('loading')} />
+                          </Center>
+                        }
+                      >
+                        {target.session ? (
+                          <Chat
+                            target={target}
+                            scroller={scroller}
+                            searchSlot={searchSlot}
+                            onEmpty={setLanding}
+                          />
+                        ) : (
+                          <Center width="100%">
+                            <VStack width={chatWidth} paddingBlock={4} gap={5}>
+                              <EmptyChat hasWorkspace={!!target.workspace} />
+                            </VStack>
+                          </Center>
+                        )}
+                      </Suspense>
+                    </FeatureBoundary>
+                  </ChatLayout>
+                </Center>
+              </VStack>
             ) : (
               <Layout
                 height="fill"

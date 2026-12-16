@@ -21,7 +21,7 @@ func TestSwarmAdmission(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		started := make(chan string, 5)
-		service := &Service{Spawn: func(ctx context.Context, _, mode, _ string) (Worker, error) {
+		service := &Service{Spawn: func(ctx context.Context, _, mode string) (Worker, error) {
 			started <- mode
 			<-ctx.Done()
 			return Worker{}, ctx.Err()
@@ -80,7 +80,7 @@ func TestChildrenLeaveOneCallForTheParent(t *testing.T) {
 
 func TestSwarmRejectsSecondBatchEvenWhenFirstFails(t *testing.T) {
 	var starts atomic.Int32
-	c := &coordinator{service: &Service{Spawn: func(context.Context, string, string, string) (Worker, error) {
+	c := &coordinator{service: &Service{Spawn: func(context.Context, string, string) (Worker, error) {
 		starts.Add(1)
 		return Worker{}, errors.New("cannot open child")
 	}}}

@@ -40,9 +40,11 @@ func Pack(body []byte, sharedField string, put func([]byte) (string, error)) ([]
 			quote := false
 			if raw[0] == '"' && embeddedJSONCandidate(raw) {
 				var text string
-				if json.Unmarshal(raw, &text) == nil && json.Valid([]byte(text)) {
-					payload = []byte(text)
-					quote = true
+				if json.Unmarshal(raw, &text) == nil {
+					if decoded := []byte(text); json.Valid(decoded) {
+						payload = decoded
+						quote = true
+					}
 				}
 			}
 			id, err := put(payload)

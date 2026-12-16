@@ -5,14 +5,16 @@
 
 import { Banner } from '@astryxdesign/core/Banner';
 import { VStack } from '@astryxdesign/core/Layout';
-import { Switch } from '@astryxdesign/core/Switch';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Text } from '@astryxdesign/core/Text';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { reportError } from '@/entities/server-session';
 import { savePreferences } from '@/pages/workspace/api/execution-state';
 import { stateOptions } from '@/pages/workspace/api/queries';
-import type { Target } from '@/pages/workspace/model/store';
+import { type ExecutionMode, executionMode, modeSettings } from '@/pages/workspace/model/commands';
+import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
+import { activeTask } from '@/pages/workspace/model/task-state';
 import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { SettingsActions } from '@/pages/workspace/ui/settings/settings-actions';
 import { SwarmConcurrency } from '@/pages/workspace/ui/settings/swarm-concurrency';
@@ -30,31 +32,31 @@ export function ExecutionSettings({
   onBusy: (busy: boolean) => void;
 }) {
   const t = useLocale();
-  const [draft, setDraft] = useState<{ swarm?: boolean; team?: boolean; limit?: number }>({});
+  const [draft, setDraft] = useState<{ mode?: ExecutionMode; limit?: number }>({});
   const [invalid, setInvalid] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [error, setError] = useState<Error | string>('');
+  const running = useWorkspaceStore((s) => !!activeTask(target, s.tasks));
   const state = useQuery({
     ...stateOptions(target),
     enabled: active && !!target.workspace,
-    select: ({ model, swarm, team, swarmConcurrency, execution }) => ({
+    select: ({ model, swarm, team, swarmConcurrency }) => ({
       model,
       swarm,
       team,
       swarmConcurrency,
-      execution: !!execution,
     }),
   });
   const current = state.data;
-  const swarm = draft.swarm ?? !!current?.swarm;
-  const team = draft.team ?? !!current?.team;
+  const mode = draft.mode ?? executionMode(current);
+  const swarm = mode === 'swarm';
   const limit = draft.limit ?? current?.swarmConcurrency;
-  const modeChanged = swarm !== !!current?.swarm;
-  const teamChanged = !swarm && team !== !!current?.team;
+  const modeChanged = mode !== executionMode(current);
+  const switchingSwarm = swarm !== !!current?.swarm;
   const limitChanged = swarm && limit !== undefined && limit !== current?.swarmConcurrency;
-  const executionDirty = modeChanged || teamChanged || limitChanged;
+  const executionDirty = modeChanged || limitChanged;
 
   useEffect(() => onDirty(executionDirty), [executionDirty, onDirty]);
   const saveExecution = async () => {
@@ -64,8 +66,7 @@ export function ExecutionSettings({
     setError('');
     try {
       await savePreferences(target, {
-        ...(modeChanged ? { swarm } : {}),
-        ...(teamChanged ? { team } : {}),
+        ...(modeChanged ? modeSettings(mode) : {}),
         ...(limitChanged ? { swarmConcurrency: limit } : {}),
       });
       setDraft({});
@@ -85,14 +86,17 @@ export function ExecutionSettings({
         {t('currentChat')}
       </Text>
       {active && <ExecutionStatus target={target} />}
-      <Switch
-        label="Swarm"
-        description={t('commandSwarm')}
-        value={swarm}
-        isDisabled={busy || !current || !target.session || !!current.execution}
-        onChange={(enabled) => {
-          setDraft({ swarm: enabled });
+      <Text type="label" weight="semibold">
+        {t('executionMode')}
+      </Text>
+      <ModeSelector
+        mode={mode}
+        active={running}
+        disabled={busy || !current || !target.session}
+        onChange={(mode) => {
+          setDraft({ mode });
           setInvalid(false);
+          setEditing(false);
         }}
       />
       {limit !== undefined && (
@@ -105,13 +109,6 @@ export function ExecutionSettings({
           onEditing={setEditing}
         />
       )}
-      <Switch
-        label={t('team')}
-        description={t('teamHelp')}
-        value={team}
-        isDisabled={busy || !current || !target.session || swarm}
-        onChange={(next) => setDraft((prev) => ({ ...prev, team: next }))}
-      />
       {active && (
         <SettingsActions
           busy={busy}
@@ -119,11 +116,40 @@ export function ExecutionSettings({
             !target.session ||
             (!executionDirty && !editing) ||
             (swarm && invalid) ||
-            (modeChanged && !!current?.execution)
+            (switchingSwarm && running)
           }
           onSave={() => void saveExecution()}
         />
       )}
     </VStack>
+  );
+}
+
+function ModeSelector({
+  mode,
+  active,
+  disabled,
+  onChange,
+}: {
+  mode: ExecutionMode;
+  active: boolean;
+  disabled: boolean;
+  onChange: (mode: ExecutionMode) => void;
+}) {
+  const t = useLocale();
+  return (
+    <SegmentedControl
+      size="sm"
+      label={t('executionMode')}
+      value={mode}
+      isDisabled={disabled}
+      onChange={(value) => {
+        if (value === 'single' || value === 'team' || value === 'swarm') onChange(value);
+      }}
+    >
+      <SegmentedControlItem label="Single" value="single" isDisabled={active && mode === 'swarm'} />
+      <SegmentedControlItem label="Team" value="team" isDisabled={active && mode === 'swarm'} />
+      <SegmentedControlItem label="Swarm" value="swarm" isDisabled={active && mode !== 'swarm'} />
+    </SegmentedControl>
   );
 }

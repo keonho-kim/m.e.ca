@@ -60,16 +60,16 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 	if err != nil {
 		return sessionstate.Session{}, false, err
 	}
+	shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Select"}, {Key: "Esc", Label: "Cancel"}}
+	if len(catalog) != 0 {
+		shortcuts = append(shortcuts, view.Shortcut{Key: "Ctrl+F", Label: "Search"}, view.Shortcut{Key: "Ctrl+R", Label: "Rename"}, view.Shortcut{Key: "Ctrl+P", Label: "Pin"}, view.Shortcut{Key: "Ctrl+B", Label: "Branch"})
+	}
+	for i := range shortcuts {
+		shortcuts[i].Label = lang.Text(shortcuts[i].Label)
+	}
 	for {
 		screen.Clear()
 		w, totalHeight := screen.Size()
-		shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Select"}, {Key: "Esc", Label: "Cancel"}}
-		for i := range shortcuts {
-			shortcuts[i].Label = lang.Text(shortcuts[i].Label)
-		}
-		if len(catalog) != 0 {
-			shortcuts = append(shortcuts, view.Shortcut{Key: "Ctrl+F", Label: "Search"}, view.Shortcut{Key: "Ctrl+R", Label: "Rename"}, view.Shortcut{Key: "Ctrl+P", Label: "Pin"}, view.Shortcut{Key: "Ctrl+B", Label: "Branch"})
-		}
 		footer := view.LayoutKeymap(shortcuts, w, min(view.MaxKeymapRows, max(0, totalHeight-5)))
 		h := totalHeight - footer.Rows()
 		view.Text(screen, 0, 0, w, lang.Text("Choose conversation"), tcell.StyleDefault)

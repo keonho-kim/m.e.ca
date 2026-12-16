@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
@@ -53,7 +54,7 @@ func TestTargetedSettingEventSession(t *testing.T) {
 	s.conversations.conversation = second
 	s.conversations.jobs = map[string]*Conversation{first.Runtime.Session.ID: first}
 	cursor := s.State().Cursor
-	first.TeamEnabled = true
+	first.Mode = work.Team
 	enabled := false
 	if _, err := s.Configure(t.Context(), first.Runtime.Session.ID, ExecutionSettings{Team: &enabled}); err != nil {
 		t.Fatal(err)

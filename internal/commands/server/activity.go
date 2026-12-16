@@ -5,10 +5,12 @@
 package server
 
 import (
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/record"
 	"strings"
 	"time"
+
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 type usageSample struct {
@@ -103,5 +105,5 @@ func (r *request) statistics() record.Statistics {
 	if !r.started.IsZero() {
 		elapsed = time.Since(r.started).Milliseconds()
 	}
-	return record.Statistics{Usage: &usage, ElapsedMillis: elapsed, GenerationMillis: generationMillis, Concurrent: r.teamEnabled, CodeExecutions: r.codeExecutions, ToolExecutions: r.toolExecutions}
+	return record.Statistics{Usage: &usage, ElapsedMillis: elapsed, GenerationMillis: generationMillis, Concurrent: r.mode == work.Team, CodeExecutions: r.codeExecutions, ToolExecutions: r.toolExecutions}
 }

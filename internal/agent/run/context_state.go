@@ -31,5 +31,4 @@ type contextState struct {
 	reservedBytes          int64
 	explicitSkills         []string
 	memoryContext          string
-	capacityRecovery       bool
 }

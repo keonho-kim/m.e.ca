@@ -41,9 +41,14 @@ func (c *Client) PrepareModel(ctx context.Context, model string) (connection.Mod
 		if err != nil {
 			return info, err
 		}
+		catalogID := model
+		if c.Connection.Kind == connection.OpenRouter {
+			catalogID, _ = connection.SplitOpenRouterModel(model)
+		}
 		for _, row := range models {
-			if row.ID == model {
+			if row.ID == catalogID {
 				info = row
+				info.ID = model
 				break
 			}
 		}

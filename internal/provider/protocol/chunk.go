@@ -84,7 +84,7 @@ func (state *streamState) consume(content []byte, single bool, emit func(modelap
 	}
 
 	reasoning := message.Reasoning
-	if state.provider == modelconn.LiteLLM || state.provider == modelconn.SGLang {
+	if state.provider == modelconn.LiteLLM || state.provider == modelconn.SGLang || (state.provider == modelconn.UnslothStudio && message.ReasoningContent != "") {
 		reasoning = message.ReasoningContent
 	}
 	reason := message.Thinking + reasoning

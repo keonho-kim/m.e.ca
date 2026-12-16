@@ -11,11 +11,12 @@ import (
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 func TestThroughputTeamInterleavingAndDepartures(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	for _, event := range []runrecord.Event{
 		{Kind: "generation_started", Agent: "Hana"},

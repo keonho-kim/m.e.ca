@@ -1,6 +1,6 @@
-// Purpose: Display session details, edit global Swarm concurrency and toggle idle Swarm mode.
+// Purpose: Display the mode selector and session settings with an editable Swarm limit.
 // Pattern: Event-loop draft with a joined settings writer.
-// Usage: The command dispatcher opens this information with !config.
+// Usage: The command dispatcher opens this information with !config or !mode.
 // Related: internal/tui/session/commands.go, internal/tui/session/render.go.
 package session
 
@@ -11,35 +11,12 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/processmemory"
 	"github.com/keonho-kim/meca/internal/tools/browser/runtime"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
-
-type swarmStore interface {
-	SwarmMode(context.Context) (bool, error)
-	SetSwarmMode(context.Context, bool) error
-}
-
-func (a *app) toggleSwarm() {
-	if a.work.state.active() {
-		a.stopNotice = a.language.Text("Stop before switching Swarm")
-		return
-	}
-	store, ok := a.opts.Store.(swarmStore)
-	if !ok || a.opts.Team == nil || a.opts.Team.Spawn == nil {
-		a.stopNotice = a.language.Text("Swarm unavailable")
-		return
-	}
-	if err := store.SetSwarmMode(a.ctx, !a.team.swarm); err != nil {
-		a.fail(err)
-		return
-	}
-	a.team.swarm = !a.team.swarm
-	a.team.hud = view.SwarmHUD{}
-	a.stopNotice = ""
-}
 
 func (a *app) showConfig() {
 	usage := a.chat.displayTokens()
@@ -49,13 +26,6 @@ func (a *app) showConfig() {
 		if rate := attempt.Speed.Rate(); rate != nil {
 			speed = fmt.Sprintf("%.1f", *rate)
 		}
-	}
-	mode := "Single"
-	if a.team.enabled {
-		mode = "Team"
-	}
-	if a.team.swarm {
-		mode = "Swarm"
 	}
 	servers := "—"
 	if a.opts.MCP != nil {
@@ -67,9 +37,8 @@ func (a *app) showConfig() {
 			storage = fmt.Sprintf("%.1f / %d MiB", float64(size)/(1<<20), capacity>>20)
 		}
 	}
-	a.configPanel = &configPanel{value: a.opts.Config.SwarmConcurrency, lines: []string{
+	a.configPanel = &configPanel{mode: a.team.mode, value: a.opts.Config.SwarmConcurrency, lines: []string{
 		"Session  ·  " + a.opts.Session.ID,
-		"Mode     " + mode,
 		"Model    " + a.connection.selection.Model + "  ·  " + a.connection.selection.Connection.ID,
 		fmt.Sprintf("Tokens   %d  ·  %d in  ·  %d out", usage.Input+usage.Output, usage.Input, usage.Output),
 		fmt.Sprintf("Cache    %d read  ·  %d written", usage.CacheRead, usage.CacheWrite),
@@ -82,6 +51,9 @@ func (a *app) showConfig() {
 }
 
 type configPanel struct {
+	mode           work.Mode
+	limit          bool
+	message        string
 	lines          []string
 	value          int
 	saving, failed bool
@@ -94,31 +66,48 @@ type configSaveResult struct {
 
 func (a *app) renderConfig(width, height int) {
 	panel := a.configPanel
-	for i, line := range panel.lines[:min(height-3, len(panel.lines))] {
-		view.Text(a.screen, 0, i, width, line, tcell.StyleDefault)
-	}
-	y := min(height-2, len(panel.lines)+1)
-	label := fmt.Sprintf("swarm_concurrency   ← %d →", panel.value)
-	if width < 26 {
-		label = fmt.Sprintf("Swarm  ← %d →", panel.value)
-	}
-
-	hint := a.language.Text("Swarm edit keys")
-	if !a.team.swarm {
-		label = fmt.Sprintf("swarm_concurrency   %d", panel.value)
-		if width < 22 {
-			label = fmt.Sprintf("Swarm  %d", panel.value)
+	lang := a.language.Text
+	normal := tcell.StyleDefault
+	selectMode := normal.Bold(!panel.limit)
+	view.Text(a.screen, 0, 0, width, lang("Mode"), selectMode)
+	labels := [...]string{"Single", "Team", "Swarm"}
+	x := 0
+	for i, label := range labels {
+		style := normal.Dim(true)
+		if work.Mode(i) == panel.mode {
+			style = selectMode.Reverse(true)
 		}
-		hint = a.language.Text("Swarm edit disabled")
+		if width < 24 && work.Mode(i) != panel.mode {
+			continue
+		}
+		x = view.Text(a.screen, x, 1, width-x, " "+label+" ", style) + 1
 	}
-	view.Text(a.screen, 0, y, width, label, tcell.StyleDefault.Bold(a.team.swarm).Dim(!a.team.swarm))
+	hint := lang("Mode keys")
+	y := 3
+	if panel.lines != nil {
+		label := fmt.Sprintf("swarm_concurrency   ← %d →", panel.value)
+		if width < 27 {
+			label = fmt.Sprintf("← %d →", panel.value)
+		}
+		if panel.mode == work.Swarm {
+			hint = lang("Swarm edit keys")
+			view.Text(a.screen, 0, 2, width, label, normal.Reverse(panel.limit))
+		}
+		for i, line := range panel.lines[:min(max(height-5, 0), len(panel.lines))] {
+			view.Text(a.screen, 0, i+4, width, line, normal)
+			y = i + 5
+		}
+	}
 	if panel.saving {
-		hint = a.language.Text("Saving settings")
+		hint = lang("Saving settings")
 	}
 	if panel.failed {
-		hint = a.language.Text("Swarm save failed")
+		hint = lang("Swarm save failed")
 	}
-	view.Text(a.screen, 0, y+1, width, hint, tcell.StyleDefault)
+	if panel.message != "" {
+		hint = panel.message
+	}
+	view.Text(a.screen, 0, min(height-1, y+1), width, hint, normal)
 }
 
 func (a *app) configKey(key tcell.Key) {
@@ -126,23 +115,40 @@ func (a *app) configKey(key tcell.Key) {
 	if panel.saving {
 		return
 	}
-	if !a.team.swarm {
-		if key == tcell.KeyEnter || key == tcell.KeyEscape {
-			a.configPanel = nil
-		}
-		return
-	}
+	panel.failed = false
+	panel.message = ""
 	switch key {
-	case tcell.KeyLeft:
-		panel.failed = false
-		panel.value = max(1, panel.value-1)
-	case tcell.KeyRight:
-		panel.failed = false
-		panel.value = min(config.MaxSwarmConcurrency, panel.value+1)
 	case tcell.KeyEscape:
 		a.configPanel = nil
+	case tcell.KeyTab, tcell.KeyUp, tcell.KeyDown:
+		if panel.lines != nil {
+			if panel.mode == work.Swarm {
+				panel.limit = !panel.limit
+			}
+			return
+		}
+		if key == tcell.KeyUp {
+			panel.mode = (panel.mode + 2) % 3
+		} else {
+			panel.mode = (panel.mode + 1) % 3
+		}
+	case tcell.KeyLeft, tcell.KeyRight:
+		step := 1
+		if key == tcell.KeyLeft {
+			step = -1
+		}
+		if panel.limit {
+			panel.value = max(1, min(config.MaxSwarmConcurrency, panel.value+step))
+		} else {
+			panel.mode = work.Mode((int(panel.mode) + step + 3) % 3)
+		}
 	case tcell.KeyEnter:
-		if panel.value == a.opts.Config.SwarmConcurrency {
+		if panel.mode != a.team.mode {
+			if !a.selectMode(panel) {
+				return
+			}
+		}
+		if panel.mode != work.Swarm || panel.value == a.opts.Config.SwarmConcurrency {
 			a.configPanel = nil
 			return
 		}
@@ -166,4 +172,33 @@ func (a *app) receiveConfigSave(result *configSaveResult) {
 	}
 	a.opts.Config.SwarmConcurrency = result.value
 	a.configPanel = nil
+}
+
+func (a *app) selectMode(panel *configPanel) bool {
+	if a.work.state.active() && (panel.mode == work.Swarm || a.team.mode == work.Swarm) {
+		panel.message = a.language.Text("Stop before switching Swarm")
+		return false
+	}
+	if panel.mode == work.Swarm && (a.opts.Team == nil || a.opts.Team.Spawn == nil) {
+		panel.message = a.language.Text("Swarm unavailable")
+		return false
+	}
+	if panel.mode == work.Team && a.opts.Team == nil {
+		panel.message = a.language.Text("Team execution is unavailable")
+		return false
+	}
+	if err := a.opts.Store.SetExecutionMode(a.ctx, panel.mode); err != nil {
+		panel.failed = true
+		return false
+	}
+	if a.team.mode == work.Swarm && a.opts.Team != nil {
+		a.opts.Team.ClearAssignments()
+	}
+	a.team.mode = panel.mode
+	a.team.hud = view.SwarmHUD{}
+	a.stopNotice = a.language.Text("Mode") + " · " + panel.mode.String()
+	if a.work.state.agent() {
+		a.stopNotice += a.language.Text(" · Applies to the next request")
+	}
+	return true
 }

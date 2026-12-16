@@ -29,7 +29,7 @@ func stringMustMessages(messages []uiFixtureMessage) string {
 // Hold both children through a page reload.
 func uiSwarmReply(w http.ResponseWriter) {
 	args, _ := json.Marshal(map[string]string{"code": `return await tools.delegate({tasks:[
-		{mode:"single",objective:"Inspect the API HOLD_FIXTURE"},
+		{mode:"single",objective:"**Inspect the API**\n- Verify routes HOLD_FIXTURE"},
 		{mode:"single",objective:"Review the tests HOLD_FIXTURE"}
 	]})`})
 	call := map[string]any{"index": 0, "id": "fixture-swarm", "type": "function", "function": map[string]string{"name": "codemode", "arguments": string(args)}}

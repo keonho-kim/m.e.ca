@@ -1,4 +1,4 @@
-// Purpose: Persist session mode and private child executions with their parent's journal.
+// Purpose: Persist private child identity, completion status and usage in the parent journal.
 // Pattern: SQLite resource owner.
 // Usage: The command composition root opens isolated workers and records their final usage.
 // Related: internal/storage/sqlite/schema.go, cmd/meca/team.go, internal/storage/sqlite/usage.go.
@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
-	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -17,31 +16,23 @@ import (
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 )
 
+// Keep the published 29.swarm checksum stable.
 const swarmTable = `
 CREATE TABLE IF NOT EXISTS session_options(
  singleton INTEGER PRIMARY KEY CHECK(singleton=1), swarm INTEGER NOT NULL DEFAULT 0,
  title TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0
 );
 INSERT OR IGNORE INTO session_options(singleton) VALUES(1);
-CREATE TABLE IF NOT EXISTS swarm_jobs(
+` + jobsTable
+
+const jobsTable = `CREATE TABLE IF NOT EXISTS swarm_jobs(
  child TEXT PRIMARY KEY, generation TEXT NOT NULL, mode TEXT NOT NULL, objective TEXT NOT NULL,
  started TEXT NOT NULL, status TEXT NOT NULL, input INTEGER NOT NULL DEFAULT 0,
  output INTEGER NOT NULL DEFAULT 0,cost REAL, cache_read INTEGER NOT NULL DEFAULT 0,cache_write INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 `
 
-func (s *Store) SwarmMode(ctx context.Context) (bool, error) {
-	var value bool
-	err := s.db.QueryRowContext(ctx, "SELECT swarm FROM session_options WHERE singleton=1").Scan(&value)
-	return value, err
-}
-
-func (s *Store) SetSwarmMode(ctx context.Context, on bool) error {
-	_, err := s.execWrite(ctx, "UPDATE session_options SET swarm=? WHERE singleton=1", on)
-	return err
-}
-
-func (s *Store) OpenSwarmChild(ctx context.Context, id, mode, objective string) (*Store, *SessionLease, string, error) {
+func (s *Store) OpenSwarmChild(ctx context.Context, id, mode string) (*Store, *SessionLease, string, error) {
 	catalog, err := s.teamSessions()
 	if err != nil {
 		return nil, nil, "", err
@@ -70,9 +61,11 @@ func (s *Store) OpenSwarmChild(ctx context.Context, id, mode, objective string) 
 	if err != nil {
 		return nil, nil, "", errors.Join(err, child.Close())
 	}
+	// Keep old audit fields intact on resume. New requests store their
+	// objective only in the child journal.
 	gen := rand.Text()
-	_, err = s.execWrite(ctx, `INSERT INTO swarm_jobs(child,generation,mode,objective,started,status) VALUES(?,?,?,?,?,'running')
- ON CONFLICT(child) DO UPDATE SET generation=excluded.generation,started=excluded.started,status='running',objective=excluded.objective`, child.session.ID, gen, mode, objective, time.Now().UTC().Format(time.RFC3339Nano))
+	_, err = s.execWrite(ctx, `INSERT INTO swarm_jobs(child,generation,mode,objective,started,status) VALUES(?,?,?,'','','running')
+ ON CONFLICT(child) DO UPDATE SET generation=excluded.generation,status='running'`, child.session.ID, gen, mode)
 	if err != nil {
 		return nil, nil, "", errors.Join(err, child.Close(), lease.Close())
 	}

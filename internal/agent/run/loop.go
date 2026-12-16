@@ -27,8 +27,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			resultErr = errors.Join(resultErr, s.recordReply(ctx, draft.output.text, draft.output.thinking, true))
 		}
 	}()
-	compactionAttempted := false
-	correctedReply := false
+	var retry decisionRecovery
 	argumentCorrections := 0
 	var correctionRevision uint64
 	for {
@@ -48,7 +47,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			// The new instruction needs an ordinary tool-enabled decision.
 			// Keep the visible draft until that decision produces a validated replacement.
 			draft.continuation, draft.truncatedText = nil, false
-			correctedReply = false
+			retry.corrected = false
 		}
 		if finished, decisionErr := s.prepareDecision(ctx, draft.output.bytes() != 0); finished || decisionErr != nil {
 			return decisionErr
@@ -76,16 +75,16 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			if s.dropOptionalCatalog(decision.prepared.Budget) {
 				continue
 			}
-			if !compactionAttempted {
+			if !retry.compacted {
 				err := s.compactMemory(ctx, decision.prepared.Budget, nil, func() {
-					compactionAttempted = true
+					retry.compacted = true
 					decision = decisionRequest{}
 					s.releaseModel()
 				})
 				if err != nil {
 					return err
 				}
-				if compactionAttempted {
+				if retry.compacted {
 					// Re-admit changes and measure the committed compacted context.
 					continue
 				}
@@ -101,80 +100,17 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			reply, askErr = s.askResponse(ctx, decision.request, decision.prepared.Send, &draft)
 			decision.prepared.Send = nil
 			decision.request.Messages, decision.request.Tools = nil, nil
-			compactionAttempted = false
+			retry.compacted = false
 		}
 		s.releaseModel()
-		if askErr == nil {
-			s.context.capacityRecovery = false
-			correctedReply = false
-		}
 		if askErr != nil {
-			if ctx.Err() != nil || errors.Is(askErr, errRuntimeRecord) {
-				return askErr
-			}
-			if tail := draft.continuation; tail != nil {
-				if errors.Is(askErr, tail.cause) {
-					return askErr
-				}
-				return errors.Join(tail.cause, askErr)
-			}
-			if draft.truncatedText && decision.request.MaxOutput == 0 && decision.prepared.Budget.InputTokens > 0 &&
-				s.usage.ModelCalls < s.limits.MaxModelCalls {
-				draft.continuation = &textContinuation{text: draft.output.text, revision: decision.instructionRevision, cause: askErr}
-				continue
-			}
-			var limit *modelapi.OutputLimitError
-			if errors.As(askErr, &limit) {
-				return askErr
-			}
-			var malformed *modelapi.ToolCallError
-			if errors.As(askErr, &malformed) {
-				s.result.HadToolFailure = true
-			}
-			empty := errors.Is(askErr, errEmptyReply)
-			if !empty && malformed == nil && draft.output.bytes() != 0 {
-				return askErr
-			}
-			if handled, imageErr := s.recoverImages(ctx, askErr); handled {
-				if imageErr != nil {
-					return imageErr
-				}
-				continue
-			}
-			var capacity *modelapi.ContextLimitError
-			if !s.context.capacityRecovery && errors.As(askErr, &capacity) && !capacity.Partial {
-				if s.context.skillCatalog != "" {
-					s.context.skillCatalog = ""
-					continue
-				}
-				s.context.capacityRecovery = true
-				decision = decisionRequest{}
-				if err = s.compactMemory(ctx, modelapi.InputBudget{}, capacity, nil); err != nil {
-					return errors.Join(askErr, err)
-				}
-				compactionAttempted = true
-				continue
-			}
-			if (!empty && malformed == nil) || correctedReply {
-				return askErr
-			}
-			if s.usage.ModelCalls >= s.limits.MaxModelCalls {
-				return errors.Join(askErr, errModelBudget)
-			}
-			correctedReply = true
-			notice := diagcatalog.RunRetryInvalidToolCall
-			s.checkpoint.Observation = "The previous response contained an invalid tool call. No operations from that response executed. Reconsider the next response from the user's requested outcome; a further tool call is appropriate only if it is still needed. Validation error: " + s.runner.Redact(askErr.Error())
-			if empty {
-				notice = diagcatalog.RunRetryEmptyReply
-				s.checkpoint.Observation = "The previous decision ended without an answer or tool call. Provide the final answer or the native tool call needed for the current task."
-			}
-			if err := s.save(ctx, modelapi.Message{Role: "system", Content: s.checkpoint.Observation}); err != nil {
+			if err := s.recoverDecision(ctx, &decision, &draft, &retry, askErr); err != nil {
 				return err
 			}
-			if err := s.emit(runrecord.Event{Kind: "retry", Text: diagcatalog.Text(notice)}); err != nil {
-				return err
-			}
-		} else if len(reply.Calls) > 0 {
+			continue
+		}
+		retry = decisionRecovery{}
+		if len(reply.Calls) > 0 {
 			if err = s.checkInstructions(ctx, decision.instructionRevision); err != nil {
 				var failure *faults.Failure
 				if errors.As(err, &failure) && failure.Code == diagcatalog.InstructionChanged {

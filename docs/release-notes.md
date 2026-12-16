@@ -1,38 +1,37 @@
-# Swarm, Team and Code Mode
+# Execution modes, Swarm board and model connections
 
-Use `!swarm` in an idle conversation to delegate work to private Single and Team sessions. The terminal and WebUI show progress in the current chat. The parent returns one combined answer.
+Choose **Single**, **Team** or **Swarm** for each conversation with `!mode` or `!config`. In the WebUI, open **Settings → Execution** to change the mode. The status line below the composer shows the active mode beside memory usage.
 
-## Run and monitor assignments
+## Coordinate work in the current conversation
 
-- The parent submits one batch of two to eight assignments through `delegate` or `codemode`. Children handle tools and skill discovery, including skills named with `#`. The parent can resume earlier children and specify dependencies. A failed prerequisite blocks dependent work.
-- The dashboard shows each assignment’s status, current tool and public progress. Waiting states distinguish dependencies, model capacity and memory pressure.
-- With Swarm enabled, use `!config` to set `swarm_concurrency` from 1 to 8. The default is 4. This global setting applies to new requests. Single and Team each occupy one session slot.
-- MECA shares up to four simultaneous model requests per process, including at most two local requests. Memory pressure can delay new assignments. Children share the request budget and leave the final model call for the parent.
-- Finish or stop active work before switching Swarm off. Stopping cancels children and preserves completed file changes. Switching off restores the conversation’s Team preference.
+- **Single** runs one agent. **Team** starts two equal peers who coordinate changes in the same workspace. Switching between these modes during a task affects the next request.
+- **Swarm** delegates two to eight assignments per request to private Single or Team sessions. The parent reports the combined result. Children share an initial skill catalog and can read additional instructions as needed.
+- Set the global Swarm concurrency limit from 1 to 8 while Swarm is selected. The default is four sessions. Changes apply to new requests.
+- Enter or leave Swarm while the conversation is idle. Stopping a request cancels active children and preserves file changes already made.
 
-## Work in Single and Team
+## Follow the Swarm board
 
-- If the model tries to finish while a command is running, MECA waits for completion or new instructions without repeatedly querying the model.
-- Team starts with two equal peers. They can inspect immediately and are prompted to split unassigned independent items in alternating order. A plain answer completes a contribution. The last peer reviews handoffs and reports to the user.
-- Peers declare paths before editing. Team checks detected literal output redirects in simple commands against those paths. Arbitrary shell programs can have additional effects.
+The board sits above the parent conversation in the terminal and WebUI. Assignments and activity scroll independently, with up to five visible rows each. Completed assignments fold into a count. Select a row to read the parent’s instructions in Markdown.
 
-## Use tools and manage conversations
+Each view retains up to 48 recent updates for the current batch. Scroll back to pause following. In the terminal, press **F2** to focus the board, **Tab** to switch lists and **End** in activity to follow the latest update. In the WebUI, select **Follow latest**.
 
-- Code Mode exposes functions through `tools.*`. Use `tools.load_skill(...)` inside `codemode`. Catalog search returns paths usable with `catalog.describe(path)` and `tools[path](args)`. Repeated identical lookups or failures can stop a request.
-- Run `meca resume` to search, rename, pin or branch conversations. Branching copies text through a selected answer and leaves project files in place.
-- Use `!config` for session information and execution settings. Use `!model` for model connections. The WebUI composer shows token usage and active assignments.
-- Press Ctrl+K or Cmd+K in the WebUI composer to preview skill references or browse MCP tools, resources and prompts. Edit STDIO arguments as ordered rows or a JSON array. MCP input requests appear in arrival order and invalid form responses remain open for correction.
+## Connect a model
 
-## Update API clients
+- Select **Unsloth Studio** in `!model`. The default endpoint is `http://127.0.0.1:8888/v1`. Supply an API key if required and select the exact ID served by Studio.
+- For **OpenRouter**, choose Standard (Balanced), Fastest (Nitro) or Cheapest (Floor) above the model ID. MECA preserves the routing choice when you reopen settings.
+- Find models with several parts of an ID in any order, such as `deepseek flash 1214`.
 
-Regenerate Protobuf bindings. Read structured rows from `state.assignments` and apply `swarm_changed.assignmentUpdate` in cursor order. Reload the session snapshot on an unknown row or a revision gap. Send changed execution preferences through `setSettings`. See the [server contract](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md#common-commands).
+## Tools, history and API clients
 
-## Protect credentials and upgrade
+- MCP tool search matches input field names and descriptions. MECA masks registered secrets inside structured MCP responses, including escaped JSON strings.
+- `meca resume` searches conversation titles, paths and session IDs. The terminal reuses rendered Markdown where possible during streaming, including documents with reference links.
+- Large Code Mode results share storage across messages and events. Expand an entry to inspect its original content.
+- API clients should keep the assignment title from the initial snapshot or replacement batch when applying status updates. Reload the snapshot if a revision is missing. See the [server contract](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md#common-commands).
 
-Set `MECA_CREDENTIAL_KEYRING=1` when saving credentials to protect newly created keys with the OS keyring. Preserve keyring access when moving or restoring state. Database backups alone cannot recover wrapped keys.
+## Upgrade existing installations
 
-Stop MECA, back up `~/.meca` and run `meca upgrade` with at least 1 GiB free on the state filesystem. The installer refreshes bundled prompts and skills and migrates supported session databases. Keep custom instructions in project `AGENTS.md` files or separate skills.
+Stop MECA, back up `~/.meca` and run `meca upgrade` with at least 1 GiB free on the state filesystem. The installer migrates supported sessions to one stored execution mode per conversation and preserves titles and pins. Conflicting mode settings stop the affected migration.
 
-Cancellation rolls back the open database transaction. Completed migrations and a published executable can remain in place. Check the reported failure before retrying. Builds with a pinned release key also require a valid signature on `checksums.txt`.
+Cancellation rolls back the open database transaction. Completed migrations and a published executable can remain in place. Check the reported failure before retrying.
 
-[Conversation controls](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md) · [Setup and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md) · [Server API](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md) · [Release verification](https://github.com/keonho-kim/m.e.ca/blob/main/docs/releases.md)
+[Conversation controls](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md) · [Model setup](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md) · [Upgrade and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/cli.md#upgrade)

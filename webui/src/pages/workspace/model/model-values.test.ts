@@ -11,6 +11,7 @@ const valid = {
   model: ' model-id ',
   credential: '',
   thinking: 'default',
+  routing: 'standard',
   effort: '',
 };
 test('model forms keep their parsed ID and accept a bounded private API key', () => {

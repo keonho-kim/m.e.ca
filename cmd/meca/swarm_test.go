@@ -18,6 +18,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config/credentials"
@@ -105,6 +106,7 @@ func TestSwarm(t *testing.T) {
 	t.Run("native", func(t *testing.T) { runSwarm(t, false) })
 	t.Run("codemode", func(t *testing.T) { runSwarm(t, true) })
 }
+
 func runSwarm(t *testing.T, script bool) {
 	home, project := t.TempDir(), t.TempDir()
 	cfg, state, catalog := runtimeFixture(t, home, true)
@@ -122,7 +124,7 @@ func runSwarm(t *testing.T, script bool) {
 		t.Fatal(err)
 	}
 	defer local.Close()
-	if err := store.SetSwarmMode(ctx, true); err != nil {
+	if err := store.SetExecutionMode(ctx, work.Swarm); err != nil {
 		t.Fatal(err)
 	}
 	req := service.Swarm(agentrequest.Options{Runtime: agentrequest.Runtime{Tools: local, Skills: local.Skills(), Store: store, Session: store.Session(), Config: cfg, Selection: connection.Selection{Model: "test-model"}, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, Text: "Audit #meca:backend", Generator: &swarmModel{script: script, team: &teamModel{steps: map[string]int{}}}})
@@ -150,7 +152,7 @@ func TestSwarmResumeReplacesUsageAndRejectsStaleCompletion(t *testing.T) {
 	}
 	defer parent.Close()
 	run := func(id string) (string, string) {
-		child, lease, generation, err := parent.OpenSwarmChild(ctx, id, "single", "inspect")
+		child, lease, generation, err := parent.OpenSwarmChild(ctx, id, "single")
 		if err != nil {
 			t.Fatal(err)
 		}

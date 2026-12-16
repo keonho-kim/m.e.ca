@@ -1,4 +1,4 @@
-// Purpose: Prepare and restore received public message bodies through authenticated room references.
+// Purpose: Encode messages with shared Code Mode results and authenticated room references.
 // Pattern: Cross-session immutable payload reference.
 // Usage: Private context commits create codec-3 references; normal hydration verifies the original body hash.
 // Related: internal/storage/sqlite/messages.go, internal/storage/sqlite/payload.go, internal/agent/team/channel/context.go.
@@ -6,13 +6,12 @@ package sqlite
 
 import (
 	"context"
-	json "github.com/goccy/go-json"
-
 	"strconv"
 
-	"github.com/keonho-kim/meca/internal/agent/team/channel"
+	json "github.com/goccy/go-json"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/team/channel"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	recordcontent "github.com/keonho-kim/meca/internal/storage/content"
@@ -31,6 +30,12 @@ func (p *journalEncoder) packMessage(message modelapi.Message) ([]byte, map[stri
 	}
 	// References have fixed envelope/index overhead; short text is smaller inline.
 	if !shared || s.room == nil || message.Role == "tool" || len(message.Content) < 256 {
+		nested := message.Role == "tool" && message.ToolName == codemode.Name
+		if nested && len(message.Content) > recordcontent.Threshold && message.Content[0] == '{' {
+			if raw := []byte(message.Content); json.Valid(raw) {
+				return p.packCodeResult(message, raw)
+			}
+		}
 		body, err := json.MarshalWithOption(message, json.DisableHTMLEscape())
 		if err != nil {
 			return nil, nil, 0, err
@@ -45,7 +50,7 @@ func (p *journalEncoder) packMessage(message modelapi.Message) ([]byte, map[stri
 		if message.TransientObservation {
 			sharedField = "content"
 		}
-		packed, refs, err := p.pack(body, sharedField, message.Role == "tool" && message.ToolName == codemode.Name)
+		packed, refs, err := p.pack(body, sharedField, nested)
 		return packed, refs, len(body), err
 	}
 	if message.Source.Session != "" && message.Source.Session != s.room.session.ID {
@@ -61,15 +66,48 @@ func (p *journalEncoder) packMessage(message modelapi.Message) ([]byte, map[stri
 	p.referenced = append(p.referenced, &preparedPayload{storedValue: storedValue{id: id, codec: 3, size: encoded.size, body: reference}})
 	p.retained += len(reference)
 	// Marshal metadata once; never allocate a full JSON message just to discard its content.
-	type metadata modelapi.Message
-	body, err := json.Marshal(struct {
-		metadata
-		Content any `json:"content"`
-	}{metadata: metadata(message)})
+	body, err := messageEnvelope(message)
 	if err != nil {
 		return nil, nil, 0, err
 	}
 	return body, map[string]string{`["content"]`: slot}, len(body) - len("null") + encoded.size, nil
+}
+
+func messageEnvelope(message modelapi.Message) ([]byte, error) {
+	type metadata modelapi.Message
+	return json.MarshalWithOption(struct {
+		metadata
+		Content any `json:"content"`
+	}{metadata: metadata(message)}, json.DisableHTMLEscape())
+}
+
+func (p *journalEncoder) packCodeResult(message modelapi.Message, raw []byte) ([]byte, map[string]string, int, error) {
+	body, err := messageEnvelope(message)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	// The reader's admission limit still includes the escaped string form.
+	quoted, err := json.MarshalWithOption(message.Content, json.DisableHTMLEscape())
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	size := len(body) - len("null") + len(quoted)
+	if size > recordcontent.MaxBytes {
+		return nil, nil, 0, faults.Errorf(diagcatalog.ModelMessageExceedsSizeLimits)
+	}
+	packed, refs, err := p.pack(body, "", true)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	slot, err := p.payload(raw, true)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	if refs == nil {
+		refs = map[string]string{}
+	}
+	refs[`["content"]`] = recordcontent.StringReference(slot)
+	return packed, refs, size, nil
 }
 
 func (s *Store) roomPayload(ctx context.Context, id string, size int, body []byte) (json.RawMessage, error) {

@@ -25,3 +25,18 @@ func (c Connection) APIBase() string {
 }
 
 func UsesResponses(kind ProviderKind) bool { return kind == LMStudio || kind == OpenAI }
+
+// OpenRouter routing shortcuts affect requests, but are absent from the model catalog.
+const (
+	Nitro = ":nitro"
+	Floor = ":floor"
+)
+
+func SplitOpenRouterModel(id string) (base, route string) {
+	for _, suffix := range []string{Nitro, Floor} {
+		if name, ok := strings.CutSuffix(id, suffix); ok {
+			return name, suffix
+		}
+	}
+	return id, ""
+}

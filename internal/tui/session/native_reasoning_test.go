@@ -23,7 +23,7 @@ func TestNativeReasoningMenu(t *testing.T) {
 	a.connection.selection = connection.Selection{Connection: conn, Model: "alias", Details: &connection.ModelInfo{ID: "alias", Reasoning: &connection.Reasoning{Levels: []string{"Light", "Deep"}, Default: "Light"}}}
 	a.openModel()
 	f := a.connection.modelForm
-	line := screenLineAfterModelRender(a, 2+modelsettings.Thinking)
+	line := thinkingLine(t, a)
 	if strings.Contains(line, "DEFAULT") || !strings.Contains(line, "ON") || !strings.Contains(line, "끄기 불가") {
 		t.Fatal(line)
 	}

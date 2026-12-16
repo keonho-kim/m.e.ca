@@ -8,6 +8,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
@@ -23,7 +24,7 @@ type thinkingPreferenceSave struct {
 }
 
 func (a *app) canToggleThinking() bool {
-	return a.focus().composer() && (a.team.swarm || !a.team.enabled)
+	return a.focus().composer() && (a.team.mode != work.Team)
 }
 
 func (a *app) thinkingShortcut() view.Shortcut {

@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
@@ -28,8 +29,8 @@ func (h *detailHistory) ToolEvent(context.Context, record.EventReference, histor
 func (*detailHistory) TimelineSummaries(context.Context, string, int64, int, history.ReadBounds) ([]history.Record, int64, error) {
 	return nil, 0, nil
 }
-func (*detailHistory) SetExecutionModes(context.Context, *bool, *bool) error { return nil }
-func (*detailHistory) TimelineHead(context.Context, string) (int64, error)   { return 0, nil }
+func (*detailHistory) SetExecutionMode(context.Context, work.Mode) error   { return nil }
+func (*detailHistory) TimelineHead(context.Context, string) (int64, error) { return 0, nil }
 
 type selectionStore struct {
 	selected connection.Selection

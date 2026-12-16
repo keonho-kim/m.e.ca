@@ -29,6 +29,10 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		a.configKey(e.Key())
 		return
 	}
+	if a.page == "chat" && !input.ExitKey(e) && a.team.hud.BoardKey(e.Key()) {
+		a.clearSelection()
+		return
+	}
 	if a.pendingDeleteKey(e) || a.selectionKey(e) {
 		return
 	}

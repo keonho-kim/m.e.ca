@@ -43,19 +43,13 @@ func selectConversation(ctx context.Context, screen tcell.Screen, sessions *sqli
 		return nil, false, err
 	}
 	filter := sqlite.TitleSearch{Items: snapshot}
-	defer filter.Close()
 	load := tuistartup.Pages(snapshot)
 	selected, ok, err := tuistartup.Select(ctx, screen, load, sessionstate.Session{ProjectRoot: mode.Project, DisplayRoot: mode.Display}, language, tuistartup.Catalog{Branch: sessions.Branch, Find: filter.Find, Save: func(ctx context.Context, row sessionstate.Conversation) error {
 		if err := sessions.SaveTitle(ctx, row); err != nil {
 			return err
 		}
-		for i, c := range snapshot {
-			if c.Session == row.Session {
-				snapshot[i] = row
-				break
-			}
-		}
-		return filter.Close()
+		filter.Replace(row)
+		return nil
 	}})
 	if err != nil || !ok {
 		return nil, false, err

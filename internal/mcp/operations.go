@@ -12,6 +12,7 @@ import (
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/redaction"
 )
 
 // Choice exposes no endpoint, environment, credentials or launch arguments.
@@ -116,15 +117,12 @@ func (r *Runtime) Run(ctx context.Context, q Request) (json.RawMessage, error) {
 		return nil, budget()
 	}
 	if q.Action != "list" && q.Action != "save" && q.Action != "remove" {
-		redacted := r.vault.Redact(string(data))
-		if redacted != string(data) {
-			data = []byte(redacted)
-			if len(data) > 2<<20 {
-				return nil, budget()
-			}
-			if !json.Valid(data) {
-				return nil, invalid("result redaction")
-			}
+		data, err = redaction.RedactJSON(data, r.vault.Redact)
+		if err != nil {
+			return nil, invalid("result redaction")
+		}
+		if len(data) > 2<<20 {
+			return nil, budget()
 		}
 	}
 	return data, nil

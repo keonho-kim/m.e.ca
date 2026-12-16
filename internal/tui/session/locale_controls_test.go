@@ -10,7 +10,6 @@ import (
 
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/tui/locale"
-	modelsettings "github.com/keonho-kim/meca/internal/tui/settings/model"
 )
 
 func TestLocalizedThinkingChoices(t *testing.T) {
@@ -24,9 +23,7 @@ func TestLocalizedThinkingChoices(t *testing.T) {
 		on := true
 		a.connection.selection = connection.Selection{Connection: conn, Model: "alias", Thinking: &on, ThinkingSupported: true}
 		a.openModel()
-		a.render()
-		y := 2 + modelsettings.Thinking
-		shown := screenLine(a.screen, y, 80)
+		shown := thinkingLine(t, a)
 		if !strings.Contains(shown, lang.Text("thinking")) || !strings.Contains(shown, "ON / OFF") || strings.Contains(shown, "DEFAULT") {
 			t.Fatal(shown)
 		}

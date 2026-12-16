@@ -11,9 +11,11 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v3"
+
 	"github.com/keonho-kim/meca/internal/agent/inference"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
 func paintNotice(a *app, n notice) {
@@ -26,7 +28,7 @@ func paintNotice(a *app, n notice) {
 
 func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 	a := screenFixture(t)
-	a.team.enabled = true
+	a.team.mode = work.Team
 	a.team.begin()
 	for _, name := range []string{"Hana", "Ren"} {
 		event := record.Event{Kind: "team_notice", Agent: name, Text: "joined"}
@@ -67,7 +69,7 @@ func TestTeamFrameLoopKeepsPendingTextAndEscape(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a := screenFixture(t)
 		a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-		a.team.enabled = true
+		a.team.mode = work.Team
 		a.team.begin()
 		a.work.state = workerAgent
 		canceled := false

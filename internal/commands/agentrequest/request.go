@@ -42,6 +42,7 @@ type Runtime struct {
 
 type Options struct {
 	EncodingBudget     run.EncodingBudget
+	SkillCatalog       func(*skills.Reader) string
 	AssignmentsChanged func(work.AssignmentUpdate)
 	ModelWaiting       func()
 	AdmitModel         func(context.Context, func()) (bool, error)
@@ -83,6 +84,10 @@ func New(options Options) agentsession.Request {
 	if options.Skills != nil {
 		runner.Skills = options.Skills
 		runner.DiscoverSkills = options.Skills.ModelCatalog
+		if catalog := options.SkillCatalog; catalog != nil {
+			reader := options.Skills
+			runner.DiscoverSkills = func(context.Context) string { return catalog(reader) }
+		}
 	}
 	instructions := options.Tools.ProjectInstructions
 	if options.Host != nil {

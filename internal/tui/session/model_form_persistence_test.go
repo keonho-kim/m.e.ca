@@ -59,7 +59,12 @@ func TestModelFormConfirmedGlobalSettingsSurviveReconnect(t *testing.T) {
 	}
 	editModelValue(a, modelsettings.Endpoint, server.URL)
 	editModelValue(a, modelsettings.Credential, secret)
-	f.Row = modelsettings.Name
+	a.keyEvent(tcell.NewEventKey(tcell.KeyDown, "", 0))
+	a.keyEvent(tcell.NewEventKey(tcell.KeyLeft, "", 0))
+	a.keyEvent(tcell.NewEventKey(tcell.KeyDown, "", 0))
+	if f.Row != modelsettings.Name {
+		t.Fatal("OpenRouter routing must precede the model ID")
+	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
 	drainTask(t, a)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "ali", 0))
@@ -106,6 +111,10 @@ func TestModelFormConfirmedGlobalSettingsSurviveReconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer prepared.Client.Close()
+	restored := modelsettings.New(saved)
+	if saved.Model != "alias:floor" || restored.Name.String() != "alias" || restored.ModelID() != saved.Model || prepared.Selection.Details.ID != saved.Model {
+		t.Fatal("routing or catalog binding lost on reconnect")
+	}
 	if prepared.Selection.Effort() != "high" || prepared.Selection.Thinking == nil || !*prepared.Selection.Thinking || posts.Load() != 0 {
 		t.Fatal("saved controls lost on reconnect or diagnostic was generated")
 	}

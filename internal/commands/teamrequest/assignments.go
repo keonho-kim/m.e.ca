@@ -56,6 +56,7 @@ func (b *batch) Execute(ctx context.Context) (tool.Result, error) {
 	if !b.owner.submitted.CompareAndSwap(false, true) {
 		return tool.Result{}, fault.New(diag.FailedPrecondition, diag.SwarmBusy)
 	}
+	shareSkillPreview(ctx, &b.owner.base)
 	b.publishBatch()
 	results := make([]report, len(b.Tasks))
 	if err := b.schedule(ctx, results, processmemory.Pressure); err != nil {
@@ -88,7 +89,7 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 	o := c.base
 	// A Team may append skills named in its own objective.
 	o.SkillReads = slices.Clip(o.SkillReads)
-	w, err := c.service.Spawn(ctx, t.Session, t.Mode, o.Vault.Redact(t.Objective))
+	w, err := c.service.Spawn(ctx, t.Session, t.Mode)
 	if err != nil {
 		return err
 	}
@@ -109,7 +110,9 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 	var text string
 	var status record.Status
 	if t.Mode == "team" {
-		res, cause := w.Service.Run(ctx, o, emit)
+		res, cause := w.Service.run(ctx, o, emit, func(peer string, source commandSource) {
+			c.service.track(w.Session.ID+"/"+peer, source)
+		})
 		text, status, err = res.Text, res.Status, cause
 	} else {
 		local, cause := w.Service.NewTools(LocalOptions{Host: o.Host, Skills: o.Skills, Images: make(chan struct{}, 1)})

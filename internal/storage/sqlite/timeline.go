@@ -8,13 +8,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+
 	"github.com/keonho-kim/meca/internal/agent/media"
-
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/storage/content"
-
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/storage/content"
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
@@ -42,6 +41,7 @@ func (s *Store) TimelineSummaries(ctx context.Context, session string, before in
 	}
 	return s.timeline(ctx, session, before, limit, true, bounds)
 }
+
 func (s *Store) timeline(ctx context.Context, session string, before int64, limit int, compact bool, bounds history.ReadBounds) (records []history.Record, cursor int64, err error) {
 	if limit < 1 || limit > 200 || bounds.MaxBytes < 0 || bounds.TextBytes < 0 {
 		return nil, 0, faults.Errorf(diagcatalog.SqliteInvalidHistoryPage)
@@ -87,43 +87,8 @@ func (s *Store) timeline(ctx context.Context, session string, before int64, limi
 		}
 		if bounds.TextBytes > 0 && record.kind == "message" {
 			payloads.index = i
-			var visible history.Record
-			visible.Sequence, visible.Kind = record.sequence, record.kind
-			var envelope struct {
-				ID, Role     string
-				Presentation string
-				Incomplete   bool
-				Images       []struct {
-					Path, MIME, Digest string
-					Width, Height      int
-					Data               json.RawMessage
-				}
-			}
-			if err := json.Unmarshal(record.body, &envelope); err != nil {
-				return nil, 0, err
-			}
-			visible.Message.Presentation = envelope.Presentation
-			visible.Message.ID, visible.Message.Role, visible.Message.Incomplete = envelope.ID, envelope.Role, envelope.Incomplete
-			for _, image := range envelope.Images {
-				var imageBytes int64
-				if raw := image.Data; len(raw) >= 2 && raw[0] == '"' {
-					imageBytes = int64((len(raw) - 2) / 4 * 3)
-					if len(raw) > 3 && raw[len(raw)-2] == '=' {
-						imageBytes--
-					}
-					if len(raw) > 4 && raw[len(raw)-3] == '=' {
-						imageBytes--
-					}
-				}
-				visible.Images = append(visible.Images, media.Metadata{Path: image.Path, MIME: image.MIME, Digest: image.Digest, Width: image.Width, Height: image.Height, Bytes: imageBytes})
-			}
-			visible.Message.Content, visible.Truncated, err = content.TextPrefix(record.body, record.refs, func(id string, limit int) (string, bool, error) {
-				return payloads.prefix(id, limit)
-			}, bounds.TextBytes)
+			visible, err := payloads.previewMessage(record, bounds.TextBytes)
 			if err != nil {
-				return nil, 0, err
-			}
-			if err := visible.Message.Check(); err != nil {
 				return nil, 0, err
 			}
 			records = append(records, visible)
@@ -189,4 +154,47 @@ func terminalTool(kind string) bool {
 		return true
 	}
 	return false
+}
+
+func (payloads *pagePayloads) previewMessage(record storedRecord, limit int) (history.Record, error) {
+	var visible history.Record
+	var err error
+	visible.Sequence, visible.Kind = record.sequence, record.kind
+	var envelope struct {
+		content.MessageText
+		ID, Role     string
+		Presentation string
+		Incomplete   bool
+		Images       []struct {
+			Path, MIME, Digest string
+			Width, Height      int
+			Data               json.RawMessage
+		}
+	}
+	if err := json.Unmarshal(record.body, &envelope); err != nil {
+		return history.Record{}, err
+	}
+	visible.Message.Presentation = envelope.Presentation
+	visible.Message.ID, visible.Message.Role, visible.Message.Incomplete = envelope.ID, envelope.Role, envelope.Incomplete
+	for _, image := range envelope.Images {
+		var imageBytes int64
+		if raw := image.Data; len(raw) >= 2 && raw[0] == '"' {
+			imageBytes = int64((len(raw) - 2) / 4 * 3)
+			if len(raw) > 3 && raw[len(raw)-2] == '=' {
+				imageBytes--
+			}
+			if len(raw) > 4 && raw[len(raw)-3] == '=' {
+				imageBytes--
+			}
+		}
+		visible.Images = append(visible.Images, media.Metadata{Path: image.Path, MIME: image.MIME, Digest: image.Digest, Width: image.Width, Height: image.Height, Bytes: imageBytes})
+	}
+	visible.Message.Content, visible.Truncated, err = envelope.Prefix(record.refs, payloads.prefix, limit)
+	if err != nil {
+		return history.Record{}, err
+	}
+	if err := visible.Message.Check(); err != nil {
+		return history.Record{}, err
+	}
+	return visible, nil
 }

@@ -57,6 +57,7 @@ func (f *Form) Display(w, contextLength int, language locale.Language, redact fu
 		{Label: "Provider", Values: providerNames, Selected: f.Provider},
 		{Label: "Base URL", Value: redact(f.Endpoint.String())},
 		{Label: "API Key", Value: key},
+		{Label: "Mode", Values: []string{language.Text("Standard (Balanced)"), language.Text("Fastest (Nitro)"), language.Text("Cheapest (Floor)")}, Selected: f.route},
 		{Label: "Model ID", Value: redact(f.Name.String())},
 		{Label: "thinking", Values: thinking, Selected: selectedThinking, Hint: thinkingHint},
 		{Label: "effort", Values: efforts, Selected: slices.Index(efforts, f.Effort)},
@@ -74,7 +75,14 @@ func (f *Form) Display(w, contextLength int, language locale.Language, redact fu
 	for i := range rows {
 		rows[i].Label = language.Text(rows[i].Label)
 	}
-	display := view.SettingsDisplay{Title: language.Text("Model settings"), Language: language, Rows: rows, Selected: f.Row, Confirm: f.Confirm, Subject: redact(f.Name.String()), Annotation: identifiedName(f.Selection(), redact)}
+	selected := f.Row
+	if !f.openRouter() {
+		rows = slices.Delete(rows, Routing, Routing+1)
+		if selected > Routing {
+			selected--
+		}
+	}
+	display := view.SettingsDisplay{Title: language.Text("Model settings"), Language: language, Rows: rows, Selected: selected, Confirm: f.Confirm, Subject: redact(f.ModelID()), Annotation: identifiedName(f.Selection(), redact)}
 	fieldX := view.SettingsValueColumn(w)
 	if f.Editing && !f.Confirm {
 		window := f.Editor().FieldWindow(w-fieldX, f.Row == Credential)
