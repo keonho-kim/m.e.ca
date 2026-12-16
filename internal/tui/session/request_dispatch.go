@@ -32,7 +32,7 @@ func (a *app) dispatchRequest(request requestinput.Request) bool {
 		return false
 	}
 	a.compose.rememberInput(request.Text)
-	if a.team.enabled {
+	if a.team.enabled && !a.team.swarm {
 		a.chat.output.Append("> "+a.opts.Vault.Redact(request.Text)+"\n\n", false)
 	} else {
 		a.chat.output.Append((transcript.Formatter{Language: a.language, Redact: a.opts.Vault.Redact}).User(a.opts.Vault.Redact(request.Text)), false)

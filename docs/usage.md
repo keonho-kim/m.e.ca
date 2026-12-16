@@ -1,59 +1,95 @@
 # Terminal and WebUI
 
-Open a project with `meca [path]`. Choose `!model` to [connect a model](configuration.md#model-connections), then enter a request. Use a model and endpoint that support tool calls.
+Run `meca [path]` for the terminal. For the browser, [start the WebUI](#web-interface). Use `!model` to [connect a model](configuration.md#model-connections) with native tool calling.
 
 ## Commands and keyboard
 
-Type `!` to find a command or `#` to choose a skill. Use the arrow keys to move through suggestions. Enter selects a command and Tab inserts it.
+Type `!` for commands or `#` for [skills](skills.md). In the terminal, move through suggestions with the arrow keys. Enter selects a command and Tab inserts it.
 
-| Command | Action |
-| --- | --- |
-| `!model` | Choose a provider, model and reasoning settings |
-| `!mcp` | [Add or manage MCP servers](configuration.md#mcp-servers) |
-| `!language` | Choose the interface language |
-| `!dir [path]` | Browse files and select references |
-| `!skills` | Browse and preview [skills](skills.md) |
-| `!team` | Toggle team mode for the next request |
-| `!compact` | Compact an idle conversation |
-| `!new` | Start another conversation in this project |
-| `!quit` | Exit |
+| Command | Action | WebUI location |
+| --- | --- | --- |
+| `!model` | Connect a model and configure reasoning | Settings → Model |
+| `!config` | Inspect the session or open execution settings | Settings → Execution |
+| `!team` | Toggle a team for the conversation | Composer or Execution |
+| `!swarm` | Toggle delegated sessions | Execution |
+| `!mcp` | [Manage MCP servers](configuration.md#mcp-servers) | Settings → MCP servers |
+| `!language` | Choose the interface language | Header language menu |
+| `!dir [path]` | Browse files and choose references | Files tab |
+| `!skills` | Browse skill instructions and references | Skills tab or composer menu |
+| `!compact` | Summarize the active context of an idle conversation | Composer command |
+| `!new` | Start a new terminal conversation | Use the new conversation button |
+| `!quit` | Exit the terminal | Close the browser tab to disconnect |
+
+## Execution modes
+
+| Mode | Who handles the request | When to use it |
+| --- | --- | --- |
+| Single | One agent works in the selected conversation. | A focused change or question |
+| Team | Two agents start together and can invite others. They share the project and public discussion while keeping private contexts. | Work that needs ongoing coordination |
+| Swarm | A parent delegates assignments to private Single or Team sessions and reports back in the same chat. | Several deliverables or steps with dependencies |
+
+### Team mode
+
+Turn off Swarm before using `!team`. In the terminal, changing Team during a task affects the next request. Agents declare their work and coordinate access to shared files. Conflicting changes can wait until another agent releases the target. [Team execution](../SYSTEM.md#team-execution)
+
+### Swarm mode
+
+Use `!swarm` in an idle conversation to turn Swarm on or off. The setting persists for that conversation. Leaving Swarm restores its Team preference.
+
+- Describe the outcome and any ordering constraints. The parent chooses the assignments and their modes. It can continue a child session for follow-up work.
+- Each batch supports up to eight assignments. Two Single sessions can work at once. A Team session uses both slots. A failed prerequisite blocks its dependents.
+- Follow assignment time, mode, objective and status in the current chat. The parent receives reports in assignment order.
+- To leave during a task, stop the request with Esc in the terminal or Stop in the WebUI. Wait for the parent and children to finish stopping, then use `!swarm`. Files already changed remain changed.
+
+## Session information
+
+In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, generation speed when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Press any key to return.
+
+In the WebUI, `!config` opens execution settings. The composer status line shows usage and current work. Cache counts describe provider-reported activity. [Resource limits](configuration.md#resource-limits) explains the separate memory budget.
 
 ## During a task
 
-- Press Enter to send and Shift+Enter for a new line. While MECA is working, Enter steers the current request at the next safe point. Tab queues a follow-up. Messages with images join the queue.
-- Use Shift+Up or Shift+Left to edit the last queued request. Enter saves it, Esc cancels the edit and Ctrl+Backspace deletes the item.
-- Esc closes the foreground menu or stops active work. Completed changes remain in place. Check the result before retrying a command.
-- Ctrl+G toggles **Fold thinking** during a single-agent conversation. It changes what you see. Model reasoning is configured separately in `!model`.
-- Ctrl+O toggles tool output. Page Up and Page Down scroll the conversation. MECA loads large originals as you read them.
+In the terminal, press Enter to send or Shift+Enter for a new line. During execution, Enter steers the current request at the next safe point. Tab queues a follow-up. Messages with images join the queue.
+
+- Shift+Up or Shift+Left edits the last queued request. Enter saves, Esc cancels the edit and Ctrl+Backspace removes the item.
+- Esc closes a foreground menu or stops active work. Check for partial effects before retrying.
+- Ctrl+G toggles **Fold thinking** in a single-agent conversation. Use `!model` for reasoning settings.
+- Ctrl+O toggles tool output. Page Up and Page Down scroll the conversation. Large originals load in pages.
 
 ## Files and images
 
-In `!dir`, use arrows to navigate, Space to select and Shift+Tab to switch focus. File references supply paths. The agent reads the content it needs.
+In `!dir`, navigate with the arrow keys, select with Space and switch focus with Shift+Tab. References supply paths. The agent reads the content it needs.
 
-Attach a clipboard image with Alt+V or Ctrl+V on macOS. Image input requires a compatible model. Inspect attachments before sending them to a remote provider.
+Paste an image with Alt+V or Ctrl+V on macOS. Image input requires a compatible model. Review attachments before sending them to a remote provider.
 
-## Team mode
+## Find and manage saved conversations
 
-Turn on `!team` for work that can be divided into independent parts. Two agents start together and can invite others. They share files and public discussion while keeping separate working contexts. [Team execution](../SYSTEM.md#team-execution)
+Run `meca resume` to browse projects and conversations.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+F | Search by title, project or session ID. Esc clears the filter. |
+| Ctrl+R | Rename the selected conversation. |
+| Ctrl+P | Toggle its pin. Pinned conversations appear first on the next listing. |
+| Ctrl+B | Branch into a separate text conversation. Choose how many completed answers to step back with Up or Down, then press Enter. |
+
+Branching requires a completed answer. A branch carries the summary and visible user and assistant text from the active context, subject to a 16 MiB read budget. It leaves the working files in place. Tool calls, images and charges stay with the original conversation.
 
 ## Web interface
 
-Start `meca /path/to/project --server --ui` using `full`. Open [the local WebUI](http://127.0.0.1:8787/ui/) and sign in with the server token. Use the printed URL if the server has a different address.
+Start `meca /path/to/project --server --ui` with `full`. Open the printed URL, normally [the local WebUI](http://127.0.0.1:8787/ui/), and enter the current server token.
 
-Choose a workspace and conversation in the sidebar. Use the header tabs for chat, files and skills. Open Settings to choose a model, manage MCP servers or change execution settings.
+- Choose a workspace and conversation in the sidebar. The first request can create a conversation. Search saved messages from the chat header.
+- Use Enter to send or steer, Shift+Enter for a new line and Ctrl+Enter or Cmd+Enter to queue a follow-up while a task runs.
+- Open **Files** to browse, preview or edit a document. Open the folder tree to navigate or choose a move destination. Preview uses the current draft. Save or discard edits before switching away. If the file changed on disk, review the current version before saving again.
+- Open **Skills** to inspect instructions or insert a mention. Use the composer menu to attach images.
 
 ### WebUI commands and settings
 
-| Command | UI |
-| --- | --- |
-| !model | Settings → Model |
-| !mcp | Settings → MCP servers |
-| !team | Composer team toggle / Execution settings |
-| !language | Header language menu |
-| !dir [path] | Files tab |
-| !skills | Skills tab / plus menu |
-| !compact | Idle-conversation compaction |
+Press Ctrl+K or Cmd+K in the composer to open the command palette. Choose a skill to preview a linked reference, or choose an MCP server and list tools, resources or prompts. Listing can connect to the server. Inserting a reference keeps the current draft and leaves submission to you.
 
-Closing the browser leaves accepted tasks running. Reconnect to the same workspace to review results. Unsent drafts and queued browser input belong to the open page. If the server restarts, sign in with the new token.
+The [command table](#commands-and-keyboard) lists the corresponding controls. Use `!` and `#` for quick selection.
+
+Closing the tab leaves accepted server tasks running. Reconnect to review saved results. Unsent drafts and queued browser input belong to the open page. After a server restart, sign in with the new token.
 
 [Server access](server.md#authentication-and-network) · [Configuration](configuration.md) · [Automation](cli.md)

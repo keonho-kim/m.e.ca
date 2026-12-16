@@ -7,12 +7,14 @@ package local
 import (
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 
 	"io"
 	"os"
-	"strings"
 	"syscall"
+	"unicode/utf8"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/tools/local/process"
@@ -51,27 +53,7 @@ func (e *Executor) CommandCapture(ctx context.Context, id string) (json.RawMessa
 		release()
 		return nil, faults.Errorf(diagcatalog.LocalCommandOutputIsAlreadyBorrowedForCommit)
 	}
-	for i, path := range []string{output.StdoutPath, output.StderrPath} {
-		if path == "" {
-			continue
-		}
-		expected := output.StdoutCapturedBytes
-		if i == 1 {
-			expected = output.StderrCapturedBytes
-		}
-		text, readErr := readCaptureText(ctx, path, expected)
-		if readErr != nil {
-			release()
-			return nil, readErr
-		}
-		if i == 0 {
-			output.Stdout = text
-		} else {
-			output.Stderr = text
-		}
-	}
-	output.StdoutPath, output.StderrPath = "", ""
-	body, err := json.Marshal(output)
+	body, err := captureJSON(ctx, output)
 	if err != nil {
 		release()
 		return nil, err
@@ -80,47 +62,96 @@ func (e *Executor) CommandCapture(ctx context.Context, id string) (json.RawMessa
 	return body, nil
 }
 
-func readCaptureText(ctx context.Context, path string, expected int) (result string, err error) {
+// Encode directly into the journal value. Neither channel needs a full intermediate string.
+func captureJSON(ctx context.Context, out process.Output) ([]byte, error) {
+	paths := [2]string{out.StdoutPath, out.StderrPath}
+	out.StdoutPath, out.StderrPath = "", ""
+	texts := [2]string{out.Stdout, out.Stderr}
+	out.Stdout, out.Stderr = "", ""
+	meta, err := jsonv2.Marshal(struct {
+		process.Output
+		Stdout string `json:"Stdout,omitempty"`
+		Stderr string `json:"Stderr,omitempty"`
+	}{Output: out})
+	if err != nil {
+		return nil, err
+	}
+	size := out.StdoutCapturedBytes + out.StderrCapturedBytes
+	b := make([]byte, 0, len(meta)+size+size/16+64)
+	b = append(b, meta[:len(meta)-1]...)
+	for i, key := range []string{`,"Stdout":`, `,"Stderr":`} {
+		b = append(b, key...)
+		if paths[i] == "" {
+			b, _ = jsontext.AppendQuote(b, texts[i])
+			continue
+		}
+		expected := out.StdoutCapturedBytes
+		if i == 1 {
+			expected = out.StderrCapturedBytes
+		}
+		b, err = appendCapture(ctx, b, paths[i], expected)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return append(b, '}'), nil
+}
+
+func appendCapture(ctx context.Context, b []byte, path string, expected int) (result []byte, err error) {
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return nil, err
 	}
 	if expected < 0 || expected > maxArtifactBytes {
-		return "", faults.Errorf(diagcatalog.LocalInvalidCapturedLogSize)
+		return nil, faults.Errorf(diagcatalog.LocalInvalidCapturedLogSize)
 	}
 	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer func() { err = errors.Join(err, file.Close()) }()
 	info, err := file.Stat()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if !info.Mode().IsRegular() || info.Size() != int64(expected) {
-		return "", faults.Errorf(diagcatalog.LocalCapturedLogChangedBeforeItsDurableRecord)
+		return nil, faults.Errorf(diagcatalog.LocalCapturedLogChangedBeforeItsDurableRecord)
 	}
-	var text strings.Builder
-	text.Grow(int(info.Size()))
+	b = append(b, '"')
 	buffer := make([]byte, 64<<10)
-	for text.Len() < expected {
+	var quoted []byte
+	left, carry := expected, 0
+	for left > 0 {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return nil, err
 		}
-		n, err := file.Read(buffer[:min(len(buffer), expected-text.Len())])
-		text.Write(buffer[:n])
-		if err != nil && !errors.Is(err, io.EOF) {
-			return "", err
+		n, err := io.ReadFull(file, buffer[carry:carry+min(len(buffer)-carry, left)])
+		if err != nil {
+			return nil, errors.Join(err, faults.Errorf(diagcatalog.LocalCapturedLogChangedWhileReading))
 		}
-		if n == 0 || err != nil && text.Len() != expected {
-			return "", faults.Errorf(diagcatalog.LocalCapturedLogChangedWhileReading)
+		left -= n
+		total := carry + n
+		end := total
+		if left > 0 {
+			start := total - 1
+			for start > 0 && total-start < utf8.UTFMax && !utf8.RuneStart(buffer[start]) {
+				start--
+			}
+			if !utf8.FullRune(buffer[start:total]) {
+				end = start
+			}
 		}
+		// AppendQuote preserves the existing replacement policy for malformed UTF-8.
+		quoted, _ = jsontext.AppendQuote(quoted[:0], buffer[:end])
+		b = append(b, quoted[1:len(quoted)-1]...)
+		carry = copy(buffer, buffer[end:total])
 	}
 	after, err := os.Lstat(path)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if !os.SameFile(info, after) || after.Size() != info.Size() || !after.ModTime().Equal(info.ModTime()) {
-		return "", faults.Errorf(diagcatalog.LocalCapturedLogChangedWhileReading)
+		return nil, faults.Errorf(diagcatalog.LocalCapturedLogChangedWhileReading)
 	}
-	return text.String(), ctx.Err()
+	b = append(b, '"')
+	return b, ctx.Err()
 }

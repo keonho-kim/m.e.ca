@@ -6,13 +6,12 @@ package run
 
 import (
 	"context"
-
-	"github.com/keonho-kim/meca/internal/agent/presentation"
-
 	"time"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/presentation"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -20,6 +19,7 @@ import (
 )
 
 type execution struct {
+	repetition              repetition
 	context                 contextState
 	code                    *codeExecution
 	codeArgumentCorrections int
@@ -42,7 +42,7 @@ type execution struct {
 func (r Runner) Run(ctx context.Context, input string, emit func(runrecord.Event) error) (result Result, err error) {
 	ctx, _ = presentation.Scope(ctx)
 	started := time.Now()
-	ctx = diagnostics.WithRedactor(ctx, r.Redact)
+	ctx = tool.WithSession(diagnostics.WithRedactor(ctx, r.Redact), r.Session)
 	if emit == nil {
 		return result, faults.Errorf(diagcatalog.RunExecutionDependenciesAreRequired)
 	}

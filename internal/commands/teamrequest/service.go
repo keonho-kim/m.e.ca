@@ -6,13 +6,13 @@ package teamrequest
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/host"
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	agentsession "github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/team"
+	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/skills"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
@@ -33,6 +33,8 @@ type LocalOptions struct {
 	Images chan struct{}
 }
 type Service struct {
+	Spawn       func(context.Context, string, string, string) (Worker, error)
+	assignments []string
 	Repository  team.Repository
 	Open        func(context.Context, string) (Child, error)
 	NewTools    func(LocalOptions) (teamtools.Local, error)

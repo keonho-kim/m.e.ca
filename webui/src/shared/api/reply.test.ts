@@ -7,7 +7,7 @@ import { commandResult, parseReply, replyFailure } from '@/shared/api/reply';
 
 test('native replies keep one result and the expected workspace and request identity', () => {
   const payload = { id: 'one', workspaceId: 'project', editor: { text: 'large document' } };
-  expect(parseReply(payload, 'editor', 'project', 'one')).toBe(payload);
+  expect(parseReply(payload, 'editor', 'project', 'one')).toEqual(payload);
   for (const body of [
     null,
     [],

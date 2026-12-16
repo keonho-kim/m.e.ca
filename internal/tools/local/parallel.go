@@ -33,6 +33,13 @@ func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active
 	if calls[0].Name == "mcp" {
 		return e.planMCP(active, calls, maximum), nil
 	}
+	if calls[0].Name == "execute_command" {
+		n := e.redirectWave(active, calls, maximum-len(active))
+		if n == 0 {
+			return idle, nil
+		}
+		maximum = n + len(active)
+	}
 	if len(active) == 0 {
 		return e.planBatch(ctx, scope, calls, maximum)
 	}

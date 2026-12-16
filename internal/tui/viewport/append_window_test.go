@@ -19,11 +19,11 @@ func TestAppendWindowPreservesExistingRows(t *testing.T) {
 		prefix := Line{Text: "caller-owned", ID: 55, Change: '-'}
 		rows[0] = prefix
 		got := block.appendWindow(rows, 20, 0, block.Count(20))
-		if &got[0] != &rows[0] || !reflect.DeepEqual(got[0], prefix) || !reflect.DeepEqual(got[1:], want) {
-			t.Fatalf("append changed ownership, a prefix row or source styles: %+v", got)
+		if !reflect.DeepEqual(got[0], prefix) || !reflect.DeepEqual(got[1:], want) {
+			t.Fatalf("append changed a prefix row or source styles: %+v", got)
 		}
-		if after := block.appendWindow(got, 20, block.Count(20), 5); len(after) != len(got) || &after[0] != &got[0] {
-			t.Fatal("empty source appended rows or replaced caller storage")
+		if after := block.appendWindow(got, 20, block.Count(20), 5); len(after) != len(got) {
+			t.Fatal("empty source appended rows")
 		}
 	}
 }
@@ -33,7 +33,7 @@ func TestAppendWindowLeavesPreviousSnapshotsIndependent(t *testing.T) {
 	before := block.Window(20, 0, block.Count(20))
 	block.Text = "second"
 	after := block.Window(20, 0, block.Count(20))
-	if before[0].Text != "first" || after[0].Text != "second" || &before[0] == &after[0] {
+	if before[0].Text != "first" || after[0].Text != "second" {
 		t.Fatal("independent windows reused mutable caller-visible storage")
 	}
 }

@@ -6,6 +6,7 @@ package local
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -35,7 +36,7 @@ func TestCompletedCommandDefersCaptureUntilCommit(t *testing.T) {
 		t.Fatal("command was acknowledged before the runtime could commit it")
 	}
 	original, err := e.CommandCapture(t.Context(), id)
-	if err != nil || len(original) < 4*1024*1024 {
+	if err != nil || len(original) < 4*1024*1024 || !json.Valid(original) {
 		t.Fatal("deferred original missing", err)
 	}
 	if err = e.AcknowledgeCommand(id); err != nil {

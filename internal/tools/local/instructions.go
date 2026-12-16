@@ -7,7 +7,6 @@ package local
 import (
 	"context"
 	"errors"
-
 	"io"
 	"os"
 	"syscall"
@@ -51,11 +50,12 @@ func (e *Executor) ProjectInstructions(ctx context.Context) (text string, err er
 	if len(body) > prompt.MaxInstructionsBytes {
 		return "", faults.Errorf(diagcatalog.LocalProjectAGENTSMdGrewBeyondTheByte, prompt.MaxInstructionsBytes)
 	}
-	if _, err = prompt.Compose(prompt.Defaults().System, string(body)); err != nil {
+	text = string(body)
+	if err = prompt.CheckInstructions(text); err != nil {
 		return "", err
 	}
 	if err = ctx.Err(); err != nil {
 		return "", err
 	}
-	return e.redact(string(body)), nil
+	return e.redact(text), nil
 }

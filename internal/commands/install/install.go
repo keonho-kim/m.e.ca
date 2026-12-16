@@ -22,6 +22,8 @@ type Options struct {
 	Home, Executable, Shell, Path string
 	// PrepareExtension runs after the base installation succeeds while its state is still leased.
 	PrepareExtension func(context.Context, string) error
+	// CheckState verifies all target sessions before any release content changes.
+	CheckState func(context.Context, string) error
 	// MigrateState runs after binary publication while exclusive state leases remain held.
 	MigrateState func(context.Context, string) error
 }
@@ -94,6 +96,14 @@ func Install(ctx context.Context, options Options) (result Installed, err error)
 	if err != nil {
 		return result, err
 	}
+	if options.CheckState != nil {
+		if err := options.CheckState(ctx, state.Name()); err != nil {
+			return result, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
 	if err := credentials.Prepare(ctx, state.Name()); err != nil {
 		return result, err
 	}
@@ -108,6 +118,9 @@ func Install(ctx context.Context, options Options) (result Installed, err error)
 		next.Profiles = append(next.Profiles, profile.registration)
 	}
 	// Record ownership first so interrupted installation remains removable.
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
 	if err := saveReceipt(options.Home, next); err != nil {
 		return result, err
 	}

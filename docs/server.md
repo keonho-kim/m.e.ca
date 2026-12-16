@@ -10,11 +10,19 @@ meca /path/to/project --server --ui
 meca /path/to/project --server --protocol grpc --listen 127.0.0.1:8788
 ```
 
-Use `server` or `full` for the API. Only `full` includes `--ui`. The default listener is `127.0.0.1:8787`. Set `--concurrency N` to allow more than one active task across workspaces. Each session runs one task at a time. Overlapping changes may still wait for workspace access.
+Use `server` or `full` for the API. Only `full` includes `--ui`. Pass the project path before the flags.
+
+| Option | Behavior |
+| --- | --- |
+| `--listen IP:port` | Bind to `127.0.0.1:8787` by default. |
+| `--session ID` | Select a saved conversation in the startup project. |
+| `--concurrency N` | Limit active tasks across workspaces. The default is one. Each session runs at most one task at a time. |
+| `--protocol` | Choose `sse` (default), `socket` or `grpc`. HTTP commands and SSE remain available. |
+| `--external-host` | Allow trusted applications to register [model and tool catalogs](host.md). |
 
 ## Authentication and network
 
-MECA prints a new server token at startup and stores it in `~/.meca/server.token` unless you set `--token-file`. Send it in the Authorization header for HTTP, SSE and RPC. Keep the token private. Authenticated clients can initiate host commands.
+MECA prints a new server token at startup and stores it in `~/.meca/server.token` unless you set `--token-file`. Pass `Authorization: Bearer <token>` for HTTP, SSE and RPC. Keep the token private. Authenticated clients can initiate host commands.
 
 Outside loopback, provide both `--tls-cert` and `--tls-key`. Use repeatable `--allow-host` and `--allow-origin` options for exact additional authorities and origins.
 
@@ -29,7 +37,7 @@ curl -sS http://127.0.0.1:8787/v1/command \
   -d '{"id":"new-session","selectSession":{"create":true}}'
 ```
 
-Choose a model with `setModel` if no default is available. Submit the following JSON with the returned session ID and a unique request key.
+Read the session ID from `state.session.id`. If no model is available, use `setModel` with `sessionId` for this conversation or `defaultModel: true` for the global default. Submit the next command with a caller-generated `start.key` of 8–128 bytes.
 
 ```json
 {"id":"submit","start":{"sessionId":"<returned-session-id>","key":"<stable-request-key>","text":"Review README"}}
@@ -37,22 +45,39 @@ Choose a model with `setModel` if no default is available. Submit the following 
 
 | Task | Operations |
 | --- | --- |
+| Inspect the runtime | `capabilities`, `resources`, `commandCatalog`, `parseInput` |
 | Choose a workspace | `listWorkspaces`, `addWorkspace`, `browseFolders` |
-| Restore a conversation | `listSessions`, `selectSession`, `state` |
-| Configure a model | `providers`, `discoverModels`, `diagnoseModel`, `setModel` |
-| Work with files | `directory`, `mutateFile`, `lookupMutation` |
-| Read skills | `listSkills`, `getSkill`, `readSkillFile` |
-| Manage work | `start`, `listTasks`, `cancel` |
+| Manage conversations | `listSessions`, `selectSession`, `closeSession`, `deleteSession` |
+| Read a conversation | `state`, `history`, `searchHistory`, `draft`, `detail`, `historyImage` |
+| Configure execution | `providers`, `discoverModels`, `diagnoseModel`, `setModel`, `setSettings` |
+| Browse and select files | `directory`, `previewFile`, `fileSelections`, `selectFile` |
+| Edit files | `editorRead`, `editorProbe`, `editorSave`, `createFolder`, `mutateFile`, `lookupMutation` |
+| Find and read skills | `suggestSkills`, `listSkills`, `getSkill`, `readSkillFile` |
+| Connect to services | [`mcp`](#mcp-operations) |
+| Run and steer work | `start`, `lookupRequest`, `steer`, `cancel` |
+| Track execution | `listTasks`, `taskStatus`, `commands`, `sessionUsage` |
 
 Set `workspaceId` for another workspace. The optional `id` correlates a reply with a command. Inspect `reply.error` as well as the transport status. A capacity error returns HTTP 429.
 
 The [command](../api/meca/v1/control.proto), [reply](../api/meca/v1/state.proto) and [service](../api/meca/v1/service.proto) definitions specify the full contract. JSON uses lower camel case, decimal strings for 64-bit integers and Base64 for bytes.
 
+### Execution mode
+
+Set one option per command. For an idle conversation, enable [Swarm](usage.md#swarm-mode) with the following request.
+
+```json
+{"setSettings":{"sessionId":"<session-id>","swarm":true}}
+```
+
+Set `swarm` to `false` to restore the Team preference. Set `team` separately while Swarm is off. Read `state.swarm`, `state.team` and `state.assignments` to display the current mode and assignment labels. A Swarm parent uses one server task slot. Cancelling it also stops active children.
+
+Send `{"sessionUsage":{"sessionId":"<session-id>"}}` to read persisted totals in `usage`. Totals include recorded child usage. The provider can report cache reads, cache writes and cost.
+
 ## Request state and restoration
 
 Reuse the same `start.key` and unchanged input after a lost acknowledgement. Use `lookupRequest` to check admission before submitting again. Changing input requires a new key. Inspect uncertain changes before retrying a file mutation or a command.
 
-Closing the client leaves accepted tasks running. Send `cancel` with the task ID to stop work. Wait for `request_finished` and check persistence before treating the result as saved.
+Closing the client leaves accepted tasks running. Use `steer` to send additional text or paths to the current task. Send `cancel` with the task ID to stop work. Wait for `request_finished` and check persistence before treating the result as saved.
 
 ## SSE
 
@@ -85,7 +110,9 @@ Send an authenticated `mcp` command in the selected workspace and parse `mcp.res
 - `save` accepts a [server definition](configuration.md#mcp-servers) and optional `secret` or `clearSecret`. Include the current revision when updating or removing a registration.
 - Supply `name`, `scope` and `revision` for a selected server. Use `connect`, `reconnect` or `disconnect` to manage its connection. Refresh the registration if its revision is stale.
 - Encode method inputs as a JSON string in `paramsJson`. Use [tool discovery](codemode.md#mcp-tools) before `tools/call` when needed. Available methods depend on the connected server.
-- `pending` lists OAuth and elicitation questions. Use `respond` with the question ID, action and content. Each response is single-use.
+- `pending` lists OAuth and elicitation questions. Use `respond` with the question ID, action and content. Each response is single-use. [Interactive input](configuration.md#interactive-input-and-apps) explains the time limits.
+
+The [method catalog](../internal/mcp/methods.go) identifies model-visible and inspector-only operations. Clients can discover the supported methods at runtime with `catalog`.
 
 ## Browser integration
 

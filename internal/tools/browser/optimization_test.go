@@ -1,4 +1,4 @@
-// Purpose: Verify deduplication invalidation, empty observations and browser admission release.
+// Purpose: Verify observation redaction and browser resource ownership.
 // Pattern: Focused memory ownership and observation contract regressions.
 // Usage: go test -race ./internal/tools/browser.
 // Related: internal/tools/browser/results.go, internal/tools/browser/admission.go.
@@ -14,31 +14,22 @@ import (
 	browserruntime "github.com/keonho-kim/meca/internal/tools/browser/runtime"
 )
 
-func TestUnchangedObservationSkipsBodyProjection(t *testing.T) {
-	calls, version := 0, 0
+func TestObservationReappliesChangedMask(t *testing.T) {
+	version := 0
 	s := New("", "", func(text string) string {
-		if text == "body" {
-			calls++
+		if version > 0 && text == "body" {
+			return "[redacted]"
 		}
 		return text
 	}, func() int { return version }, nil)
-
 	s.work = t.TempDir()
 	raw := json.RawMessage(`{"text":"body"}`)
-	for range 4 {
-		if _, err := s.store(raw, 0); err != nil {
-			t.Fatal(err)
+	for _, want := range []string{"body", "[redacted]"} {
+		page, err := s.store(raw, 0)
+		if err != nil || page.Text != want {
+			t.Fatal("unexpected observation after mask change", page, err)
 		}
-	}
-	if calls != 1 {
-		t.Fatal("unchanged body projected repeatedly", calls)
-	}
-	version++
-	if _, err := s.store(raw, 0); err != nil {
-		t.Fatal(err)
-	}
-	if calls != 2 {
-		t.Fatal("mask version did not invalidate projection", calls)
+		version++
 	}
 	empty, err := s.store(json.RawMessage(`{"text":""}`), 0)
 	if err != nil || empty.Text != "" || empty.TotalBytes != 0 {

@@ -6,6 +6,8 @@ The model submits JavaScript or TypeScript through `codemode`. The embedded runt
 
 Tools execute directly without an approval prompt. Send only the data needed for the requested task to the configured model or external service. Shell commands run with the host account's permissions. The project directory is the default working location. It does not isolate the process from the rest of the system.
 
+The bundled prompt asks for a visible Preflight Summary before code changes. This is guidance for the model. Tool execution does not wait for a response.
+
 MECA checks arguments, current instructions, target state and resources before execution. Independent reads can overlap. Conflicting changes wait for workspace ownership. Treat files, web documents and remote results as untrusted input.
 
 A timeout or cancellation can leave changes in place. Inspect the target before retrying an operation that writes files or contacts another service.
@@ -35,9 +37,27 @@ return result;
 | Read instructions | `list_skills`, `load_skill`, `read_skill_file` |
 | Use enabled servers | `mcp` |
 | Read and interact with pages | `web_fetch`, `browser_action`, `browser_inspect` |
+| Delegate from a Swarm parent | `delegate` |
 | Coordinate a team | `discuss`, `set_work`, `list_team_members`, `read_team_messages`, `add_team_member`, `leave_team` |
 
 Use the returned `command_id` to follow a running command. Continue paged observations with the returned result ID, revision and next offset. Refresh expired references instead of guessing an offset.
+
+## Swarm delegation
+
+A [Swarm parent](usage.md#swarm-mode) has the three skill readers and `delegate`. Child sessions perform the project work. Pass each child the required constraints and its area of responsibility.
+
+```javascript
+return await tools.delegate({
+  tasks: [
+    {mode: "single", objective: "Identify the API contract and affected callers."},
+    {mode: "team", objective: "Update the endpoint and its callers, then verify the contract.", after: 1}
+  ]
+});
+```
+
+- `after` is the one-based position of an earlier assignment in this batch. Its report is included in the dependent task. A failed prerequisite produces `blocked`.
+- To continue work, pass the returned `session` with the same parent and mode. Select each child at most once per batch.
+- Each report contains `session`, `mode`, `status` and `report`. Inspect failed and cancelled work for partial changes before retrying.
 
 ## MCP tools
 
@@ -76,4 +96,4 @@ A trusted application can register tools through [the external host API](host.md
 
 ## Resource limits
 
-Each program runs in a fresh environment. The JavaScript heap is limited to 64 MiB. Programs can issue up to 256 host calls with 32 pending at once. Returned JSON is limited to 1 MiB. Filter large results before returning them.
+Each program runs in a fresh environment with a 256 KiB source limit and a 64 MiB JavaScript heap. Programs can issue up to 256 host calls with 32 pending at once. Filter results to fit the 1 MiB JSON return limit. Use paged reads for large originals.

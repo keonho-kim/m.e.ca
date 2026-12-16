@@ -46,6 +46,25 @@ test('task and file observers share one connection and release it after the last
   expect(TestSocket.all[0]?.closed).toBe(true);
   expect(clock.pending.size).toBe(0);
 });
+test('a local server remains reachable when the browser reports no internet', async () => {
+  fixture();
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+  try {
+    stops.push(
+      subscribeEventStream({
+        connect: async () => ({ url: '/events', events: {} }),
+        status: () => {},
+        failed: () => true,
+      })
+    );
+    await settleStream();
+    expect(TestSocket.all[0]?.sent).toHaveLength(1);
+  } finally {
+    if (previous) Object.defineProperty(navigator, 'onLine', previous);
+    else Reflect.deleteProperty(navigator, 'onLine');
+  }
+});
 test('failed reconnect preparation schedules a fresh attempt', async () => {
   const clock = fixture();
   let attempts = 0;

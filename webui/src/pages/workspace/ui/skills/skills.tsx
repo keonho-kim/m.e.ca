@@ -17,7 +17,7 @@ import { Toolbar } from '@astryxdesign/core/Toolbar';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
-import { reportError } from '@/entities/server-session';
+import { skillPath } from '@/pages/workspace/model/skill-path';
 import type { Target } from '@/pages/workspace/model/store';
 import { SkillList } from '@/pages/workspace/ui/skills/skill-list';
 import { call } from '@/shared/api';
@@ -70,15 +70,11 @@ export default function Skills({
       ).skillFile,
   });
   const openReference = (href: string) => {
-    try {
-      const url = new URL(href, `https://skill.invalid/${file || 'SKILL.md'}`);
-      if (url.origin !== 'https://skill.invalid') return;
-      setFile(decodeURIComponent(url.pathname.slice(1)));
-      setOffset('0');
-      setRevision('');
-    } catch (error) {
-      reportError(error);
-    }
+    const path = skillPath(href, file);
+    if (!path) return;
+    setFile(path);
+    setOffset('0');
+    setRevision('');
   };
   const list = (
     <SkillList

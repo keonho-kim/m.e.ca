@@ -9,8 +9,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/host"
-
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/run"
@@ -20,6 +18,7 @@ import (
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
@@ -34,7 +33,7 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		return Task{}, err
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
-	r := &request{releaseCapacity: release, teamEnabled: c.TeamEnabled && !compactOnly, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
+	r := &request{releaseCapacity: release, teamEnabled: c.TeamEnabled && !c.SwarmEnabled && !compactOnly, swarmEnabled: c.SwarmEnabled && !compactOnly, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
 	r.task.Status = "running"
 	r.task.Persistence = PersistencePending
 	if s.requests.active == nil {
@@ -94,6 +93,11 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 		if !r.teamEnabled {
 			var err error
 			input := agentrequest.New(options)
+			if r.swarmEnabled {
+				id := options.Session.ID
+				options.AssignmentsChanged = func() { s.notice(id, "swarm_changed") }
+				input = c.Team.Swarm(options)
+			}
 			options.Images = nil
 			result, err = agentsession.Execute(ctx, input, emit)
 			return err

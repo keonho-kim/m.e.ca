@@ -14,17 +14,17 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/media"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/host"
-	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
-
 	"github.com/keonho-kim/meca/internal/commands"
 	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
+	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 )
 
 type request struct {
 	teamEnabled      bool
+	swarmEnabled     bool
 	compactOnly      bool
 	releaseCapacity  func()
 	draftCleanup     error

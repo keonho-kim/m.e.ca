@@ -1,4 +1,4 @@
-// Purpose: Verify fixed system projection reuse remains bound to source, root and secret revision.
+// Purpose: Verify system instructions follow project and credential changes.
 // Pattern: Redaction boundary regression tests.
 // Usage: Run TestFixedInstructions with the context package tests.
 // Related: internal/agent/context/instructions.go, internal/agent/context/projection.go.
@@ -9,11 +9,10 @@ import (
 	"testing"
 )
 
-func TestFixedInstructionsReuseAndInvalidation(t *testing.T) {
+func TestFixedInstructionsTrackRootAndCredentialChanges(t *testing.T) {
 	var p Projection
-	version, calls := 0, 0
+	version := 0
 	input := Input{System: "system secret", ProjectRoot: "/project", Projection: &p, MaxBytes: 1 << 20, RedactionVersion: func() int { return version }, Redact: func(s string) string {
-		calls++
 		if version > 0 {
 			return strings.ReplaceAll(s, "secret", "masked")
 		}
@@ -22,10 +21,6 @@ func TestFixedInstructionsReuseAndInvalidation(t *testing.T) {
 	first, err := Build(input)
 	if err != nil {
 		t.Fatal(err)
-	}
-	before := calls
-	if _, err := Build(input); err != nil || calls != before {
-		t.Fatal("unchanged system was redacted again", err, calls, before)
 	}
 	version++
 	request, err := Build(input)

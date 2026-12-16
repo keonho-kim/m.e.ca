@@ -47,5 +47,11 @@ func (d *Decoder) setUsage(value *usage, state *native.State) error {
 		}
 	}
 	state.Usage = &modelapi.TokenUsage{Input: input, Output: *d.usage.Output}
+	if d.usage.Cached != nil {
+		state.Usage.CacheRead = *d.usage.Cached
+	}
+	if d.usage.Created != nil {
+		state.Usage.CacheWrite = *d.usage.Created
+	}
 	return state.Usage.Check()
 }

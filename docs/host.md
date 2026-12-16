@@ -2,20 +2,20 @@
 
 ## Server clients, providers and execution hosts
 
-A client uses `--server` to submit work. Enable `--external-host` when a trusted application also needs to answer calls from MECA. For example, an editor can supply its own model connection or a tool that modifies the active document.
+Use [the server API](server.md) to submit work, read state and follow progress. Built-in providers and [MCP servers](configuration.md#mcp-servers) work directly with MECA. Enable `--external-host` when a trusted application also needs to answer calls from MECA. For example, an editor can supply its own model connection or a tool that modifies the active document.
 
 MECA manages context, scheduling and history. The application manages its provider credentials, document access and execution resources. For a normal provider connection, use [model settings](configuration.md#model-connections).
 
 ## Connection and request sequence
 
-For a local example, start the server in one terminal. In a second terminal at the repository root, supply the server token through `MECA_TOKEN` and run the mock.
+Start MECA in one terminal. In a second terminal at the repository root, run the reference host under the same account. This example uses the default listener and token path.
 
 ```sh
 # Terminal 1
 meca /path/to/project --server --external-host
 
-# Terminal 2, with MECA_TOKEN set
-bun run --cwd examples/host mock
+# Terminal 2
+MECA_TOKEN="$(cat ~/.meca/server.token)" bun run --cwd examples/host mock
 ```
 
 The [mock](../examples/host/mock.ts) provides a fixed model response. Select app `example`, reference `chat`, version `v1` and model ID `example-model`. Use the [TypeScript client](../examples/host/client.ts) as a reference for registration and replies.
@@ -26,7 +26,7 @@ Start the [server](server.md#startup) with the host flag. Supply its current Bea
 
 ## Registration and protocol
 
-Register an immutable model or tool catalog, then subscribe to private events before submitting work. Use a new catalog version for changed definitions. Keep the returned connection ID for this connection only.
+Register an immutable model or tool catalog, then subscribe to private events before submitting work. See the [wire contract](../api/meca/v1/host.proto) for the envelope fields. Use a new catalog version for changed definitions. Keep the returned connection ID for this connection only.
 
 | Identifier | Meaning |
 | --- | --- |
@@ -75,7 +75,7 @@ The following example requires a separate app catalog that provides a canvas too
 
 ## Private calls and payloads
 
-Payloads are UTF-8 JSON described by the exported values in `internal/host`, `internal/provider/external` and `internal/tools/external`. Preserve the exact field names in each contract.
+Payloads are UTF-8 JSON. The [registry](../internal/host/contracts.go), [model adapter](../internal/provider/external/) and [tool adapter](../internal/tools/external/) define their contents. Preserve the exact field names in each contract.
 
 | Kind | Input | Terminal result |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Bind each preparation to its original arguments, connection and target revision.
 
 ## Ordering, reconnect and limits
 
-Respond with contiguous sequence numbers starting at 1. Retry a lost acknowledgement with identical response bytes. Reconnect using the last complete event cursor. For a multipart message, advance only after receiving the final part.
+The registry allows 16 concurrent calls, 64 MiB per payload and 8 MiB per event. Respond with contiguous sequence numbers starting at 1. Retry a lost acknowledgement with identical response bytes. Reconnect using the last complete event cursor. For a multipart message, advance only after receiving the final part.
 
 Never repeat an effect just because delivery failed. After process restart, inspect the actual target before resuming. The app's response acknowledgement and MECA's durable task completion are separate signals.
 

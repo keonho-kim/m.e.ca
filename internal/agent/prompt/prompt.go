@@ -15,7 +15,7 @@ import (
 const MaxInstructionsBytes = 16 * 1024 * 1024
 
 func Compose(base, instructions string) (string, error) {
-	if err := checkInstructions(instructions); err != nil {
+	if err := CheckInstructions(instructions); err != nil {
 		return "", err
 	}
 	if err := CheckTemplate(base); err != nil {
@@ -27,7 +27,7 @@ func Compose(base, instructions string) (string, error) {
 	return base + "\n\nProject instructions from project-root AGENTS.md:\n" + instructions, nil
 }
 
-func checkInstructions(instructions string) error {
+func CheckInstructions(instructions string) error {
 	if len(instructions) > MaxInstructionsBytes || !utf8.ValidString(instructions) || strings.ContainsRune(instructions, 0) {
 		return faults.Errorf(diagcatalog.PromptProjectAGENTSMdExceedsTheInstructionLimit)
 	}

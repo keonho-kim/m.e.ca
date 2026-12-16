@@ -124,6 +124,8 @@ message Snapshot {
   string language = 15;
   repeated Event activity = 16;
   bool activity_truncated = 17;
+  bool swarm = 19;
+  repeated string assignments = 20;
 }
 message HistoryItem {
   string presentation = 12;

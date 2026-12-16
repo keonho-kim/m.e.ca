@@ -22,6 +22,8 @@ var catalog = []struct {
 	{"!new", "New session", NewSession},
 	{"!quit", "Exit application", Exit},
 	{"!team", "Toggle team mode", Team},
+	{"!swarm", "Toggle orchestrated sessions", Swarm},
+	{"!config", "Session and runtime information", Config},
 	{"!skills", "Skills · descriptions · instructions", Skills},
 	{compactCommand, "Compact conversation context", Compact},
 	{"!mcp", "MCP servers", MCP},

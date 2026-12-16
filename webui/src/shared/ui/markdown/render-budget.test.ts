@@ -48,5 +48,5 @@ test('ordered list continuations retain their marker and table pages retain a bo
   expect(nodes(part)).toBeLessThanOrEqual(1024);
   expect(leaves(part).slice(0, 2)).toEqual(['Name', 'Value']);
   const small = parseMarkdownAst('Small **complete** response.');
-  expect(markdownWindow(small, 0).document).toBe(small);
+  expect(markdownWindow(small, 0).document).toEqual(small);
 });

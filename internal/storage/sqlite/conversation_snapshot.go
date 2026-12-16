@@ -22,6 +22,7 @@ const (
 )
 
 type conversationReference struct {
+	pinned  bool
 	id      string
 	updated time.Time
 }
@@ -70,7 +71,9 @@ func (p *conversationPages) put(project string, refs []conversationReference) (s
 	value := conversationSnapshot{project: project, refs: refs, expires: now.Add(conversationPageLifetime), used: now}
 	total := value.bytes()
 	for id, previous := range p.values {
-		if previous.project == project && slices.EqualFunc(previous.refs, refs, func(a, b conversationReference) bool { return a.id == b.id && a.updated.Equal(b.updated) }) {
+		if previous.project == project && slices.EqualFunc(previous.refs, refs, func(a, b conversationReference) bool {
+			return a.id == b.id && a.pinned == b.pinned && a.updated.Equal(b.updated)
+		}) {
 			previous.expires = now.Add(conversationPageLifetime)
 			previous.used = now
 			p.values[id] = previous

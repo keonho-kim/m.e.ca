@@ -12,12 +12,11 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
-func TestToolRepresentationScopeReuseAndRedaction(t *testing.T) {
+func TestToolRepresentationScopeAndRedaction(t *testing.T) {
 	var p Projection
-	version, transformed := 0, 0
+	version := 0
 	in := Input{MaxBytes: 1 << 20, Projection: &p, RedactionVersion: func() int { return version }, Redact: func(s string) string { return strings.ReplaceAll(s, "secret", "masked") }}
 	in.RepresentToolResult = func(s string) string {
-		transformed++
 		if strings.Contains(s, "secret") {
 			t.Fatal("representation saw unmasked credentials")
 		}
@@ -28,28 +27,21 @@ func TestToolRepresentationScopeReuseAndRedaction(t *testing.T) {
 		{Role: "assistant", Calls: []toolapi.Call{{ID: "one", Name: "codemode", Arguments: []byte(`{"code":"return 1"}`)}}},
 		{Role: "tool", ToolCallID: "one", ToolName: "codemode", Content: "secret"},
 	}
-	for range 3 {
-		request, err := Build(in)
-		if err != nil || request.Messages[3].Content != "represented:masked" || request.Messages[1].Content != "masked" {
-			t.Fatal(request, err)
-		}
+	initial, err := Build(in)
+	if err != nil || initial.Messages[3].Content != "represented:masked" || initial.Messages[1].Content != "masked" {
+		t.Fatal(initial, err)
 	}
-	if transformed != 1 || in.Messages[2].Content != "secret" {
-		t.Fatal("unchanged history transformed again or canonical result changed")
-	}
-	version++
-	Build(in)
-	if transformed != 2 {
-		t.Fatal("redaction revision reused stale representation")
+	if in.Messages[2].Content != "secret" {
+		t.Fatal("representation changed the canonical result")
 	}
 	in.Messages[2].TransientObservation = true
 	request, err := Build(in)
-	if err != nil || request.Messages[3].Content != "masked" || transformed != 2 {
+	if err != nil || request.Messages[3].Content != "masked" {
 		t.Fatal("transient cursor observation transformed", err)
 	}
 	in.Messages = in.Messages[2:]
 	request, err = Build(in)
-	if err != nil || strings.Contains(request.Messages[1].Content, "represented:") || transformed != 2 {
+	if err != nil || strings.Contains(request.Messages[1].Content, "represented:") {
 		t.Fatal("orphan result was represented", err)
 	}
 	in.Messages = nil

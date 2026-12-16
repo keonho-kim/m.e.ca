@@ -13,6 +13,8 @@ import (
 	"github.com/keonho-kim/meca/internal/commands/install"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/storage/capacity"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 )
@@ -34,8 +36,18 @@ func maintenance(ctx context.Context, mode startup.Mode, home string) error {
 	}
 	options := install.Options{Home: home, Executable: executable, Shell: os.Getenv("SHELL"), Path: os.Getenv("PATH")}
 	if mode.MigrateSessions {
+		var checked sqlite.MigrationSummary
+		options.CheckState = func(ctx context.Context, state string) error {
+			if err := capacity.CheckFree(state, 1<<30); err != nil {
+				return fault.Errorf(diag.UpgradeSpace, state, err)
+			}
+			summary, err := sqlite.InspectSessions(ctx, filepath.Join(state, "sessions"))
+			checked = summary
+			return err
+		}
 		options.MigrateState = func(ctx context.Context, state string) error {
-			_, err := sqlite.MigrateSessions(ctx, filepath.Join(state, "sessions"))
+			summary, err := sqlite.ApplySessionMigrations(ctx, filepath.Join(state, "sessions"), checked)
+			fmt.Fprintf(os.Stdout, "Sessions inspected: %d, migrated: %d\n", summary.Inspected, summary.Migrated)
 			return err
 		}
 	}

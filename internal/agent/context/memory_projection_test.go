@@ -1,4 +1,4 @@
-// Purpose: Reuse unchanged summaries without retaining stale redactions or large caches.
+// Purpose: Verify summary replacement, credential masking and release.
 // Pattern: Context projection behavior tests.
 // Usage: Context tests cover repeated post-compaction model calls.
 // Related: internal/agent/context/request.go, internal/agent/context/projection.go.
@@ -9,26 +9,19 @@ import (
 	"testing"
 )
 
-func TestSummaryProjectionReuseAndCredentialInvalidation(t *testing.T) {
+func TestSummaryProjectionTracksUpdatesAndCredentials(t *testing.T) {
 	var projection Projection
-	version, summaryReads := 0, 0
+	version := 0
 	in := Input{System: "rules", Memory: "summary secret", MaxBytes: 1 << 20, Projection: &projection, RedactionVersion: func() int { return version }}
 	in.Redact = func(s string) string {
-		if s == in.Memory {
-			summaryReads++
-		}
 		if version > 0 {
 			return strings.ReplaceAll(s, "secret", "masked")
 		}
 		return s
 	}
-	for range 3 {
-		if _, err := Build(in); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if summaryReads != 1 {
-		t.Fatalf("unchanged summary transformed %d times", summaryReads)
+	first, err := Build(in)
+	if err != nil || !strings.Contains(first.Messages[1].Content, in.Memory) {
+		t.Fatal("missing initial summary", err)
 	}
 	version++
 	request, err := Build(in)

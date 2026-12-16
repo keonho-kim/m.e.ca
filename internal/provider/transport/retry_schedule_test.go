@@ -86,9 +86,9 @@ func TestAttemptsFixedScheduleKeepsLongerServerWait(t *testing.T) {
 			if len(offsets) == 4 {
 				return nil
 			}
-			return ParseError(429, nil, "2")
+			return ParseError(429, nil, "60")
 		}, nil)
-		if want := []time.Duration{0, 2 * time.Second, 5 * time.Second, 10 * time.Second}; err != nil || !slices.Equal(offsets, want) {
+		if want := []time.Duration{0, time.Minute, 2 * time.Minute, 3 * time.Minute}; err != nil || !slices.Equal(offsets, want) {
 			t.Fatalf("attempt offsets=%v, want %v; error=%v", offsets, want, err)
 		}
 	})

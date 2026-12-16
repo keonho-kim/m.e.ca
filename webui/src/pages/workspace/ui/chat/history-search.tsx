@@ -13,7 +13,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Target } from '@/pages/workspace/model/store';
-import { call, type DetailRequestJson } from '@/shared/api';
+import { call, type DetailRequestJson, type HistoryMatchJson } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { describeError } from '@/shared/lib/errors';
 
@@ -31,21 +31,29 @@ export function HistorySearch({
     [query, setQuery] = useState('');
   const results = useInfiniteQuery({
     queryKey: ['history-search', target.workspace, target.session, query],
-    initialPageParam: '',
+    initialPageParam: { cursor: '', hits: [] as HistoryMatchJson[] },
     enabled: !!query,
-    maxPages: 8,
+    maxPages: 1,
+    refetchOnReconnect: false,
     gcTime: 0,
-    queryFn: async ({ pageParam, signal }) =>
-      (
+    queryFn: async ({ pageParam, signal }) => {
+      const page = (
         await call(
           target.workspace,
-          { searchHistory: { sessionId: target.session, query, cursor: pageParam } },
+          { searchHistory: { sessionId: target.session, query, cursor: pageParam.cursor } },
           signal
         )
-      ).historyMatches,
-    getNextPageParam: (page) => page.cursor || undefined,
+      ).historyMatches;
+      // The scan cursor advances even on empty pages. Retain only the latest hits.
+      const items = page.items?.length
+        ? [...pageParam.hits, ...page.items].slice(-128)
+        : pageParam.hits;
+      return { cursor: page.cursor, items };
+    },
+    getNextPageParam: (page) =>
+      page.cursor ? { cursor: page.cursor, hits: page.items } : undefined,
   });
-  const items = results.data?.pages.flatMap((page) => page.items ?? []) ?? [];
+  const items = results.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <Dialog
       isOpen
@@ -107,8 +115,8 @@ export function HistorySearch({
             <Button
               label={t('retry')}
               onClick={() => {
-                setQuery('');
-                queueMicrotask(() => setQuery(input.trim()));
+                if (results.isFetchNextPageError) void results.fetchNextPage();
+                else void results.refetch();
               }}
             />
           )}

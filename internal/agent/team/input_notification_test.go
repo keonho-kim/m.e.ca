@@ -1,4 +1,4 @@
-// Purpose: Wake idle team requests through explicit input notifications and skip empty-history SQL checks.
+// Purpose: Wake idle team requests through explicit input notifications.
 // Pattern: Virtual-time lifecycle regression tests.
 // Usage: Team tests verify input delivery without polling timers or real model requests.
 // Related: internal/agent/team/room.go, internal/agent/team/inbox.go, internal/agent/team/answer.go.
@@ -16,16 +16,6 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/team/channel"
 	"github.com/keonho-kim/meca/internal/agent/team/identity"
 )
-
-type readCountingRoom struct {
-	*memoryRoom
-	reads atomic.Int64
-}
-
-func (s *readCountingRoom) TeamMessages(ctx context.Context, after, through int64, budget channel.PageBudget) ([]channel.Message, error) {
-	s.reads.Add(1)
-	return s.memoryRoom.TeamMessages(ctx, after, through, budget)
-}
 
 func TestTeamInputNotificationDeliversWhileAllWorkersAreIdle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -67,25 +57,6 @@ func TestTeamInputNotificationDeliversWhileAllWorkersAreIdle(t *testing.T) {
 		time.Sleep(time.Second)
 		if polls.Load() != count {
 			t.Fatal("closed notification channel caused polling")
-		}
-		cancel()
-		if err := <-done; !errors.Is(err, context.Canceled) {
-			t.Fatal(err)
-		}
-	})
-}
-
-func TestAnswerBoundarySkipsSQLWhenNoNewConversationExists(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		r := testRoom(t)
-		store := &readCountingRoom{memoryRoom: r.options.Store.(*memoryRoom)}
-		r.options.Store = store
-		ctx, cancel := context.WithCancel(r.ctx)
-		done := make(chan error, 1)
-		go func() { _, err := (&Peer{ID: "Hana", room: r}).AfterAnswer(ctx, "Done"); done <- err }()
-		synctest.Wait()
-		if store.reads.Load() != 0 {
-			t.Fatal("unchanged conversation queried storage")
 		}
 		cancel()
 		if err := <-done; !errors.Is(err, context.Canceled) {

@@ -8,8 +8,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/keonho-kim/meca/internal/host"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -20,6 +18,7 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/diagnostics"
+	"github.com/keonho-kim/meca/internal/host"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
 	"github.com/keonho-kim/meca/internal/tools/team/catalog"
 )
@@ -93,6 +92,15 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	action.Runner.Resume = true
 	action.Runner.HideThinking = true
 	action.Runner.AdmitModel, action.Runner.Deadline = peer.AdmitModel, peer.Deadline()
+	if own.AdmitModel != nil {
+		action.Runner.AdmitModel = func(ctx context.Context) (bool, error) {
+			ok, err := peer.AdmitModel(ctx)
+			if !ok || err != nil {
+				return ok, err
+			}
+			return own.AdmitModel(ctx)
+		}
+	}
 	emit := func(event runrecord.Event) error {
 		if op := event.Operation; op != nil && op.Process != nil {
 			copy := *op

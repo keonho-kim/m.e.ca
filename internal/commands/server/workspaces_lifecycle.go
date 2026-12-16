@@ -8,6 +8,8 @@ import (
 	"errors"
 	"sort"
 	"time"
+
+	"github.com/keonho-kim/meca/internal/processmemory"
 )
 
 // Four idle projects preserve recent navigation without retaining every opened database/client.
@@ -41,7 +43,12 @@ func (w *Workspaces) retireIdle() {
 		close func() error
 	}
 	var pending []retired
-	for _, e := range idle[:max(0, len(idle)-idleWorkspaces)] {
+	keep := idleWorkspaces
+	used, limit := processmemory.Reservations()
+	if limit > 0 && used >= limit-limit/8 {
+		keep = 0
+	}
+	for _, e := range idle[:max(0, len(idle)-keep)] {
 		pending = append(pending, retired{e, e.runtime.Close})
 		e.runtime = WorkspaceRuntime{}
 		e.ready = make(chan struct{})

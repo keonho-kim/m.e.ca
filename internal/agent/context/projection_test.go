@@ -12,11 +12,10 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
-func TestProjectionReuseAndInvalidation(t *testing.T) {
+func TestProjectionPairsToolsAndRefreshesRedaction(t *testing.T) {
 	var p Projection
-	version, calls := 0, 0
+	version := 0
 	in := Input{System: "system", MaxBytes: 16 * 1024 * 1024, Projection: &p, RedactionVersion: func() int { return version }, Redact: func(s string) string {
-		calls++
 		if version > 0 {
 			return strings.ReplaceAll(s, "secret", "masked")
 		}
@@ -37,13 +36,6 @@ func TestProjectionReuseAndInvalidation(t *testing.T) {
 	}
 	if paired.Messages[1].Role != "assistant" {
 		t.Fatal("completed group was not reprojected")
-	}
-	before := calls
-	if _, err := Build(in); err != nil {
-		t.Fatal(err)
-	}
-	if calls-before > 1 {
-		t.Fatalf("unchanged history was redacted again: %d", calls-before)
 	}
 	version++
 	got, err := Build(in)

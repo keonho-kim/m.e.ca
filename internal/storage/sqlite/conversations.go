@@ -32,6 +32,9 @@ type conversationOrder struct {
 
 func (o conversationOrder) Len() int { return len(o.values) }
 func (o conversationOrder) Less(i, j int) bool {
+	if o.values[i].Pinned != o.values[j].Pinned {
+		return o.values[i].Pinned
+	}
 	if o.updated[i].Equal(o.updated[j]) {
 		return o.values[i].ID > o.values[j].ID
 	}

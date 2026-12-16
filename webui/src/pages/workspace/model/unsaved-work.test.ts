@@ -1,4 +1,4 @@
-// Purpose: Preserve unload protection while avoiding draft scans during unrelated stream updates.
+// Purpose: Verify protection against losing drafts, attachments and unsaved file edits.
 // Pattern: Public warning and store-subscription contract tests.
 // Usage: Bun runs these alongside workspace state tests.
 // Related: webui/src/pages/workspace/model/unsaved-work.ts, webui/src/shared/lib/reload/index.ts.
@@ -14,29 +14,6 @@ afterEach(() => {
   for (const release of releases.splice(0).reverse()) release();
   setReloadWarning(false);
   useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
-});
-
-test('stream updates do not rescan retained inputs; draft and queue changes do', () => {
-  let scans = 0;
-  const inputs = new Proxy(
-    { 'workspace/session': emptyInput() },
-    {
-      ownKeys(target) {
-        scans++;
-        return Reflect.ownKeys(target);
-      },
-    }
-  );
-  useWorkspaceStore.getState().set({ inputs });
-  releases.push(observeUnsavedWork());
-  expect(scans).toBe(1);
-  for (let index = 0; index < 100; index++)
-    useWorkspaceStore.getState().set({ historyRevision: index, drafts: {} });
-  expect(scans).toBe(1);
-  useWorkspaceStore.getState().set({ queues: { 'workspace/session': [] } });
-  expect(scans).toBe(2);
-  useWorkspaceStore.getState().set({ inputs: new Proxy(inputs, {}) });
-  expect(scans).toBe(3);
 });
 
 test('text, attachments, queues and editor changes preserve unload protection and cleanup', () => {

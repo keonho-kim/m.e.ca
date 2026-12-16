@@ -94,6 +94,7 @@ jobs:
           version: ${{ steps.version.outputs.goreleaser }}
           args: release --clean --skip=publish
         env:
+          MECA_RELEASE_PUBLIC_KEY: ${{ vars.MECA_RELEASE_PUBLIC_KEY }}
           GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.tag }}
 
       - name: Publish verified release
@@ -102,6 +103,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MECA_RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          MECA_RELEASE_PUBLIC_KEY: ${{ vars.MECA_RELEASE_PUBLIC_KEY }}
+          MECA_RELEASE_PRIVATE_KEY: ${{ secrets.MECA_RELEASE_PRIVATE_KEY }}
+          MECA_RELEASE_PASSWORD: ${{ secrets.MECA_RELEASE_PASSWORD }}
           MECA_PREVIOUS_TAG: ${{ steps.version.outputs.previous }}
 
       - name: Summarize release

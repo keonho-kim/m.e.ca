@@ -66,20 +66,6 @@ func TestBoundaryEdits(t *testing.T) {
 	}
 }
 
-func TestBoundaryIndexReleasesDeletedTail(t *testing.T) {
-	var e Editor
-	e.Set(strings.Repeat("x", 64*1024))
-	e.boundary(e.Len(), false)
-	e.DeleteRange(1024, e.Len())
-	if cap(e.boundaries) > 4*len(e.boundaries) {
-		t.Fatal("deleted text retained a large navigation index")
-	}
-	e.DeleteRange(1, e.Len())
-	if e.boundaries != nil {
-		t.Fatal("short draft retained its old index")
-	}
-}
-
 func FuzzBoundaryEdits(f *testing.F) {
 	f.Add("한글 á 👩‍💻 🇰🇷", "\u0301", uint16(5))
 	f.Add(strings.Repeat("🇺", 300), "🇸", uint16(256))

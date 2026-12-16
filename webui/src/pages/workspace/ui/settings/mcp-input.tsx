@@ -13,6 +13,7 @@ import { useLocale } from '@/shared/i18n';
 type Question = {
   id: string;
   server: string;
+  session?: string;
   kind: string;
   payload: { url?: string; message?: string; requestedSchema?: unknown };
 };
@@ -22,7 +23,7 @@ export function MCPInput({ workspace, busy }: { workspace: string; busy: boolean
     queryKey: ['mcp-input', workspace],
     gcTime: 0,
     retry: false,
-    refetchInterval: busy ? 1000 : 10000,
+    refetchInterval: busy ? 10000 : false,
     refetchIntervalInBackground: false,
     queryFn: async ({ signal }) =>
       JSON.parse(
@@ -58,7 +59,7 @@ export function MCPInput({ workspace, busy }: { workspace: string; busy: boolean
   return (
     <>
       <Text>
-        {q.server} · {q.kind}
+        {q.server} · {q.kind} {q.session}
       </Text>
       <Text>{q.payload.message ?? ''}</Text>
       {q.payload.url && <Text>{q.payload.url}</Text>}

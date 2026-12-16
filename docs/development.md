@@ -54,7 +54,7 @@ go -C devtools run ./cmd/diagnosticscheck -C=.. ./...
 
 Use [pinned development tools](../devtools/go.mod) for dependency and dead-code reviews. Check build tags, platform-specific paths and tests before removing a symbol.
 
-Keep shared tests deterministic. Exercise observable behavior, failure recovery and resource cleanup. Use local fixtures for providers and remote tools. Keep live-model performance observations separate from release gates.
+Test a user action or public contract and its observable outcome. Include meaningful failure, security, cancellation and cleanup paths. Use local fixtures for providers and remote tools. Keep timings, allocation counts, internal object identity and visual snapshots out of functional checks.
 
 ### Tool input acceptance
 
@@ -71,12 +71,21 @@ go test -tags=godbus_no_tcp,tui ./internal/tui/session -run TestMCP
 
 ## Embedded WebUI
 
-Follow the [design contract](../webui/DESIGN.md). Edit theme and icon sources. The build generates the assets and embeds them in the full executable.
+Follow the [design contract](../webui/DESIGN.md). Edit theme and icon sources. The full build prepares the [runtime patches](../webui/patches/README.md), installs dependencies and embeds the generated assets.
+
+For frontend work, initialize dependencies before running checks or starting Vite. Repeat `deps` after a dependency or patch change.
 
 ```sh
+bun run --cwd webui deps
 bun run --cwd webui verify
-bun run --cwd webui build
-bun run --cwd webui astryx doctor --built dist
+bun run --cwd webui dev
+```
+
+For browser checks, build the embedded UI and install the matching Playwright browser. Use `playwright install` without a browser name for all supported engines.
+
+```sh
+sh scripts/test/check.sh web
+bun run --cwd webui playwright install --no-shell chromium
 sh scripts/test/check.sh browser
 ```
 

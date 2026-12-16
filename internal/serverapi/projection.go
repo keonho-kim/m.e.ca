@@ -8,13 +8,14 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/redaction"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 func task(value server.Task) *v1.Task {
@@ -23,7 +24,7 @@ func task(value server.Task) *v1.Task {
 
 func snapshot(value server.Snapshot) *v1.Snapshot {
 	value = server.BoundSnapshot(value)
-	s := &v1.Snapshot{WorkspaceId: value.Workspace, Cursor: value.Cursor, Team: value.Team, Session: wireSession(value.Session), Model: wireModel(value.Selection), Concurrency: int64(value.Concurrency), NextTask: value.NextTask, TotalTasks: int64(value.TotalTasks), Language: value.Language, ActivityTruncated: value.ActivityTruncated}
+	s := &v1.Snapshot{WorkspaceId: value.Workspace, Cursor: value.Cursor, Swarm: value.Swarm, Assignments: value.Assignments, Team: value.Team, Session: wireSession(value.Session), Model: wireModel(value.Selection), Concurrency: int64(value.Concurrency), NextTask: value.NextTask, TotalTasks: int64(value.TotalTasks), Language: value.Language, ActivityTruncated: value.ActivityTruncated}
 	for _, t := range value.Tasks {
 		s.Tasks = append(s.Tasks, task(t))
 	}
@@ -81,14 +82,14 @@ func event(value server.Event) *v1.Event {
 	result.OccurredAt, result.ErrorCode = e.OccurredAt, e.ErrorCode
 
 	if e.Usage != nil {
-		result.Usage = &v1.Usage{Input: e.Usage.Input, Output: e.Usage.Output, Cost: e.Usage.Cost}
+		result.Usage = &v1.Usage{CacheRead: e.Usage.CacheRead, CacheWrite: e.Usage.CacheWrite, Input: e.Usage.Input, Output: e.Usage.Output, Cost: e.Usage.Cost}
 	}
 	if e.Statistics != nil {
 		stats := e.Statistics
 		result.Statistics = &v1.Statistics{Concurrent: stats.Concurrent, ElapsedMillis: stats.ElapsedMillis, GenerationMillis: stats.GenerationMillis, CodeExecutions: stats.CodeExecutions, ToolExecutions: stats.ToolExecutions}
 		if stats.Usage != nil {
 			u := stats.Usage
-			result.Statistics.Usage = &v1.Usage{Input: u.Input, Output: u.Output, Cost: u.Cost}
+			result.Statistics.Usage = &v1.Usage{CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, Input: u.Input, Output: u.Output, Cost: u.Cost}
 		}
 	}
 	if e.Generation != nil {

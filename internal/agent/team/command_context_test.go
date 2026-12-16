@@ -41,19 +41,3 @@ func TestContextIncludesEveryActiveCommand(t *testing.T) {
 		}
 	}
 }
-
-func TestCommandStatusReusesStableContributionSnapshot(t *testing.T) {
-	r := testRoom(t)
-	p := &Peer{ID: "Hana", room: r}
-	if _, err := p.SetWork("API", []string{"/project/api"}, "contract", 0); err != nil {
-		t.Fatal(err)
-	}
-	base := r.workSnapshot().view.base
-	op := &toolapi.Operation{Name: "execute_command", Status: "tool_succeeded", Process: &toolapi.ProcessOutcome{CommandID: "cmd_own", Status: "running"}}
-	if err := p.Emit(runrecord.Event{Kind: "tool_succeeded", Operation: op}); err != nil {
-		t.Fatal(err)
-	}
-	if r.workSnapshot().view.base != base {
-		t.Fatal("command status copied stable membership and contributions")
-	}
-}

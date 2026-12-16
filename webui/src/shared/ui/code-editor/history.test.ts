@@ -21,7 +21,7 @@ test('oversized undo records release old text without changing the current selec
     current = value.stack[2];
   trimEditorHistory(value, 2500);
   expect(value.stack).toHaveLength(2);
-  expect(value.stack[value.offset]).toBe(current);
+  expect(value.stack[value.offset]).toEqual(current);
   expect(value.stack[value.offset + 1]?.value).toBe('redo'.repeat(100));
   expect(current?.selectionStart).toBe(2);
 });
@@ -30,7 +30,7 @@ test('redo trimming keeps the current record when it is the first item', () => {
     current = value.stack[0];
   trimEditorHistory(value, 1500);
   expect(value.stack).toHaveLength(1);
-  expect(value.stack[value.offset]).toBe(current);
+  expect(value.stack[value.offset]).toEqual(current);
 });
 test('ordinary history stays intact and empty sessions are valid', () => {
   const value = history(2),

@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-
 	"io"
 	"os"
 	"regexp"
@@ -18,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"aead.dev/minisign"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -87,10 +88,38 @@ func (c *Client) fetch(ctx context.Context, directory *os.Root, kind distributio
 	if archive.Size > maxArchiveBytes || checksums.Size > maxInfoBytes {
 		return "", errTooLarge
 	}
+	var verifier minisign.PublicKey
+	var signature []byte
+	if c.verificationKey != "" {
+		if err := verifier.UnmarshalText([]byte(c.verificationKey)); err != nil {
+			return "", faults.Errorf(diagcatalog.UpgradeSigningKey)
+		}
+		signed, err := find("checksums.txt.minisig")
+		if err != nil {
+			return "", err
+		}
+		if signed.Size > 65536 {
+			return "", errTooLarge
+		}
+		err = c.read(ctx, assetPath(signed), "application/octet-stream", func(reader io.Reader) error {
+			var readErr error
+			signature, readErr = io.ReadAll(io.LimitReader(reader, 65537))
+			if len(signature) > 65536 {
+				return errTooLarge
+			}
+			return readErr
+		})
+		if err != nil {
+			return "", err
+		}
+	}
 	var expected string
 	err = c.read(ctx, assetPath(checksums), "application/octet-stream", func(reader io.Reader) error {
 		body, err := readInfo(reader)
 		if err == nil {
+			if c.verificationKey != "" && !minisign.Verify(verifier, body, signature) {
+				return faults.Errorf(diagcatalog.UpgradeSignature)
+			}
 			expected, err = archiveChecksum(string(body), name)
 		}
 		return err

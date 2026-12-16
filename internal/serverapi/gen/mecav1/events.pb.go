@@ -320,6 +320,8 @@ type Usage struct {
 	Input         int64                  `protobuf:"varint,1,opt,name=input,proto3" json:"input,omitempty"`
 	Output        int64                  `protobuf:"varint,2,opt,name=output,proto3" json:"output,omitempty"`
 	Cost          *float64               `protobuf:"fixed64,3,opt,name=cost,proto3,oneof" json:"cost,omitempty"`
+	CacheRead     int64                  `protobuf:"varint,4,opt,name=cache_read,json=cacheRead,proto3" json:"cache_read,omitempty"`
+	CacheWrite    int64                  `protobuf:"varint,5,opt,name=cache_write,json=cacheWrite,proto3" json:"cache_write,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -371,6 +373,20 @@ func (x *Usage) GetOutput() int64 {
 func (x *Usage) GetCost() float64 {
 	if x != nil && x.Cost != nil {
 		return *x.Cost
+	}
+	return 0
+}
+
+func (x *Usage) GetCacheRead() int64 {
+	if x != nil {
+		return x.CacheRead
+	}
+	return 0
+}
+
+func (x *Usage) GetCacheWrite() int64 {
+	if x != nil {
+		return x.CacheWrite
 	}
 	return 0
 }
@@ -1226,11 +1242,15 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
 	"\x0earguments_json\x18\x03 \x01(\fR\rargumentsJson\x125\n" +
-	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"W\n" +
+	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"\x97\x01\n" +
 	"\x05Usage\x12\x14\n" +
 	"\x05input\x18\x01 \x01(\x03R\x05input\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\x03R\x06output\x12\x17\n" +
-	"\x04cost\x18\x03 \x01(\x01H\x00R\x04cost\x88\x01\x01B\a\n" +
+	"\x04cost\x18\x03 \x01(\x01H\x00R\x04cost\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"cache_read\x18\x04 \x01(\x03R\tcacheRead\x12\x1f\n" +
+	"\vcache_write\x18\x05 \x01(\x03R\n" +
+	"cacheWriteB\a\n" +
 	"\x05_cost\"\xf8\x01\n" +
 	"\n" +
 	"Statistics\x12'\n" +

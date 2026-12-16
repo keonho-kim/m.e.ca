@@ -6,24 +6,22 @@ package server
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/mcp"
-
 	"sync"
 	"time"
-
-	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
-	"github.com/keonho-kim/meca/internal/commands/modelchange"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
+	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
+	"github.com/keonho-kim/meca/internal/commands/modelchange"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/fileview"
 	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
@@ -47,6 +45,7 @@ type Conversation struct {
 	Models        modelchange.SelectionStore
 	Team          *teamrequest.Service
 	TeamEnabled   bool
+	SwarmEnabled  bool
 	Close         func() error
 	Model         *conversationruntime.Model
 	InheritsModel bool
@@ -145,6 +144,8 @@ type ExecutionState struct {
 type Snapshot struct {
 	Workspace         string
 	ActivityTruncated bool
+	Swarm             bool
+	Assignments       []string
 	Activity          []Event
 	Language          string
 	NextTask          string

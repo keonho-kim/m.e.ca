@@ -9,17 +9,18 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v3"
+
 	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/tui/input"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 type mcpPrompt struct {
-	ID, Server, Kind string
-	Payload          json.RawMessage
-	editor           input.Editor
-	errorText        string
-	scroll           int
+	ID, Server, Kind, Session string
+	Payload                   json.RawMessage
+	editor                    input.Editor
+	errorText                 string
+	scroll                    int
 }
 
 func (a *app) refreshMCPInput() {
@@ -68,7 +69,7 @@ func (a *app) inputMCPKey(e *tcell.EventKey) {
 	body, _ := json.Marshal(map[string]any{"id": q.ID, "action": action, "content": content})
 	_, err := a.opts.MCP.Run(a.ctx, mcp.Request{Action: "respond", Params: body})
 	if err != nil {
-		a.fail(err)
+		q.errorText = "Invalid response"
 	}
 	a.refreshMCPInput()
 }
@@ -91,7 +92,7 @@ func (a *app) renderMCPInput(w, h int) {
 	if q.Kind == "oauth" {
 		value = strings.Repeat("•", min(w/2, q.editor.Len()))
 	}
-	view.Text(a.screen, 0, 0, w, "MCP · "+q.Server+" · "+q.Kind, tcell.StyleDefault)
+	view.Text(a.screen, 0, 0, w, "MCP · "+q.Server+" · "+q.Kind+" "+q.Session, tcell.StyleDefault)
 	view.Text(a.screen, 0, max(0, h-3), w, "> "+value, tcell.StyleDefault)
 	view.Text(a.screen, 0, max(0, h-2), w, "Enter  ·  Esc  ·  PgUp/PgDn   "+q.errorText, tcell.StyleDefault)
 }

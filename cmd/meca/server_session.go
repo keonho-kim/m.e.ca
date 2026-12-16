@@ -9,8 +9,6 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/host"
-	"github.com/keonho-kim/meca/internal/mcp"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/session/recovery"
@@ -20,6 +18,8 @@ import (
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
+	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/skills"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
@@ -76,7 +76,11 @@ func openServerSession(ctx context.Context, mode startup.Mode, cfg config.Config
 	if err != nil {
 		return nil, err
 	}
-	c := &server.Conversation{Runtime: agentrequest.Runtime{Config: cfg, Selection: selected, Session: store.Session(), Tools: executor, Skills: executor.Skills(), Store: store, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompts.Load(state) }}, History: store, Models: store, Team: teamService(store, home, state, vault, web, executionHost, connections), TeamEnabled: team, InheritsModel: inheritsModel,
+	swarm, err := store.SwarmMode(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c := &server.Conversation{Runtime: agentrequest.Runtime{Config: cfg, Selection: selected, Session: store.Session(), Tools: executor, Skills: executor.Skills(), Store: store, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompts.Load(state) }}, History: store, Models: store, Team: teamService(store, home, state, vault, web, executionHost, connections), TeamEnabled: team, SwarmEnabled: swarm, InheritsModel: inheritsModel,
 		Close: func() error { return errors.Join(executor.Close(), store.Close(), lease.Close()) },
 	}
 	// Opening history does not require a reachable provider or a working

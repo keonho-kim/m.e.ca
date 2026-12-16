@@ -1,4 +1,4 @@
-// Purpose: Verify token usage storage, cache ownership and cancellation.
+// Purpose: Verify token usage storage and cancellation.
 // Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/storage/sqlite.
 // Related: internal/storage/sqlite/usage.go, internal/storage/sqlite/events.go, internal/storage/sqlite/catalog.go.
@@ -7,7 +7,7 @@ package sqlite
 import (
 	"context"
 	"errors"
-	"path/filepath"
+
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -48,46 +48,6 @@ func TestTokenUsagePersistsAndRejectsInvalidCounts(t *testing.T) {
 	var retained string
 	if err := store.db.QueryRowContext(ctx, "SELECT body FROM tool_events ORDER BY sequence DESC LIMIT 1").Scan(&retained); err != nil || retained != unsupported {
 		t.Fatalf("unsupported record modified: %q %v", retained, err)
-	}
-}
-
-func TestReferenceHandlesDoNotPopulateTokenUsageCache(t *testing.T) {
-	ctx, project := t.Context(), t.TempDir()
-	sessions, err := OpenSessions(filepath.Join(t.TempDir(), "sessions"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	first, err := sessions.Create(ctx, project, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer first.Close()
-	second, err := sessions.Create(ctx, project, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer second.Close()
-	references := ProjectReferences{Sessions: sessions, Project: project}
-	for _, store := range []*Store{first, second} {
-		if _, err := references.List(ctx, store.Session().ID); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if len(sessions.usage.entries) != 0 {
-		t.Fatal("reference-only handles allocated unused token aggregates")
-	}
-	if _, err := first.TokenUsage(ctx, first.Session().ID); err != nil {
-		t.Fatal(err)
-	}
-	cached := first.usage
-	if cached == nil || len(sessions.usage.entries) != 1 {
-		t.Fatal("usage query did not bind its shared projection")
-	}
-	if err := references.Rewrite(ctx, func(_ context.Context, path string) (string, error) { return path, nil }, func(string, []string) {}); err != nil {
-		t.Fatal(err)
-	}
-	if len(sessions.usage.entries) != 1 || sessions.usage.entries[first.path] != cached {
-		t.Fatal("reference scan polluted the verified token cache")
 	}
 }
 

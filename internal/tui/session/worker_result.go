@@ -23,6 +23,11 @@ func (a *app) finishWorker(n notice) {
 		}
 	}()
 	a.team.finish(&a.chat.output)
+	if active && a.team.swarm {
+		if u, err := a.opts.Store.TokenUsage(a.ctx, a.opts.Session.ID); err == nil {
+			a.chat.tokenTotal = u
+		}
+	}
 	a.chat.tokenCurrent = modelapi.TokenUsage{}
 	for agent, attempt := range a.chat.attempts {
 		if !attempt.Finished {

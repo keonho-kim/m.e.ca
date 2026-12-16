@@ -9,7 +9,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"unsafe"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -47,8 +46,8 @@ func TestDirectAnswer(t *testing.T) {
 	}
 }
 
-func TestFinalResponseReleasesDiscardedPadding(t *testing.T) {
-	raw := strings.Repeat(" ", 1<<20) + "answer\n"
+func TestFinalResponseTrimsPaddingBeforeSaving(t *testing.T) {
+	raw := "  answer\n"
 	j := &journal{}
 	s := execution{runner: fixture(&generator{}, &executor{}, j), emit: emit}
 	if err := s.finish(t.Context(), modelapi.Response{Text: raw}, 0); err != nil {
@@ -56,8 +55,5 @@ func TestFinalResponseReleasesDiscardedPadding(t *testing.T) {
 	}
 	if s.result.Text != "answer" || len(j.messages) != 1 || j.messages[0].Content != "answer" {
 		t.Fatal("final answer changed")
-	}
-	if unsafe.StringData(s.result.Text) == unsafe.StringData(strings.TrimSpace(raw)) {
-		t.Fatal("short answer retains the discarded large backing buffer")
 	}
 }

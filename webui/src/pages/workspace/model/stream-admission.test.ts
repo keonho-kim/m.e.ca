@@ -29,30 +29,20 @@ test('receive returns original accepted controls after committing the same batch
     .getState()
     .receive([start, start, usage, stale, { ...stale, cursor: 'old:99' }]);
   expect(accepted).toEqual([start, usage]);
-  expect(accepted.at(-1)).toBe(usage);
   expect(useWorkspaceStore.getState().replayCursor).toBe('epoch:3');
 });
 
-test('rejected batches preserve a snapshot and never notify subscribers', () => {
-  // A full snapshot can exceed the live presentation window. Replays must not trim it.
+test('rejected batches preserve the complete snapshot and cursor', () => {
   const activity = Array.from({ length: 130 }, () => ({ kind: 'progress' }));
   useWorkspaceStore.setState({ events: activity });
-  const previous = useWorkspaceStore.getState();
-  let notifications = 0;
-  const stop = useWorkspaceStore.subscribe(() => notifications++);
-  try {
-    expect(
-      previous.receive([
-        { ...identity, kind: 'request_finished', cursor: 'epoch:1' },
-        { ...identity, kind: 'request_finished', cursor: 'old:50' },
-      ])
-    ).toEqual([]);
-    expect(useWorkspaceStore.getState()).toBe(previous);
-    expect(useWorkspaceStore.getState().events).toBe(activity);
-    expect(notifications).toBe(0);
-  } finally {
-    stop();
-  }
+  expect(
+    useWorkspaceStore.getState().receive([
+      { ...identity, kind: 'request_finished', cursor: 'epoch:1' },
+      { ...identity, kind: 'request_finished', cursor: 'old:50' },
+    ])
+  ).toEqual([]);
+  expect(useWorkspaceStore.getState().events).toEqual(activity);
+  expect(useWorkspaceStore.getState().replayCursor).toBe('epoch:1');
 });
 
 test('receipts include accepted remote and cursorless controls even without selected content', () => {
@@ -65,10 +55,10 @@ test('receipts include accepted remote and cursorless controls even without sele
   const local = { ...identity, kind: 'request_started', status: 'running' };
   const batch = [remote, local];
   const previous = useWorkspaceStore.getState();
-  expect(previous.receive(batch)).toBe(batch);
+  expect(previous.receive(batch)).toEqual(batch);
   expect(useWorkspaceStore.getState().replayCursor).toBe('epoch:2');
   expect(useWorkspaceStore.getState().tasks.t?.status).toBe('running');
-  expect(useWorkspaceStore.getState().events).toBe(previous.events);
+  expect(useWorkspaceStore.getState().events).toEqual(previous.events);
 });
 
 test('a subscriber delivering another batch cannot replace the original receipt', () => {

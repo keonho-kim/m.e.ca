@@ -1,4 +1,4 @@
-// Purpose: Retry transient provider failures after fixed waits and return permanent failures for correction.
+// Purpose: Retry transient provider failures with bounded backoff and return permanent failures for correction.
 // Pattern: Pure retry classification with sequential I/O recovery.
 // Usage: Generation and metadata transport share attempts without nesting retries.
 // Related: internal/provider/protocol/request.go, internal/provider/transport/transport.go.
@@ -8,15 +8,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math/rand/v2"
 	"net"
 	"syscall"
 	"time"
 
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
-	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 type ConsumerError struct{ Cause error }
@@ -65,6 +64,13 @@ func (c *Client) Attempts(ctx context.Context, run func() error, restart func(mo
 		delay := delays[attempt-1]
 		var response *responseError
 		if errors.As(err, &response) {
+			if response.retryAfter > 5*time.Minute {
+				return &PermanentError{Cause: faults.Errorf(diagcatalog.ProviderExcessiveDelay, response.retryAfter, err)}
+			}
+			if response.status >= 500 && attempt > 1 {
+				delay = time.Second << (attempt - 1)
+				delay += rand.N(delay / 2)
+			}
 			delay = max(delay, response.retryAfter)
 		}
 		timer := time.NewTimer(delay)

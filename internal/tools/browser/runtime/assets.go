@@ -13,7 +13,7 @@ import (
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-const AgentVersion = "0.43.0"
+const AgentVersion = "0.45.1"
 
 type asset struct {
 	name, url, digest, executable, version string
@@ -32,12 +32,12 @@ func agentAsset(goos, arch string, musl bool) (asset, error) {
 		}
 	}
 	hashes := map[string]string{
-		"darwin-arm64":     "05338a8eeddf0b3f9ebf0c87a6c21aedc10685608c68618e1a8483c43eae9c3f",
-		"darwin-x64":       "49a5ab27297213c1bc0005701a6a4542399abfc9d2cb7520ab519ebb94b8b13d",
-		"linux-arm64":      "34be55c2b92d8d199fb9d1d62a905ee5b6ac5b1f3e8c24e5b20597f370d905e5",
-		"linux-x64":        "8e69c9fb662514c9cf36e4911e94e913742ba066e55102486350e049dd847612",
-		"linux-musl-arm64": "f1d146ad95c1df627b3055475fcb971dfd02f757a1eef756a8f2bd9e19ffff4a",
-		"linux-musl-x64":   "10b3b1d5fa8f53f7bc44273bcefaa64299ab77071bc83e75d96de5ed66025c89",
+		"darwin-arm64":     "2d066f18d715ef7e89eb5bd4026cd2a266e9532c9e1dcd07fe018bdf87183fc7",
+		"darwin-x64":       "8bedfd15ffc822f171ea835272d2afb0524489ecbf1204ea4d52d8c8dcf17e7b",
+		"linux-arm64":      "dfb777dc8730ed24ddbb9f832265307d3027c302660a04bd6c83f60fc7dc78c3",
+		"linux-x64":        "02a8212b11c45807eea77cee4dd3cd394f5b7574106d3b7f9d289fc23b934603",
+		"linux-musl-arm64": "e3557e14509dcdb6cbdc18d8c740a1dd95470e185d54ee555aea28c2164d8c5d",
+		"linux-musl-x64":   "34c35e3092926ac095dc36a1772980463a1d10012d2a93699bc253869b013a55",
 	}
 	hash := hashes[target]
 	if hash == "" {

@@ -7,7 +7,6 @@ package upgrade
 import (
 	"context"
 	"errors"
-
 	"io"
 	"net/http"
 	"net/url"
@@ -23,10 +22,14 @@ const maxInfoBytes = 16 * 1024 * 1024
 
 var errTooLarge = faults.Errorf(diagcatalog.UpgradeReleaseResponseExceedsItsSizeLimit)
 
+// releaseKey is pinned by the release builder.
+var releaseKey string
+
 type Client struct {
-	http    *http.Client
-	baseURL string
-	token   string
+	verificationKey string
+	http            *http.Client
+	baseURL         string
+	token           string
 }
 
 func NewClient(token string) (*Client, error) {
@@ -40,7 +43,7 @@ func NewClient(token string) (*Client, error) {
 	transport.ResponseHeaderTimeout = 30 * time.Second
 	return &Client{
 		http:    &http.Client{Transport: transport, CheckRedirect: releaseRedirect},
-		baseURL: "https://api.github.com/repos/keonho-kim/m.e.ca", token: token,
+		baseURL: "https://api.github.com/repos/keonho-kim/m.e.ca", token: token, verificationKey: releaseKey,
 	}, nil
 }
 

@@ -5,16 +5,19 @@
 package transport
 
 import (
+	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
-	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 )
 
 type responseError struct {
@@ -38,47 +41,51 @@ func (e *responseError) Error() string {
 	return label
 }
 
+type errorDetail struct {
+	Message             string
+	Code                json.RawMessage
+	Type, Status, Param string
+}
+
+func (d *errorDetail) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	if dec.PeekKind() == '"' {
+		return jsonv2.UnmarshalDecode(dec, &d.Message)
+	}
+	type fields errorDetail
+	return jsonv2.UnmarshalDecode(dec, (*fields)(d), json.DefaultOptionsV1())
+}
 func ParseError(status int, body []byte, after string) error {
+	return decodeProviderError(status, bytes.NewReader(body), after)
+}
+func decodeProviderError(status int, body io.Reader, after string) error {
 	e := &responseError{status: status}
 	var envelope struct {
-		Error   json.RawMessage `json:"error"`
-		Message string          `json:"message"`
-		Detail  json.RawMessage `json:"detail"`
-		Code    json.RawMessage `json:"code"`
+		Error        *errorDetail
+		Message      string
+		Detail, Code json.RawMessage
 	}
-	if json.Unmarshal(body, &envelope) == nil {
-		if len(envelope.Error) == 0 {
+	if jsonv2.UnmarshalRead(body, &envelope, json.DefaultOptionsV1(), json.ReportErrorsWithLegacySemantics(false)) == nil {
+		if detail := envelope.Error; detail != nil {
+			e.message, e.param = detail.Message, detail.Param
+			if json.Unmarshal(detail.Code, &e.code) != nil {
+				e.code = detail.Status
+				var numeric int
+				if status == 0 && json.Unmarshal(detail.Code, &numeric) == nil && numeric >= 400 && numeric <= 599 {
+					e.status = numeric
+				}
+			}
+			if e.code == "" {
+				e.code = detail.Type
+			}
+		} else {
 			e.message = envelope.Message
 			if e.message == "" {
-				if err := json.Unmarshal(envelope.Detail, &e.message); err != nil {
-					e.message = ""
-				}
+				_ = json.Unmarshal(envelope.Detail, &e.message)
 			}
 		}
-		if len(envelope.Error) > 0 && json.Unmarshal(envelope.Error, &e.message) != nil {
-			var detail struct {
-				Message             string
-				Code                json.RawMessage
-				Type, Status, Param string
-			}
-			if json.Unmarshal(envelope.Error, &detail) == nil {
-				e.message = detail.Message
-				e.param = detail.Param
-				if json.Unmarshal(detail.Code, &e.code) != nil {
-					e.code = detail.Status
-					var numeric int
-					if status == 0 && json.Unmarshal(detail.Code, &numeric) == nil && numeric >= 400 && numeric <= 599 {
-						e.status = numeric
-					}
-				}
-				if e.code == "" {
-					e.code = detail.Type
-				}
-			}
+		if e.code == "" {
+			_ = json.Unmarshal(envelope.Code, &e.code)
 		}
-	}
-	if e.code == "" {
-		_ = json.Unmarshal(envelope.Code, &e.code)
 	}
 	if len(e.message) > 8<<10 {
 		e.message = diagcatalog.Text(diagcatalog.ProviderDetailOmitted)
@@ -105,9 +112,9 @@ func ParseError(status int, body []byte, after string) error {
 		}
 	}
 	if seconds, err := strconv.Atoi(after); err == nil && seconds > 0 {
-		e.retryAfter = time.Duration(min(seconds, 30)) * time.Second
+		e.retryAfter = time.Duration(min(seconds, 86400)) * time.Second
 	} else if date, err := http.ParseTime(after); err == nil {
-		e.retryAfter = min(30*time.Second, max(0, time.Until(date)))
+		e.retryAfter = max(0, time.Until(date))
 	}
 	switch e.code {
 	case "context_length_exceeded", "context_window_exceeded", "max_context_length_exceeded":

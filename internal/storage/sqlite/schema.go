@@ -84,7 +84,7 @@ CREATE TABLE timeline (
 );
 ` + schemaRevisionTableV29 + `
 ` + visibleTimelineTableV29 + `
-` + payloadBlocksTableV29 + `
+` + payloadBlocksTableV29 + swarmTable + `
 CREATE TABLE conversation_tokens (
  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
  singleton INTEGER NOT NULL UNIQUE DEFAULT 1 CHECK(singleton=1),

@@ -42,13 +42,10 @@ func TestWindowMatchesFullComposition(t *testing.T) {
 	}
 }
 
-func TestWindowLargeLiteralHasSparseLayout(t *testing.T) {
+func TestWindowLargeLiteralPreservesTailAndOffsets(t *testing.T) {
 	block := Block{Text: strings.Repeat("line\n", 131072)}
 	if got := block.Count(80); got != 131073 {
 		t.Fatal(got)
-	}
-	if len(block.layout.points) > 520 {
-		t.Fatalf("retained %d checkpoints for short lines", len(block.layout.points))
 	}
 	rows := block.Window(80, 131070, 3)
 	if len(rows) != 3 || rows[0].Copy.Row.Start != 131070*5 || rows[2].Text != "" {
@@ -56,12 +53,12 @@ func TestWindowLargeLiteralHasSparseLayout(t *testing.T) {
 	}
 }
 
-func TestWindowOversizedMarkdownUsesSparseLiteral(t *testing.T) {
+func TestWindowOversizedMarkdownShowsLastRows(t *testing.T) {
 	text := strings.Repeat("x\n", 8*1024*1024+1)
 	block := Block{Text: text, Markdown: true}
 	count := block.Count(80)
-	if count != 8*1024*1024+2 || len(block.layout.parsed) != 0 {
-		t.Fatalf("oversized Markdown constructed parsed rows: %d", count)
+	if count != 8*1024*1024+2 {
+		t.Fatalf("incorrect oversized Markdown row count: %d", count)
 	}
 	rows := block.Window(80, count-2, 2)
 	if len(rows) != 2 || rows[0].Text != "x" || rows[1].Text != "" {

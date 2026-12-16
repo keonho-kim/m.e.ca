@@ -11,6 +11,7 @@ import (
 	"errors"
 
 	"github.com/gdamore/tcell/v3"
+
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -41,8 +42,21 @@ func selectConversation(ctx context.Context, screen tcell.Screen, sessions *sqli
 	if err != nil {
 		return nil, false, err
 	}
+	filter := sqlite.TitleSearch{Items: snapshot}
+	defer filter.Close()
 	load := tuistartup.Pages(snapshot)
-	selected, ok, err := tuistartup.Select(ctx, screen, load, sessionstate.Session{ProjectRoot: mode.Project, DisplayRoot: mode.Display}, language)
+	selected, ok, err := tuistartup.Select(ctx, screen, load, sessionstate.Session{ProjectRoot: mode.Project, DisplayRoot: mode.Display}, language, tuistartup.Catalog{Branch: sessions.Branch, Find: filter.Find, Save: func(ctx context.Context, row sessionstate.Conversation) error {
+		if err := sessions.SaveTitle(ctx, row); err != nil {
+			return err
+		}
+		for i, c := range snapshot {
+			if c.Session == row.Session {
+				snapshot[i] = row
+				break
+			}
+		}
+		return filter.Close()
+	}})
 	if err != nil || !ok {
 		return nil, false, err
 	}

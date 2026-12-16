@@ -24,6 +24,14 @@ export function projectEventCache(events: EventJson[]) {
     const target = { workspace, session },
       started = event.kind === 'request_started',
       finished = event.kind === 'request_finished';
+    if (event.kind === 'mcp_input') {
+      invalidate(['mcp-input', workspace]);
+      continue;
+    }
+    if (event.kind === 'swarm_changed') {
+      invalidate(stateOptions(target).queryKey);
+      continue;
+    }
     if (event.kind === 'file_references_changed' && !consumeMutation(target, event.mutationKey)) {
       const state = useWorkspaceStore.getState();
       if (state.inputs[targetKey(target)] || targetKey(state.selection) === targetKey(target))

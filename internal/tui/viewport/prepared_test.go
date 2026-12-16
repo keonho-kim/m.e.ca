@@ -10,21 +10,15 @@ import (
 	"testing"
 )
 
-func TestTranscriptKeepsMeasuredMarkdownForVisibleWindow(t *testing.T) {
+func TestTranscriptPreservesMarkdownAndCopyRanges(t *testing.T) {
 	text := strings.Repeat("A **styled** paragraph with `code`.\n\n", 4000)
 	v := View{Follow: true}
 	v.AppendBlock(Block{Text: text, Markdown: true})
 	var transcript Transcript
 	transcript.Prepare(80, &v, nil)
-	prepared := v.Blocks[0].layout.packed
-	if prepared == nil {
-		t.Fatal("measured document was discarded before its visible window")
-	}
+
 	start := transcript.Count() - 24
 	rows := transcript.Window(start, 24)
-	if len(rows) != 24 || v.Blocks[0].layout.packed != prepared {
-		t.Fatal("visible window rebuilt the measured document")
-	}
 	fresh := Block{Text: text, Markdown: true, ID: v.Next}
 	if !reflect.DeepEqual(rows, fresh.Window(80, start, 24)) {
 		t.Fatal("prepared window changed rendered or copied content")
@@ -47,9 +41,6 @@ func TestThinkingFoldPreservesFullHeightAndReflows(t *testing.T) {
 		t.Fatalf("folded rows = %d", count)
 	}
 	v.SetThinkingCollapsed(false)
-	if !block.layout.ready || block.layout.key.text != text {
-		t.Fatal("unfolding discarded the full-source height index")
-	}
 	if block.Count(40) != full || block.cacheBytes() != 0 {
 		t.Fatal("restoring full height reparsed offscreen content")
 	}

@@ -72,6 +72,7 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 	}
 	sort.Slice(value.Tasks, func(i, j int) bool { return value.Tasks[i].ID < value.Tasks[j].ID })
 	if c := s.conversations.conversation; c != nil {
+		value.setSwarm(c)
 		value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
 	}
 	if s.requests.last != nil {
@@ -85,6 +86,7 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 	if taskID != "" {
 		r = s.requests.active[taskID]
 		value.Task, value.Execution = nil, nil
+		value.Swarm, value.Assignments = false, nil
 		value.Session, value.Selection, value.Team = sessionstate.Session{}, connection.Selection{}, false
 		if s.requests.last != nil && s.requests.last.ID == taskID {
 			copy := *s.requests.last
@@ -94,6 +96,7 @@ func (s *Service) snapshotPage(taskID, after string, limit int) Snapshot {
 	if r != nil {
 		if c := r.conversation; c != nil {
 			if taskID != "" {
+				value.setSwarm(c)
 				value.Session, value.Selection, value.Team = c.Runtime.Session, c.Runtime.Selection, c.TeamEnabled
 			}
 			value.Execution = &ExecutionState{Task: r.task.ID, Session: c.Runtime.Session, Selection: c.Runtime.Selection, Team: r.teamEnabled, StartedAt: r.started, Statistics: r.statistics()}

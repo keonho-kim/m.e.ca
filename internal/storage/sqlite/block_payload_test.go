@@ -98,7 +98,7 @@ func TestBlockMigrationStreamsWithinSmallPayloadHeadroom(t *testing.T) {
 	}
 	defer occupied.Close()
 	directory := filepath.Dir(filepath.Dir(path))
-	result, err := MigrateSessions(t.Context(), directory)
+	result, err := migrateSessions(t.Context(), directory)
 	occupied.Close()
 	if err != nil || result.Migrated != 1 {
 		t.Fatal("migration required a whole original reservation", result, err)
@@ -120,7 +120,7 @@ func TestBlockMigrationStreamsWithinSmallPayloadHeadroom(t *testing.T) {
 	if err := reopened.db.QueryRowContext(t.Context(), "SELECT count(*) FROM payload_blocks").Scan(&blocks); err != nil || blocks < 2 {
 		t.Fatal("migration did not publish indexed blocks", blocks, err)
 	}
-	if result, err := MigrateSessions(t.Context(), directory); err != nil || result.Migrated != 0 {
+	if result, err := migrateSessions(t.Context(), directory); err != nil || result.Migrated != 0 {
 		t.Fatal("completed migration replayed", result, err)
 	}
 }

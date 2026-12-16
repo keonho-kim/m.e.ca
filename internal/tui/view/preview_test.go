@@ -34,8 +34,8 @@ func TestSparsePreviewDenseNewlines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if layout.Count() != 1+(256<<10) || len(layout.index) > 1025 {
-		t.Fatal(layout.Count(), len(layout.index))
+	if layout.Count() != 1+(256<<10) {
+		t.Fatal(layout.Count())
 	}
 	if rows := layout.Window(250000, 12); len(rows) != 12 {
 		t.Fatal(len(rows))

@@ -5,9 +5,10 @@
 package serverapi
 
 import (
+	"time"
+
 	"github.com/keonho-kim/meca/internal/agent/record"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"time"
 )
 
 func wireTime(t time.Time) string {
@@ -19,7 +20,7 @@ func wireTime(t time.Time) string {
 func wireStatistics(s record.Statistics) *v1.Statistics {
 	value := &v1.Statistics{Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis, CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions}
 	if u := s.Usage; u != nil {
-		value.Usage = &v1.Usage{Input: u.Input, Output: u.Output, Cost: u.Cost}
+		value.Usage = &v1.Usage{CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, Input: u.Input, Output: u.Output, Cost: u.Cost}
 	}
 	return value
 }

@@ -77,7 +77,7 @@ func TestImagePasteHintsFollowModelCapability(t *testing.T) {
 	}
 }
 
-func TestImageTokensStayBlueAndOutOfEditableText(t *testing.T) {
+func TestImageTokensStayOutOfEditableText(t *testing.T) {
 	a := screenFixture(t)
 	image, _ := media.New("screen.png", "image/png", "png", 2, 1, []byte("pixels"))
 	a.compose.images = []media.Image{image, image}

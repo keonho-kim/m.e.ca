@@ -1,19 +1,21 @@
 # Security reporting
 
-Report vulnerabilities privately. Keep exploit details, credentials and private data out of public issues.
+Report vulnerabilities privately. Keep reproduction details, credentials and private data out of public issues.
 
 ## Private reports
 
-- Use **Report a vulnerability** in the repository's [Security Advisories](https://github.com/keonho-kim/m.e.ca/security/advisories), when available.
-- Otherwise, request a private contact method through [Issues](https://github.com/keonho-kim/m.e.ca/issues) without disclosing details. See [GitHub's private reporting guide](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
-- Include version, distribution (`tui`, `server` or `full`), operating system, affected feature and minimal reproduction steps. Use sanitized examples instead of real keys, tokens, conversations or projects.
-- Follow the [contribution policy](CONTRIBUTING.md) for ordinary bugs and feature requests.
+Use **Report a vulnerability** in the repository's [Security Advisories](https://github.com/keonho-kim/m.e.ca/security/advisories) when available. Otherwise, request a private contact through [Issues](https://github.com/keonho-kim/m.e.ca/issues) without disclosing the vulnerability.
+
+Include the MECA version, distribution, operating system, affected interface and minimal steps to reproduce the issue. Replace real keys, tokens, conversations and project data with sanitized examples. Use the [contribution policy](CONTRIBUTING.md) for ordinary bugs.
 
 ## Security boundaries
 
-Commands run with the host user's permissions without an approval prompt. A project directory and an authenticated connection do not sandbox execution. Only grant access to trusted clients, servers and applications.
+MECA runs tools without a per-operation approval prompt. The project directory does not sandbox local commands. Give access only to trusted users and applications.
 
-- [Tool execution and data sharing](docs/codemode.md#execution-boundaries)
-- [Server authentication](docs/server.md#authentication-and-network)
-- [External host access](docs/host.md#ownership-and-authentication)
-- [Credential storage and recovery](docs/configuration.md#api-key-encryption-and-recovery)
+| Access | What to review |
+| --- | --- |
+| Local tools, Team and Swarm | [Command permissions, shared files and partial effects](docs/codemode.md#execution-boundaries) |
+| Model and MCP traffic | [Provider settings](docs/configuration.md#model-connections) and [MCP credentials, Roots and Sampling](docs/configuration.md#mcp-servers) |
+| API and embedded WebUI | [Server token, TLS and allowed origins](docs/server.md#authentication-and-network) |
+| App-provided models and tools | [Host registration and private calls](docs/host.md#ownership-and-authentication) |
+| Local state and exports | [Key storage and backup](docs/configuration.md#api-key-encryption-and-recovery) and [conversation export](docs/cli.md#conversation-export) |

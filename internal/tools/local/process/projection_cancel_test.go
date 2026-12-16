@@ -35,8 +35,10 @@ func TestProjectionCanceledWaiter(t *testing.T) {
 		}
 		last()
 		last()
-		if budget.used != 0 || len(budget.waiting) != 0 {
-			t.Fatal("projection reservation leaked")
+		put, ok := budget.TryAcquire(32 << 20)
+		if !ok {
+			t.Fatal("projection permit leaked")
 		}
+		put()
 	})
 }

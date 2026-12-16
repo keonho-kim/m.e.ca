@@ -18,6 +18,11 @@ func (a *app) chatHeight(width, height int) int {
 func (a *app) chatComposer(width, height int) (input.Window, view.ComposerLayout, []string) {
 	window := a.composerWindow(width, min(a.opts.Config.UI.InputMaxLines, max(1, height-1)))
 	references := a.selectedReferenceLines(width, height-len(window.Rows)-2)
+	if a.team.swarm && a.opts.Team != nil {
+		jobs := a.opts.Team.Assignments()
+		rows := min(len(jobs), max(0, height-len(window.Rows)-len(references)-5))
+		references = append(references, jobs[:rows]...)
+	}
 	return window, view.Composer(len(window.Rows), height, a.candidates(), a.composerNotice(), len(references)), references
 }
 

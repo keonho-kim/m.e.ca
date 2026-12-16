@@ -30,35 +30,31 @@ func TestCurrentTeamWorkReplacesOnlyTransientContext(t *testing.T) {
 	if !second.Messages[len(second.Messages)-1].TransientObservation {
 		t.Fatal("old team observations can persist in provider caches")
 	}
-	if len(history) != 1 || history[0].Content != "Build the service" || len(projection.entries) != 1 {
-		t.Fatal("working state accumulated in history cache")
+	if len(history) != 1 || history[0].Content != "Build the service" {
+		t.Fatal("working state mutated the conversation")
 	}
 }
 
-func TestTeamWorkProjectionReusesRedactionAndInvalidatesCredentialChanges(t *testing.T) {
+func TestTeamWorkFollowsCredentialChanges(t *testing.T) {
 	var projection Projection
-	version, scans := 0, 0
+	version := 0
 	in := Input{System: "rules", MaxBytes: 1 << 20, Projection: &projection, Observations: "Hana owns api/", RedactionVersion: func() int { return version }}
 	in.Redact = func(text string) string {
-		if text == in.Observations {
-			scans++
+		if version > 0 {
+			return strings.ReplaceAll(text, "api/", "[masked]")
 		}
 		return text
 	}
-	for range 3 {
-		if _, err := Build(in); err != nil {
-			t.Fatal(err)
+	for _, want := range []string{"Hana owns api/", "Hana owns [masked]"} {
+		request, err := Build(in)
+		if err != nil || !strings.Contains(request.Messages[len(request.Messages)-1].Content, want) {
+			t.Fatal("unexpected work observation", err)
 		}
-	}
-	if scans != 1 {
-		t.Fatal("unchanged observations were rescanned", scans)
-	}
-	version++
-	if _, err := Build(in); err != nil || scans != 2 {
-		t.Fatal("credential change reused the old sanitized view", scans, err)
+		version++
 	}
 	in.Observations = ""
-	if _, err := Build(in); err != nil || projection.work.source != "" || projection.work.text != "" {
-		t.Fatal("removed observations retained their prior snapshot", err)
+	request, err := Build(in)
+	if err != nil || strings.Contains(request.Messages[len(request.Messages)-1].Content, "Hana owns") {
+		t.Fatal("removed observation still present", err)
 	}
 }

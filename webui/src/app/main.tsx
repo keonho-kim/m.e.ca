@@ -45,9 +45,6 @@ declare module '@tanstack/react-router' {
 
 function Root() {
   useEffect(watchReload, []);
-  useEffect(() => {
-    void activateLanguage('auto').catch(() => reportError(failure('locale_load')));
-  }, []);
   const mode = useAppearance((s) => s.theme);
   const catalog = useTranslationCatalog();
   const resolvedTheme = useResolvedTheme(mode);
@@ -67,8 +64,17 @@ function Root() {
 }
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');
-createRoot(root).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>
-);
+// Resolve the browser locale before painting the first translated screen.
+async function mount(element: HTMLElement) {
+  try {
+    await activateLanguage('auto');
+  } catch {
+    reportError(failure('locale_load'));
+  }
+  createRoot(element).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>
+  );
+}
+void mount(root);

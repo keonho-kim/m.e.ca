@@ -31,6 +31,9 @@ type codeObservation struct {
 }
 
 type codeExecution struct {
+	observed            int
+	signature           [32]byte
+	repeated            int
 	call                toolapi.Call
 	messageID           string
 	replies             map[string]codemode.Reply
@@ -107,6 +110,7 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 		return s.dispatchCode(ctx, calls, deliver)
 	})
 	state.calls = result.Calls
+	state.repeated = s.repeated(state)
 	status := "completed"
 	if err != nil {
 		status = "error"
@@ -128,6 +132,9 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	}
 	if state.terminal != nil {
 		return errors.Join(state.terminal, fatalBatchError(ctx, err), ctx.Err())
+	}
+	if state.repeated >= 6 {
+		return faults.Errorf(diag.RunRepeatedTool)
 	}
 	if state.invalidArguments && err != nil {
 		s.codeArgumentCorrections++
@@ -163,7 +170,12 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 	if state.returnStatus == "undefined" && (len(state.fallback.Outputs) != 0 || state.fallback.Truncated) {
 		fallback = &state.fallback
 	}
+	advice := ""
+	if state.repeated >= 3 {
+		advice = "The same operation returned the same result. Use the available result or change strategy."
+	}
 	body, err := json.Marshal(struct {
+		Advice          string            `json:"advice,omitempty"`
 		Status          string            `json:"status"`
 		ReturnStatus    string            `json:"return_status,omitempty"`
 		Result          json.RawMessage   `json:"result"`
@@ -172,7 +184,7 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 		Observations    []codeObservation `json:"observations,omitempty"`
 		LastToolFailure *codeObservation  `json:"last_tool_failure,omitempty"`
 		Fallback        *codeFallback     `json:"fallback,omitempty"`
-	}{status, state.returnStatus, value, failure, state.calls, state.observations, state.lastFailure, fallback})
+	}{advice, status, state.returnStatus, value, failure, state.calls, state.observations, state.lastFailure, fallback})
 	if err != nil {
 		return errors.Join(errRuntimeRecord, err)
 	}

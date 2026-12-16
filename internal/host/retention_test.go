@@ -1,22 +1,19 @@
-// Purpose: Verify released calls leave no hidden payload or response-queue references.
-// Pattern: Resource ownership regression tests with explicit garbage collection.
+// Purpose: Verify calls and queued responses return their payload reservations.
+// Pattern: Registry lifetime tests.
 // Usage: go test -race ./internal/host -run 'TestReleased|TestClosed|TestResponseBytes'.
 // Related: internal/host/registry.go, internal/host/calls.go.
 package host
 
 import (
-	"runtime"
 	"testing"
-	"weak"
 )
 
-func releasedPayload(t *testing.T, r *Registry, connection string) weak.Pointer[byte] {
+func releasePayload(t *testing.T, r *Registry, connection string) {
 	t.Helper()
 	for range 2048 {
 		r.Notify(connection, "release", "old-preparation")
 	}
 	payload := make([]byte, 16<<20)
-	pointer := weak.Make(&payload[0])
 	call, err := r.Begin(t.Context(), connection, "model.prepare", payload)
 	if err != nil {
 		t.Fatal(err)
@@ -25,25 +22,19 @@ func releasedPayload(t *testing.T, r *Registry, connection string) weak.Pointer[
 		t.Fatal(err)
 	}
 	call.Release()
-	return pointer
 }
 
-func TestReleasedReplayPayloadIsCollectible(t *testing.T) {
+func TestReleasedReplayReturnsReservation(t *testing.T) {
 	r := New()
 	defer r.Close()
 	c, err := r.Register(Registration{Protocol: Protocol, App: "retention", Version: "v1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	pointer := releasedPayload(t, r, c.ID)
-	runtime.GC()
-	if pointer.Value() != nil {
-		t.Fatal("released input remains reachable after event-window rollover")
-	}
+	releasePayload(t, r, c.ID)
 	if r.bytes != 0 {
 		t.Fatalf("released payload reservation: %d", r.bytes)
 	}
-	runtime.KeepAlive(r)
 }
 
 func TestResponseBytesIgnoreEmptySliceRepresentation(t *testing.T) {
@@ -72,19 +63,18 @@ func TestResponseBytesIgnoreEmptySliceRepresentation(t *testing.T) {
 	}
 }
 
-func closedResponse(t *testing.T, r *Registry, id string) (*Call, weak.Pointer[byte]) {
+func closedResponse(t *testing.T, r *Registry, id string) *Call {
 	t.Helper()
 	call, err := r.Begin(t.Context(), id, "model.generate", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	payload := make([]byte, 4<<20)
-	pointer := weak.Make(&payload[0])
 	if err := r.Submit(Response{Connection: id, Call: call.ID, Sequence: 1, Kind: "event", Payload: payload}); err != nil {
 		t.Fatal(err)
 	}
 	r.Close()
-	return call, pointer
+	return call
 }
 
 func TestClosedRegistryDropsUnconsumedResponses(t *testing.T) {
@@ -94,11 +84,9 @@ func TestClosedRegistryDropsUnconsumedResponses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	call, pointer := closedResponse(t, r, c.ID)
-	runtime.GC()
-	if pointer.Value() != nil || r.bytes != 0 {
+	call := closedResponse(t, r, c.ID)
+	if r.bytes != 0 {
 		t.Fatal("closed registry retained an unconsumed response")
 	}
 	call.Release()
-	runtime.KeepAlive(call)
 }

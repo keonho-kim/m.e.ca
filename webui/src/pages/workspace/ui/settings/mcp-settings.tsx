@@ -13,7 +13,15 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { blank, inspector, type Server, serverList } from '@/pages/workspace/model/mcp';
+import {
+  argumentDraft,
+  argumentValues,
+  blank,
+  inspector,
+  type Server,
+  serverList,
+} from '@/pages/workspace/model/mcp';
+import { MCPArguments } from '@/pages/workspace/ui/settings/mcp-arguments';
 import { MCPInput } from '@/pages/workspace/ui/settings/mcp-input';
 import { MCPOutput } from '@/pages/workspace/ui/settings/mcp-output';
 import { call } from '@/shared/api';
@@ -41,7 +49,7 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
     'home'
   );
   const [form, setForm] = useState(blank),
-    [args, setArgs] = useState('[]'),
+    [args, setArgs] = useState(() => argumentDraft()),
     [secret, setSecret] = useState(''),
     [clear, setClear] = useState(false);
   const [search, setSearch] = useState(''),
@@ -64,7 +72,7 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
     setForm(s);
     setSecret('');
     setClear(false);
-    setArgs(JSON.stringify(s.args ?? []));
+    setArgs(argumentDraft(s.args));
     setParams('{}');
     setOutput('');
     setHTML('');
@@ -102,9 +110,8 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
     try {
       const saving = action === 'save';
       const { name, scope, transport, target, env, revision, disabled } = form;
-      const values: unknown = transport === 'stdio' && saving ? JSON.parse(args) : [];
-      if (!Array.isArray(values) || !values.every((v) => typeof v === 'string'))
-        throw new Error('Invalid arguments');
+      const values = transport === 'stdio' && saving ? argumentValues(args) : [];
+      if (!values) throw new Error(t('invalidArgs'));
       const payload =
         action === 'registry'
           ? { action, paramsJson: JSON.stringify({ search: query }) }
@@ -138,6 +145,7 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
         if (!servers.data) void servers.refetch();
         setSecret('');
         setForm(blank);
+        setArgs([]);
         setPage('servers');
       } else {
         if (action === 'resources/read') {
@@ -254,7 +262,7 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
           />
           {form.transport === 'stdio' && (
             <>
-              <TextInput label={`${t('mcpArgs')} (JSON)`} value={args} onChange={setArgs} />
+              <MCPArguments draft={args} onChange={setArgs} disabled={busy} />
               <TextInput label="ENV" value={form.env ?? ''} onChange={(env) => patch({ env })} />
             </>
           )}

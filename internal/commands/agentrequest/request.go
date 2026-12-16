@@ -40,9 +40,11 @@ type Runtime struct {
 }
 
 type Options struct {
-	Host       *host.Context
-	SkillReads []instruction.Document
-	Generator  modelapi.Generator
+	AssignmentsChanged func()
+	AdmitModel         func(context.Context) (bool, error)
+	Host               *host.Context
+	SkillReads         []instruction.Document
+	Generator          modelapi.Generator
 	Runtime
 	PollSteering  func() []string
 	SteeringReady <-chan struct{}
@@ -63,7 +65,7 @@ func New(options Options) agentsession.Request {
 		value := *selected.Thinking
 		thinking = &value
 	}
-	runner := run.Runner{
+	runner := run.Runner{AdmitModel: options.AdmitModel,
 		Images:     options.Images,
 		SkillReads: options.SkillReads,
 		ImageInput: selected.Details != nil && selected.Details.ImageInput.Supported(),

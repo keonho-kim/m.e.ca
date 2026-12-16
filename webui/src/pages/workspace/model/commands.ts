@@ -64,6 +64,19 @@ export async function command(
       if (targetKey(useWorkspaceStore.getState().selection) === targetKey(target)) view('chat');
       return target;
     }
+    case 'config':
+      settings('execution', target);
+      break;
+    case 'swarm': {
+      destination = await prepareSession(async (next) => {
+        const snapshot = await call(next.workspace, { state: { sessionId: next.session } });
+        await call(next.workspace, {
+          setSettings: { sessionId: next.session, swarm: !snapshot.state.swarm },
+        });
+        changed(next);
+      });
+      break;
+    }
     case 'team': {
       destination = await prepareSession(async (next) => {
         const state = await call(next.workspace, { state: { sessionId: next.session } });

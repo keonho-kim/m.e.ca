@@ -14,14 +14,16 @@ import (
 const MaxCallTokens int64 = 1 << 40
 
 type TokenUsage struct {
-	Input  int64    `json:"input"`
-	Output int64    `json:"output"`
-	Cost   *float64 `json:"cost,omitempty"`
+	CacheRead  int64    `json:"cache_read,omitempty"`
+	CacheWrite int64    `json:"cache_write,omitempty"`
+	Input      int64    `json:"input"`
+	Output     int64    `json:"output"`
+	Cost       *float64 `json:"cost,omitempty"`
 }
 
 // Equal compares received values, preserving absent cost versus reported zero.
 func (u TokenUsage) Equal(other TokenUsage) bool {
-	return u.Input == other.Input && u.Output == other.Output &&
+	return u.CacheRead == other.CacheRead && u.CacheWrite == other.CacheWrite && u.Input == other.Input && u.Output == other.Output &&
 		(u.Cost == nil && other.Cost == nil || u.Cost != nil && other.Cost != nil && *u.Cost == *other.Cost)
 }
 
@@ -37,7 +39,7 @@ func (u TokenUsage) Check() error {
 
 // CheckTotals validates accumulated measurements without applying per-call token bounds.
 func (u TokenUsage) CheckTotals() error {
-	if u.Input < 0 || u.Output < 0 {
+	if u.Input < 0 || u.Output < 0 || u.CacheRead < 0 || u.CacheWrite < 0 || u.CacheRead > u.Input || u.CacheWrite > u.Input-u.CacheRead {
 		return faults.Errorf(diagcatalog.ModelInvalidTokenUsage)
 	}
 	if u.Cost != nil && (*u.Cost < 0 || math.IsNaN(*u.Cost) || math.IsInf(*u.Cost, 0)) {
@@ -56,6 +58,8 @@ func (u TokenUsage) Clone() TokenUsage {
 
 // Add sums only received measurements; missing cost remains distinct from a reported zero.
 func (u TokenUsage) Add(other TokenUsage) TokenUsage {
+	u.CacheRead += other.CacheRead
+	u.CacheWrite += other.CacheWrite
 	u.Input += other.Input
 	u.Output += other.Output
 	if other.Cost != nil {

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestMarkdownCompletionKeepsPreparedRows(t *testing.T) {
+func TestMarkdownCompletionPreservesVisibleRows(t *testing.T) {
 	for _, update := range []bool{false, true} {
 		v := View{Follow: true}
 		text := "## Report\n\n| Name | Value |\n|---|---|\n| long content | **한글** |\n\n- a\n- b\n\n```go\ncode\n```\n"
@@ -22,10 +22,7 @@ func TestMarkdownCompletionKeepsPreparedRows(t *testing.T) {
 		} else {
 			v.FinishStream(v.Next)
 		}
-		if len(v.Blocks[0].layout.parsed) == 0 && v.Blocks[0].layout.packed == nil {
-			t.Fatal("completion discarded reusable rendered rows")
-		}
-		if v.Blocks[0].stream.RetainedBytes() != 0 || v.Blocks[0].layout.metrics != nil {
+		if v.Blocks[0].stream.RetainedBytes() != 0 {
 			t.Fatal("completion retained live parsing state")
 		}
 		transcript.Prepare(30, &v, nil)

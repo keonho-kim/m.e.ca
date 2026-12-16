@@ -34,7 +34,7 @@ enum ToolPhase {
   TOOL_PHASE_INTERRUPTED = 5;
   TOOL_PHASE_SKIPPED = 6;
 }
-message Usage { int64 input = 1; int64 output = 2; optional double cost = 3; }
+message Usage { int64 input = 1; int64 output = 2; optional double cost = 3; int64 cache_read = 4; int64 cache_write = 5; }
 message Statistics {
   int64 code_executions = 5;
   int64 tool_executions = 6;

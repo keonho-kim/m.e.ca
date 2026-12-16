@@ -11,7 +11,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-
 	"io"
 	"path/filepath"
 	"sort"
@@ -29,6 +28,9 @@ type conversationCursor struct {
 }
 
 func newerConversation(a, b conversationResult) bool {
+	if a.conversation.Pinned != b.conversation.Pinned {
+		return a.conversation.Pinned
+	}
 	if a.updated.Equal(b.updated) {
 		return a.conversation.ID > b.conversation.ID
 	}
@@ -78,7 +80,7 @@ func (s *Sessions) ConversationPage(ctx context.Context, project, cursor string,
 		if full {
 			return
 		}
-		refs = append(refs, conversationReference{id: value.conversation.ID, updated: value.updated})
+		refs = append(refs, conversationReference{id: value.conversation.ID, pinned: value.conversation.Pinned, updated: value.updated})
 		bytes += len(value.conversation.ID)
 		if bytes+cap(refs)*int(unsafe.Sizeof(conversationReference{})) > conversationSnapshotBytes {
 			full = true
@@ -102,6 +104,9 @@ func (s *Sessions) ConversationPage(ctx context.Context, project, cursor string,
 	next := ""
 	if len(values) > limit {
 		sort.Slice(refs, func(i, j int) bool {
+			if refs[i].pinned != refs[j].pinned {
+				return refs[i].pinned
+			}
 			if refs[i].updated.Equal(refs[j].updated) {
 				return refs[i].id > refs[j].id
 			}

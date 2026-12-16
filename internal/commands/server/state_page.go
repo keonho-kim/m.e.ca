@@ -6,9 +6,10 @@ package server
 
 import (
 	"context"
+	"slices"
+
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"slices"
 )
 
 // ServerSettings avoids constructing active tasks, drafts and activity for capabilities.
@@ -52,6 +53,7 @@ func (s *Service) StatePage(ctx context.Context, session, taskID, after string, 
 	value := s.sessionSnapshot(c)
 	if taskID != "" {
 		value = s.snapshotPage(taskID, "", 1)
+		value.setSwarm(c)
 		value.Session, value.Selection, value.Team = c.Runtime.Session, c.Runtime.Selection, c.TeamEnabled
 		value.TotalTasks = len(value.Tasks)
 		value.NextTask = ""

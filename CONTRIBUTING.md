@@ -4,9 +4,9 @@ MECA welcomes [bug reports and feature requests](https://github.com/keonho-kim/m
 
 ## Bug reports
 
-Include the MECA version, distribution, operating system and interface. The first line of `meca --help` identifies the distribution.
+Include the MECA version, distribution, operating system and interface. The first line of `meca --help` identifies the distribution. For conversation issues, include the execution mode and whether the work was running, stopped or resumed.
 
-Describe how to reproduce the problem, what you expected and what happened. Include the relevant error message. For model or app issues, identify the provider, model or protocol and whether an operation took effect.
+Describe how to reproduce the problem, what you expected and what happened. Include the relevant error message. For model, MCP or external host issues, identify the provider or integration and whether the operation took effect.
 
 Remove credentials, private conversations and project code from examples and logs. [Troubleshooting](docs/configuration.md#troubleshooting)
 

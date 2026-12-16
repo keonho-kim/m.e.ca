@@ -175,7 +175,7 @@ func (r *Runtime) run(ctx context.Context, q Request) (any, error) {
 	if q.Action == "reconnect" {
 		r.retire(e.Revision)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	c, err := r.acquire(e.Revision)
 	if err != nil {
@@ -189,6 +189,17 @@ func (r *Runtime) run(ctx context.Context, q Request) (any, error) {
 		return nil, ctx.Err()
 	}
 	r.mu.Lock()
+	ctx, stop := context.WithCancelCause(ctx)
+	clock := &inputClock{ctx: ctx}
+	clock.timer = time.AfterFunc(90*time.Second, func() { stop(context.DeadlineExceeded) })
+	c.active = clock
+	defer func() {
+		r.mu.Lock()
+		c.active = nil
+		clock.timer.Stop()
+		r.mu.Unlock()
+		stop(context.Canceled)
+	}()
 	retired := c.retired
 	r.mu.Unlock()
 	if retired {

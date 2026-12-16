@@ -1,6 +1,6 @@
 // Purpose: Apply ordered session-schema changes inside one SQLite transaction.
 // Pattern: Linear versioned migration registry.
-// Usage: MigrateSessions applies the step matching each saved database's user_version.
+// Usage: ApplySessionMigrations applies the step matching each saved database's user_version.
 // Related: internal/storage/sqlite/migration_runner.go, internal/storage/sqlite/schema.go.
 package sqlite
 

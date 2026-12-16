@@ -6,20 +6,20 @@ package serverapi
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/mcp"
 	"sync"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/host"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/serverapi/admission"
 	"github.com/keonho-kim/meca/internal/serverapi/detail"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
-	"google.golang.org/protobuf/proto"
 )
 
 type API struct {
@@ -186,7 +186,11 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 		r := op.SetSettings
 		var value server.Snapshot
 		var cause error
-		if r.Language != nil && r.Team == nil {
+		if r.Swarm != nil && r.Team == nil && r.Language == nil {
+			value, cause = a.Service.ConfigureSwarm(ctx, r.GetSessionId(), r.GetSwarm())
+		} else if r.Swarm != nil {
+			cause = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
+		} else if r.Language != nil && r.Team == nil {
 			value, cause = a.Service.SetLanguage(ctx, r.GetLanguage())
 		} else if r.Language != nil || r.Team == nil {
 			cause = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)

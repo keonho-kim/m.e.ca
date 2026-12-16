@@ -25,6 +25,9 @@ func upgradeCurrent(ctx context.Context, home string, kind distribution.Kind) er
 	if err != nil {
 		return err
 	}
+	if result.Report != "" {
+		fmt.Fprintln(os.Stdout, result.Report)
+	}
 	if result.AlreadyCurrent {
 		fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeDistributionCurrent, kind, result.Version))
 	} else {

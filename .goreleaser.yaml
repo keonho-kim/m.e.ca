@@ -24,6 +24,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
+      - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
   - id: server
     main: ./cmd/meca
     binary: meca
@@ -42,6 +43,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
+      - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
   - id: full
     main: ./cmd/meca
     binary: meca
@@ -59,6 +61,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
+      - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
 
 archives:
   - id: tui

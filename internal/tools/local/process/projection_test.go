@@ -47,8 +47,10 @@ func TestProjectionBudgetSerializesOnlyLargeMaterializations(t *testing.T) {
 		}
 		release()
 		<-done
-		if budget.used != 0 {
-			t.Fatal("projection permit leaked", budget.used)
+		put, ok := budget.TryAcquire(32 << 20)
+		if !ok {
+			t.Fatal("projection permit leaked")
 		}
+		put()
 	})
 }

@@ -191,20 +191,25 @@ function resume() {
   suspended = false;
   void open();
 }
+function retryNow() {
+  if (suspended || !retry) return;
+  clearTimeout(retry);
+  retry = undefined;
+  void open();
+}
 function listen(enabled: boolean) {
   if (typeof window === 'undefined') return;
   const method = enabled ? 'addEventListener' : 'removeEventListener';
   window[method]('pagehide', hide);
   window[method]('pageshow', resume);
-  window[method]('offline', hide);
-  window[method]('online', resume);
+  window[method]('online', retryNow);
 }
 export function subscribeEventStream(options: Options) {
   const first = !subscribers.size;
   const value: Subscriber = { ...options, id: `observer_${++sequence}` };
   subscribers.set(value.id, value);
   if (first) {
-    suspended = typeof navigator !== 'undefined' && navigator.onLine === false;
+    suspended = false;
     listen(true);
   }
   if (socket?.readyState === WebSocket.OPEN) void prepare(value, socket);

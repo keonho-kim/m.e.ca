@@ -22,8 +22,8 @@ export function establishSession(language?: string) {
   const restoring = !requestAccessAllowed();
   setRequestAccess(true);
   useServerSession.setState({ connected: true, notice: '', ...(language ? { language } : {}) });
-  if (language) void activateLanguage(language).catch(() => reportError(failure('locale_load')));
   if (restoring) void queries.resetQueries();
+  if (language) return activateLanguage(language).catch(() => reportError(failure('locale_load')));
 }
 export function setServerLanguage(language: string) {
   useServerSession.setState({ language });

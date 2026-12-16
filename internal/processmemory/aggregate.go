@@ -26,6 +26,13 @@ var processBudget = sync.OnceValue(func() *aggregateBudget {
 	return &aggregateBudget{limit: limit, err: err}
 })
 
+// Reservations reports application admission accounting independently of RSS.
+func Reservations() (used, limit int64) {
+	b := processBudget()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.used, b.limit
+}
 func memoryLimit(value string) (int64, error) {
 	if value == "" {
 		return DefaultBytes, nil

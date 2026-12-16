@@ -5,7 +5,9 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,7 +18,7 @@ import (
 
 func downgradeSessionTo28(t *testing.T, store *Store) {
 	t.Helper()
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=28"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE IF EXISTS swarm_jobs; DROP TABLE IF EXISTS session_options; DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions; PRAGMA user_version=28"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -51,7 +53,7 @@ func TestSessionMigrationRetiresReleaseProjectionAndPreservesOriginals(t *testin
 		t.Fatal(err)
 	}
 	directory := filepath.Dir(filepath.Dir(path))
-	result, err := MigrateSessions(t.Context(), directory)
+	result, err := migrateSessions(t.Context(), directory)
 	if err != nil || result.Migrated != 1 {
 		t.Fatal(result, err)
 	}
@@ -74,7 +76,7 @@ func TestSessionMigrationRetiresReleaseProjectionAndPreservesOriginals(t *testin
 	if err := reopened.Close(); err != nil {
 		t.Fatal(err)
 	}
-	result, err = MigrateSessions(t.Context(), directory)
+	result, err = migrateSessions(t.Context(), directory)
 	if err != nil || result.Migrated != 0 {
 		t.Fatal("migration replayed", result, err)
 	}
@@ -92,7 +94,7 @@ func TestSessionMigrationIncludesPrivateTeamDatabases(t *testing.T) {
 	if err := root.Close(); err != nil {
 		t.Fatal(err)
 	}
-	result, err := MigrateSessions(t.Context(), directory)
+	result, err := migrateSessions(t.Context(), directory)
 	if err != nil || result.Inspected != 2 || result.Migrated != 2 {
 		t.Fatalf("team migration: %+v: %v", result, err)
 	}
@@ -128,7 +130,7 @@ func TestSessionMigrationRejectsUnknownVersionBeforeChangingOthers(t *testing.T)
 	if err := second.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := MigrateSessions(t.Context(), directory); err == nil {
+	if _, err := migrateSessions(t.Context(), directory); err == nil {
 		t.Fatal("unsupported version migrated")
 	}
 	if version := storedSchemaVersion(t, first.path); version != 28 {
@@ -152,7 +154,7 @@ func TestSessionMigrationRollsBackCorruptOriginal(t *testing.T) {
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := MigrateSessions(t.Context(), filepath.Dir(filepath.Dir(path))); err == nil {
+	if _, err := migrateSessions(t.Context(), filepath.Dir(filepath.Dir(path))); err == nil {
 		t.Fatal("corrupt original was migrated")
 	}
 	if version := storedSchemaVersion(t, path); version != 28 {
@@ -171,7 +173,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE IF EXISTS swarm_jobs; DROP TABLE IF EXISTS session_options; DROP TABLE payload_blocks; DROP TABLE visible_timeline; DROP TABLE schema_revisions"); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Close(); err != nil {
@@ -190,7 +192,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 	if err != nil || len(listed) != 1 || listed[0].Unavailable == "" {
 		t.Fatalf("incomplete schema 29 was not listed for recovery: %+v: %v", listed, err)
 	}
-	result, err := MigrateSessions(t.Context(), directory)
+	result, err := migrateSessions(t.Context(), directory)
 	if err != nil || result.Inspected != 1 || result.Migrated != 1 || storedSchemaVersion(t, path) != 29 {
 		t.Fatalf("same-version migration: %+v: %v", result, err)
 	}
@@ -204,7 +206,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 	if err != nil || pageErr != nil || head != 1 || len(page) != 1 || page[0].Sequence != head {
 		t.Fatalf("backfilled visibility: head=%d page=%+v errors=%v %v", head, page, err, pageErr)
 	}
-	result, err = MigrateSessions(t.Context(), directory)
+	result, err = migrateSessions(t.Context(), directory)
 	if err != nil || result.Migrated != 0 {
 		t.Fatalf("repeated same-version migration: %+v: %v", result, err)
 	}
@@ -222,7 +224,51 @@ func TestSessionMigrationRejectsChangedRevision(t *testing.T) {
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := MigrateSessions(t.Context(), filepath.Dir(filepath.Dir(path))); err == nil {
+	if _, err := migrateSessions(t.Context(), filepath.Dir(filepath.Dir(path))); err == nil {
 		t.Fatal("changed revision accepted")
 	}
+}
+
+func TestSessionMigrationCancelRollsBackOpenDatabase(t *testing.T) {
+	store, err := newTestStore(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	downgradeSessionTo28(t, store)
+	path := store.path
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	previous := sessionMigrations[0].apply
+	defer func() { sessionMigrations[0].apply = previous }()
+	sessionMigrations[0].apply = func(ctx context.Context, tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "UPDATE sessions SET summary='cancelled'"); err != nil {
+			return err
+		}
+		cancel()
+		return ctx.Err()
+	}
+	result, err := migrateSessions(ctx, filepath.Dir(filepath.Dir(path)))
+	if !errors.Is(err, context.Canceled) || result.Migrated != 0 || storedSchemaVersion(t, path) != 28 {
+		t.Fatal(result, err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var count int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE summary='cancelled'").Scan(&count); err != nil || count != 0 {
+		t.Fatal(count, err)
+	}
+}
+
+func migrateSessions(ctx context.Context, directory string) (summary MigrationSummary, err error) {
+	summary, err = InspectSessions(ctx, directory)
+	if err != nil {
+		return summary, err
+	}
+	return ApplySessionMigrations(ctx, directory, summary)
 }

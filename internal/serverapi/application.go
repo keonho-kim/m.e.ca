@@ -100,7 +100,7 @@ func (a *API) applicationCall(ctx context.Context, cmd *v1.Command) (*v1.Reply, 
 		if err != nil {
 			return nil, err
 		}
-		reply.Result = &v1.Reply_Usage{Usage: &v1.Usage{Input: total.Input, Output: total.Output, Cost: total.Cost}}
+		reply.Result = &v1.Reply_Usage{Usage: &v1.Usage{CacheRead: total.CacheRead, CacheWrite: total.CacheWrite, Input: total.Input, Output: total.Output, Cost: total.Cost}}
 	case *v1.Command_DeleteSession:
 		if err := a.Service.DeleteSession(ctx, op.DeleteSession.GetSessionId()); err != nil {
 			return nil, err

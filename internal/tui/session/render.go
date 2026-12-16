@@ -52,6 +52,13 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
+	if a.configLines != nil {
+		for i, line := range a.configLines[:min(h, len(a.configLines))] {
+			view.Text(a.screen, 0, i, w, line, tcell.StyleDefault)
+		}
+		a.screen.Show()
+		return
+	}
 	body, footer := a.footerLayout(w, h)
 	a.footerRows = h - body
 	switch page {

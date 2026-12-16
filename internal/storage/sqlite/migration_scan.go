@@ -1,6 +1,6 @@
 // Purpose: Visit only canonical public and private team session database paths.
 // Pattern: Filesystem migration boundary.
-// Usage: MigrateSessions scans twice without retaining an unbounded file list.
+// Usage: Upgrade scans twice without retaining an unbounded file list.
 // Related: internal/storage/sqlite/migration_runner.go, internal/storage/sqlite/directories.go.
 package sqlite
 
@@ -56,7 +56,7 @@ func validMigrationLocation(directory, path string) bool {
 		return false
 	}
 	parts := strings.Split(relative, string(filepath.Separator))
-	if len(parts) != 2 && len(parts) != 5 {
+	if len(parts) != 2 && len(parts) != 5 && len(parts) != 8 {
 		return false
 	}
 	group := parts[0]
@@ -67,5 +67,10 @@ func validMigrationLocation(directory, path string) bool {
 	if _, err := hex.DecodeString(group[dash+1:]); err != nil {
 		return false
 	}
-	return len(parts) == 2 || parts[1] == ".team" && sessionstate.ValidID(parts[2]) && parts[3] == group
+	for i := 1; i < len(parts)-1; i += 3 {
+		if parts[i] != ".team" || !sessionstate.ValidID(parts[i+1]) || parts[i+2] != group {
+			return false
+		}
+	}
+	return true
 }

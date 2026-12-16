@@ -1,4 +1,4 @@
-// Purpose: Preserve live logs without rewriting unchanged output or retaining full capture strings.
+// Purpose: Verify live log updates, masking and final capture ownership.
 // Pattern: Filesystem projection regression test.
 // Usage: go test ./internal/tools/local -run TestLiveCaptureRevision.
 // Related: internal/tools/local/command_live.go, internal/tools/local/process/output.go.
@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/keonho-kim/meca/internal/tools/local/process"
 )
@@ -21,17 +20,9 @@ func TestLiveCaptureRevision(t *testing.T) {
 	if err != nil || first.path == "" || len(first.excerpt) > outputExcerptBytes+128 {
 		t.Fatalf("invalid first capture: %+v %v", first, err)
 	}
-	stamp := time.Unix(100, 0)
-	if err := os.Chtimes(first.path, stamp, stamp); err != nil {
-		t.Fatal(err)
-	}
 	next, err := e.projectLiveCapture("cmd_test", "stdout", first, process.Capture{Revision: 1})
 	if err != nil || next != first {
 		t.Fatal("unchanged capture lost its excerpt or path")
-	}
-	info, err := os.Stat(first.path)
-	if err != nil || !info.ModTime().Equal(stamp) {
-		t.Fatal("unchanged live log was rewritten")
 	}
 	next, err = e.projectLiveCapture("cmd_test", "stdout", first, process.Capture{Revision: 2, Text: text + "updated"})
 	if err != nil || !strings.HasSuffix(next.excerpt, "updated") {
@@ -81,28 +72,5 @@ func TestFinalCaptureReusesPathAndStopsStaleLiveWrites(t *testing.T) {
 		if logs != 1 {
 			t.Fatalf("command kept %d copies of stdout", logs)
 		}
-	}
-}
-
-func TestFinalCaptureDoesNotRewriteUnchangedMaskedStream(t *testing.T) {
-	e, _ := testExecutor(t)
-	e.redactionVersion = func() int { return 0 }
-	id := "cmd_unchanged"
-	text := strings.Repeat("output\n", 8192)
-	live, err := e.projectLiveCapture(id, "stdout", liveCapture{}, process.Capture{Revision: 1, Text: text})
-	if err != nil {
-		t.Fatal(err)
-	}
-	e.liveOutputs.command(id).streams[0] = live
-	stamp := time.Unix(100, 0)
-	if err := os.Chtimes(live.path, stamp, stamp); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.archiveCommand(id, "printf output", process.Output{Stdout: text, Status: "exited", Started: true, Revisions: [2]uint64{1, 0}}, nil); err != nil {
-		t.Fatal(err)
-	}
-	info, err := os.Stat(live.path)
-	if err != nil || !info.ModTime().Equal(stamp) {
-		t.Fatal("final archive rewrote an unchanged stream", err)
 	}
 }

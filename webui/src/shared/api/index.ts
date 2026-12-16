@@ -26,7 +26,7 @@ export type {
   TeamContributionJson,
   TranscriptMessageJson,
 } from '@/shared/api/gen/meca/v1/events_pb';
-export type { SessionJson } from '@/shared/api/gen/meca/v1/state_pb';
+export type { HistoryMatchJson, SessionJson } from '@/shared/api/gen/meca/v1/state_pb';
 export type {
   CapabilitiesJson,
   ModelCandidateJson,

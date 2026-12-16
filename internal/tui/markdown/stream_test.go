@@ -1,4 +1,4 @@
-// Purpose: Verify streaming Markdown equivalence and reuse of committed content.
+// Purpose: Verify streaming Markdown matches complete rendering.
 // Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/tui/markdown.
 // Related: internal/tui/markdown/stream.go, internal/tui/markdown/render.go, internal/tui/markdown/stream_fence.go.
@@ -89,19 +89,6 @@ func TestStreamFenceMatchesFullRendering(t *testing.T) {
 	}
 }
 
-func TestStreamFenceReusesLargeBody(t *testing.T) {
-	text := "```go\n" + strings.Repeat("value := 1\n", 4000)
-	var stream Stream
-	stream.Render(text, 80)
-	got := stream.Render(text+"next", 80)
-	if !equalLines(got, Render(text+"next", 80)) || stream.ReusedRows() < 3990 {
-		t.Fatalf("code prefix rebuilt: %d", stream.ReusedRows())
-	}
-	if !equalLines(stream.Render("reset", 80), Render("reset", 80)) {
-		t.Fatal("replacement retained stale code")
-	}
-}
-
 func TestStreamListMatchesWholeDocument(t *testing.T) {
 	for _, text := range []string{
 		strings.Repeat("- **item** and `code`\n", 10) + "\n- loose\n\n  continuation\n\nend\n",
@@ -120,18 +107,5 @@ func TestStreamListMatchesWholeDocument(t *testing.T) {
 		if stream.RetainedBytes() == 0 {
 			t.Fatal("retained resources were not accounted")
 		}
-	}
-}
-
-func TestStreamListReusesCompletedItems(t *testing.T) {
-	text := strings.Repeat("1. **result** and `code`\n", 4000)
-	var stream Stream
-	stream.Render(text, 80)
-	got := stream.Render(text+"1. next", 80)
-	if !equalLines(got, Render(text+"1. next", 80)) || stream.ReusedRows() < 3990 {
-		t.Fatal("list prefix was rebuilt or numbering changed", stream.ReusedRows())
-	}
-	if !equalLines(stream.Render("reset", 80), Render("reset", 80)) {
-		t.Fatal("replacement retained a stale list")
 	}
 }

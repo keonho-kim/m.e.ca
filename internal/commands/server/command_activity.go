@@ -6,8 +6,9 @@ package server
 
 import (
 	"context"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"sort"
+
+	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 type CommandState struct {
@@ -29,7 +30,7 @@ func (s *Service) Commands(ctx context.Context, id string) ([]CommandState, erro
 	if r != nil {
 		c = r.conversation
 		if c != nil {
-			team = c.TeamEnabled
+			team = r.teamEnabled || r.swarmEnabled
 			c, ctx, release, err = s.borrowReadLocked(ctx, c)
 		}
 	}

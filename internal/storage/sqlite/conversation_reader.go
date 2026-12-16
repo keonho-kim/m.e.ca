@@ -130,8 +130,11 @@ func (r *conversationReader) readAttached(ctx context.Context, id, group string)
 		return conversationResult{conversation: sessionstate.Conversation{Session: sessionstate.Session{ID: id, DisplayRoot: group}, Summary: "Unavailable saved conversation", Updated: at.Format(time.RFC3339Nano), Unavailable: "saved session migration required; original preserved"}, updated: at}, nil
 	}
 
-	c, err := parseConversation(r.connection.QueryRowContext(ctx, `SELECT id,project_root,display_root,updated_at,COALESCE(summary,'') FROM candidate.sessions WHERE singleton=1`), id)
+	c, err := parseConversation(r.connection.QueryRowContext(ctx, `SELECT id,project_root,display_root,updated_at,COALESCE(NULLIF(o.title,''),s.summary,'') FROM candidate.sessions s JOIN candidate.session_options o USING(singleton) WHERE singleton=1`), id)
 	if err != nil {
+		return conversationResult{}, err
+	}
+	if err := r.connection.QueryRowContext(ctx, "SELECT pinned FROM candidate.session_options WHERE singleton=1").Scan(&c.Pinned); err != nil {
 		return conversationResult{}, err
 	}
 	key, err := sessionstate.ProjectKey(c.ProjectRoot)

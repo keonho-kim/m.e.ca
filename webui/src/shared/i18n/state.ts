@@ -3,17 +3,10 @@
 // Usage: Root reads the active catalog; session language changes activate it.
 // Related: webui/src/shared/i18n/catalogs.ts, webui/src/entities/server-session/model/session.ts.
 import { create } from 'zustand';
-import {
-  englishCatalog,
-  koreanCatalog,
-  type LocaleCatalog,
-  loadCatalog,
-} from '@/shared/i18n/catalogs';
+import { englishCatalog, type LocaleCatalog, loadCatalog } from '@/shared/i18n/catalogs';
 import { languageCode } from '@/shared/i18n/locales';
 
-export const useTranslationCatalog = create<LocaleCatalog>(() =>
-  languageCode('auto') === 'ko-KR' ? koreanCatalog : englishCatalog
-);
+export const useTranslationCatalog = create<LocaleCatalog>(() => englishCatalog);
 let generation = 0;
 
 export async function activateLanguage(preference: string) {

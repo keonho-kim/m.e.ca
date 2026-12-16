@@ -37,6 +37,10 @@ var requiredSchemaRevisions = []schemaRevision{{
 		_, err := tx.ExecContext(ctx, "DROP TABLE IF EXISTS context_releases")
 		return err
 	},
+}, {
+	id: "29.swarm", objects: []string{"swarm_jobs", "session_options"},
+	checksum: sha256.Sum256([]byte(swarmTable)),
+	apply:    func(ctx context.Context, tx *sql.Tx) error { _, err := tx.ExecContext(ctx, swarmTable); return err },
 }}
 
 type revisionReader interface {

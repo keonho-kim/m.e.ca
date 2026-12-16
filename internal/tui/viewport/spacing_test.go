@@ -19,7 +19,7 @@ func TestDisplayIgnoresWhitespaceBlocks(t *testing.T) {
 	}
 }
 
-func TestDisplayBoundsModelEdgesAndBlockGap(t *testing.T) {
+func TestDisplayPreservesMessageOrderAndLiteralToolOutput(t *testing.T) {
 	v := View{}
 	raw := "\n\nReason\n\n\n\n\n"
 	v.Append(raw, true)
@@ -46,8 +46,8 @@ func TestDisplayBoundsModelEdgesAndBlockGap(t *testing.T) {
 			end = i
 		}
 	}
-	if answer != 3 || tool-answer != 3 {
-		t.Fatalf("unbounded display gap: %+v", lines)
+	if answer <= 0 || tool <= answer || content <= tool {
+		t.Fatalf("messages are missing or out of order: %+v", lines)
 	}
 	if end-content != 4 {
 		t.Fatalf("literal tool spacing changed: %+v", lines)

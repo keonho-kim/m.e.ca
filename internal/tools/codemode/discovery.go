@@ -12,6 +12,7 @@ import (
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/searchmatch"
 )
 
 func inlineHelp(d tool.Definition) bool {
@@ -19,7 +20,7 @@ func inlineHelp(d tool.Definition) bool {
 		return len(d.Description) <= 256 && len(d.Parameters) <= 4
 	}
 	switch d.Name {
-	case "execute_command", "write_file", "edit_file", "list_skills", "load_skill", "read_skill_file", "mcp":
+	case "delegate", "execute_command", "write_file", "edit_file", "list_skills", "load_skill", "read_skill_file", "mcp":
 		return true
 	}
 	return false
@@ -48,7 +49,7 @@ func writeHelp(out catalogWriter, d tool.Definition) {
 
 func lookup(defs []tool.Definition) func([]any) (any, error) {
 	remaining := MaxCalls
-	var searchText []string
+	var searchText, params []string
 	return func(args []any) (any, error) {
 		if len(args) != 2 {
 			return nil, fault.New(diag.InvalidArgument, diag.CodeInvalidBridge)
@@ -74,27 +75,26 @@ func lookup(defs []tool.Definition) func([]any) (any, error) {
 			}
 			return nil, fault.New(diag.InvalidArgument, diag.CodeUnknownTool, q)
 		}
-		terms := strings.Fields(strings.ToLower(q))
-		matches := []string{}
-		if len(terms) > 0 && searchText == nil {
+		if searchText == nil {
 			searchText = make([]string, len(defs))
+			params = make([]string, len(defs))
 			for i, d := range defs {
-				searchText[i] = strings.ToLower(d.Name + " " + d.Description)
-			}
-		}
-		for i, d := range defs {
-			found := true
-			for _, term := range terms {
-				if !strings.Contains(searchText[i], term) {
-					found = false
-					break
+				searchText[i] = strings.ToLower(d.Description)
+				var text strings.Builder
+				for _, field := range d.Parameters {
+					text.WriteString(field.Name)
+					text.WriteByte(' ')
+					text.WriteString(field.Description)
+					text.WriteByte(' ')
 				}
-			}
-			if found {
-				matches = append(matches, d.Name)
+				params[i] = strings.ToLower(text.String())
 			}
 		}
-		data, err := json.Marshal(matches)
+		query := searchmatch.NewToolQuery[string](q, len(defs))
+		for i, d := range defs {
+			query.Consider(d.Name, d.Name, searchText[i], params[i])
+		}
+		data, err := json.Marshal(query.Matches)
 		return string(data), err
 	}
 }

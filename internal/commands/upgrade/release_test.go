@@ -7,6 +7,7 @@ package upgrade
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"fmt"
 	"io"
@@ -17,6 +18,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"aead.dev/minisign"
 
 	"github.com/keonho-kim/meca/internal/distribution"
 )
@@ -192,5 +195,32 @@ func TestCredentialSources(t *testing.T) {
 				t.Fatalf("wrong credential source for %s", tc.name)
 			}
 		})
+	}
+}
+
+func TestSignedManifestRequiredWithPinnedKey(t *testing.T) {
+	public, private, err := minisign.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tamper := range []bool{false, true} {
+		var signature []byte
+		client := releaseFixture(t, distribution.Name, tarball(t, archiveEntry{name: "meca", content: "executable"}), func(latest *release, manifest *string) {
+			signature = minisign.Sign(private, []byte(*manifest))
+			latest.Assets = append(latest.Assets, asset{ID: 3, Name: "checksums.txt.minisig", Size: int64(len(signature))})
+			if tamper {
+				*manifest += "\n"
+			}
+		}, func(w http.ResponseWriter, r *http.Request) bool {
+			if r.URL.Path != "/releases/assets/3" {
+				return false
+			}
+			w.Write(signature)
+			return true
+		})
+		client.verificationKey = public.String()
+		if _, err := client.fetch(t.Context(), temporaryRoot(t), distribution.Name); (err != nil) != tamper {
+			t.Fatal(tamper, err)
+		}
 	}
 }

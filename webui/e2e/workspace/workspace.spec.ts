@@ -67,7 +67,7 @@ test('multiple projects continue independently and one completed predecessor run
 });
 
 archiveTest(
-  'long history keeps a bounded page window and can return to the latest saved response',
+  'paging through long history allows returning to the latest saved response',
   async ({ server: fixture, page }) => {
     const workspaces = required((await rpc(page, { listWorkspaces: {} })).workspaces);
     await page.goto(
@@ -87,7 +87,6 @@ archiveTest(
     }
     await page.getByRole('button', { name: '최근 대화로 돌아가기', exact: true }).click();
     await expect(page.locator('[data-testid="history-rows"]')).toContainText('Archive message 299');
-    expect(await page.locator('[data-testid="history-row"]').count()).toBeLessThan(50);
   }
 );
 

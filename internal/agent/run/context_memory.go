@@ -6,6 +6,7 @@ package run
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 
 	"github.com/keonho-kim/meca/internal/agent/compact"
@@ -82,9 +83,9 @@ func (s *execution) loadContext(ctx context.Context, through int64) error {
 	return nil
 }
 
-// Reprepare once without discovery metadata before sacrificing required history.
+// Reprepare under input pressure before asking the model to summarize history.
 func (s *execution) dropOptionalCatalog(b modelapi.InputBudget) bool {
-	if s.context.skillCatalog == "" || b.InputTokens <= 0 {
+	if b.InputTokens <= 0 {
 		return false
 	}
 	window := b.Window
@@ -94,6 +95,37 @@ func (s *execution) dropOptionalCatalog(b modelapi.InputBudget) bool {
 	if window <= 0 || b.InputTokens < compact.Threshold(window) && b.OutputTokens <= window-b.InputTokens {
 		return false
 	}
-	s.context.skillCatalog = ""
-	return true
+	if s.context.skillCatalog != "" {
+		s.context.skillCatalog = ""
+		return true
+	}
+	return s.dropDuplicateObservations()
+}
+
+// Drop only exact duplicates at the compaction boundary. Preserve both native
+// call/result pairs and the most recent full copy in the current model context.
+func (s *execution) dropDuplicateObservations() bool {
+	seen := make(map[[32]byte]int)
+	changed := false
+	for i := len(s.context.messages) - 1; i >= 0; i-- {
+		m := &s.context.messages[i]
+		if m.Role != "tool" || m.ToolName != "codemode" || len(m.Content) < 32<<10 || len(m.Images) != 0 || m.TransientObservation || !m.AcknowledgesInput {
+			continue
+		}
+		digest := sha256.Sum256([]byte(m.Content))
+		later, found := seen[digest]
+		if !found {
+			seen[digest] = i
+			continue
+		}
+		if m.Content != s.context.messages[later].Content {
+			continue
+		}
+		s.context.historyBytes -= int64(m.ContextBytes())
+		m.Content = `{"status":"completed","duplicate":true,"notice":"Identical output appears later in this history. Original retained."}`
+		s.context.historyBytes += int64(m.ContextBytes())
+		s.context.projection.ForgetMessage(i)
+		changed = true
+	}
+	return changed
 }

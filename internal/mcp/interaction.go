@@ -5,17 +5,32 @@
 package mcp
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
+	"time"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/keonho-kim/meca/internal/agent/tool"
 )
 
+type inputClock struct {
+	ctx     context.Context
+	timer   *time.Timer
+	waiting int
+}
+
 type question struct {
+	Session string `json:"session,omitempty"`
+	order   uint64
+
 	ID      string          `json:"id"`
 	Server  string          `json:"server"`
 	Kind    string          `json:"kind"`
@@ -37,7 +52,7 @@ func (r *Runtime) ask(ctx context.Context, e entry, kind string, value any) (ans
 	if err != nil || len(data) > 32<<10 {
 		return answer{}, budget()
 	}
-	q := question{rand.Text(), e.Name, kind, data, make(chan answer, 1)}
+	q := question{ID: rand.Text(), Server: e.Name, Kind: kind, Payload: data, answer: make(chan answer, 1)}
 	r.mu.Lock()
 	if r.closed || len(r.pending) >= 8 {
 		r.mu.Unlock()
@@ -45,6 +60,17 @@ func (r *Runtime) ask(ctx context.Context, e entry, kind string, value any) (ans
 	}
 	if r.pending == nil {
 		r.pending = make(map[string]question)
+	}
+	r.questionSeq++
+	q.order = r.questionSeq
+	var clock *inputClock
+	var done <-chan struct{}
+	if c := r.live[e.Revision]; c != nil && c.active != nil {
+		clock = c.active
+		clock.waiting++
+		clock.timer.Stop()
+		q.Session = tool.SessionID(clock.ctx)
+		done = clock.ctx.Done()
 	}
 	r.pending[q.ID] = q
 	r.mu.Unlock()
@@ -54,6 +80,12 @@ func (r *Runtime) ask(ctx context.Context, e entry, kind string, value any) (ans
 	defer func() {
 		r.mu.Lock()
 		delete(r.pending, q.ID)
+		if clock != nil {
+			clock.waiting--
+			if clock.waiting == 0 && clock.ctx.Err() == nil {
+				clock.timer.Reset(90 * time.Second)
+			}
+		}
 		r.mu.Unlock()
 		if r.NotifyInput != nil {
 			r.NotifyInput()
@@ -62,27 +94,42 @@ func (r *Runtime) ask(ctx context.Context, e entry, kind string, value any) (ans
 	select {
 	case <-ctx.Done():
 		return answer{}, ctx.Err()
+	case <-done:
+		return answer{}, context.Cause(clock.ctx)
 	case reply := <-q.answer:
 		return reply, nil
 	}
 }
 
 func (r *Runtime) interact(req Request) (any, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
 	if req.Action == "pending" {
+		r.mu.Lock()
 		out := make([]question, 0, len(r.pending))
 		for _, q := range r.pending {
 			out = append(out, q)
 		}
+		r.mu.Unlock()
+		slices.SortFunc(out, func(a, b question) int { return cmp.Compare(a.order, b.order) })
 		return out, nil
 	}
 	var a answer
 	if len(req.Params) > 64<<10 || json.Unmarshal(req.Params, &a) != nil || a.Action != "accept" && a.Action != "decline" && a.Action != "cancel" {
 		return nil, invalid("input response")
 	}
+	r.mu.Lock()
 	q, ok := r.pending[a.ID]
+	r.mu.Unlock()
 	if !ok {
+		return nil, stale()
+	}
+	if a.Action == "accept" {
+		if err := validateAnswer(q, a); err != nil {
+			return nil, err
+		}
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if current, ok := r.pending[a.ID]; !ok || current.answer != q.answer {
 		return nil, stale()
 	}
 	delete(r.pending, a.ID)
@@ -128,4 +175,38 @@ func (r *Runtime) codeFetcher(e entry, redirect string) auth.AuthorizationCodeFe
 		q := u.Query()
 		return &auth.AuthorizationResult{Code: q.Get("code"), State: q.Get("state"), Iss: q.Get("iss")}, nil
 	}
+}
+
+func validateAnswer(q question, a answer) error {
+	var payload struct {
+		URL, Redirect   string
+		RequestedSchema *jsonschema.Schema
+	}
+	if json.Unmarshal(q.Payload, &payload) != nil {
+		return invalid("input schema")
+	}
+	if q.Kind == "oauth" {
+		var target string
+		if json.Unmarshal(a.Content, &target) != nil {
+			return invalid("OAuth response")
+		}
+		u, err := url.Parse(target)
+		if err != nil || u.Fragment != "" || strings.SplitN(target, "?", 2)[0] != payload.Redirect || u.Query().Get("code") == "" {
+			return invalid("OAuth redirect")
+		}
+		return nil
+	}
+	if payload.URL != "" {
+		return nil
+	}
+	var fields map[string]any
+	if json.Unmarshal(a.Content, &fields) != nil || fields == nil || payload.RequestedSchema == nil {
+		return invalid("form response")
+	}
+	// A nil loader forbids fetching references outside the submitted schema.
+	resolved, err := payload.RequestedSchema.Resolve(nil)
+	if err != nil || resolved.Validate(fields) != nil {
+		return invalid("form response")
+	}
+	return nil
 }

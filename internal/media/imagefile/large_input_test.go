@@ -1,6 +1,6 @@
-// Purpose: Accept a compressed snapshot above the former 32MiB ceiling without copying unchanged image data.
+// Purpose: Accept large compressed image snapshots without changing their contents.
 // Pattern: Decoder and snapshot ownership boundary test.
-// Usage: go test ./internal/media/imagefile -run TestLargeImageSnapshot.
+// Usage: go test ./internal/media/imagefile -run TestLargeCompressedImage.
 // Related: internal/media/imagefile/decode.go, internal/agent/media/image.go.
 package imagefile
 
@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func TestLargeImageSnapshotReusesCompressedBytes(t *testing.T) {
+func TestLargeCompressedImagePreservesContents(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := jpeg.Encode(&encoded, image.NewGray(image.Rect(0, 0, 1, 1)), nil); err != nil {
 		t.Fatal(err)
@@ -24,7 +24,7 @@ func TestLargeImageSnapshotReusesCompressedBytes(t *testing.T) {
 	if err != nil || value.Width != 1 || len(value.Data) != len(data) {
 		t.Fatal("larger compressed snapshot rejected", err)
 	}
-	if &value.Data[0] != &data[0] {
-		t.Fatal("unchanged compressed data was copied")
+	if !bytes.Equal(value.Data, data) {
+		t.Fatal("compressed image content changed")
 	}
 }

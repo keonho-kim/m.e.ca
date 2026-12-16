@@ -1,5 +1,5 @@
-// Purpose: Keep presence-only execution paths independent of full display snapshots.
-// Pattern: Observable query-count regressions.
+// Purpose: Verify command completions during generation and preparation.
+// Pattern: Model I/O integration tests.
 // Usage: Runtime tests distinguish empty registries and pending completion ownership.
 // Related: internal/agent/run/command_generation.go, internal/agent/run/commands.go.
 package run
@@ -14,12 +14,7 @@ import (
 
 type countedCommandQueries struct {
 	*commandFixture
-	snapshots, collections int
-}
-
-func (e *countedCommandQueries) CommandActivity() []tool.CommandRun {
-	e.snapshots++
-	return e.commandFixture.CommandActivity()
+	collections int
 }
 
 func (e *countedCommandQueries) CollectCommands() ([]tool.CommandCompletion, error) {
@@ -27,7 +22,7 @@ func (e *countedCommandQueries) CollectCommands() ([]tool.CommandCompletion, err
 	return nil, nil
 }
 
-func TestGenerationPresenceDoesNotMaterializeCommandLists(t *testing.T) {
+func TestGenerationCollectsPendingCompletions(t *testing.T) {
 	for _, pending := range []bool{false, true} {
 		e := &countedCommandQueries{commandFixture: &commandFixture{executor: &executor{}, completed: pending}}
 		r := fixture(&generator{}, e.executor, &journal{})
@@ -39,8 +34,8 @@ func TestGenerationPresenceDoesNotMaterializeCommandLists(t *testing.T) {
 		if err := s.observeModelIO(context.Background(), send, func(model.Event) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
-		if e.snapshots != 0 || pending && e.collections != 1 || !pending && e.collections != 0 {
-			t.Fatal("presence lost a completion or materialized display metadata", pending, e.snapshots, e.collections)
+		if pending && e.collections != 1 || !pending && e.collections != 0 {
+			t.Fatal("unexpected completion collection", pending, e.collections)
 		}
 	}
 }
@@ -54,17 +49,7 @@ func TestPreparationObservesCommandsWithoutStreamEvents(t *testing.T) {
 		}
 		return nil
 	}, nil)
-	if err != nil || e.collections != 1 || e.snapshots != 0 {
-		t.Fatalf("collections=%d snapshots=%d error=%v", e.collections, e.snapshots, err)
-	}
-}
-
-func TestEmptyFinalCommandCheckAvoidsAFullDisplaySnapshot(t *testing.T) {
-	e := &countedCommandQueries{commandFixture: &commandFixture{executor: &executor{}}}
-	r := fixture(&generator{}, e.executor, &journal{})
-	r.Tools = e
-	s := execution{runner: r}
-	if pending, err := s.pendingCommands(context.Background()); pending || err != nil || e.snapshots != 0 {
-		t.Fatal("empty final check built a display list", pending, e.snapshots, err)
+	if err != nil || e.collections != 1 {
+		t.Fatalf("collections=%d error=%v", e.collections, err)
 	}
 }

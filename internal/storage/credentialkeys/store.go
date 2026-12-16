@@ -20,7 +20,10 @@ import (
 const DirectoryName = "credential-keys"
 const Filename = "keys.db"
 
-type Store struct{ Directory string }
+type Store struct {
+	Directory string
+	Keyring   bool
+}
 
 func (s Store) Set(ctx context.Context, ref, value string) (resultErr error) {
 	defer func() { resultErr = storageError(resultErr, true) }()
@@ -40,6 +43,13 @@ func (s Store) Set(ctx context.Context, ref, value string) (resultErr error) {
 		return err
 	}
 	defer func() { resultErr = errors.Join(resultErr, db.Close()) }()
+	protected, err := hasKeyring(ctx, db)
+	if err != nil {
+		return err
+	}
+	if protected || s.Keyring {
+		return storeWrapped(ctx, db, ref, material)
+	}
 	// Existing versions remain immutable so older ciphertext backups stay usable.
 	if _, err := db.ExecContext(ctx, "INSERT INTO keys(ref, material) VALUES (?, ?) ON CONFLICT(ref) DO NOTHING", ref, material); err != nil {
 		return err
@@ -69,6 +79,15 @@ func (s Store) Get(ctx context.Context, ref string) (value string, resultErr err
 	}
 	defer func() { resultErr = errors.Join(resultErr, db.Close()) }()
 	material, err := read(ctx, db, ref)
+	if errors.Is(err, os.ErrNotExist) {
+		protected, checkErr := hasKeyring(ctx, db)
+		if checkErr != nil {
+			return "", checkErr
+		}
+		if protected {
+			material, err = readWrapped(ctx, db, ref)
+		}
+	}
 	defer clear(material)
 	if err != nil {
 		return "", err

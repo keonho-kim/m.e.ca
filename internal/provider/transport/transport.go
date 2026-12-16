@@ -7,7 +7,6 @@ package transport
 import (
 	"context"
 	"errors"
-
 	"io"
 	"net"
 	"net/http"
@@ -52,6 +51,12 @@ func (c *Client) NewRequest(ctx context.Context, method, endpoint string, body i
 }
 
 func (c *Client) SendOnce(request *http.Request, idle time.Duration) (*http.Response, error) {
+	if err := c.waitForProvider(request); err != nil {
+		if request.Body != nil {
+			_ = request.Body.Close()
+		}
+		return nil, err
+	}
 	watch := watchIdle(request.Context(), idle)
 	response, err := c.HTTP.Do(request.Clone(watch.ctx))
 	watch.pause()
@@ -65,12 +70,19 @@ func (c *Client) SendOnce(request *http.Request, idle time.Duration) (*http.Resp
 	}
 	response.Body = &idleBody{ReadCloser: response.Body, watch: watch}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		body, readErr := io.ReadAll(io.LimitReader(response.Body, 16*1024*1024+1))
-		if len(body) > 16*1024*1024 {
+		const limit = 16 << 20
+		stream := &metadataStream{body: io.LimitedReader{R: response.Body, N: limit + 1}}
+		after := response.Header.Get("Retry-After")
+		err := decodeProviderError(response.StatusCode, stream, after)
+		_, _ = io.Copy(io.Discard, stream)
+		readErr := stream.readErr
+		if stream.body.N <= 0 {
 			readErr = errors.Join(readErr, faults.Errorf(diagcatalog.TransportProviderErrorBodyExceedsMiB))
-			body = nil
+			err = ParseError(response.StatusCode, nil, after)
 		}
-		err := ParseError(response.StatusCode, body, response.Header.Get("Retry-After"))
+		if response.StatusCode == 429 || response.StatusCode == 503 {
+			c.throttle(request, err)
+		}
 		return nil, errors.Join(err, readErr, response.Body.Close())
 	}
 	return response, nil

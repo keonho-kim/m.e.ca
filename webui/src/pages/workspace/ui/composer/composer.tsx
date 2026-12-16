@@ -63,6 +63,9 @@ import { useLocale } from '@/shared/i18n';
 import { failure } from '@/shared/lib/errors';
 import { ReferenceToken, referenceToken } from '@/shared/ui/reference-token';
 
+const MCPInput = lazy(() =>
+  import('@/pages/workspace/ui/settings/mcp-input').then(({ MCPInput }) => ({ default: MCPInput }))
+);
 const ComposerPalette = lazy(() => import('@/pages/workspace/ui/composer/composer-palette'));
 const ComposerImages = lazy(() =>
   import('@/pages/workspace/ui/composer/composer-images').then((module) => ({
@@ -152,6 +155,11 @@ export function Composer({
         {t(showStop ? 'stop' : task ? 'steer' : 'send')}
       </Text>
       <Queue target={target} />
+      {task && (
+        <Suspense fallback={null}>
+          <MCPInput key={target.workspace} workspace={target.workspace} busy={false} />
+        </Suspense>
+      )}
       {!!input.files.length && (
         <Suspense fallback={null}>
           <ComposerImages target={target} onEmpty={focusInput} />
@@ -238,8 +246,8 @@ export function Composer({
             <ComposerActions
               target={target}
               prepareSession={prepareSession}
-              teamEnabled={!!target.session && !!state.data?.team}
-              busy={busy}
+              teamEnabled={!!target.session && !!state.data?.team && !state.data.swarm}
+              busy={busy || !!state.data?.swarm}
             />
           </HStack>
         }
@@ -272,7 +280,12 @@ export function Composer({
       {paletteOpen && (
         <Suspense fallback={null}>
           <ComposerPalette
+            key={targetKey(target)}
             workspace={target.workspace}
+            insert={(text, skill) => {
+              if (skill) insertSkill(skill);
+              editor.current?.insertText(`${skill ? ' ' : ''}${text} `);
+            }}
             commands={commands}
             close={() => setPaletteOpen(false)}
             select={(id) => {

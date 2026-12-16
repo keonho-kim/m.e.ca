@@ -10,6 +10,7 @@ import (
 )
 
 type teamMode struct {
+	swarm                        bool
 	enabled, active, skipInitial bool
 	view                         teamview.State
 }
@@ -22,6 +23,10 @@ func (t *teamMode) begin() {
 }
 func (t *teamMode) finish(output *viewport.View) { t.view.Finish(output); t.active = false }
 func (a *app) toggleTeam() {
+	if a.team.swarm {
+		a.stopNotice = "Turn off Swarm with !swarm first"
+		return
+	}
 	value := !a.team.enabled
 	if a.opts.SaveTeamMode != nil {
 		if err := a.opts.SaveTeamMode(a.ctx, value); err != nil {
@@ -41,6 +46,9 @@ func (a *app) toggleTeam() {
 	a.stopNotice = text
 }
 func (a *app) teamCaption() string {
+	if a.team.swarm {
+		return "Swarm"
+	}
 	if !a.team.enabled && !a.team.active {
 		return ""
 	}

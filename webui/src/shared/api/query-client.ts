@@ -10,6 +10,7 @@ import { ApiError } from '@/shared/lib/errors';
 export const queries = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: 'always',
       enabled: requestAccessAllowed,
       staleTime: 15000,
       gcTime: 60000,
@@ -18,6 +19,6 @@ export const queries = new QueryClient({
       retryDelay: (count) => 100 * (count + 1) + Math.floor(Math.random() * 100),
       refetchOnWindowFocus: false,
     },
-    mutations: { retry: false },
+    mutations: { retry: false, networkMode: 'always' },
   },
 });

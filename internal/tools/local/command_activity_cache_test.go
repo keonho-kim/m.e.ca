@@ -1,4 +1,4 @@
-// Purpose: Reuse command-label masking only while the vault revision is unchanged.
+// Purpose: Verify active commands reflect new credential masking rules.
 // Pattern: Metadata-only cache invalidation regression.
 // Usage: go test ./internal/tools/local.
 // Related: internal/tools/local/commands.go, internal/tools/local/command_live.go.
@@ -21,23 +21,21 @@ func TestCommandActivityMaskTracksVaultRevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	version, scans := 0, 0
+	version := 0
 	e.redactionVersion = func() int { return version }
 	e.redact = func(text string) string {
-		scans++
+
 		if version > 0 {
 			return strings.ReplaceAll(text, "private", "[redacted]")
 		}
 		return text
 	}
-	e.CommandActivity()
-	e.CommandActivity()
-	if scans != 1 {
-		t.Fatal("unchanged command label was scanned again", scans)
+	if runs := e.CommandActivity(); len(runs) != 1 || !strings.Contains(runs[0].Command, "private") {
+		t.Fatal("missing running command", runs)
 	}
 	version++
-	if runs := e.CommandActivity(); scans != 2 || strings.Contains(runs[0].Command, "private") {
-		t.Fatal("vault revision reused an unsafe label", scans, runs)
+	if runs := e.CommandActivity(); len(runs) != 1 || strings.Contains(runs[0].Command, "private") || !strings.Contains(runs[0].Command, "[redacted]") {
+		t.Fatal("vault revision reused an unsafe label", runs)
 	}
 	e.StopCommands()
 	if err := e.AcknowledgeCommand(id); err != nil {

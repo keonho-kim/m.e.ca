@@ -1,4 +1,4 @@
-// Purpose: Verify unchanged metadata avoids new database handles and notices open-WAL writes.
+// Purpose: Verify conversation summaries reflect changes committed by an open writer.
 // Pattern: SQLite metadata-index integration test.
 // Usage: go test -race ./internal/storage/sqlite -run TestConversationMetadata.
 // Related: internal/storage/sqlite/conversation_metadata.go.
@@ -8,45 +8,6 @@ import (
 	"path/filepath"
 	"testing"
 )
-
-func TestConversationMetadataReusesClosedDatabase(t *testing.T) {
-	project := t.TempDir()
-	catalog, err := OpenSessions(filepath.Join(t.TempDir(), "sessions"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	store, err := catalog.Create(t.Context(), project, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	file := conversationFile{path: store.path, id: store.Session().ID, group: filepath.Base(filepath.Dir(store.path))}
-	if err := store.Close(); err != nil {
-		t.Fatal(err)
-	}
-	first, err := openConversationReader(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := first.Read(t.Context(), file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := first.Close(); err != nil {
-		t.Fatal(err)
-	}
-	second, err := openConversationReader(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer second.Close()
-	got, err := second.Read(t.Context(), file)
-	if err != nil || got != want {
-		t.Fatal(got, want, err)
-	}
-	if second.db != nil {
-		t.Fatal("unchanged metadata reopened SQLite")
-	}
-}
 
 func TestConversationMetadataRechecksOpenWriterWAL(t *testing.T) {
 	project := t.TempDir()

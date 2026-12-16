@@ -1392,6 +1392,8 @@ type Snapshot struct {
 	Language          string                 `protobuf:"bytes,15,opt,name=language,proto3" json:"language,omitempty"`
 	Activity          []*Event               `protobuf:"bytes,16,rep,name=activity,proto3" json:"activity,omitempty"`
 	ActivityTruncated bool                   `protobuf:"varint,17,opt,name=activity_truncated,json=activityTruncated,proto3" json:"activity_truncated,omitempty"`
+	Swarm             bool                   `protobuf:"varint,19,opt,name=swarm,proto3" json:"swarm,omitempty"`
+	Assignments       []string               `protobuf:"bytes,20,rep,name=assignments,proto3" json:"assignments,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1536,6 +1538,20 @@ func (x *Snapshot) GetActivityTruncated() bool {
 		return x.ActivityTruncated
 	}
 	return false
+}
+
+func (x *Snapshot) GetSwarm() bool {
+	if x != nil {
+		return x.Swarm
+	}
+	return false
+}
+
+func (x *Snapshot) GetAssignments() []string {
+	if x != nil {
+		return x.Assignments
+	}
+	return nil
 }
 
 type HistoryItem struct {
@@ -2022,7 +2038,7 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"statistics\x18\x05 \x01(\v2\x13.meca.v1.StatisticsR\n" +
 	"statistics\x12\x1d\n" +
 	"\n" +
-	"started_at\x18\x06 \x01(\tR\tstartedAt\"\xe4\x04\n" +
+	"started_at\x18\x06 \x01(\tR\tstartedAt\"\x9c\x05\n" +
 	"\bSnapshot\x12!\n" +
 	"\fworkspace_id\x18\x12 \x01(\tR\vworkspaceId\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12*\n" +
@@ -2043,7 +2059,9 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"totalTasks\x12\x1a\n" +
 	"\blanguage\x18\x0f \x01(\tR\blanguage\x12*\n" +
 	"\bactivity\x18\x10 \x03(\v2\x0e.meca.v1.EventR\bactivity\x12-\n" +
-	"\x12activity_truncated\x18\x11 \x01(\bR\x11activityTruncatedJ\x04\b\x05\x10\x06J\x04\b\a\x10\b\"\xe1\x02\n" +
+	"\x12activity_truncated\x18\x11 \x01(\bR\x11activityTruncated\x12\x14\n" +
+	"\x05swarm\x18\x13 \x01(\bR\x05swarm\x12 \n" +
+	"\vassignments\x18\x14 \x03(\tR\vassignmentsJ\x04\b\x05\x10\x06J\x04\b\a\x10\b\"\xe1\x02\n" +
 	"\vHistoryItem\x12\"\n" +
 	"\fpresentation\x18\f \x01(\tR\fpresentation\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x03R\bsequence\x12\x1c\n" +

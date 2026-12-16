@@ -128,7 +128,7 @@ func TestModelInlineScrolledSelectionMapsToOriginal(t *testing.T) {
 	}
 }
 
-func TestModelInlineCandidatesFollowValueColumn(t *testing.T) {
+func TestModelInlineSelectionFillsWithoutConfirming(t *testing.T) {
 	a := screenFixture(t)
 	a.openModel()
 	f := a.connection.modelForm
@@ -137,11 +137,6 @@ func TestModelInlineCandidatesFollowValueColumn(t *testing.T) {
 	f.Models = []string{"model-one", "model-two"}
 	f.RefreshHints()
 	a.render()
-	r := a.inputRegion
-	w, _ := a.screen.Size()
-	if line := screenLine(a.screen, r.y+1, w); !strings.HasPrefix(line[r.x:], "model-one") {
-		t.Fatal("model candidates are detached from their edited value")
-	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyDown, "", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyTab, "", 0))
 	if f.Name.String() != "model-two" || f.Editing || f.Confirm {

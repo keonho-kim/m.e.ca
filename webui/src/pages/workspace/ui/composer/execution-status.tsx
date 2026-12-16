@@ -19,7 +19,10 @@ export function ExecutionStatus({ target }: { target: Target }) {
   const { throughput, tokenSummary, memory } = useMeasurements();
   const task = useWorkspaceStore((s) => activeTask(target, s.tasks));
   const latest = useWorkspaceStore((s) => s.statistics);
-  const { data } = useQuery({ ...stateOptions(target), enabled: !!target.session });
+  const { data } = useQuery({
+    ...stateOptions(target),
+    enabled: !!target.session,
+  });
   const usage = useQuery({
     queryKey: ['session-usage', target.workspace, target.session],
     enabled: !!target.session,
@@ -49,11 +52,15 @@ export function ExecutionStatus({ target }: { target: Target }) {
   const stats = latest ?? execution?.statistics;
   const resident = Number(resources.data?.residentBytes ?? 0);
   const summary = [
+    data?.swarm ? 'Swarm' : '',
+    ...(data?.swarm && task ? (data.assignments ?? []) : []),
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
       : '',
     resident > 0 ? `${t('memory')} ${memory(resident)}` : '',
     ...tokenSummary(usage.data, t, data?.model?.provider === 'openrouter'),
+    usage.data?.cacheRead ? `Cache ↓ ${usage.data.cacheRead}` : '',
+    usage.data?.cacheWrite ? `Cache ↑ ${usage.data.cacheWrite}` : '',
     throughput(stats),
   ].filter(Boolean);
   return (

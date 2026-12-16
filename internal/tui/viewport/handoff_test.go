@@ -18,7 +18,7 @@ func TestLiveHandoffPreservesRowsAndCopySource(t *testing.T) {
 			var transcript Transcript
 			transcript.Prepare(40, &v, []*Block{&live})
 			transcript.Window(0, transcript.Count())
-			parsed := &live.layout.parsed[0]
+
 			if changed {
 				text = "replacement **content**"
 			}
@@ -30,10 +30,7 @@ func TestLiveHandoffPreservesRowsAndCopySource(t *testing.T) {
 			if live.cacheBytes() != 0 || live.Text != "" {
 				t.Fatal("handoff retained a second live owner")
 			}
-			block := &v.Blocks[0]
-			if !changed && !folded && (len(block.layout.parsed) == 0 || &block.layout.parsed[0] != parsed) {
-				t.Fatal("unchanged completion reparsed its visible Markdown")
-			}
+
 			transcript.Prepare(40, &v, nil)
 			fresh := value
 			fresh.ID = v.Next

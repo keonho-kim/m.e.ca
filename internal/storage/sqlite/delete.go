@@ -71,6 +71,14 @@ func (s *Sessions) DeleteConversation(ctx context.Context, project, id string) (
 	if err := syncDeletionDirectory(root, "."); err != nil {
 		return err
 	}
+	if err := root.Remove(hintFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	catalogMetadata.mu.Lock()
+	if entry := catalogMetadata.entries[filepath.Join(directory, id+".db")]; entry != nil {
+		catalogMetadata.remove(entry)
+	}
+	catalogMetadata.mu.Unlock()
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		if err := root.Remove(id + ".db" + suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err

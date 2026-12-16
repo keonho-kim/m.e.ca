@@ -23,22 +23,34 @@ func (s *Sessions) scanConversations(ctx context.Context, project string, accept
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	var hints titleCache
 	var initial [16]conversationFile
 	n := 0
 	var scan *conversationScan
 	err = s.walkDatabases(ctx, project, func(path, id, group string) error {
 		job := conversationFile{path, id, group}
 		if scan != nil {
+			hints.seed(job)
 			return scan.enqueue(job)
 		}
 		initial[n], n = job, n+1
 		if n == len(initial) {
+			if project != "" {
+				hints.read(initial[0])
+				for _, job := range initial {
+					hints.seed(job)
+				}
+			}
 			scan = startConversationScan(ctx, initial[:], accept)
 		}
 		return nil
 	})
 	if scan != nil {
-		return scan.finish(err)
+		if err := scan.finish(err); err != nil {
+			return err
+		}
+		hints.save(ctx)
+		return nil
 	}
 	if err != nil || n == 0 {
 		return err

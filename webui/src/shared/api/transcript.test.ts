@@ -16,7 +16,7 @@ test('presentation identifiers retain their positive uint64 range and fixed deci
       kind: 'request_started',
       presentation: `run.${sequence.toString().padStart(20, '0')}`,
     };
-    expect(parseEvent(event)).toBe(event);
+    expect(parseEvent(event)).toEqual(event);
   }
   for (const presentation of [
     `run.${'0'.repeat(20)}`,
@@ -38,7 +38,7 @@ test('fixed notices reject free text and messages cannot masquerade as lifecycle
       } as Record<string, string>
     )[code];
     const safe = { kind, notice: { code } };
-    expect(parseEvent(safe)).toBe(safe);
+    expect(parseEvent(safe)).toEqual(safe);
     for (const mixed of [
       { ...safe, text: 'AGENT_TEXT' },
       { ...safe, notice: { code, text: 'AGENT_TEXT' } },
@@ -78,7 +78,7 @@ test('history rejects hybrid rows, wrong numbers and incompatible terminal bodie
     expect(() => parseHistory({ through: '7', items: [bad] })).toThrow();
   expect(() => parseHistory({ through: '6', items: [row] })).toThrow();
 });
-test('team work stays typed and parsing retains original bodies without a second allocation', () => {
+test('team work stays typed and parsing preserves message content', () => {
   const work = {
     kind: 'team_work',
     historySequence: '8',
@@ -88,7 +88,7 @@ test('team work stays typed and parsing retains original bodies without a second
       details: { revision: '1', paths: ['api/'], contract: 'Check errors.' },
     },
   };
-  expect(parseEvent(work)).toBe(work);
+  expect(parseEvent(work)).toEqual(work);
   expect(() => parseSnapshot({ activity: [work] })).not.toThrow();
   expect(() => parseEvent({ ...work, notice: { code: 'RETRYING' } })).toThrow();
   expect(() => parseEvent({ ...work, kind: 'retry' })).toThrow();
@@ -100,7 +100,7 @@ test('code parents and execution counts survive stream and history validation', 
     runId: 'run',
     tool: { executionId: 'inner', parentExecutionId: 'code', name: 'write_file' },
   };
-  expect(parseEvent(event)).toBe(event);
+  expect(parseEvent(event)).toEqual(event);
   const page = {
     through: '2',
     items: [

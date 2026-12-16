@@ -16,6 +16,7 @@ import { reportError } from '@/entities/server-session';
 import { changed, stateOptions } from '@/pages/workspace/api/queries';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import type { WorkspaceState } from '@/pages/workspace/model/types';
+import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { ModelForm } from '@/pages/workspace/ui/settings/model-form';
 import { SettingsNavigation } from '@/pages/workspace/ui/settings/settings-navigation';
 import { call } from '@/shared/api';
@@ -56,12 +57,12 @@ export default function Settings({
     if (dirty) setDiscard(true);
     else useWorkspaceStore.getState().set({ settings: null });
   };
-  const configure = async (team: boolean) => {
+  const configure = async (team: boolean, mode: 'team' | 'swarm' = 'team') => {
     setBusy(true);
     setError('');
     try {
       await call(target.workspace, {
-        setSettings: { team, sessionId: target.session },
+        setSettings: { [mode]: team, sessionId: target.session },
       });
       changed(target);
     } catch (error) {
@@ -115,13 +116,23 @@ export default function Settings({
               )}
               <VStack hidden={tab !== 'execution'} padding={6} gap={5}>
                 <Text type="label" weight="semibold">
-                  {t('team')} · {t('currentChat')}
+                  {state.data?.model?.model} · {t('currentChat')}
                 </Text>
+                {tab === 'execution' && <ExecutionStatus target={target} />}
+                <Switch
+                  label="Swarm"
+                  description={t('commandSwarm')}
+                  value={!!state.data?.swarm}
+                  isDisabled={busy || !target.session || !!state.data?.execution}
+                  onChange={(enabled) => {
+                    void configure(enabled, 'swarm');
+                  }}
+                />
                 <Switch
                   label={t('team')}
                   description={t('teamHelp')}
                   value={!!state.data?.team}
-                  isDisabled={busy || !target.session}
+                  isDisabled={busy || !target.session || !!state.data?.swarm}
                   onChange={(team) => {
                     void configure(team);
                   }}

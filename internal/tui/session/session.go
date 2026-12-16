@@ -18,6 +18,12 @@ func (a *app) restore() error {
 			return err
 		}
 	}
+	if modes, ok := a.opts.Store.(swarmStore); ok {
+		a.team.swarm, err = modes.SwarmMode(ctx)
+		if err != nil {
+			return err
+		}
+	}
 	a.chat.tokenTotal, err = a.opts.Store.TokenUsage(ctx, a.opts.Session.ID)
 	if err != nil {
 		return err

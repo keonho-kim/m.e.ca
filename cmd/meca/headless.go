@@ -11,9 +11,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/keonho-kim/meca/internal/mcp"
 	"os"
 	"strings"
+
+	"golang.org/x/term"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/session/recovery"
@@ -25,12 +26,12 @@ import (
 	"github.com/keonho-kim/meca/internal/config/prompts"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/provider/diagnostic"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
-	"golang.org/x/term"
 )
 
 func runHeadless(ctx context.Context, mode startup.Mode, cfg config.Config, home, state string, sessions *sqlite.Sessions, web *browser.Engine) (err error) {
@@ -133,6 +134,13 @@ func runHeadless(ctx context.Context, mode startup.Mode, cfg config.Config, home
 	teamMode, err := store.TeamMode(ctx)
 	if err != nil {
 		return err
+	}
+	swarmMode, err := store.SwarmMode(ctx)
+	if err != nil {
+		return err
+	}
+	if swarmMode {
+		return headless.Run(ctx, teamService(store, home, state, vault, web, nil, connections).Swarm(options), os.Stdout, mode.Output == "json")
 	}
 	if teamMode {
 		return headless.RunTeam(ctx, teamService(store, home, state, vault, web, nil, connections), options, os.Stdout, mode.Output == "json")

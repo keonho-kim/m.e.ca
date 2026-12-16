@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"errors"
-
 	"io"
 	"os"
 	"os/exec"
@@ -27,6 +26,7 @@ import (
 type Result struct {
 	Version        string
 	AlreadyCurrent bool
+	Report         string
 }
 
 func Run(ctx context.Context, home string, client *Client, kind distribution.Kind) (result Result, err error) {
@@ -70,8 +70,14 @@ func Run(ctx context.Context, home string, client *Client, kind distribution.Kin
 	// Reinstall even identical bytes: the release owns default prompts and bundled skill files.
 	command := exec.CommandContext(ctx, candidate, "install", "--no-shell", "--migrate-sessions")
 	command.Env = append(os.Environ(), "HOME="+home)
-	command.WaitDelay = 2 * time.Second
+	// Give the installer time to roll back its open SQLite transaction.
+	command.Cancel = func() error { return command.Process.Signal(os.Interrupt) }
+	command.WaitDelay = 10 * time.Second
 	output, err := command.CombinedOutput()
+	if ctx.Err() != nil {
+		return result, errors.Join(ctx.Err(), err)
+	}
+	result.Report = strings.TrimSpace(string(output))
 	if err != nil {
 		return result, faults.Errorf(diagcatalog.UpgradeReleaseInstallationFailed, result.Version, err, strings.TrimSpace(string(output)))
 	}

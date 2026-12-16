@@ -1,32 +1,31 @@
-# MCP servers, tool discovery and browser sessions
+# Swarm, session management and local credentials
 
-MECA can connect to local and remote MCP servers from the terminal, WebUI and server API. Agents can use registered tools alongside built-in file, command, skill and browser tools.
+Use `!swarm` to let MECA split a request across private Single and Team sessions. Follow assignments in the current chat and receive a combined report from the parent agent.
 
-## Connect a server
+## Coordinate work
 
-1. Open `!mcp` and choose **Add MCP server**. Enter a STDIO command or Streamable HTTP endpoint, import a JSON definition or search the public registry.
-2. Choose project or global scope. Configure credentials separately and enable Roots or Sampling only if needed.
-3. Open **MCP servers** to test the connection, inspect tools and resources, edit settings or disconnect. In the terminal, use Right to enter and Left to return.
+- The parent can assign up to eight tasks per batch, set dependencies and continue a child session. Two Single sessions can run together. A Team session uses both slots.
+- Child sessions share the parent's model-call allowance and coordinate workspace access. A failed prerequisite blocks dependent work.
+- Finish or stop the active request before switching Swarm off. Stopping cancels active children and leaves completed file changes in place. Turning Swarm off restores the conversation's Team preference.
 
-Enable only trusted servers. Their tools can execute automatically and receive task data. Interactive authorization and input requests appear in the terminal or MCP settings. Headless execution declines interactive input.
+## Find conversations and inspect usage
 
-The WebUI can display self-contained MCP Apps in a sandboxed frame with network access disabled. Both interfaces preserve large numeric identifiers when displaying JSON and let you browse long results without repeating the operation.
+- Run `meca resume` to search, rename, pin or branch a saved conversation. Branching copies text context through a selected answer and leaves project files in place.
+- In the terminal, `!config` shows the active mode, model, token and cache usage, generation speed, memory, storage and connected services. Use `!model` to change the model.
+- In the WebUI, `!config` opens execution settings. The composer shows session usage and active Swarm assignments. API clients can read `state.swarm`, `state.assignments` and `sessionUsage`.
 
-## Find and run tools
+## Use skills, MCP servers and tools
 
-- Name a server in your request to use it directly. If names collide across scopes, the agent can select the matching registration by ID.
-- Code Mode exposes `catalog.search`, `catalog.describe` and `catalog.browse` for local tools, skills and MCP capabilities. Remote tool schemas are retrieved on demand.
-- MCP search returns partial matches or small alternative catalogs when an exact search misses. Concurrent searches and listings can share the same server response.
-- API clients can use the `mcp` command to manage connections and inspect capabilities. This works without `--external-host`.
+- Press Ctrl+K or Cmd+K in the WebUI composer to preview linked skill references or browse MCP tools, resources and prompts. Insert a reference without sending the draft.
+- Edit STDIO arguments as ordered rows or a JSON array. MCP input requests appear in arrival order. Invalid form responses remain open for correction.
+- Code Mode warns the model when selected lookups or failed calls repeatedly return the same result. Persistent repetition can stop the request. Commands that redirect output to the same detected file run separately.
 
-## Browser and resource management
+## Protect credentials and upgrade
 
-- `web_fetch` reads JavaScript-rendered documents. MECA can reuse the Chromium process across reads while isolating each document's storage.
-- Reopening the current interactive page preserves edits and scroll position. Use `reload` for a fresh page. A recent read-only document can satisfy a text inspection without starting another browser.
-- MECA releases idle browsers and keeps team members' interactive profiles separate. Large browser responses, tool arguments and server settings use bounded buffers or indexes to reduce repeated allocation.
+Set `MECA_CREDENTIAL_KEYRING=1` when saving credentials to protect newly created keys with the OS keyring. Preserve keyring access when moving or restoring state. Database backups alone cannot recover wrapped keys.
 
-## Upgrade
+Stop MECA, back up `~/.meca` and run `meca upgrade` with at least 1 GiB free on the state filesystem. The installer refreshes bundled prompts and skills and migrates supported session databases. Keep custom instructions in project `AGENTS.md` files or separate skills.
 
-Stop running MECA processes and back up `~/.meca`. Run `meca upgrade` to update the installed distribution and migrate supported sessions. Bundled prompts and skills are refreshed, so keep personal instructions in project `AGENTS.md` files or separate skills. Run `meca install --ext browser` if you need browser tools.
+Cancellation rolls back the open database transaction. Completed migrations and a published executable can remain in place. Check the reported failure before retrying. Builds with a pinned release key also require a valid signature on `checksums.txt`.
 
-[Setup and credentials](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md#mcp-servers) · [Tool guide](https://github.com/keonho-kim/m.e.ca/blob/main/docs/codemode.md) · [Server API](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md#mcp-operations) · [All guides](https://github.com/keonho-kim/m.e.ca/blob/main/docs/README.md)
+[Conversation controls](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md) · [Setup and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/configuration.md) · [Server API](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md) · [Release verification](https://github.com/keonho-kim/m.e.ca/blob/main/docs/releases.md)

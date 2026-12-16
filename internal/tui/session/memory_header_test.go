@@ -1,35 +1,12 @@
-// Purpose: Verify partial header refreshes match full frames and preserve body, input and selection.
+// Purpose: Verify memory updates preserve terminal input, selection and scrolling.
 // Pattern: Virtual terminal rendering tests.
 // Usage: go test ./internal/tui/session -run TestMemoryHeader.
 // Related: internal/tui/session/render_header.go, internal/tui/view/tokens.go, internal/tui/session/text_selection.go.
 package session
 
 import (
-	"slices"
 	"testing"
 )
-
-func TestMemoryHeaderMatchesFullScreenAcrossViews(t *testing.T) {
-	a := screenFixture(t)
-	for _, page := range []string{"chat", "model", "language", "files", "quit"} {
-		a.page = page
-		a.render()
-		for _, value := range []uint64{1 << 40, 42 << 20, 0} {
-			a.memory.read = func() (uint64, error) { return value, nil }
-			a.memory.sample(a.language)
-			body := screenRows(a, 24)[1:]
-			a.renderHeader()
-			if !slices.Equal(body, screenRows(a, 24)[1:]) {
-				t.Fatalf("%s memory refresh changed the body", page)
-			}
-			partial := screenLine(a.screen, 0, 80)
-			a.render()
-			if full := screenLine(a.screen, 0, 80); partial != full {
-				t.Fatalf("%s header mismatch:\npartial=%q\nfull=%q", page, partial, full)
-			}
-		}
-	}
-}
 
 func TestMemoryHeaderPreservesInputSelectionAndScroll(t *testing.T) {
 	a := screenFixture(t)

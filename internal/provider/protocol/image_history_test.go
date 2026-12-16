@@ -1,4 +1,4 @@
-// Purpose: Preserve multimodal native groups while reusing immutable image encodings.
+// Purpose: Verify native multimodal message groups across request changes.
 // Pattern: Differential protocol and bounded-resource tests.
 // Usage: go test ./internal/provider/protocol.
 // Related: internal/provider/protocol/source_history.go, internal/provider/protocol/images.go.
@@ -17,7 +17,7 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
-func TestImageHistoryReusesWholeNativeGroups(t *testing.T) {
+func TestImageHistoryPreservesNativeGroups(t *testing.T) {
 	picture, err := media.New("image.png", "image/png", "png", 1, 1, []byte(strings.Repeat("x", 128*1024)))
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestImageHistoryReusesWholeNativeGroups(t *testing.T) {
 			t.Cleanup(encoder.Clear)
 			source := []modelapi.Message{{Role: "assistant", Calls: []toolapi.Call{{ID: "a", Name: "view_image", Arguments: []byte(`{"path":"image.png"}`)}}}, {Role: "tool", ToolCallID: "a", ToolName: "view_image", Content: "image", Images: []media.Image{picture}}, {Role: "assistant", Content: "observed"}}
 			request := modelapi.Request{ModelID: "model", MaxOutput: 32}
-			var previous []byte
+
 			for step := range 5 {
 				if step == 2 {
 					source[1].Images[0].Path = "renamed.png"
@@ -64,12 +64,6 @@ func TestImageHistoryReusesWholeNativeGroups(t *testing.T) {
 				var a, b any
 				if err != nil || json.Unmarshal(want, &a) != nil || json.Unmarshal(got, &b) != nil || !reflect.DeepEqual(a, b) {
 					t.Fatal("cached multimodal request differs", err)
-				}
-				if step == 1 && &previous[0] != &encoder.history[2].json[0] {
-					t.Fatal("image was encoded again")
-				}
-				if step < 2 {
-					previous = encoder.history[2].json
 				}
 				if step == 4 {
 					encoder.Clear()

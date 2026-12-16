@@ -34,6 +34,8 @@ const commandDisplay: Partial<Record<string, { description: CopyKey; icon: Lucid
   '!model': { description: 'commandModel', icon: Settings },
   '!language': { description: 'commandLanguage', icon: Languages },
   '!dir': { description: 'commandFiles', icon: FolderOpen },
+  '!swarm': { description: 'commandSwarm', icon: Users },
+  '!config': { description: 'executionInfo', icon: Settings },
   '!team': { description: 'commandTeam', icon: Users },
   '!skills': { description: 'commandSkills', icon: BookOpen },
   '!compact': { description: 'commandCompact', icon: Minimize2 },

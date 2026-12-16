@@ -18,8 +18,9 @@ func (a *app) startRequest(input requestinput.Request) {
 	if a.work.state.active() {
 		return
 	}
-	teamMode := a.team.enabled && !input.CompactOnly
-	if teamMode && a.opts.Team == nil {
+	swarmMode := a.team.swarm && !input.CompactOnly
+	teamMode := !swarmMode && a.team.enabled && !input.CompactOnly
+	if (swarmMode || teamMode) && a.opts.Team == nil {
 		a.status = a.language.Text("Team execution is unavailable")
 		return
 	}
@@ -84,6 +85,9 @@ func (a *app) startRequest(input requestinput.Request) {
 			return
 		}
 		request := agentrequest.New(options)
+		if swarmMode {
+			request = a.opts.Team.Swarm(options)
+		}
 		result, err := tasksession.Execute(ctx, request, emit)
 		delivery.post(a.ctx, a.events, notice{Done: true, CompactOnly: input.CompactOnly, Err: err, RunStatus: result.Status})
 	}()

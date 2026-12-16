@@ -22,6 +22,7 @@ var ErrPageLimit = faults.Errorf(diagcatalog.SessionSessionListSnapshotLimitReac
 
 type Session struct{ ID, ProjectRoot, DisplayRoot string }
 type Conversation struct {
+	Pinned bool
 	Session
 	Summary, Updated string
 	Unavailable      string

@@ -40,6 +40,10 @@ release_script_dir=${BASH_SOURCE[0]%/*}
 if [[ "$release_script_dir" == "${BASH_SOURCE[0]}" ]]; then release_script_dir=.; fi
 source "$release_script_dir/artifacts.sh"
 verify_release_artifacts "$release_tag"
+if [[ -n "${MECA_RELEASE_PUBLIC_KEY:-}" ]]; then
+    go -C devtools run ./cmd/signrelease
+    release_assets+=(dist/checksums.txt.minisig)
+fi
 
 release_error=$release_stage/api-error
 release_exists=true

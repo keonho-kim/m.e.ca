@@ -26,6 +26,8 @@ const (
 	NewSession
 	Language
 	Team
+	Swarm
+	Config
 	Skills
 	Compact
 	MCP

@@ -29,7 +29,7 @@ func TestUsageAcrossReadHandlesAndConcurrentReaders(t *testing.T) {
 	id := writer.Session().ID
 	appendUsage := func() {
 		t.Helper()
-		usage := model.TokenUsage{Input: 13, Output: 7, Cost: new(0.5)}
+		usage := model.TokenUsage{Input: 13, CacheRead: 3, CacheWrite: 2, Output: 7, Cost: new(0.5)}
 		if err := writer.RecordEvent(ctx, id, record.Event{Kind: "usage", Usage: &usage}); err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +45,7 @@ func TestUsageAcrossReadHandlesAndConcurrentReaders(t *testing.T) {
 	for range 8 {
 		readers.Go(func() {
 			total, err := sessions.TokenUsage(ctx, project, id)
-			if err != nil || total.Input != 26 || total.Output != 14 || total.Cost == nil || *total.Cost != 1 {
+			if err != nil || total.Input != 26 || total.Output != 14 || total.CacheRead != 6 || total.CacheWrite != 4 || total.Cost == nil || *total.Cost != 1 {
 				t.Errorf("concurrent restored usage: %+v %v", total, err)
 			}
 		})

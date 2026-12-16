@@ -156,3 +156,11 @@ func overlaps(first, second []string) bool {
 	}
 	return false
 }
+
+// Fork gives each worker independent ownership on the caller's gate.
+func Fork(ctx context.Context, fallback *Gate) (context.Context, func()) {
+	if owner, ok := ctx.Value(key{}).(*lease); ok {
+		return Bind(ctx, owner.gate)
+	}
+	return Bind(ctx, fallback)
+}

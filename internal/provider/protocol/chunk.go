@@ -55,7 +55,7 @@ func (state *streamState) consume(content []byte, single bool, emit func(modelap
 	}
 	var observed *modelapi.TokenUsage
 	if input != nil && output != nil {
-		state.Usage = &modelapi.TokenUsage{Input: *input, Output: *output}
+		state.Usage = &modelapi.TokenUsage{Input: *input, Output: *output, CacheRead: frame.CacheRead}
 		if state.provider == modelconn.OpenRouter && frame.Cost != nil {
 			state.Usage.Cost = frame.Cost
 		}

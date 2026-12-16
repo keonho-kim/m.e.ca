@@ -141,7 +141,7 @@ done
 				if !os.IsNotExist(uiErr) {
 					t.Fatalf("tui built the UI: %q %v", ui, uiErr)
 				}
-			} else if uiErr != nil || string(ui) != "install --cwd "+filepath.Join(source, "webui")+" --frozen-lockfile --ignore-scripts\nrun --cwd "+filepath.Join(source, "webui")+" build\n" {
+			} else if uiErr != nil || string(ui) != "run --cwd "+filepath.Join(source, "webui")+" deps\nrun --cwd "+filepath.Join(source, "webui")+" build\n" {
 				t.Fatalf("UI build: %q %v", ui, uiErr)
 			}
 			if tc.wantError == "" && err != nil || tc.wantError != "" && (err == nil || !strings.Contains(string(output), tc.wantError)) {

@@ -54,6 +54,16 @@ func (a *app) submitCommand(command commands.Command) {
 		a.exit = true
 		return
 	}
+	if command.Kind == commands.Swarm || command.Kind == commands.Config {
+		a.compose.editor.Set("")
+		a.closeCommandHints()
+		if command.Kind == commands.Swarm {
+			a.toggleSwarm()
+		} else {
+			a.showConfig()
+		}
+		return
+	}
 	if command.Kind == commands.Team {
 		a.toggleTeam()
 		a.compose.editor.Set("")
@@ -112,5 +122,5 @@ func (a *app) submitCommand(command commands.Command) {
 }
 
 func (a *app) canSubmit(kind commands.Kind) bool {
-	return !a.work.state.active() || kind == commands.Team || kind == commands.Directory || kind == commands.Skills || kind == commands.Exit || kind == commands.NewSession
+	return !a.work.state.active() || kind == commands.Config || kind == commands.Swarm || kind == commands.Team || kind == commands.Directory || kind == commands.Skills || kind == commands.Exit || kind == commands.NewSession
 }

@@ -39,7 +39,7 @@ export function App() {
         const [workspace, reply] = result;
         setRestored(workspace);
         queries.setQueryData(['capabilities'], reply.capabilities);
-        establishSession(reply.capabilities.language ?? 'auto');
+        return establishSession(reply.capabilities.language ?? 'auto');
       })
       .catch(() => {})
       .finally(() => {

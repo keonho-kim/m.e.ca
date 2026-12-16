@@ -6,10 +6,12 @@ package startup
 
 import (
 	"context"
-
+	"fmt"
 	"strings"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/rivo/uniseg"
+
 	"github.com/keonho-kim/meca/internal/commands"
 	"github.com/keonho-kim/meca/internal/commands/startup"
 	"github.com/keonho-kim/meca/internal/config"
@@ -19,7 +21,6 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/input"
 	"github.com/keonho-kim/meca/internal/tui/locale"
 	"github.com/keonho-kim/meca/internal/tui/view"
-	"github.com/rivo/uniseg"
 )
 
 type Conversations func(context.Context, int, int) ([]sessionstate.Conversation, error)
@@ -38,8 +39,19 @@ func Pages(snapshot []sessionstate.Conversation) Conversations {
 	}
 }
 
-// Select returns newConversation with an empty ID when the first entry is chosen.
-func Select(ctx context.Context, screen tcell.Screen, load Conversations, newConversation sessionstate.Session, preference config.Language) (sessionstate.Session, bool, error) {
+// Catalog contains the operations available in the interactive picker.
+type Catalog struct {
+	Branch func(context.Context, sessionstate.Conversation, int) (sessionstate.Session, error)
+	Find   func(context.Context, string) ([]sessionstate.Conversation, error)
+	Save   func(context.Context, sessionstate.Conversation) error
+}
+
+func Select(ctx context.Context, screen tcell.Screen, load Conversations, newConversation sessionstate.Session, preference config.Language, catalog ...Catalog) (sessionstate.Session, bool, error) {
+	var filter, titleEditor input.Editor
+	renaming := false
+	branchBack := -1
+	searching := false
+	original := load
 	lang := locale.Resolve(ctx, preference)
 	events := screen.EventQ()
 	offset, index := 0, -1
@@ -55,11 +67,20 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 		for i := range shortcuts {
 			shortcuts[i].Label = lang.Text(shortcuts[i].Label)
 		}
+		if len(catalog) != 0 {
+			shortcuts = append(shortcuts, view.Shortcut{Key: "Ctrl+F", Label: "Search"}, view.Shortcut{Key: "Ctrl+R", Label: "Rename"}, view.Shortcut{Key: "Ctrl+P", Label: "Pin"}, view.Shortcut{Key: "Ctrl+B", Label: "Branch"})
+		}
 		footer := view.LayoutKeymap(shortcuts, w, min(view.MaxKeymapRows, max(0, totalHeight-5)))
 		h := totalHeight - footer.Rows()
 		view.Text(screen, 0, 0, w, lang.Text("Choose conversation"), tcell.StyleDefault)
+		if searching {
+			view.Text(screen, 0, 1, w, "/ "+filter.String(), tcell.StyleDefault)
+		}
+		if renaming {
+			view.Text(screen, 0, 1, w, "Title: "+titleEditor.String(), tcell.StyleDefault)
+		}
 		first := 0
-		if offset == 0 {
+		if offset == 0 && !searching {
 			first = -1
 		}
 		start := max(first, index-max(1, h-5)+1)
@@ -74,6 +95,9 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 			if title == "" {
 				title = lang.Text("New conversation")
 			}
+			if c.Pinned {
+				title = "★ " + title
+			}
 			if c.Unavailable != "" {
 				title = "[Unavailable] " + title
 			}
@@ -82,6 +106,9 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 				title = string(r[:min(len(r), w/3)])
 			}
 			view.Text(screen, 0, 2+i-start, w, title+" │ "+c.DisplayRoot+" │ "+c.Updated, style)
+		}
+		if branchBack >= 0 && status == "" {
+			view.Text(screen, 0, h-1, w, fmt.Sprintf("Branch · %d answers back · ↑/↓ · Enter · Esc", branchBack), tcell.StyleDefault)
 		}
 		if status != "" {
 			view.Text(screen, 0, h-1, w, status, tcell.StyleDefault)
@@ -98,6 +125,98 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 			case *tcell.EventKey:
 				if input.ExitKey(e) {
 					return sessionstate.Session{}, false, nil
+				}
+				if len(catalog) > 0 && index >= 0 && index < len(conversations) && conversations[index].Unavailable == "" {
+					row := conversations[index]
+					if branchBack >= 0 {
+						status = ""
+						switch e.Key() {
+						case tcell.KeyEscape:
+							branchBack = -1
+						case tcell.KeyUp:
+							branchBack++
+						case tcell.KeyDown:
+							branchBack = max(0, branchBack-1)
+						case tcell.KeyEnter:
+							selected, err := catalog[0].Branch(ctx, row, branchBack)
+							if err == nil {
+								return selected, true, nil
+							}
+							status = err.Error()
+						}
+						continue
+					}
+					if catalog[0].Branch != nil && !renaming && input.ControlKey(e, tcell.KeyCtrlB) {
+						branchBack = 0
+						status = ""
+						continue
+					}
+					if !renaming && input.ControlKey(e, tcell.KeyCtrlR) {
+						renaming = true
+						titleEditor.Set("")
+						status = ""
+						continue
+					}
+					if renaming && e.Key() == tcell.KeyEscape {
+						renaming = false
+						continue
+					}
+					if renaming && e.Key() != tcell.KeyEnter {
+						if e.Key() != tcell.KeyRune || titleEditor.Len() < 80 {
+							input.EditKey(&titleEditor, e)
+						}
+						continue
+					}
+					if renaming || input.ControlKey(e, tcell.KeyCtrlP) {
+						if renaming {
+							row.Summary = strings.TrimSpace(titleEditor.String())
+						} else {
+							row.Pinned = !row.Pinned
+							row.Summary = strings.Join(strings.Fields(row.Summary), " ")
+							if row.Summary == "" {
+								row.Summary = lang.Text("New conversation")
+							}
+						}
+						if err := catalog[0].Save(ctx, row); err != nil {
+							status = err.Error()
+							continue
+						}
+						renaming = false
+						status = ""
+						conversations[index] = row
+						continue
+					}
+				}
+				if len(catalog) != 0 && input.ControlKey(e, tcell.KeyCtrlF) {
+					searching = true
+					typed = ""
+					index = 0
+					continue
+				}
+				if searching && e.Key() != tcell.KeyUp && e.Key() != tcell.KeyDown && e.Key() != tcell.KeyEnter {
+					if e.Key() == tcell.KeyEscape {
+						filter.Set("")
+						searching = false
+						load = original
+						index = -1
+					} else {
+						if e.Key() != tcell.KeyRune || filter.Len() < 128 {
+							input.EditKey(&filter, e)
+						}
+						rows, filterErr := catalog[0].Find(ctx, filter.String())
+						if filterErr != nil {
+							return sessionstate.Session{}, false, filterErr
+						}
+						load = Pages(rows)
+						index = 0
+					}
+					status = ""
+					offset = 0
+					conversations, err = load(ctx, 0, 100)
+					if err != nil {
+						return sessionstate.Session{}, false, err
+					}
+					continue
 				}
 				switch e.Key() {
 				case tcell.KeyEscape:

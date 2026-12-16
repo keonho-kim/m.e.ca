@@ -6,6 +6,7 @@
 package tool
 
 import (
+	"context"
 	"encoding/json"
 	"unicode"
 	"unicode/utf8"
@@ -73,3 +74,11 @@ func (call Call) Check() error {
 	}
 	return nil
 }
+
+type ownerKey struct{}
+
+// WithSession associates interactive tool requests with their owning session.
+func WithSession(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, ownerKey{}, id)
+}
+func SessionID(ctx context.Context) string { id, _ := ctx.Value(ownerKey{}).(string); return id }

@@ -12,21 +12,21 @@ import (
 	"github.com/keonho-kim/meca/internal/config/credentials"
 )
 
-func TestCommandViewReusesBodyAndTracksCredentialVersion(t *testing.T) {
+func TestCommandViewTracksTimeAndCredentialChanges(t *testing.T) {
 	var v CommandView
 	vault := &credentials.Vault{}
-	scans := 0
-	f := Formatter{RedactionVersion: vault.RedactionVersion, Redact: func(text string) string { scans++; return vault.Redact(text) }}
+
+	f := Formatter{RedactionVersion: vault.RedactionVersion, Redact: vault.Redact}
 	run := toolapi.CommandRun{ID: "command", Command: "echo newly-secret\nprintf done", Status: "running"}
 	first := v.Render(run, f, false)
 	run.ElapsedMillis = 1000
 	second := v.Render(run, f, false)
-	if scans != 1 || first == second || !strings.Contains(second, "01") || !strings.Contains(second, "printf done") {
-		t.Fatal("fixed body was rescanned or elapsed time stayed stale", scans, first, second)
+	if first == second || !strings.Contains(second, "01") || !strings.Contains(second, "printf done") {
+		t.Fatal("elapsed time or command text was stale", first, second)
 	}
 	vault.Remember("newly-secret")
-	if got := v.Render(run, f, false); scans != 2 || strings.Contains(got, "newly-secret") || !strings.Contains(got, "[redacted]") {
-		t.Fatal("credential revision reused an unsafe projection", got, scans)
+	if got := v.Render(run, f, false); strings.Contains(got, "newly-secret") || !strings.Contains(got, "[redacted]") {
+		t.Fatal("credential revision reused an unsafe projection", got)
 	}
 	run.Status = "exited"
 	if shown := v.Render(run, f, false); shown == "" || v.source != "" || v.body != "" {
@@ -48,22 +48,17 @@ func TestCommandViewMatchesUncachedOutputAndBoundsRetention(t *testing.T) {
 	}
 }
 
-func TestCommandViewFoldChangesRefreshBodyWithoutRescanningEachTick(t *testing.T) {
+func TestCommandViewFoldingRespectsCredentialChanges(t *testing.T) {
 	var view CommandView
 	vault := &credentials.Vault{}
-	scans := 0
-	f := Formatter{RedactionVersion: vault.RedactionVersion, Redact: func(text string) string { scans++; return vault.Redact(text) }}
+
+	f := Formatter{RedactionVersion: vault.RedactionVersion, Redact: vault.Redact}
 	run := toolapi.CommandRun{Command: "echo newly-secret\n" + strings.Repeat("command body\n", 30) + "COMMAND_TAIL", Status: "running"}
 	for _, collapsed := range []bool{true, false, true} {
-		before := scans
+
 		shown := view.Render(run, f, collapsed)
 		if strings.Contains(shown, "COMMAND_TAIL") == collapsed {
 			t.Fatal("command view retained the previous fold representation")
-		}
-		run.ElapsedMillis += 1000
-		view.Render(run, f, collapsed)
-		if scans != before+1 {
-			t.Fatal("unchanged command was rescanned on the next clock tick")
 		}
 	}
 	vault.Remember("newly-secret")

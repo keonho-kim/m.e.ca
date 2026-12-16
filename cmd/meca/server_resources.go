@@ -9,10 +9,7 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/keonho-kim/meca/internal/mcp"
 	"path/filepath"
-
-	"github.com/keonho-kim/meca/internal/host"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
@@ -22,8 +19,11 @@ import (
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	"github.com/keonho-kim/meca/internal/fileview"
+	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/provider/connection"
+	"github.com/keonho-kim/meca/internal/provider/diagnostic"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 	"github.com/keonho-kim/meca/internal/serverapi/detail"
 	"github.com/keonho-kim/meca/internal/skills"
@@ -34,8 +34,6 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
 	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
-
-	"github.com/keonho-kim/meca/internal/provider/diagnostic"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
@@ -150,7 +148,11 @@ func (d projectDependencies) open(ctx context.Context, mode startup.Mode, worksp
 			if err != nil {
 				return nil, errors.Join(err, store.Close())
 			}
-			return &server.Conversation{Runtime: agentrequest.Runtime{Session: store.Session(), Selection: selected}, History: store, TeamEnabled: team, InheritsModel: inheritsModel, Close: store.Close}, nil
+			swarm, err := store.SwarmMode(ctx)
+			if err != nil {
+				return nil, errors.Join(err, store.Close())
+			}
+			return &server.Conversation{Runtime: agentrequest.Runtime{Session: store.Session(), Selection: selected}, History: store, TeamEnabled: team, SwarmEnabled: swarm, InheritsModel: inheritsModel, Close: store.Close}, nil
 		},
 		Discover: func(ctx context.Context, selected connection.Selection, key string, defaults setup.Defaults) ([]connection.ModelInfo, *connection.Selection, error) {
 			if selected.External != nil {

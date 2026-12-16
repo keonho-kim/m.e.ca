@@ -35,7 +35,7 @@ jobs:
       - name: Prepare browser system libraries
         if: runner.os == 'Linux'
         run: |
-          bun install --cwd webui --frozen-lockfile --ignore-scripts
+          bun run --cwd webui deps
           bun run --cwd webui playwright install-deps chromium
       - name: Allow the managed test browser sandbox
         if: runner.os == 'Linux'

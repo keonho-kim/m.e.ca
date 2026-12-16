@@ -56,6 +56,7 @@ func (s *Service) sessionSnapshot(c *Conversation) Snapshot {
 		copy := *s.requests.last
 		value.Task = &copy
 	}
+	value.setSwarm(c)
 	value.Session, value.Selection, value.Team = c.Runtime.Session, s.observedModel(c), c.TeamEnabled
 	value.TotalTasks = len(value.Tasks)
 	value.NextTask = ""

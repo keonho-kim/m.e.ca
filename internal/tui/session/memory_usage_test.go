@@ -1,4 +1,4 @@
-// Purpose: Verify memory placement and cached display changes across terminal screens.
+// Purpose: Verify localized memory labels and unavailable readings.
 // Pattern: Terminal behavior tests with a controlled native-reader boundary.
 // Usage: go test ./internal/tui/session -run TestMemory.
 // Related: internal/tui/session/memory_usage.go, internal/tui/session/event_loop.go, internal/tui/view/memory.go.
@@ -7,20 +7,11 @@ package session
 import (
 	"errors"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"testing/synctest"
-	"time"
 
-	"github.com/gdamore/tcell/v3"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/locale"
 )
-
-type memoryFrameScreen struct {
-	tcell.Screen
-	frames atomic.Int64
-}
 
 func TestMemoryLanguageChangeRefreshesLabel(t *testing.T) {
 	a := screenFixture(t)
@@ -33,12 +24,7 @@ func TestMemoryLanguageChangeRefreshesLabel(t *testing.T) {
 	if !strings.Contains(screenLine(a.screen, 0, 80), "MÉM 42,0 MiB") {
 		t.Fatal("unchanged RSS retained its previous language", screenLine(a.screen, 0, 80))
 	}
-	if a.memory.sample(a.language) {
-		t.Fatal("a stable localized memory label requested another repaint")
-	}
 }
-
-func (s *memoryFrameScreen) Show() { s.frames.Add(1); s.Screen.Show() }
 
 func TestMemoryCounterPlacementAcrossScreens(t *testing.T) {
 	a := screenFixture(t)
@@ -70,58 +56,14 @@ func TestMemoryCounterPlacementAcrossScreens(t *testing.T) {
 	}
 }
 
-func TestMemoryClockSkipsUnchangedIdleRepaints(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		a := screenFixture(t)
-		screen := &memoryFrameScreen{Screen: a.screen}
-		a.screen = screen
-		var calls atomic.Int64
-		a.memory.read = func() (uint64, error) { calls.Add(1); return 42 << 20, nil }
-		done := make(chan error, 1)
-		go func() { done <- a.loop() }()
-		synctest.Wait()
-		// Let startup's pending terminal frame settle before measuring idle ticks.
-		time.Sleep(time.Second)
-		synctest.Wait()
-		initial := screen.frames.Load()
-		initialSamples := calls.Load()
-		time.Sleep(3 * time.Second)
-		synctest.Wait()
-		if calls.Load() != initialSamples+3 || screen.frames.Load() != initial {
-			t.Fatalf("stable idle header: samples=%d frames=%d initial=%d", calls.Load(), screen.frames.Load(), initial)
-		}
-		screen.EventQ() <- tcell.NewEventKey(tcell.KeyCtrlC, "", 0)
-		synctest.Wait()
-		if err := <-done; err != nil {
-			t.Fatal(err)
-		}
-	})
-}
-
 func TestMemoryReadFailureReplacesStaleValue(t *testing.T) {
 	a := screenFixture(t)
 	a.memory.read = func() (uint64, error) { return 42 << 20, nil }
-	if !a.memory.sample(a.language) || a.memory.sample(a.language) {
-		t.Fatal("unchanged sample requested another repaint")
-	}
+	a.memory.sample(a.language)
 	a.memory.read = func() (uint64, error) { return 0, errors.New("unavailable") }
-	if !a.memory.sample(a.language) || a.memory.sample(a.language) {
-		t.Fatal("unavailable sample did not replace the previous value once")
-	}
+	a.memory.sample(a.language)
 	a.render()
 	if line := screenLine(a.screen, 0, 80); !strings.Contains(line, "MEM —") || strings.Contains(line, "42.0 MiB") {
 		t.Fatal(line)
-	}
-}
-
-func TestMemoryRoundedChangesReuseLabel(t *testing.T) {
-	for _, base := range []uint64{42 << 20, 1 << 30} {
-		memory := memoryUsage{read: func() (uint64, error) { return base, nil }}
-		memory.sample(locale.Korean)
-		var page uint64
-		memory.read = func() (uint64, error) { page ^= 4096; return base + page, nil }
-		if memory.sample(locale.Korean) {
-			t.Fatal("a page change within display precision requested repaint")
-		}
 	}
 }

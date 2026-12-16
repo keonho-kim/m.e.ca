@@ -1,8 +1,10 @@
 # Configuration and recovery
 
-Use `!model` in the terminal or Settings in the WebUI to choose a provider and save a default model. A conversation can have its own selection. Choose the interface language with `!language`.
+Use `!model` to connect a provider. Use [`!config`](usage.md#session-information) to check the active conversation. Choose automatic language detection or one of eight interface languages with `!language`.
 
 ## Model connections
+
+The WebUI model form saves the global default. A conversation with its own model keeps that selection. API clients can target either `defaultModel` or a `sessionId` in [`setModel`](server.md#common-commands).
 
 Enter a base URL without a generation path. Supply an API key if the provider requires one, then select the model by its serving ID. For local models, start the provider first and confirm the loaded context size.
 
@@ -31,15 +33,29 @@ Open `!mcp` in the terminal or WebUI. Choose **Add MCP server** or open **MCP se
 3. Check the command or URL before saving. Enabled servers can run code and receive task data automatically. Enable Roots or Sampling only when the server needs the project path or access to model generation.
 4. Open the saved server, test the connection and select `tools/list` to inspect its tools. Use the returned cursor to fetch another page. Paging an already displayed response does not repeat the operation.
 
-Example HTTP import
+### Local process
+
+STDIO starts the command in the project directory on the MECA host. Each string is one argument, including empty strings and paths with spaces. The limit is 64 arguments of up to 4,096 UTF-8 bytes each.
+
+In the WebUI, enter one argument per row. Focus the move handle, press Space and use the arrow keys to reorder. Escape exits reorder mode. Use a JSON array for bulk edits or multiline values. To pass a secret, enter its environment variable name in the STDIO form and its value in the secret field.
+
+### HTTP and authentication
+
+Streamable HTTP requires HTTPS except on loopback. You can import a definition like this one.
 
 ```json
 {"name":"learn","scope":"project","transport":"http","target":"https://learn.microsoft.com/api/mcp"}
 ```
 
-HTTP requires HTTPS except on loopback. Use the secret field for a bearer token or `{"auth":"oauth"}`. For interactive authorization, open the displayed link and paste the complete redirect URL into the pending prompt. The default redirect is `http://127.0.0.1:49152/callback`. MECA does not open a callback listener.
+Enter a bearer token or `{"auth":"oauth"}` in the secret field. For OAuth, follow the displayed link and paste the complete redirect URL into the pending prompt. The default redirect is `http://127.0.0.1:49152/callback`. MECA does not open a callback listener.
 
-STDIO starts in the project directory on the MECA host. Supply arguments as a JSON array of strings. Enter the environment variable name in the STDIO form and its value in the secret field. Leaving a secret blank preserves it. Clear or replace it when changing destinations.
+Leaving a saved secret blank preserves it. Clear or replace it before changing the destination.
+
+### Interactive input and apps
+
+Answer pending requests in the terminal or WebUI. Requests appear in arrival order. Invalid form responses stay open for correction. The 90-second operation timer pauses while awaiting input. The parent deadline and ten-minute overall limit still apply. Headless runs decline interactive input. API clients use [`pending` and `respond`](server.md#mcp-operations).
+
+The WebUI can open a self-contained MCP App from a `text/html;profile=mcp-app` resource. Its sandboxed frame can request tool calls and resource reads through the selected server. Open apps only from trusted servers.
 
 ## Resource limits
 
@@ -54,9 +70,16 @@ max_output_tokens = 0
 
 The context includes both input and output. Zero selects automatic output sizing. Set a positive output limit below the available context to reserve room for input. The serving endpoint can impose smaller limits.
 
-- `[compaction]` controls summarization and `[diagnostics]` controls connection checks.
-- `[loop]` controls request limits, including `max_model_calls`, `max_seconds` and `max_model_seconds`. The last setting measures model receive inactivity.
-- `MECA_MEMORY_BUDGET_MIB` controls the process reservation budget. It defaults to 512 MiB. For example, run `MECA_MEMORY_BUDGET_MIB=1024 meca` to allow more work on a machine with available RAM. [Memory and context](../SYSTEM.md#resource-ownership)
+| Setting | Default | Controls |
+| --- | --- | --- |
+| `loop.max_model_calls` | 1,024 | Model calls available to one request, shared by its Swarm children |
+| `loop.max_seconds` | 14,400 | Total request time in seconds |
+| `loop.max_model_seconds` | 600 | Model receive inactivity in seconds |
+| `loop.max_context_bytes` | 256 MiB | Byte budget for the working context |
+
+Use `[compaction]` for summarization and `[diagnostics]` for connection checks. Keep the token window, working-context bytes and process memory budget separate when tuning large tasks.
+
+Set `MECA_MEMORY_BUDGET_MIB` to adjust the process reservation budget. The default is 512 MiB. For example, run `MECA_MEMORY_BUDGET_MIB=1024 meca` to allow more simultaneous work. [Resource ownership](../SYSTEM.md#resource-ownership) explains which memory this covers.
 
 ## Local state
 
@@ -64,8 +87,8 @@ The context includes both input and output. Zero selects automatic output sizing
 | --- | --- |
 | `config.toml` | Language, default model, role inference, loop/compaction budgets and TUI preferences |
 | `prompts/single/`, `prompts/team/` | Execution-profile instructions |
-| `sessions/` | Project conversations and private team databases |
-| `credentials.db` | Encrypted model API keys |
+| `sessions/` | Project conversations, private workers and disposable project metadata snapshots |
+| `credentials.db` | Encrypted provider credentials and MCP secrets |
 | `credential-keys/keys.db` | Versioned encryption keys |
 | `server.token` | Default server token, configurable with `--token-file` |
 | `server-requests/<project-scope>/requests.db` | Admission digests, sessions and terminal states |
@@ -75,11 +98,15 @@ The context includes both input and output. Zero selects automatic output sizing
 
 ### API key encryption and recovery
 
-Stop MECA and back up the entire `~/.meca` directory. Keep `credentials.db` and `credential-keys/keys.db` together. Anyone with both can decrypt the saved credentials.
+Stop MECA and back up the entire `~/.meca` directory. Back up project files separately. Keep `credentials.db` and `credential-keys/keys.db` together. Under the default local configuration, anyone with both databases can decrypt saved credentials. Protect backups accordingly.
+
+Set `MECA_CREDENTIAL_KEYRING=1` when saving a credential to enable OS-backed protection for newly created keys. The store wraps each new AES-256 key using HPKE with ML-KEM-768 and X25519. The private key lives in the OS keyring under `meca.hpke.v1`. Linux requires a working Secret Service session.
+
+Once initialized, the store continues using the keyring for new versions even if the variable is removed. Keys stored locally remain readable without the keyring. Preserve the OS keyring when moving or backing up an installation. Database backups alone cannot recover wrapped keys. Losing keyring access causes a failure and never silently creates a replacement key.
 
 Restore files under the account that runs MECA. Use private directories (`0700`) and database files (`0600`). If a required encryption key is lost and no backup exists, re-enter the affected credentials.
 
-Run `meca upgrade` for supported database migrations. Keep personal instructions in project `AGENTS.md` or [separate skills](skills.md). Installation and upgrade refresh bundled prompts and skills.
+See [upgrade and cancellation](cli.md#upgrade) before replacing the executable or migrating saved conversations.
 
 ## Troubleshooting
 

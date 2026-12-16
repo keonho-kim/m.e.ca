@@ -7,26 +7,43 @@ package main
 import (
 	"context"
 	"errors"
-	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	"github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/host"
-	"github.com/keonho-kim/meca/internal/mcp"
-	"github.com/keonho-kim/meca/internal/tools/routing"
+	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/config/prompts"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/host"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
+	"github.com/keonho-kim/meca/internal/tools/routing"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
 )
 
 func teamService(root *sqlite.Store, home, state string, vault *credentials.Vault, web *browser.Engine, executionHost *host.Registry, connections *mcp.Runtime) *teamrequest.Service {
 	return &teamrequest.Service{
 		Repository: root,
+		Spawn: func(ctx context.Context, id, mode, objective string) (teamrequest.Worker, error) {
+			child, lease, generation, err := root.OpenSwarmChild(ctx, id, mode, objective)
+			if err != nil {
+				return teamrequest.Worker{}, err
+			}
+			service := teamService(child, home, state, vault, web, executionHost, connections)
+			return teamrequest.Worker{Service: service, Store: child, Session: child.Session(), Finish: func(status string) error {
+				flush, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				defer cancel()
+				usage, readErr := child.TokenUsage(flush, child.Session().ID)
+				if readErr != nil {
+					status = "failed"
+				}
+				return errors.Join(readErr, root.FinishSwarmChild(flush, child.Session().ID, generation, status, usage), child.Close(), lease.Close())
+			}}, nil
+		},
 		Open: func(ctx context.Context, id string) (teamrequest.Child, error) {
 			store, err := root.OpenTeamAgent(ctx, id)
 			if err != nil {

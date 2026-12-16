@@ -6,18 +6,17 @@ package session
 
 import (
 	"context"
-	"github.com/keonho-kim/meca/internal/mcp"
 	"sync"
-
-	"github.com/keonho-kim/meca/internal/agent/media"
 
 	"github.com/gdamore/tcell/v3"
 
+	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/fileview"
+	"github.com/keonho-kim/meca/internal/mcp"
 	"github.com/keonho-kim/meca/internal/skills"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/tui/input"
@@ -44,6 +43,7 @@ type Options struct {
 	Vault        *credentials.Vault
 }
 type app struct {
+	configLines                 []string
 	question                    *mcpPrompt
 	mcp                         mcpScreen
 	skills                      skillBrowserState

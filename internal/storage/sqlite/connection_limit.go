@@ -7,7 +7,6 @@ package sqlite
 import (
 	"encoding/binary"
 	"errors"
-
 	"io"
 	"os"
 
@@ -42,4 +41,13 @@ func sessionPageLimit(path string) (pages int64, resultErr error) {
 		return 0, faults.Errorf(diagcatalog.SqliteInvalidSQLitePageSize)
 	}
 	return maxSessionBytes / size, nil
+}
+
+// StorageBytes reports main database file usage separately from transient WAL space.
+func (s *Store) StorageBytes() (int64, int64, error) {
+	info, err := os.Lstat(s.path)
+	if err != nil {
+		return 0, 0, err
+	}
+	return info.Size(), maxSessionBytes, nil
 }

@@ -85,3 +85,16 @@ func TestParallelPreparationScalesWithSourceSize(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentShellOutput(t *testing.T) {
+	e, _ := testExecutor(t)
+	first := call("execute_command", `{"command":"printf a > ./out"}`)
+	second := call("execute_command", `{"command":"printf b >> out"}`)
+	for _, active := range []int{0, 1} {
+		calls := []toolapi.Call{first, second}
+		plan, err := e.ParallelBatch(t.Context(), policy.System, calls[:active], calls[active:], 4)
+		if err != nil || plan.Count != 1-active {
+			t.Fatal(plan, err)
+		}
+	}
+}

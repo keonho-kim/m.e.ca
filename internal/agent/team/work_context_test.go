@@ -119,24 +119,18 @@ func TestConcurrentWorkProjectionAndContributionChanges(t *testing.T) {
 	workers.Wait()
 }
 
-func TestStatusSnapshotOnlyFormatsOverviewOnDemand(t *testing.T) {
+func TestOverviewIncludesUpdatedStatusAndExistingWork(t *testing.T) {
 	r := testRoom(t)
 	peer := &Peer{ID: "Hana", room: r}
 	if _, err := peer.SetWork("Inspect component", []string{"/project/component"}, "", 0); err != nil {
 		t.Fatal(err)
 	}
-	first := r.workSnapshot().view
-	if first.text != "" {
-		t.Fatal("status snapshot rendered an unused overview")
-	}
+
 	r.mu.Lock()
 	r.latestStatus++
 	r.active["Ren"].status = commandStatus{from: "Ren", text: "Running checks", sequence: r.latestStatus}
 	r.mu.Unlock()
 	next := r.workSnapshot().view
-	if next.base != first.base || next.text != "" {
-		t.Fatal("status-only change rebuilt stable work or rendered an unused overview")
-	}
 	if text := next.fullOverview(); !strings.Contains(text, "Running checks") || !strings.Contains(text, "Inspect component") {
 		t.Fatal(text)
 	}

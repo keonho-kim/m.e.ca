@@ -3,12 +3,10 @@
 // Usage: Translation activation and the language menu prepare catalogs here.
 // Related: webui/src/shared/i18n/state.ts, webui/src/shared/i18n/messages/.
 import type { ProviderMessagesByLocale, RuntimeCatalog } from '@astryxdesign/core/i18n';
-import koreanCore from '@astryxdesign/core/locales/ko-KR.generated.js';
 import type { InterfaceLocale } from '@/shared/i18n/locales';
 import english from '@/shared/i18n/messages/en.json';
-import korean from '@/shared/i18n/messages/ko.json';
 
-export type CopyKey = Exclude<keyof typeof english, `@astryx.${string}`>;
+export type CopyKey = keyof typeof english;
 type InterfaceMessages = Record<keyof typeof english, string>;
 export interface LocaleCatalog {
   locale: InterfaceLocale;
@@ -30,19 +28,22 @@ function catalog(
 }
 
 export const englishCatalog = catalog('en', english);
-export const koreanCatalog = catalog('ko-KR', korean, koreanCore);
 // Only the eight supported module graphs can be retained; the page owns their lifetime.
 const loaded = new Map<InterfaceLocale, Promise<LocaleCatalog>>([
   ['en', Promise.resolve(englishCatalog)],
-  ['ko-KR', Promise.resolve(koreanCatalog)],
 ]);
 
 async function load(locale: InterfaceLocale): Promise<LocaleCatalog> {
   switch (locale) {
     case 'en':
       return englishCatalog;
-    case 'ko-KR':
-      return koreanCatalog;
+    case 'ko-KR': {
+      const [app, core] = await Promise.all([
+        import('@/shared/i18n/messages/ko.json'),
+        import('@astryxdesign/core/locales/ko-KR.generated.js'),
+      ]);
+      return catalog(locale, app.default, core.default);
+    }
     case 'zh-CN': {
       const [app, core] = await Promise.all([
         import('@/shared/i18n/messages/zh-CN.json'),

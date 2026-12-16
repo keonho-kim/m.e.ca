@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
+    "deps": "bun scripts/astryx-patch.ts && bun install --frozen-lockfile --ignore-scripts",
     "bundle:budget": "bun scripts/bundle-budget.ts",
     "dev": "bun --bun vite --host 127.0.0.1",
     "analyze": "bun run check && bun --bun vite build --mode analyze",
@@ -27,19 +28,19 @@
     "icons": "bun scripts/file-icons.ts"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.23",
-    "@astryxdesign/theme-neutral": "0.7.23",
-    "@dnd-kit/dom": "0.5.3",
-    "@dnd-kit/react": "0.5.3",
-    "@hookform/resolvers": "7.0.14",
+    "@astryxdesign/core": "0.7.26",
+    "@astryxdesign/theme-neutral": "0.7.26",
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
+    "@hookform/resolvers": "7.0.20",
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/core": "2.5.0",
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "@stylexjs/stylex": "0.19.2",
     "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",
-    "@tanstack/react-virtual": "3.14.34",
-    "lucide-react": "1.90.0",
+    "@tanstack/react-virtual": "3.15.0",
+    "lucide-react": "1.92.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.93.0",
@@ -48,9 +49,9 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "0.7.23",
-    "@babel/core": "8.1.7",
-    "@biomejs/biome": "2.6.10",
+    "@astryxdesign/cli": "0.7.26",
+    "@babel/core": "8.1.8",
+    "@biomejs/biome": "2.6.11",
     "@bufbuild/protobuf": "2.17.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
     "@emotion/react": "11.14.0",
@@ -62,18 +63,18 @@
     "@rolldown/plugin-babel": "0.3.2",
     "@types/bun": "1.4.5",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-react": "6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
-    "knip": "6.55.0",
-    "oxlint": "1.97.0",
+    "knip": "6.56.0",
+    "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
     "rollup-plugin-visualizer": "7.3.0",
     "steiger": "0.10.0",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vite-plugin-svgr": "5.2.0"
   },
   "imports": {
@@ -86,6 +87,6 @@
   },
   "patchedDependencies": {
     "react-simple-code-editor@0.14.1": "patches/react-simple-code-editor@0.14.1.patch",
-    "@astryxdesign/core@0.7.23": "patches/@astryxdesign%2Fcore@0.7.23.patch"
+    "@astryxdesign/core@0.7.26": ".cache/astryx-core.patch"
   }
 }

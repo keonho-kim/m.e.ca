@@ -1,6 +1,6 @@
 // Purpose: Upgrade saved session databases one transaction at a time after global state admission.
 // Pattern: Versioned repository migration runner.
-// Usage: Upgrade calls MigrateSessions through the new executable while holding exclusive state leases.
+// Usage: Upgrade inspects then applies migrations through the new executable while holding exclusive state leases.
 // Related: internal/storage/sqlite/migration_scan.go, internal/storage/sqlite/migration_steps.go.
 package sqlite
 
@@ -20,9 +20,11 @@ type MigrationSummary struct {
 	Migrated  int
 }
 
-// MigrateSessions requires the caller to hold exclusive home and state leases.
-// Each database is atomic; a failed batch can be resumed without replaying a step.
-func MigrateSessions(ctx context.Context, directory string) (summary MigrationSummary, err error) {
+// InspectSessions runs under the same exclusive state lease as ApplySessionMigrations.
+func InspectSessions(ctx context.Context, directory string) (summary MigrationSummary, err error) {
+	if err := ctx.Err(); err != nil {
+		return summary, err
+	}
 	err = walkMigrationDatabases(ctx, directory, func(path, id string) error {
 		if _, err := inspectMigrationDatabase(ctx, path, id, true); err != nil {
 			return fault.New(diag.FailedPrecondition, diag.SqliteMigrationFileFailed, path, err)
@@ -30,10 +32,11 @@ func MigrateSessions(ctx context.Context, directory string) (summary MigrationSu
 		summary.Inspected++
 		return nil
 	})
-	if err != nil {
-		return summary, err
-	}
-	err = walkMigrationDatabases(ctx, directory, func(path, id string) error {
+	return summary, errors.Join(ctx.Err(), err)
+}
+
+func ApplySessionMigrations(ctx context.Context, directory string, summary MigrationSummary) (MigrationSummary, error) {
+	err := walkMigrationDatabases(ctx, directory, func(path, id string) error {
 		changed, err := migrateDatabase(ctx, path, id)
 		if changed {
 			summary.Migrated++
@@ -43,7 +46,7 @@ func MigrateSessions(ctx context.Context, directory string) (summary MigrationSu
 		}
 		return nil
 	})
-	return summary, err
+	return summary, errors.Join(ctx.Err(), err)
 }
 
 func inspectMigrationDatabase(ctx context.Context, path, id string, checkIntegrity bool) (version int, err error) {
@@ -137,6 +140,9 @@ func migrateDatabase(ctx context.Context, path, id string) (changed bool, err er
 	}
 	if version == schemaVersion && !revised {
 		return false, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(); err != nil {
 		return false, err

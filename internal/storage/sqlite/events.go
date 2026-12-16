@@ -9,6 +9,7 @@ import (
 	"database/sql"
 
 	json "github.com/goccy/go-json"
+
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -41,11 +42,23 @@ func (p *journalEncoder) event(value *preparedRecord) error {
 		copy.Work.Commands = nil
 		copy.Objective = ""
 	}
+	// Large captures already contain a validated complete JSON value. Keep the
+	// journal envelope small and send that value straight to the block codec.
+	capture := event.Capture
+	separate := len(capture) > recordcontent.Threshold && capture[0] == '{'
+	if separate {
+		event.Capture = json.RawMessage("null")
+	}
 	body, err := json.Marshal(event)
+	event.Capture = capture
 	if err != nil {
 		return err
 	}
-	if len(body) > recordcontent.MaxBytes {
+	size := len(body)
+	if separate {
+		size += len(capture) - len("null")
+	}
+	if size > recordcontent.MaxBytes {
 		return faults.Errorf(diagcatalog.SqliteEventExceedsLimit)
 	}
 	sharedField := ""
@@ -58,6 +71,16 @@ func (p *journalEncoder) event(value *preparedRecord) error {
 	packed, refs, err := p.pack(body, sharedField, event.Call != nil && event.Call.Name == codemode.Name)
 	if err != nil {
 		return err
+	}
+	if separate {
+		id, err := p.payload(capture, false)
+		if err != nil {
+			return err
+		}
+		if refs == nil {
+			refs = map[string]string{}
+		}
+		refs[`["capture"]`] = id
 	}
 	role, text := "", ""
 	projected, err := history.Compaction([]history.Record{{Kind: "event", Event: event}})
@@ -85,7 +108,7 @@ func (p *journalEncoder) event(value *preparedRecord) error {
 			}
 		}
 	}
-	value.body, value.referenceSlots, value.size, value.display = packed, refs, len(body), displayArgs
+	value.body, value.referenceSlots, value.size, value.display = packed, refs, size, displayArgs
 	value.memoryRole, value.memoryText, value.memoryBytes = role, text, memoryBytes
 	return nil
 }

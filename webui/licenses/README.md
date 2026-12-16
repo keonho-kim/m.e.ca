@@ -1,15 +1,12 @@
 # Browser license inputs
 
-These files supply the version-specific fallbacks selected by
-  [`scripts/notices.ts`](../scripts/notices.ts) when a locked npm package omits its
-  root license. Only full embeds the browser bundle and distributes its notices.
+[The notice generator](../scripts/notices.ts) reads licenses from locked packages. These local copies supply the license when a specific package omits its root text.
 
-- Astryx Core and Neutral `0.7.23` use the [local MIT text](astryx-0.7.23.LICENSE) from https://github.com/meta/astryx/blob/v0.7.23/LICENSE. Both npm packages declare MIT and omit their root license text. The fallbacks match their exact versions.
-- StyleX `0.19.2`: [local license text](stylex-0.19.2.LICENSE), from https://github.com/facebook/stylex/blob/0.19.2/LICENSE.
+| Package | Local text | Upstream source |
+| --- | --- | --- |
+| Astryx Core and Neutral 0.7.26 | [MIT](astryx-0.7.26.LICENSE) | [Astryx license](https://github.com/meta/astryx/blob/v0.7.26/LICENSE) |
+| StyleX 0.19.2 | [License](stylex-0.19.2.LICENSE) | [StyleX license](https://github.com/facebook/stylex/blob/0.19.2/LICENSE) |
 
-- The fallback map matches only these exact package versions. A new omission fails
-  the build until its source and license are reviewed. Other bundled package
-  notices come from the locked npm distributions, including Material glyphs
-  compiled into local SVGs. Build output is packaged as
-  `WEBUI_THIRD_PARTY_NOTICES.txt` in full archives and is available at
-  `/ui/THIRD_PARTY_NOTICES.txt` when the embedded UI runs.
+An unrecognized omission stops the build. Verify the exact upstream version and license before adding a fallback. The generated notices include Material glyphs compiled into local SVGs.
+
+The `full` archive contains `WEBUI_THIRD_PARTY_NOTICES.txt`. The embedded server publishes the same notices at `/ui/THIRD_PARTY_NOTICES.txt`.

@@ -14,19 +14,16 @@ import (
 	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
-func TestArgumentAdmissionSharesOnlyMatchingCatalogValidation(t *testing.T) {
+func TestArgumentAdmissionRechecksChangedCatalogLimits(t *testing.T) {
 	e := &Executor{}
 	definition := catalogtest.Only("write_file")[0]
 	call := toolapi.Call{ID: "call_one", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Update local fixture","path":"a","content":"old"}`)}
 	if err := e.ValidateCallArguments(call, definition); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.arguments.values) != 1 {
-		t.Fatal("admission did not populate the preparation cache")
-	}
 	_, parsed, err := e.parsedCall(call)
-	if err != nil || parsed.Reason != "Update local fixture" || len(e.arguments.values) != 1 {
-		t.Fatalf("preparation did not reuse admission: %+v %v", parsed, err)
+	if err != nil || parsed.Reason != "Update local fixture" {
+		t.Fatalf("preparation changed the accepted reason: %+v %v", parsed, err)
 	}
 	definition.Parameters[0].Max = 5
 	if err := e.ValidateCallArguments(call, definition); err == nil {

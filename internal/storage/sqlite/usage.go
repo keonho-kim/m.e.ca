@@ -57,10 +57,13 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 	 COALESCE(SUM(json_extract(body,'$.usage.input')),0),
 	 COALESCE(SUM(json_extract(body,'$.usage.output')),0),
 	 SUM(json_extract(body,'$.usage.cost')),
+ COALESCE(SUM(json_extract(body,'$.usage.cache_read')),0),
+ COALESCE(SUM(json_extract(body,'$.usage.cache_write')),0),
 	 COALESCE(SUM(CASE WHEN
 	  json_type(body,'$.usage.input') IS NOT 'integer' OR
 	  json_type(body,'$.usage.output') IS NOT 'integer' OR
-	  EXISTS (SELECT 1 FROM json_each(body,'$.usage') WHERE key NOT IN ('input','output','cost')) OR
+	  EXISTS (SELECT 1 FROM json_each(body,'$.usage') WHERE key NOT IN ('input','output','cost','cache_read','cache_write')
+ OR (key IN ('cache_read','cache_write') AND (type!='integer' OR value<0 OR value>json_extract(body,'$.usage.input')) )) OR
 	  (json_type(body,'$.usage.cost') IS NOT NULL AND json_type(body,'$.usage.cost') NOT IN ('integer','real','null')) OR
 	  json_extract(body,'$.usage.cost') < 0 OR
 	  json_extract(body,'$.usage.input') NOT BETWEEN 0 AND ? OR
@@ -68,7 +71,7 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 	 THEN 1 ELSE 0 END),0)
 	 FROM tool_events WHERE kind='usage' AND sequence>?`,
 		projection.sequence, modelapi.MaxCallTokens, modelapi.MaxCallTokens, projection.sequence).
-		Scan(&sequence, &delta.Input, &delta.Output, &cost, &invalid)
+		Scan(&sequence, &delta.Input, &delta.Output, &cost, &delta.CacheRead, &delta.CacheWrite, &invalid)
 	if err != nil {
 		return modelapi.TokenUsage{}, err
 	}
@@ -76,7 +79,7 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 		return modelapi.TokenUsage{}, faults.Errorf(diagcatalog.SqliteInvalidStoredUsageExpectedProviderReportedCounts)
 	}
 	if sequence == projection.sequence {
-		return projection.total.Clone(), nil
+		return s.withChildUsage(ctx, projection.total)
 	}
 	if cost.Valid {
 		delta.Cost = &cost.Float64
@@ -87,5 +90,5 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 	}
 	// A failed tail never advances the cursor or hides invalid durable records.
 	projection.sequence, projection.total = sequence, total
-	return total.Clone(), nil
+	return s.withChildUsage(ctx, total)
 }

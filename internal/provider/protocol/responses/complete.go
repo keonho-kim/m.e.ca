@@ -24,6 +24,9 @@ type response struct {
 		Reason string `json:"reason"`
 	} `json:"incomplete_details"`
 	Usage *struct {
+		Details struct {
+			Cached int64 `json:"cached_tokens"`
+		} `json:"input_tokens_details"`
 		Input  *int64 `json:"input_tokens"`
 		Output *int64 `json:"output_tokens"`
 	} `json:"usage"`
@@ -38,7 +41,10 @@ func (s *Decoder) finish(response response, kind string, state *native.State, em
 			return faults.Errorf(diagcatalog.ProtocolInvalidProviderTokenUsage)
 		}
 		if input != nil && output != nil {
-			state.Usage = &modelapi.TokenUsage{Input: *input, Output: *output}
+			state.Usage = &modelapi.TokenUsage{Input: *input, Output: *output, CacheRead: response.Usage.Details.Cached}
+			if err := state.Usage.Check(); err != nil {
+				return err
+			}
 		}
 	}
 	state.Received = true

@@ -12,8 +12,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/config/credentials"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/keonho-kim/meca/internal/config/credentials"
 )
 
 type Runtime struct {
@@ -22,6 +23,7 @@ type Runtime struct {
 	settings       settingsSnapshot
 	NotifyInput    func()
 	pending        map[string]question
+	questionSeq    uint64
 	dir, project   string
 	vault          *credentials.Vault
 	mu             sync.Mutex
@@ -33,6 +35,7 @@ type Runtime struct {
 type connection struct {
 	toolsVersion   atomic.Uint64
 	sampling       context.Context
+	active         *inputClock
 	http           *http.Transport
 	events         []notification
 	gate           chan struct{}

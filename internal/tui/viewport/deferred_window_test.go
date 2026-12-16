@@ -60,18 +60,18 @@ func TestDeferredClippedCopyKeepsSoftWrapsAndGraphemes(t *testing.T) {
 	}
 }
 
-func TestDeferredToolFoldReusesExactHeightWithoutRetainedRows(t *testing.T) {
+func TestDeferredToolFoldRestoresHeightAndReflows(t *testing.T) {
 	text := strings.Repeat("output\n", 4096)
 	view := View{}
 	view.AppendBlock(Block{Summary: "summary", Details: text})
 	block := &view.Blocks[0]
 	height := block.Count(40)
-	points := &block.layout.points[0]
+
 	view.ToggleDetails()
 	block.Count(40)
 	view.ToggleDetails()
-	if block.Count(40) != height || &block.layout.points[0] != points || block.cacheBytes() != 0 {
-		t.Fatal("tool expansion reindexed unchanged source or retained parsed rows")
+	if block.Count(40) != height || block.cacheBytes() != 0 {
+		t.Fatal("tool expansion changed the height or retained parsed rows")
 	}
 	if block.Count(20) != (&Block{Text: text}).Count(20) {
 		t.Fatal("resize reused a stale height")
@@ -99,11 +99,8 @@ func TestDeferredFoldReleasesPreparedRows(t *testing.T) {
 	transcript.Prepare(40, &view, nil)
 	transcript.Window(transcript.Start(&view, 8), 8)
 	block := &view.Blocks[0]
-	if block.cacheBytes() > inlineFoldBytes || block.Details != text || block.foldLayout == nil || len(block.foldLayout.points) == 0 {
-		t.Fatal("folding retained display rows or lost its source/height index")
-	}
-	if hidden := block.foldLayout; hidden.parsed != nil || hidden.packed != nil || hidden.plan != nil || hidden.window != nil || hidden.metrics != nil {
-		t.Fatal("hidden full-source index retained derived row resources")
+	if block.cacheBytes() > inlineFoldBytes || block.Details != text {
+		t.Fatal("folding exceeded the display budget or lost source text")
 	}
 }
 

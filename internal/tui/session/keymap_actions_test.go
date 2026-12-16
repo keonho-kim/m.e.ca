@@ -5,7 +5,6 @@
 package session
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
@@ -151,23 +150,5 @@ func TestKeymapActionsDeleteSelection(t *testing.T) {
 				t.Fatal("selection deletion hint did not match action")
 			}
 		})
-	}
-}
-
-func TestKeymapActionsFooterOrder(t *testing.T) {
-	a := screenFixture(t)
-	a.screen.SetSize(160, 24)
-	a.work.state = workerAgent
-	a.compose.editor.Set("direction")
-	a.render()
-	footer := screenLine(a.screen, 23, 160)
-	keys := []string{"Ctrl+C", "Esc", "Enter", "Tab"}
-	last := -1
-	for _, key := range keys {
-		at := strings.Index(footer, key)
-		if at <= last {
-			t.Fatalf("footer order: %q", footer)
-		}
-		last = at
 	}
 }

@@ -17,6 +17,45 @@ export type Server = {
   roots?: boolean;
 };
 export const blank: Server = { name: '', scope: 'project', target: '', transport: 'http' };
+export type ArgumentRow = { id: number; value: string };
+export type ArgumentsDraft = ArgumentRow[] | string;
+const encoder = new TextEncoder();
+const maxArgumentBytes = 4096;
+export const argumentLimit = 64;
+
+export function validArgument(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= maxArgumentBytes &&
+    !value.includes('\0') &&
+    // A UTF-16 code unit contributes at most three UTF-8 bytes.
+    (value.length * 3 <= maxArgumentBytes || encoder.encode(value).length <= maxArgumentBytes)
+  );
+}
+
+export function argumentRows(values: string[]): ArgumentRow[] {
+  return values.map((value, id) => ({ id, value }));
+}
+
+export const needsMultiline = (values: string[]) => values.some((value) => /[\r\n]/.test(value));
+export function argumentDraft(values: string[] = []): ArgumentsDraft {
+  return values.length > 6 || needsMultiline(values)
+    ? JSON.stringify(values, null, 2)
+    : argumentRows(values);
+}
+
+export function argumentValues(draft: ArgumentsDraft): string[] | undefined {
+  try {
+    const values: unknown =
+      typeof draft === 'string' ? JSON.parse(draft) : draft.map((row) => row.value);
+    if (Array.isArray(values) && values.length <= argumentLimit && values.every(validArgument))
+      return values;
+  } catch {
+    // Bulk text stays editable while JSON is incomplete.
+  }
+  return undefined;
+}
+
 export function inspector(raw: string) {
   const data = JSON.parse(raw);
   if (!Array.isArray(data?.methods) || !data.methods.every((m: unknown) => typeof m === 'string')) {
@@ -36,6 +75,10 @@ function parseServers(rows: unknown) {
     if (
       typeof row.name !== 'string' ||
       typeof row.target !== 'string' ||
+      (row.args !== undefined &&
+        (!Array.isArray(row.args) ||
+          row.args.length > argumentLimit ||
+          !row.args.every(validArgument))) ||
       !['stdio', 'http'].includes(row.transport) ||
       !['global', 'project'].includes(row.scope)
     )

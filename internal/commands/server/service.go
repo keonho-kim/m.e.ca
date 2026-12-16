@@ -9,11 +9,9 @@ import (
 	"sync"
 
 	"github.com/keonho-kim/meca/internal/config"
-
-	"github.com/keonho-kim/meca/internal/tools/workspacegate"
-
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
 type Service struct {
@@ -51,7 +49,11 @@ func New(ctx context.Context, options Options) (*Service, error) {
 	if feed == nil {
 		feed = newEventLog()
 	}
-	return &Service{ctx: ctx, cancel: cancel, options: options, closeDone: make(chan struct{}), feed: feed, requests: requestRegistry{active: make(map[string]*request), admissions: make(chan struct{}, 1)}, conversations: conversationRegistry{jobs: make(map[string]*Conversation)}}, nil
+	service := &Service{ctx: ctx, cancel: cancel, options: options, closeDone: make(chan struct{}), feed: feed, requests: requestRegistry{active: make(map[string]*request), admissions: make(chan struct{}, 1)}, conversations: conversationRegistry{jobs: make(map[string]*Conversation)}}
+	if options.MCP != nil {
+		options.MCP.NotifyInput = func() { service.notice("", "mcp_input") }
+	}
+	return service, nil
 }
 
 func (s *Service) currentConfig() config.Config {
@@ -65,4 +67,13 @@ func (s *Service) Busy() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.changing || len(s.requests.active) > 0 || len(s.attachments) > 0 || s.completionErr != nil || s.executionErr != nil
+}
+
+// Notifications carry no input, reply or objective. Authorized clients refresh current state.
+func (s *Service) notice(id, kind string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		s.publish(Event{Session: id, Record: eventKind(kind)})
+	}
 }

@@ -13,6 +13,8 @@ import (
 	"sync"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/keonho-kim/meca/internal/searchmatch"
 )
 
 type discoveryKey struct{}
@@ -66,47 +68,24 @@ func searchTools(ctx context.Context, c *connection, data json.RawMessage) (any,
 	if err != nil {
 		return nil, err
 	}
-	terms := strings.Fields(strings.ToLower(query.Query))
-	// Prefer all terms. If a caller included a business code or a synonym
-	// absent from the schema, surface only the strongest partial candidates.
-	best := 0
-	matches := []*sdk.Tool{}
-	truncated := false
+	rank := searchmatch.NewToolQuery[*sdk.Tool](query.Query, 8)
 	for _, t := range page.Tools {
 		if t == nil {
 			continue
 		}
-		text := strings.ToLower(t.Name + " " + t.Description)
-		score := 0
-		for _, term := range terms {
-			if strings.Contains(text, term) {
-				score++
-			}
+		var schema string
+		if raw, ok := t.InputSchema.(json.RawMessage); ok && len(raw) <= 32<<10 {
+			schema = strings.ToLower(string(raw))
 		}
-		if score < best || score*2 < len(terms) {
-			continue
-		}
-		if score > best {
-			best = score
-			matches = matches[:0]
-			truncated = false
-		}
-		if len(matches) == 8 {
-			truncated = true
-			if best == len(terms) {
-				break
-			}
-			continue
-		}
-		matches = append(matches, t)
+		rank.Consider(t, t.Name, strings.ToLower(t.Description), schema)
 	}
-	result := map[string]any{"tools": matches, "nextCursor": page.NextCursor, "narrowQuery": truncated}
-	if best > 0 && best < len(terms) {
+	result := map[string]any{"tools": rank.Matches, "nextCursor": page.NextCursor, "narrowQuery": rank.More}
+	if rank.Partial() {
 		result["partialMatch"] = true
 	}
 	// A user-supplied record ID often appears only in tool arguments. On
 	// a small complete catalog, avoid a separate list round trip on a miss.
-	if best == 0 && query.Cursor == "" && page.NextCursor == "" && len(page.Tools) > 0 && len(page.Tools) <= 8 {
+	if len(rank.Matches) == 0 && query.Cursor == "" && page.NextCursor == "" && len(page.Tools) > 0 && len(page.Tools) <= 8 {
 		if raw, err := json.Marshal(page.Tools); err == nil && len(raw) <= 8<<10 {
 			result["alternatives"] = json.RawMessage(raw)
 		}

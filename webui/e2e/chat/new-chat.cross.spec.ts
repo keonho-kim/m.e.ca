@@ -22,6 +22,8 @@ test('workspace selection enables the same empty chat without a new-chat click',
   await expect(page.getByRole('button', { name: '대화 검색', exact: true })).toHaveCount(0);
   await workspaceButton(page, 'alpha').click();
   await expect(input(page)).toHaveAttribute('contenteditable', 'true');
+  // Only the initial workspace list needs the missing default.
+  await page.unroute('**/v1/command');
   await expect(page.getByRole('heading', { name: '어떤 작업을 시작할까요?' })).toBeVisible();
   await page.locator('input[type=file]').setInputFiles({
     name: 'first-image.png',
@@ -117,6 +119,22 @@ test('creation does not redirect or submit after switching workspaces', async ({
   } finally {
     release();
   }
+});
+
+test('Swarm stays with the selected conversation and toggles without starting work', async ({
+  server: fixture,
+  page,
+}) => {
+  await connectBrowser(page, fixture);
+  await workspaceButton(page, 'alpha').click();
+  await send(page, '!swarm');
+  await expect(page).toHaveURL(/\/c\/session_/);
+  const mode = page.getByTestId('execution-status').getByText('Swarm', { exact: true });
+  await expect(mode).toBeVisible();
+  await page.reload();
+  await expect(mode).toBeVisible();
+  await send(page, '!swarm');
+  await expect(mode).toHaveCount(0);
 });
 
 test('team command and toggle prepare a conversation and preserve draft ownership', async ({

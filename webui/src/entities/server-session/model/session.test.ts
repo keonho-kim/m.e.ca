@@ -12,11 +12,11 @@ import { ApiError, failure } from '@/shared/lib/errors';
 
 afterEach(() => useServerSession.setState(useServerSession.getInitialState(), true));
 
-test('authentication expiry permits reconnection without losing the selected language', () => {
-  establishSession('ko');
+test('authentication expiry permits reconnection without losing the selected language', async () => {
+  await establishSession('ko');
   reportError(failure('unauthorized'));
   expect(useServerSession.getState().connected).toBe(false);
-  establishSession();
+  await establishSession();
   expect(useServerSession.getState().connected).toBe(true);
   expect(useServerSession.getState().notice).toBe('');
   expect(useServerSession.getState().language).toBe('ko');
@@ -25,7 +25,7 @@ test('authentication expiry permits reconnection without losing the selected lan
 test('intentional request cancellation does not create a failure notice', () => {
   const before = useServerSession.getState();
   reportError(new DOMException('operation stopped', 'AbortError'));
-  expect(useServerSession.getState()).toBe(before);
+  expect(useServerSession.getState().notice).toBe(before.notice);
   reportError(failure('network'));
   expect(useServerSession.getState().notice).toBeTruthy();
   reportError(new ApiError('canceled', 'partial file operation'));

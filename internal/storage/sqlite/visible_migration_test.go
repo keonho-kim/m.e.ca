@@ -36,7 +36,7 @@ func TestVisibleTimelineMigrationPreservesHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	directory := filepath.Dir(filepath.Dir(path))
-	if _, err := MigrateSessions(t.Context(), directory); err != nil {
+	if _, err := migrateSessions(t.Context(), directory); err != nil {
 		t.Fatal(err)
 	}
 	catalog, err := OpenSessions(directory)
