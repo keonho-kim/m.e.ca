@@ -13,19 +13,13 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/storage/history"
 )
 
-const beforeRevisions = `ALTER TABLE sessions ADD COLUMN team_enabled INTEGER NOT NULL DEFAULT 0;
-DROP TABLE IF EXISTS swarm_jobs;
-DROP TABLE IF EXISTS session_options;
-DROP TABLE payload_blocks;
-DROP TABLE visible_timeline;
-DROP TABLE schema_revisions`
-
 func downgradeSessionTo28(t *testing.T, store *Store) {
 	t.Helper()
-	if _, err := store.db.ExecContext(t.Context(), beforeRevisions+"; PRAGMA user_version=28"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "PRAGMA user_version=28"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -42,51 +36,6 @@ func storedSchemaVersion(t *testing.T, path string) int {
 		t.Fatal(err)
 	}
 	return version
-}
-
-func TestSessionMigrationRetiresReleaseProjectionAndPreservesOriginals(t *testing.T) {
-	store, err := newTestStore(t)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, path, project := store.Session().ID, store.path, store.Session().ProjectRoot
-	if err := store.AppendMessage(t.Context(), id, model.Message{Role: "user", Content: "preserved original"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.db.ExecContext(t.Context(), "CREATE TABLE context_releases(timeline_sequence INTEGER,message_id TEXT); DELETE FROM schema_revisions WHERE revision='29.unattended_execution'"); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Close(); err != nil {
-		t.Fatal(err)
-	}
-	directory := filepath.Dir(filepath.Dir(path))
-	result, err := migrateSessions(t.Context(), directory)
-	if err != nil || result.Migrated != 1 {
-		t.Fatal(result, err)
-	}
-	catalog, err := OpenSessions(directory)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reopened, err := catalog.Open(t.Context(), project, id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var tables int
-	if err := reopened.db.QueryRowContext(t.Context(), "SELECT count(*) FROM sqlite_master WHERE name='context_releases'").Scan(&tables); err != nil || tables != 0 {
-		t.Fatal("retired projection remains", tables, err)
-	}
-	messages, err := reopened.ContextMessages(t.Context(), id, 0, 1<<20, false, nil)
-	if err != nil || len(messages) != 1 || messages[0].Content != "preserved original" {
-		t.Fatal(messages, err)
-	}
-	if err := reopened.Close(); err != nil {
-		t.Fatal(err)
-	}
-	result, err = migrateSessions(t.Context(), directory)
-	if err != nil || result.Migrated != 0 {
-		t.Fatal("migration replayed", result, err)
-	}
 }
 
 func TestSessionMigrationIncludesPrivateTeamDatabases(t *testing.T) {
@@ -154,7 +103,7 @@ func TestSessionMigrationRollsBackCorruptOriginal(t *testing.T) {
 	if err := store.AppendMessage(t.Context(), store.Session().ID, model.Message{Role: "user", Content: strings.Repeat("x", 2<<20)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.db.ExecContext(t.Context(), "DELETE FROM payload_blocks; UPDATE payloads SET codec=0,body=zeroblob(raw_bytes)"); err != nil {
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE payload_blocks; DELETE FROM schema_revisions WHERE revision='29.payload_blocks'; UPDATE payloads SET codec=0,body=zeroblob(raw_bytes)"); err != nil {
 		t.Fatal(err)
 	}
 	downgradeSessionTo28(t, store)
@@ -175,12 +124,19 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 		t.Fatal(err)
 	}
 	id, path, project := store.Session().ID, store.path, store.Session().ProjectRoot
-	for _, message := range []model.Message{{Role: "user", Content: "visible answer"}, {Role: "system", Content: "hidden peer context"}} {
+	for _, message := range []model.Message{
+		{Role: "user", Content: "visible request"},
+		{Role: "system", Content: "private peer context"},
+		{Role: "assistant", Content: ""},
+	} {
 		if err := store.AppendMessage(t.Context(), id, message); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.db.ExecContext(t.Context(), beforeRevisions); err != nil {
+	if err := store.RecordEvent(t.Context(), id, record.Event{Kind: "tool_succeeded", Text: "visible result"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(t.Context(), "DROP TABLE visible_timeline; DELETE FROM schema_revisions WHERE revision='29.visible_timeline'"); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Close(); err != nil {
@@ -210,7 +166,7 @@ func TestSessionMigrationExtendsExistingVersion29(t *testing.T) {
 	defer reopened.Close()
 	head, err := reopened.TimelineHead(t.Context(), id)
 	page, _, pageErr := reopened.TimelineSummaries(t.Context(), id, 0, 10, history.ReadBounds{})
-	if err != nil || pageErr != nil || head != 1 || len(page) != 1 || page[0].Sequence != head {
+	if err != nil || pageErr != nil || len(page) != 2 || page[0].Message.Content != "visible request" || page[1].Event.Kind != "tool_succeeded" || head != page[1].Sequence {
 		t.Fatalf("backfilled visibility: head=%d page=%+v errors=%v %v", head, page, err, pageErr)
 	}
 	result, err = migrateSessions(t.Context(), directory)

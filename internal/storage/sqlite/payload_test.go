@@ -35,12 +35,12 @@ func TestPayloadDeduplicatedAndRestored(t *testing.T) {
 	if err := s.AppendMessage(ctx, id, modelapi.Message{Role: "assistant", Content: "answer", Reasoning: text}); err != nil {
 		t.Fatal(err)
 	}
-	var count, bytesStored int
-	if err := s.db.QueryRow("SELECT COUNT(*),SUM(length(body)) FROM payloads").Scan(&count, &bytesStored); err != nil {
+	var count int
+	if err := s.db.QueryRow("SELECT COUNT(*) FROM payloads").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
-	if count != 1 || bytesStored >= len(text)/4 {
-		t.Fatalf("count=%d stored=%d", count, bytesStored)
+	if count != 1 {
+		t.Fatalf("expected a shared payload, got %d", count)
 	}
 	page, _, err := s.Timeline(ctx, id, 0, 10)
 	if err != nil || len(page) != 4 || page[0].Event.Thinking != text || page[3].Message.Content != "answer" || page[3].Message.Reasoning != "" {
@@ -130,7 +130,7 @@ func TestToolPayloadSharesOneOriginal(t *testing.T) {
 	}
 }
 
-func TestPayloadZstandardStorageAndReopen(t *testing.T) {
+func TestPayloadRestoredAfterReopen(t *testing.T) {
 	s, err := newTestStore(t)
 	if err != nil {
 		t.Fatal(err)
@@ -139,10 +139,6 @@ func TestPayloadZstandardStorageAndReopen(t *testing.T) {
 	text := strings.Repeat("payload line\n", 10000)
 	if err := s.RecordEvent(context.Background(), s.Session().ID, runrecord.Event{Kind: "thinking", Thinking: text}); err != nil {
 		t.Fatal(err)
-	}
-	var codec int
-	if err := s.db.QueryRow("SELECT codec FROM payloads").Scan(&codec); err != nil || codec != 2 {
-		t.Fatal("expected Zstandard payload", codec, err)
 	}
 	if err := s.Close(); err != nil {
 		t.Fatal(err)

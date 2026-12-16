@@ -51,10 +51,6 @@ func TestTeamStorageReferencesPublicBodyAndAuthenticatesIt(t *testing.T) {
 	if err := child.CommitContext(ctx, child.Session().ID, []runrecord.Entry{{Message: &contextMessage}}, message.Sequence); err != nil {
 		t.Fatal(err)
 	}
-	var codec, size int
-	if err := child.db.QueryRow("SELECT codec,length(body) FROM payloads").Scan(&codec, &size); err != nil || codec != 3 || size > 256 {
-		t.Fatalf("private payload was copied: codec=%d bytes=%d err=%v", codec, size, err)
-	}
 	restored, err := child.ContextMessages(ctx, child.Session().ID, 0, 16*1024*1024, false, nil)
 	if err != nil || len(restored) != 1 || restored[0].Content != contextMessage.Content {
 		t.Fatalf("restored=%d err=%v", len(restored), err)

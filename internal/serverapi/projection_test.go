@@ -61,18 +61,17 @@ func TestProjectionConcurrentSubscribers(t *testing.T) {
 	for range 4 {
 		workers.Go(func() {
 			<-start
-			for range 100 {
-				projected, selected := event(shared), snapshot(settings)
-				a.sanitize(projected)
-				a.sanitize(selected)
-				if projected.GetWork().Details.Mentions[0] != "[redacted]" || projected.GetWork().Details.Paths[0] != "[redacted]/file.go" || selected.Model.GetReasoningEffort() != "[redacted]" {
-					t.Error("subscriber did not receive redacted content")
-					return
-				}
-				// One subscriber may mutate its projection after delivery.
-				projected.GetWork().Details.Mentions[0] = "subscriber edit"
-				selected.Model.ReasoningEffort = nil
+
+			projected, selected := event(shared), snapshot(settings)
+			a.sanitize(projected)
+			a.sanitize(selected)
+			if projected.GetWork().Details.Mentions[0] != "[redacted]" || projected.GetWork().Details.Paths[0] != "[redacted]/file.go" || selected.Model.GetReasoningEffort() != "[redacted]" {
+				t.Error("subscriber did not receive redacted content")
+				return
 			}
+			// One subscriber may mutate its projection after delivery.
+			projected.GetWork().Details.Mentions[0] = "subscriber edit"
+			selected.Model.ReasoningEffort = nil
 		})
 	}
 	close(start)

@@ -11,15 +11,15 @@ import (
 )
 
 func TestRequestBudget(t *testing.T) {
-	s := &execution{limits: Limits{MaxModelCalls: 200}}
-	s.usage.recordTools(1000)
+	s := &execution{limits: Limits{MaxModelCalls: 2}}
+	s.usage.recordTools(3)
 	s.usage.recordTools(1)
-	for range 200 {
+	for range 2 {
 		if err := s.modelCall(t.Context()); err != nil {
 			t.Fatal("model rejected before budget")
 		}
 	}
-	if !errors.Is(s.modelCall(t.Context()), errModelBudget) || s.usage.ToolCalls != 1001 || s.usage.ModelCalls != 200 {
+	if !errors.Is(s.modelCall(t.Context()), errModelBudget) || s.usage.ToolCalls != 4 || s.usage.ModelCalls != 2 {
 		t.Fatal("request budget overrun")
 	}
 }

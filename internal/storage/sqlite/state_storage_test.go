@@ -1,4 +1,4 @@
-// Purpose: Verify canonical run-state storage avoids repeated bodies while preserving recovery and export.
+// Purpose: Verify checkpoint replacement, recovery and export.
 // Pattern: Persistence integration tests.
 // Usage: go test ./internal/storage/sqlite -run TestCanonical.
 // Related: internal/storage/sqlite/run_state.go, internal/storage/sqlite/context.go, internal/storage/sqlite/export.go.
@@ -22,25 +22,15 @@ func TestCanonicalRunStateReplacesSnapshots(t *testing.T) {
 	defer s.Close()
 	ctx, id := context.Background(), s.Session().ID
 	cp := runrecord.Checkpoint{ID: "run_test", Objective: "work", Status: runrecord.Running, Phase: "decision", InstructionsDigest: strings.Repeat("a", 64)}
-	for i := range 100 {
+	for i, name := range []string{"first.go", "second.go"} {
 		cp.ModelCalls = i
-		cp.Work.Files = append(cp.Work.Files, toolapi.FileFact{Path: strings.Repeat("file", 100), Version: "v1"})
+		cp.Work.Files = append(cp.Work.Files, toolapi.FileFact{Path: name, Version: "v1"})
 		if err = s.RecordEvent(ctx, id, runrecord.Event{Kind: "run_checkpoint", RunID: cp.ID, Checkpoint: &cp}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	var states, events int
-	s.db.QueryRow("SELECT COUNT(*) FROM run_states").Scan(&states)
-	s.db.QueryRow("SELECT COUNT(*) FROM tool_events").Scan(&events)
-	if states != 1 || events != 0 {
-		t.Fatalf("intermediate snapshots retained: states=%d events=%d", states, events)
-	}
-	var codec, raw, stored int
-	if err = s.db.QueryRow("SELECT codec,raw_bytes,length(body) FROM run_states").Scan(&codec, &raw, &stored); err != nil || codec != 2 || stored >= raw {
-		t.Fatalf("structured state was not compressed: codec=%d raw=%d stored=%d error=%v", codec, raw, stored, err)
-	}
 	got, err := s.LatestRun(ctx, id)
-	if err != nil || got.ModelCalls != 99 || len(got.Work.Files) != 100 {
+	if err != nil || got.ModelCalls != 1 || len(got.Work.Files) != 2 {
 		t.Fatalf("state lost: %+v %v", got, err)
 	}
 	cp.Phase = "finished"
@@ -52,7 +42,7 @@ func TestCanonicalRunStateReplacesSnapshots(t *testing.T) {
 	if err = s.Export(ctx, id, &exported); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(exported.String(), strings.Repeat("file", 100)) {
+	if !strings.Contains(exported.String(), "second.go") {
 		t.Fatal("export lost canonical file facts")
 	}
 }

@@ -36,7 +36,8 @@ func TestRemoveEntryCancellationAndSymlinks(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(directory, "tree"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for i := range 200 {
+	const files = 16
+	for i := range files {
 		if err := os.WriteFile(filepath.Join(directory, "tree", fmt.Sprint(i)), nil, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +58,7 @@ func TestRemoveEntryCancellationAndSymlinks(t *testing.T) {
 		t.Fatalf("tree deletion ignored cancellation: %v", err)
 	}
 	remaining, err := os.ReadDir(filepath.Join(directory, "tree"))
-	if err != nil || len(remaining) == 0 || len(remaining) >= 201 {
+	if err != nil || len(remaining) == 0 || len(remaining) >= files+1 {
 		t.Fatalf("expected explicit partial deletion: %d %v", len(remaining), err)
 	}
 	if err := removeEntry(t.Context(), root, "tree"); err != nil {

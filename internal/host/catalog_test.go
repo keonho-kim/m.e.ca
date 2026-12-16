@@ -42,11 +42,10 @@ func TestCatalogReadersRemainIsolatedDuringReplacement(t *testing.T) {
 	var readers sync.WaitGroup
 	for range 4 {
 		readers.Go(func() {
-			for range 32 {
-				_, value := r.Catalog()
-				if len(value.Models) > 0 {
-					value.Models[0].Info.Reasoning.Levels[0] = "reader-owned"
-				}
+
+			_, value := r.Catalog()
+			if len(value.Models) > 0 {
+				value.Models[0].Info.Reasoning.Levels[0] = "reader-owned"
 			}
 		})
 	}

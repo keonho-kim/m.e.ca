@@ -5,9 +5,7 @@
 package credentials
 
 import (
-	"database/sql"
 	"errors"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,27 +56,18 @@ func TestLocalCredentialMissingKeyRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(v.State, "credential-keys", "keys.db")
-	backup, err := os.ReadFile(path)
-	if err != nil {
+	backup := path + ".backup"
+	if err := os.Rename(path, backup); err != nil {
 		t.Fatal(err)
 	}
-	uri := url.URL{Scheme: "file", Path: path, RawQuery: "mode=rw"}
-	db, err := sql.Open("sqlite", uri.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, writeErr := db.ExecContext(t.Context(), "DELETE FROM keys")
-	if err := errors.Join(writeErr, db.Close()); err != nil {
-		t.Fatal(err)
-	}
-	_, err = v.Get(t.Context(), "provider", "scope")
+	_, err := v.Get(t.Context(), "provider", "scope")
 	if !errors.Is(err, os.ErrNotExist) || fault.Code(err) != diag.NotFound {
 		t.Fatalf("missing encryption key lost its diagnosis: %v", err)
 	}
 	if message := fault.PublicMessage(err, v.Redact); !strings.Contains(message, "backup") {
 		t.Fatalf("missing encryption key did not explain recovery: %s", message)
 	}
-	if err := os.WriteFile(path, backup, 0600); err != nil {
+	if err := os.Rename(backup, path); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := v.Get(t.Context(), "provider", "scope"); err != nil || got != "fixture-api-key" {

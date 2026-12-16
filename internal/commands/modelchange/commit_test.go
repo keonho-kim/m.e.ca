@@ -1,6 +1,6 @@
-// Purpose: Keep session credentials usable when saving the independent new-session default fails.
+// Purpose: Verify credential reuse and recovery when committing model selections.
 // Pattern: Persistence failure contract test.
-// Usage: go test ./internal/provider/setup -run TestCommit.
+// Usage: go test ./internal/commands/modelchange -run TestCommit.
 // Related: internal/commands/modelchange/commit.go.
 package modelchange
 
@@ -85,5 +85,18 @@ func TestCanceledCommitDoesNotWriteCredentials(t *testing.T) {
 	}
 	if len(writer) != 0 || store.selected.Model != "" {
 		t.Fatal("cancelled commit performed persistence")
+	}
+}
+
+func TestCommitReusesSavedCredential(t *testing.T) {
+	store, vault := &commitStore{}, commitVault{}
+	selected := connection.Selection{Model: "alias"}
+	for range 2 {
+		if _, err := Commit(t.Context(), store, vault, "session", selected, "secret", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(vault) != 1 || vault[store.selected.Connection.CredentialRef] != "secret" {
+		t.Fatal("repeated save replaced or lost the credential")
 	}
 }
