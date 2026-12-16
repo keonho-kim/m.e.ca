@@ -47,7 +47,7 @@ func TestCodeCatalogRefreshesAfterImageRejection(t *testing.T) {
 		if len(request.Tools) != 1 {
 			t.Fatal("missing code tool declaration")
 		}
-		available := strings.Contains(request.Tools[0].Description, "view_image(args:")
+		available := strings.Contains(request.Tools[0].Description, "tools.view_image(")
 		if available != (i == 0) {
 			t.Fatalf("request %d retained stale image capability", i)
 		}

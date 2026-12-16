@@ -77,7 +77,7 @@ func TestServerTeamRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	enabled := true
-	if _, err := app.Configure(ctx, app.State().Session.ID, enabled); err != nil {
+	if _, err := app.Configure(ctx, app.State().Session.ID, server.ExecutionSettings{Team: &enabled}); err != nil {
 		t.Fatal(err)
 	}
 	cursor := selected.Cursor

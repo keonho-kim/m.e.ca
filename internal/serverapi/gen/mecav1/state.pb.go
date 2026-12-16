@@ -1393,7 +1393,8 @@ type Snapshot struct {
 	Activity          []*Event               `protobuf:"bytes,16,rep,name=activity,proto3" json:"activity,omitempty"`
 	ActivityTruncated bool                   `protobuf:"varint,17,opt,name=activity_truncated,json=activityTruncated,proto3" json:"activity_truncated,omitempty"`
 	Swarm             bool                   `protobuf:"varint,19,opt,name=swarm,proto3" json:"swarm,omitempty"`
-	Assignments       []string               `protobuf:"bytes,20,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	Assignments       []*SwarmAssignment     `protobuf:"bytes,23,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	SwarmConcurrency  int32                  `protobuf:"varint,22,opt,name=swarm_concurrency,json=swarmConcurrency,proto3" json:"swarm_concurrency,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1547,11 +1548,18 @@ func (x *Snapshot) GetSwarm() bool {
 	return false
 }
 
-func (x *Snapshot) GetAssignments() []string {
+func (x *Snapshot) GetAssignments() []*SwarmAssignment {
 	if x != nil {
 		return x.Assignments
 	}
 	return nil
+}
+
+func (x *Snapshot) GetSwarmConcurrency() int32 {
+	if x != nil {
+		return x.SwarmConcurrency
+	}
+	return 0
 }
 
 type HistoryItem struct {
@@ -2038,7 +2046,7 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"statistics\x18\x05 \x01(\v2\x13.meca.v1.StatisticsR\n" +
 	"statistics\x12\x1d\n" +
 	"\n" +
-	"started_at\x18\x06 \x01(\tR\tstartedAt\"\x9c\x05\n" +
+	"started_at\x18\x06 \x01(\tR\tstartedAt\"\xef\x05\n" +
 	"\bSnapshot\x12!\n" +
 	"\fworkspace_id\x18\x12 \x01(\tR\vworkspaceId\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12*\n" +
@@ -2060,8 +2068,9 @@ const file_meca_v1_state_proto_rawDesc = "" +
 	"\blanguage\x18\x0f \x01(\tR\blanguage\x12*\n" +
 	"\bactivity\x18\x10 \x03(\v2\x0e.meca.v1.EventR\bactivity\x12-\n" +
 	"\x12activity_truncated\x18\x11 \x01(\bR\x11activityTruncated\x12\x14\n" +
-	"\x05swarm\x18\x13 \x01(\bR\x05swarm\x12 \n" +
-	"\vassignments\x18\x14 \x03(\tR\vassignmentsJ\x04\b\x05\x10\x06J\x04\b\a\x10\b\"\xe1\x02\n" +
+	"\x05swarm\x18\x13 \x01(\bR\x05swarm\x12:\n" +
+	"\vassignments\x18\x17 \x03(\v2\x18.meca.v1.SwarmAssignmentR\vassignments\x12+\n" +
+	"\x11swarm_concurrency\x18\x16 \x01(\x05R\x10swarmConcurrencyJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x14\x10\x15J\x04\b\x15\x10\x16\"\xe1\x02\n" +
 	"\vHistoryItem\x12\"\n" +
 	"\fpresentation\x18\f \x01(\tR\fpresentation\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x03R\bsequence\x12\x1c\n" +
@@ -2151,8 +2160,9 @@ var file_meca_v1_state_proto_goTypes = []any{
 	(*HostReference)(nil),      // 39: meca.v1.HostReference
 	(*Statistics)(nil),         // 40: meca.v1.Statistics
 	(*Event)(nil),              // 41: meca.v1.Event
-	(*TranscriptMessage)(nil),  // 42: meca.v1.TranscriptMessage
-	(*RunCompletion)(nil),      // 43: meca.v1.RunCompletion
+	(*SwarmAssignment)(nil),    // 42: meca.v1.SwarmAssignment
+	(*TranscriptMessage)(nil),  // 43: meca.v1.TranscriptMessage
+	(*RunCompletion)(nil),      // 44: meca.v1.RunCompletion
 }
 var file_meca_v1_state_proto_depIdxs = []int32{
 	3,  // 0: meca.v1.Reply.ok:type_name -> meca.v1.EmptyResult
@@ -2200,18 +2210,19 @@ var file_meca_v1_state_proto_depIdxs = []int32{
 	16, // 42: meca.v1.Snapshot.tasks:type_name -> meca.v1.Task
 	10, // 43: meca.v1.Snapshot.executions:type_name -> meca.v1.Execution
 	41, // 44: meca.v1.Snapshot.activity:type_name -> meca.v1.Event
-	42, // 45: meca.v1.HistoryItem.message:type_name -> meca.v1.TranscriptMessage
-	41, // 46: meca.v1.HistoryItem.event:type_name -> meca.v1.Event
-	43, // 47: meca.v1.HistoryItem.completion:type_name -> meca.v1.RunCompletion
-	12, // 48: meca.v1.HistoryPage.items:type_name -> meca.v1.HistoryItem
-	1,  // 49: meca.v1.Notification.reply:type_name -> meca.v1.Reply
-	11, // 50: meca.v1.Notification.snapshot:type_name -> meca.v1.Snapshot
-	41, // 51: meca.v1.Notification.event:type_name -> meca.v1.Event
-	52, // [52:52] is the sub-list for method output_type
-	52, // [52:52] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	42, // 45: meca.v1.Snapshot.assignments:type_name -> meca.v1.SwarmAssignment
+	43, // 46: meca.v1.HistoryItem.message:type_name -> meca.v1.TranscriptMessage
+	41, // 47: meca.v1.HistoryItem.event:type_name -> meca.v1.Event
+	44, // 48: meca.v1.HistoryItem.completion:type_name -> meca.v1.RunCompletion
+	12, // 49: meca.v1.HistoryPage.items:type_name -> meca.v1.HistoryItem
+	1,  // 50: meca.v1.Notification.reply:type_name -> meca.v1.Reply
+	11, // 51: meca.v1.Notification.snapshot:type_name -> meca.v1.Snapshot
+	41, // 52: meca.v1.Notification.event:type_name -> meca.v1.Event
+	53, // [53:53] is the sub-list for method output_type
+	53, // [53:53] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_meca_v1_state_proto_init() }

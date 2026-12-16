@@ -8,22 +8,27 @@ The terminal, one-shot CLI and server share an execution engine. A project defin
 
 1. Admit the request and select its project, instructions, skills, model and available tools.
 2. Reserve context and catalog work, then restore the committed compaction boundary and selected history.
-3. Build the model request and receive ordered text, Thinking and complete Code Mode calls.
+3. Build the model request and receive ordered text, Thinking and complete tool calls.
 4. Prepare native effects and recheck current targets/instructions before execution.
 5. Commit related outcomes and checkpoints before resolving host-call Promises or acknowledging completion.
 6. Deliver selected results, compact when required and continue within the request's budgets.
-7. Settle started effects, join owned workers and release resources before the final outcome.
+7. If a model answers while a command is active, wait for completion, new instructions, cancellation or the deadline. Commit command results before accepting the final answer. Join owned workers and release resources.
 
 ## Team execution
 
-A Team request starts two agents with private contexts. Participants can invite more agents, publish work assignments and exchange messages. File reservations coordinate overlapping changes. Commands with unknown effects can require exclusive workspace access. Members share the request budget.
+A Team request starts two equal peers with private contexts and a shared request budget. Peers can inspect immediately. For independent items without assigned owners, the two starting peers are prompted to split the list by alternating positions. Invitations and explicit assignments take precedence. Peers coordinate shared changes through public discussion and declared paths. File reservations coordinate overlapping changes. MECA checks detected literal output redirects on simple commands against declared paths. Arbitrary shell effects can extend beyond those paths.
+
+A plain answer completes a contribution. The room serializes departures, delivers handoffs and checks for unread feedback or user input. The last active peer gives the combined answer. The room joins all workers before completing the request.
 
 ## Swarm execution
 
-The parent uses skill readers and [delegation](docs/codemode.md#swarm-delegation) to coordinate private Single and Team sessions. Each child has its own journal, generation identity and workspace lease. Team children also coordinate file reservations among their members.
+The parent coordinates private Single and Team sessions through [direct delegation or Code Mode](docs/codemode.md#swarm-delegation). Children own skill discovery and execution. The runtime forwards explicit user skill mentions to them. Children run in the MECA process. Each child has its own journal, generation identity and workspace lease. Team children also coordinate file reservations among their members.
 
-- The parent and children share the model-call allowance and cancellation lifetime. A single server task owns the request. The batch scheduler controls [child concurrency](docs/usage.md#swarm-mode).
-- A dependent assignment receives the completed prerequisite's report. The parent receives bounded, redacted reports in input order.
+- Each request accepts one batch of two to eight assignments. At least two children must start and at least one must complete. The parent receives no tools for final reporting.
+- The parent and children share the model-call allowance and cancellation lifetime. Children cannot consume the last call reserved for the parent. A single server task owns the request. The scheduler admits ready children in assignment order, with one slot per session. It checks memory pressure before admitting additional work. Agent generation uses a separate [process-wide limit](docs/configuration.md#resource-limits) shared by Single sessions, parents and Team members.
+- The dashboard publishes the ordered assignments once, then sends only changed rows with stable IDs and increasing revisions. It projects the latest activity from model and tool events and public progress messages. It excludes reasoning, tool arguments and raw output.
+- A dependent assignment receives the completed prerequisite's report. Each child closes its store and releases its lease before the batch returns bounded, redacted reports in input order. Further delegation requires a new request.
+- Related runs share a 16 MiB encoding cache budget with up to 2 MiB per active run. Children without a free share can proceed without caching. Model admission precedes request preparation and ends before final usage persistence.
 - The same parent can continue a child in its original mode. Accounting replaces that child's recorded totals on completion to avoid counting earlier work twice.
 
 ## Resource ownership

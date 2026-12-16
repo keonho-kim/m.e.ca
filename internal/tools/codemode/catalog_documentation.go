@@ -20,8 +20,17 @@ func writeCommentLine(out catalogWriter, indent, text string) {
 	}
 }
 
-func writeToolDocumentation(out catalogWriter, tool toolapi.Definition) {
-	out.WriteString("/**\n")
+func writeToolDocumentation(out catalogWriter, tool toolapi.Definition, detailed bool) {
+	out.WriteString("/** await ")
+	out.WriteString(Reference(tool.Name))
+	out.WriteString("(args)")
+	if !detailed {
+		out.WriteString(" — ")
+		out.WriteString(summary(tool))
+		out.WriteString(" */\n")
+		return
+	}
+	out.WriteByte('\n')
 	writeCommentLine(out, "", tool.Description)
 	out.WriteString(" *\n * Args:\n")
 	if len(tool.Parameters) == 0 {
@@ -73,11 +82,7 @@ func writeParameterConstraints(out catalogWriter, p toolapi.Parameter) {
 	case toolapi.Integer:
 		fmt.Fprintf(out, "integer, 0..%d", p.Max)
 	case toolapi.ObjectList, toolapi.TextList:
-		minimum := 1
-		if p.AllowEmpty {
-			minimum = 0
-		}
-		fmt.Fprintf(out, "%d..%d items", minimum, p.Max)
+		fmt.Fprintf(out, "%d..%d items", p.MinimumItems(), p.Max)
 		if p.Kind == toolapi.TextList {
 			fmt.Fprintf(out, "; each nonblank, max %d UTF-8 bytes", min(p.MaxBytes, MaxArgumentBytes))
 		}

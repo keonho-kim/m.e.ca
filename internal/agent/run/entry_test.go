@@ -6,6 +6,7 @@ package run
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -30,4 +31,22 @@ func TestNativeEntryRejectsUnknownToolAndExtraArguments(t *testing.T) {
 	if len(g.requests) != 4 {
 		t.Fatal("unexpected separate grounding generation")
 	}
+}
+
+func TestNativeEntryRedirectsInnerToolToCodeMode(t *testing.T) {
+	g := &generator{replies: []string{
+		`native:{"name":"inspect_fixture","arguments":{"path":"a"}}`,
+		codeCall(`return await tools.inspect_fixture({path:"a"})`), "Done",
+	}}
+	e := &executor{}
+	result, err := fixture(g, e, &journal{}).Run(t.Context(), "inspect", emit)
+	if err != nil || result.Status != runrecord.Answered || e.executed != 1 || len(g.requests) < 2 {
+		t.Fatalf("result=%+v calls=%+v err=%v", result, e.calls, err)
+	}
+	for _, m := range g.requests[1].Messages {
+		if m.Role == "tool" && strings.Contains(m.Content, "codemode") && strings.Contains(m.Content, "tools.inspect_fixture(") {
+			return
+		}
+	}
+	t.Fatal("missing code-mode correction")
 }

@@ -1,6 +1,6 @@
-// Purpose: Verify silent tool calls receive recoverable feedback and public work plans reach teammates.
+// Purpose: Check immediate inspection, output ownership and public coordination across peers.
 // Pattern: Scripted model integration test with real private stores and local tools.
-// Usage: go test ./cmd/meca -run TestTeamCommunicatesBeforeLocalWork.
+// Usage: go test ./cmd/meca -run TestTeamInspectsAndCoordinatesWork.
 // Related: internal/commands/teamrequest/peer.go, internal/tools/team/admission.go.
 package main
 
@@ -21,7 +21,6 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/config/credentials"
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
@@ -29,9 +28,8 @@ type communicatingTeamModel struct {
 	names         []string
 	mu            sync.Mutex
 	steps         map[string]int
-	bAnnounced    chan struct{}
 	bDiscussed    chan struct{}
-	sawFeedback   bool
+	sawInspection bool
 	sawPeer       bool
 	sawDiscussion bool
 }
@@ -46,18 +44,13 @@ func (g *communicatingTeamModel) Generate(ctx context.Context, request modelapi.
 	g.steps[id]++
 	if id == g.names[0] && step == 1 {
 		for _, message := range request.Messages {
-			g.sawFeedback = g.sawFeedback || message.Role == "tool" && strings.Contains(message.Content, "team_contribution_required")
+			g.sawInspection = g.sawInspection || message.Role == "tool" && strings.Contains(message.Content, "inspection-ready")
 			g.sawPeer = g.sawPeer || message.Role == "user" && strings.Contains(message.Content, g.names[1]) && strings.Contains(message.Content, "I will implement b.txt")
 			g.sawDiscussion = g.sawDiscussion || message.Role == "user" && strings.Contains(message.Content, "The locked-account response is 423.")
 		}
 	}
 	g.mu.Unlock()
 	if id == g.names[0] && step == 0 {
-		select {
-		case <-g.bAnnounced:
-		case <-ctx.Done():
-			return ctx.Err()
-		}
 		select {
 		case <-g.bDiscussed:
 		case <-ctx.Done():
@@ -68,20 +61,22 @@ func (g *communicatingTeamModel) Generate(ctx context.Context, request modelapi.
 	var args any
 	switch {
 	case id == g.names[0] && step == 0:
-		name, args = "execute_command", map[string]string{"reason": "Record team contribution", "command": "printf unannounced > silent.txt"}
+		name, args = "execute_command", map[string]string{"reason": "Inspect project", "command": "printf inspection-ready"}
 	case id == g.names[0] && step == 1:
+		name, args = "execute_command", map[string]string{"reason": "Attempt an unclaimed file", "command": "printf unclaimed > silent.txt"}
+	case id == g.names[0] && step == 2:
 		name, args = "set_work", map[string]any{"summary": "Implement a.txt alongside " + g.names[1], "paths": []string{"a.txt"}}
 		text = g.names[1] + " is implementing b.txt; I will implement a.txt and keep b.txt unchanged."
 	case id == g.names[1] && step == 0:
 		name, args = "set_work", map[string]any{"summary": "Implement b.txt", "paths": []string{"b.txt"}}
 		text = "I will implement b.txt. " + g.names[0] + " can handle a.txt independently."
-	case id == g.names[0] && step == 2:
+	case id == g.names[0] && step == 3:
 		name, args = "write_file", map[string]string{"reason": "Record team contribution", "path": "a.txt", "content": "A contribution\n"}
 	case id == g.names[1] && step == 1:
 		name, args = "discuss", map[string]any{"message": "The locked-account response is 423.", "mentions": []string{g.names[0]}}
 	case id == g.names[1] && step == 2:
 		name, args = "write_file", map[string]string{"reason": "Record team contribution", "path": "b.txt", "content": "B contribution\n"}
-	case id == g.names[0] && step == 3 || id == g.names[1] && step == 3:
+	case id == g.names[0] && step == 4 || id == g.names[1] && step == 3:
 		name, args = "leave_team", map[string]string{"message": id + " completed its independent file."}
 	default:
 		return emit(modelapi.Event{Delta: "The contributions are complete.", Done: true})
@@ -90,7 +85,7 @@ func (g *communicatingTeamModel) Generate(ctx context.Context, request modelapi.
 	return emit(modelapi.Event{Delta: text, Calls: modeltest.Calls([]toolapi.Call{{ID: fmt.Sprintf("%s-%d", id, step), Name: name, Arguments: body}}), Done: true})
 }
 
-func TestTeamCommunicatesBeforeLocalWork(t *testing.T) {
+func TestTeamInspectsAndCoordinatesWork(t *testing.T) {
 	home, project := t.TempDir(), t.TempDir()
 	configuration, state, catalog := runtimeFixture(t, home, false)
 	store, err := catalog.Create(context.Background(), project, project)
@@ -108,43 +103,27 @@ func TestTeamCommunicatesBeforeLocalWork(t *testing.T) {
 		}
 		names = append(names, member.ID)
 	}
-	model := &communicatingTeamModel{steps: map[string]int{}, names: names, bAnnounced: make(chan struct{}), bDiscussed: make(chan struct{})}
-	spoke := map[string]bool{}
-	feedback := 0
+	model := &communicatingTeamModel{steps: map[string]int{}, names: names, bDiscussed: make(chan struct{})}
+	unclaimedRejected := false
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	result, err := service.Run(ctx, agentrequest.Options{Runtime: agentrequest.Runtime{Config: configuration, Session: store.Session(), Selection: connection.Selection{Model: "test-model"}, Vault: vault}, Text: "Create a.txt and b.txt together; coordinate separate contributions.", Generator: model}, func(event runrecord.Event) error {
-		if event.Kind == "team_progress" {
-			if event.Agent == names[1] && !spoke[event.Agent] {
-				close(model.bAnnounced)
-			}
-			spoke[event.Agent] = true
+		if event.Kind == "tool_failed" && event.ErrorCode == "team_work_conflict" {
+			unclaimedRejected = true
 		}
 		if event.Kind == "team_discussion" && event.Agent == names[1] {
 			close(model.bDiscussed)
-		}
-		if event.Kind == "tool_started" && event.Call != nil && event.Call.ParentExecutionID != "" && event.Call.Name != "leave_team" && !spoke[event.Agent] {
-			t.Errorf("%s started %s without a public contribution", event.Agent, event.Call.Name)
-		}
-		if event.Kind == "tool_failed" {
-			var rejected struct {
-				Executed bool            `json:"executed"`
-				Failure  *faults.Failure `json:"failure"`
-			}
-			if json.Unmarshal(event.Output, &rejected) == nil && rejected.Failure != nil && rejected.Failure.Code == "team_contribution_required" && !rejected.Executed {
-				feedback++
-			}
 		}
 		return nil
 	})
 	if err != nil || result.Status != runrecord.Answered {
 		t.Fatalf("team result=%+v error=%v", result, err)
 	}
-	if _, err := os.Stat(filepath.Join(project, "silent.txt")); !os.IsNotExist(err) {
-		t.Fatalf("unannounced command was allowed to execute: %v", err)
+	if _, err := os.Stat(filepath.Join(project, "silent.txt")); !os.IsNotExist(err) || !unclaimedRejected {
+		t.Fatalf("unclaimed output was not rejected: %v", err)
 	}
-	if feedback != 1 || !model.sawFeedback || !model.sawPeer || !model.sawDiscussion {
-		t.Fatalf("feedback=%d received=%t peer=%t discussion=%t", feedback, model.sawFeedback, model.sawPeer, model.sawDiscussion)
+	if !model.sawInspection || !model.sawPeer || !model.sawDiscussion {
+		t.Fatalf("inspection=%t peer=%t discussion=%t", model.sawInspection, model.sawPeer, model.sawDiscussion)
 	}
 	for _, file := range []string{"a.txt", "b.txt"} {
 		if _, err := os.Stat(filepath.Join(project, file)); err != nil {

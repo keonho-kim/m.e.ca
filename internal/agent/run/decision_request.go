@@ -60,11 +60,14 @@ func (s *execution) modelIdleTimeout() time.Duration {
 }
 
 func (s *execution) preparedCurrent(ctx context.Context, decision decisionRequest) (bool, error) {
-	if decision.prepared.Send == nil {
+	if decision.prepared.Send == nil && s.runner.AcquireModel == nil {
 		return true, nil
 	}
-	// Tokenization can outlast background commands and steering. A prepared
+	// Queuing and tokenization can outlast commands and steering. A prepared
 	// request describes exactly the conversation it was measured against.
+	if _, err := s.collectCommands(ctx); err != nil {
+		return false, err
+	}
 	changed, err := s.admitInstructions(ctx)
 	if err != nil || changed {
 		return false, err

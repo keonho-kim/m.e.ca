@@ -24,6 +24,7 @@ import {
 import { MCPArguments } from '@/pages/workspace/ui/settings/mcp-arguments';
 import { MCPInput } from '@/pages/workspace/ui/settings/mcp-input';
 import { MCPOutput } from '@/pages/workspace/ui/settings/mcp-output';
+import { SettingsActions } from '@/pages/workspace/ui/settings/settings-actions';
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 
@@ -287,7 +288,7 @@ export default function MCPSettings({ workspace }: { workspace: string }) {
             onChange={(sampling) => patch({ sampling })}
           />
           <Switch label="Roots" value={!!form.roots} onChange={(roots) => patch({ roots })} />
-          {button(t('save'), 'save')}
+          <SettingsActions busy={busy} onSave={() => void run('save')} />
         </>
       )}
       {page === 'detail' && (

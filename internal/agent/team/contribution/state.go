@@ -5,7 +5,6 @@
 package contribution
 
 import (
-	"crypto/sha256"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -26,22 +25,6 @@ type Scope struct {
 	Revision                  uint64              `json:"revision"`
 	ReplyTo                   int64               `json:"reply_to,omitempty"`
 	Domains                   []source.WorkDomain `json:"domains,omitzero"`
-}
-
-// ProgressKey identifies ownership and shared behavior, independently of explanatory wording.
-func (s Scope) ProgressKey() [32]byte {
-	if s.Domains == nil {
-		return s.progressHash
-	}
-	hash := sha256.Sum256(s.progressHash[:])
-	var pair [64]byte
-	for _, domain := range s.Domains {
-		key := sha256.Sum256([]byte(domain.String()))
-		copy(pair[:32], hash[:])
-		copy(pair[32:], key[:])
-		hash = sha256.Sum256(pair[:])
-	}
-	return hash
 }
 
 type Change struct {

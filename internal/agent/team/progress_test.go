@@ -1,44 +1,19 @@
-// Purpose: Recognize new shared work and execution evidence without renewing idle recovery on repeats.
+// Purpose: Recognize repeated evidence independently of command identity.
 // Pattern: Deterministic progress-classification regression tests.
 // Usage: Team tests check request-owned bounded evidence independently of model output.
-// Related: internal/agent/team/progress.go, internal/agent/team/idle.go.
+// Related: internal/agent/team/progress.go, internal/agent/team/publication.go.
 package team
 
 import (
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
 	"encoding/json"
 	"testing"
 
 	record "github.com/keonho-kim/meca/internal/agent/record"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func TestInterfaceDecisionAdvancesProgressWithoutRewritingFiles(t *testing.T) {
-	r := testRoom(t)
-	p := &Peer{ID: "Hana", room: r}
-	before := r.progress
-	p.SetWork("Authentication interface", []string{"/project/auth"}, "Authenticate(token) returns User", 0)
-	if r.progress == before {
-		t.Fatal("new work and interface were not progress")
-	}
-	before = r.progress
-	p.SetWork("Clarify wording", []string{"/project/auth"}, "Authenticate(token) returns User", 0)
-	if r.progress != before {
-		t.Fatal("summary paraphrasing renewed progress")
-	}
-	p.SetWork("Different interface", []string{"/project/auth"}, "Authenticate(token) returns Result", 0)
-	if r.progress == before {
-		t.Fatal("changed interface did not count")
-	}
-	before = r.progress
-	p.SetWork("Original interface", []string{"/project/auth"}, "Authenticate(token) returns User", 0)
-	if r.progress != before {
-		t.Fatal("cycling back to a known contract renewed progress")
-	}
-}
-
-func TestRepeatedOrEmptyCommandResultsDoNotRenewIdleRecovery(t *testing.T) {
+func TestRepeatedOrEmptyCommandResultsDoNotCreateNewEvidence(t *testing.T) {
 	r := testRoom(t)
 	p := &Peer{ID: "Hana", room: r}
 	emit := func(id, stdout string, code int) {
@@ -50,20 +25,20 @@ func TestRepeatedOrEmptyCommandResultsDoNotRenewIdleRecovery(t *testing.T) {
 		}
 	}
 	emit("empty", "", 0)
-	if r.progress != 0 {
+	if r.progressFactCount != 0 {
 		t.Fatal("empty success was counted as progress")
 	}
 	emit("first", "one test passed", 0)
-	first := r.progress
+	first := r.progressFactCount
 	if first == 0 {
 		t.Fatal("new observed output was not progress")
 	}
 	emit("new_id", "one test passed", 0)
-	if r.progress != first {
+	if r.progressFactCount != first {
 		t.Fatal("volatile command metadata renewed identical evidence")
 	}
 	emit("changed", "two tests passed", 0)
-	if r.progress == first {
+	if r.progressFactCount == first {
 		t.Fatal("changed evidence was ignored")
 	}
 }
@@ -82,20 +57,5 @@ func TestExplicitFailureIsEvidenceEvenWithEmptySuccessfulProcessOutput(t *testin
 	second, found := operationProgress(event)
 	if !found || first == second {
 		t.Fatal("different failure facts collapsed to the same observation")
-	}
-}
-
-func TestRemovingAContractWithoutOwnedPathsAdvancesProgress(t *testing.T) {
-	r := testRoom(t)
-	p := &Peer{ID: "Hana", room: r}
-	if _, err := p.SetWork("Shared result", nil, "UserID is a string", 0); err != nil {
-		t.Fatal(err)
-	}
-	before := r.progress
-	if _, err := p.SetWork("Withdraw the proposed contract", nil, "", 0); err != nil {
-		t.Fatal(err)
-	}
-	if r.progress == before {
-		t.Fatal("removing a shared contract was ignored after ownership release")
 	}
 }

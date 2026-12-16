@@ -90,6 +90,11 @@ export const mecaTheme = defineTheme({
     center: {
       base: {
         ...layoutComponents.center.base,
+        ':is([data-surface="swarm"])': {
+          backgroundColor: 'var(--color-background-muted)',
+          borderRadius: 'var(--radius-container)',
+          boxShadow: 'inset 0 0 0 1px var(--color-border)',
+        },
         ':is([data-surface="startup"])': {
           backgroundImage:
             'linear-gradient(145deg, var(--color-background-surface), var(--color-background-body))',
@@ -103,6 +108,11 @@ export const mecaTheme = defineTheme({
           '--color-text-primary': 'currentColor',
           '--color-neutral': 'color-mix(in srgb, currentColor 12%, transparent)',
           '--color-border-emphasized': 'color-mix(in srgb, currentColor 30%, transparent)',
+        },
+        ':is([data-surface="swarm"])': {
+          backgroundColor: 'var(--color-background-muted)',
+          borderRadius: 'var(--radius-container)',
+          boxShadow: 'inset 0 0 0 1px var(--color-border)',
         },
         ':is([data-surface="startup"])': {
           backgroundColor: 'var(--meca-glass-surface)',

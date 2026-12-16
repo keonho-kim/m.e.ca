@@ -8,8 +8,6 @@ import (
 	"context"
 
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
-	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
@@ -19,9 +17,6 @@ type externalOperation struct {
 }
 
 func (e *Executor) prepareExternal(ctx context.Context, scope policy.Scope, call tool.Call) (tool.Execution, error) {
-	if !e.Peer.HasSpoken() {
-		return nil, fault.New(diag.FailedPrecondition, diag.TeamNothingExecutedTellYourTeammatesYourContribution)
-	}
 	if err := e.Peer.CheckUserDecision(); err != nil {
 		return nil, err
 	}

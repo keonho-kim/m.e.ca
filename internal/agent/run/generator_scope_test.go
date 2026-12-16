@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
 )
 
 type scopedGenerator struct {
@@ -77,5 +78,48 @@ func TestGeneratorScopeSurvivesPublicAnswerBoundary(t *testing.T) {
 	result, err := r.Run(context.Background(), "contribute", emit)
 	if err != nil || result.Text != "final answer" || answers != 2 || g.created != 1 || g.released != 1 {
 		t.Fatalf("result=%+v answers=%d scopes=%d/%d error=%v", result, answers, g.created, g.released, err)
+	}
+}
+
+type gatedGenerator struct {
+	generator
+	held bool
+}
+
+func (g *gatedGenerator) Prepare(_ context.Context, request modelapi.Request) (modelapi.PreparedGeneration, error) {
+	if !g.held {
+		return modelapi.PreparedGeneration{}, fmt.Errorf("prepared input before admission")
+	}
+	return modelapi.PreparedGeneration{Send: func(ctx context.Context, emit func(modelapi.Event) error) error {
+		if !g.held {
+			return fmt.Errorf("sent without a model permit")
+		}
+		return g.Generate(ctx, request, emit)
+	}}, nil
+}
+
+func TestModelCapacityCoversPreparationButNotFinalAccounting(t *testing.T) {
+	g := &gatedGenerator{generator: generator{replies: []string{"answer"}}}
+	r := fixture(&g.generator, &executor{}, &journal{})
+	r.Generator = g
+	r.AcquireModel = func(context.Context) (func(), error) {
+		if g.held {
+			return nil, fmt.Errorf("reentered admission")
+		}
+		g.held = true
+		return func() { g.held = false }, nil
+	}
+	finished := false
+	result, err := r.Run(t.Context(), "request", func(e record.Event) error {
+		if e.Kind == "generation_finished" || e.Kind == "usage" {
+			finished = true
+			if g.held {
+				return fmt.Errorf("held a permit while delivering final usage")
+			}
+		}
+		return nil
+	})
+	if err != nil || result.Text != "answer" || !finished || g.held {
+		t.Fatal(result.Text, err, finished, g.held)
 	}
 }

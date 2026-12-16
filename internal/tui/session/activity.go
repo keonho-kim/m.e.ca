@@ -11,7 +11,7 @@ import (
 
 func (a *app) activity() view.Activity {
 	agent, timing := a.chat.currentAttempt()
-	return view.Activity{Language: a.language, MemoryUsage: a.memory.label, Elapsed: a.work.elapsed, Timing: timing, TimingAgent: agent, Running: a.work.state.active(), Compressing: a.work.compressing, Dots: a.work.indicatorDots, ShowCost: a.connection.selection.Connection.Kind == connection.OpenRouter}
+	return view.Activity{Swarm: a.team.swarm && a.page == "chat", Language: a.language, MemoryUsage: a.memory.label, Elapsed: a.work.elapsed, Timing: timing, TimingAgent: agent, Running: a.work.state.active(), Compressing: a.work.compressing, Dots: a.work.indicatorDots, ShowCost: a.connection.selection.Connection.Kind == connection.OpenRouter}
 }
 func (a *app) interruptTask() {
 	if !a.work.state.agent() || !a.work.state.active() || a.work.cancel == nil {

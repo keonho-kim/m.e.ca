@@ -16,6 +16,7 @@ test('multiple projects continue independently and one completed predecessor run
   const first = await create(page);
   await send(page, 'HOLD_FIXTURE alpha first');
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeVisible();
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Fixture');
   await input(page).fill('Captured follow-up once');
   for (const modifier of ['ctrlKey', 'metaKey']) {
     const allowed = await input(page).evaluate(
@@ -32,6 +33,7 @@ test('multiple projects continue independently and one completed predecessor run
   await create(page);
   await send(page, 'HOLD_FIXTURE alpha second');
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeVisible();
+  await expect(page.locator('[data-testid="live-output"]')).toContainText('Fixture');
   await create(page, 'beta');
   await send(page, 'HOLD_FIXTURE beta first');
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeVisible();
@@ -41,7 +43,7 @@ test('multiple projects continue independently and one completed predecessor run
       0
     )
   ).toBe(3);
-  await expect(page.locator('[data-testid="live-output"]')).toContainText('Fixture');
+  // Both local generations are occupied. The queued third request must still be cancellable.
   await page.getByRole('button', { name: '작업 중지', exact: true }).click();
   await expect(page.getByRole('button', { name: '작업 중지', exact: true })).toBeHidden();
   await page.request.post(`${fixture.provider}/test/release`);

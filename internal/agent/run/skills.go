@@ -45,6 +45,10 @@ func (s *execution) readMentions(ctx context.Context, text string) error {
 				return faults.Errorf(diagcatalog.RunReadExplicitlyRequestedSkill, name, err)
 			}
 		}
+		if d := s.runner.Delegation; d != nil {
+			d.ForwardSkill(doc)
+			continue
+		}
 		s.allowExplicitSkill(doc.ID)
 		body, err := json.Marshal(doc)
 		if err != nil {

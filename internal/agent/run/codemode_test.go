@@ -79,6 +79,45 @@ func TestCodeSyntaxFailureCanBeCorrectedWithoutEffects(t *testing.T) {
 	}
 }
 
+func TestCodeMissingToolPrefixCanBeCorrectedWithoutRepeatingWrites(t *testing.T) {
+	g := &generator{replies: []string{
+		codeCall(`await tools.write_file({path:"a",content:"one"}); return await inspect_fixture({path:"a"});`),
+		codeCall(`return await tools.inspect_fixture({path:"a"});`),
+		"Done",
+	}}
+	e := &executor{}
+	r := fixture(g, e, &journal{})
+	result, err := r.Run(t.Context(), "write and inspect", emit)
+	if err != nil || result.Status != runrecord.Answered || len(g.requests) < 2 || len(e.calls) != 2 ||
+		e.calls[0].Name != "write_file" || e.calls[1].Name != "inspect_fixture" {
+		t.Fatalf("calls=%v err=%v", e.calls, err)
+	}
+	for _, message := range g.requests[1].Messages {
+		if message.Role == "tool" && strings.Contains(message.Content, "ReferenceError") && strings.Contains(message.Content, "tools.inspect_fixture(") {
+			return
+		}
+	}
+	t.Fatal("the model did not receive the callable path for the missing identifier")
+}
+
+func TestCodeDepartureCanResumeAfterNewTeamFeedback(t *testing.T) {
+	g, e := &generator{}, &executor{}
+	leave := codeCall(`return await tools.leave_team({message:"Finished"})`)
+	// Peers can publish fresh feedback before each attempt to leave a busy team.
+	for range 8 {
+		g.replies = append(g.replies, leave)
+		e.outcomes = append(e.outcomes, toolapi.Result{Failed: true, Failure: &faults.Failure{Code: diag.TeamFeedbackPending}})
+	}
+	g.replies = append(g.replies, leave, "Reported")
+	r := fixture(g, e, &journal{})
+	message := toolapi.Parameter{Name: "message", Kind: toolapi.Text, Required: true, MaxBytes: 2048}
+	r.Tools = catalogTools{e, []toolapi.Definition{{Name: "leave_team", Parameters: []toolapi.Parameter{message}}}}
+	result, err := r.Run(t.Context(), "Report the contribution", emit)
+	if err != nil || result.Status != runrecord.Answered || len(e.outcomes) != 0 {
+		t.Fatalf("feedback blocked the final report: %+v %v", result, err)
+	}
+}
+
 func TestCodeCannotPersistOrExecuteSynthesizedCredential(t *testing.T) {
 	vault := &credentials.Vault{}
 	vault.Remember("provider-secret")

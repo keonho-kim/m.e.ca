@@ -55,7 +55,7 @@ func WriteContext(out interface {
 		out.WriteByte('\n')
 	}
 	if count < len(value.Paths) {
-		fmt.Fprintf(out, "  %d more paths; list_team_members has the full scope.\n", len(value.Paths)-count)
+		fmt.Fprintf(out, "  %d more paths; tools.list_team_members has the full scope.\n", len(value.Paths)-count)
 	}
 }
 

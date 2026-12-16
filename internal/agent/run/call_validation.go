@@ -17,18 +17,21 @@ type validatedCall struct {
 	definition toolapi.Definition
 }
 
-func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
-	call := original
-	var definition *toolapi.Definition
+func (s *execution) toolDefinition(name string) *toolapi.Definition {
 	for i := range s.context.definitions {
-		if s.context.definitions[i].Name == call.Name {
-			definition = &s.context.definitions[i]
-			break
+		if s.context.definitions[i].Name == name {
+			return &s.context.definitions[i]
 		}
 	}
+	return nil
+}
+
+func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
+	call := original
 	if err := call.CheckIdentity(); err != nil {
 		return validatedCall{}, err
 	}
+	definition := s.toolDefinition(call.Name)
 	if definition == nil {
 		return validatedCall{}, faults.Errorf(diagcatalog.RunUnknownToolSelectADeclaredNativeFunction)
 	}

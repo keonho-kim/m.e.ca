@@ -20,7 +20,15 @@ import (
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
+// Delegation owns the Swarm parent's single batch and child guidance.
+type Delegation interface {
+	Submitted() bool
+	CheckAnswer() error
+	ForwardSkill(instruction.Document)
+}
+
 type Runner struct {
+	EncodingBudget           EncodingBudget
 	Images                   []media.Image
 	Skills                   SkillLoader
 	DiscoverSkills           func(context.Context) string
@@ -30,11 +38,14 @@ type Runner struct {
 	ImageInput               bool
 	Resume                   bool
 	PollSteering             func() []string
+	SteeringReady            <-chan struct{}
 	PollContext              func(context.Context) (ContextBatch, error)
 	BeforeDecision           func()
 	ContextObservations      func([]modelapi.Message) string
+	Delegation               Delegation
 	OnAnswer                 func(context.Context, string) (bool, error)
-	AdmitModel               func(context.Context) (bool, error)
+	AcquireModel             func(context.Context) (func(), error)
+	AdmitModel               func(context.Context, func()) (bool, error)
 	Deadline                 time.Time
 	Inference                *inference.Settings
 	PreviousRun              *runrecord.Checkpoint

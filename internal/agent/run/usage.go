@@ -23,6 +23,13 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 	if err := s.checkTimeBudget(ctx); err != nil {
 		return err
 	}
+	if err := s.acquireModel(ctx); err != nil {
+		return err
+	}
+	defer s.releaseModel()
+	if err := s.checkTimeBudget(ctx); err != nil {
+		return err
+	}
 	if s.order == nil {
 		_, s.order = presentation.Scope(ctx)
 	}
@@ -112,6 +119,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 			if err := s.checkTimeBudget(ctx); err != nil {
 				return err
 			}
+			s.releaseModel()
 			if err := flush(); err != nil {
 				return err
 			}
@@ -121,6 +129,9 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 			s.checkpoint.ModelCalls = s.usage.ModelCalls
 			message := fmt.Sprintf("Provider retry %d/%d: %s", event.Retry.Attempt, event.Retry.MaxAttempts, reason)
 			if err := s.emit(runrecord.Event{Kind: "retry", Text: message, ErrorCode: diagcatalog.Text(diagcatalog.RunProviderRetry)}); err != nil {
+				return err
+			}
+			if err := s.acquireModel(ctx); err != nil {
 				return err
 			}
 			started = time.Now()
@@ -175,6 +186,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 		}
 		return consume(event)
 	})
+	s.releaseModel()
 	return errors.Join(err, flush())
 }
 

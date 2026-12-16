@@ -7,12 +7,10 @@ package run
 import (
 	"context"
 	"errors"
-	"time"
-
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 func (s *execution) observeModelIO(ctx context.Context, send modelapi.Stream, consume func(modelapi.Event) error) error {
@@ -44,16 +42,7 @@ func (s *execution) observeModelIO(ctx context.Context, send modelapi.Stream, co
 	}
 	done := make(chan error, 1)
 	go func() { done <- faults.Guard(func() error { return send(child, emit) }) }()
-	var updates <-chan struct{}
-	if source, ok := s.runner.Tools.(toolapi.CommandNotifier); ok {
-		updates = source.CommandUpdates()
-	}
-	var ticks <-chan time.Time
-	if updates == nil {
-		ticker := time.NewTicker(time.Second)
-		defer ticker.Stop()
-		ticks = ticker.C
-	}
+	updates := commands.CommandUpdates()
 	observe := func() error {
 		_, err := s.collectCommands(ctx)
 		return err
@@ -68,13 +57,6 @@ func (s *execution) observeModelIO(ctx context.Context, send modelapi.Stream, co
 			reply <- failure
 			if failure != nil {
 				cancel()
-			}
-		case <-ticks:
-			if failure == nil {
-				failure = observe()
-				if failure != nil {
-					cancel()
-				}
 			}
 		case <-updates:
 			if failure == nil {

@@ -12,9 +12,8 @@ import (
 const (
 	teamOverviewBytes  = 256 * 1024
 	teamOverviewTitle  = "Current team work (observed facts):\n"
-	teamOverviewNotice = "\nTeam overview shortened. Use list_team_members for full work scopes and read_team_messages for public details.\n"
-	teamIdleGuidance   = "All active teammates have finished responding and no command is running. If responsibilities or the Spec are unresolved, use discuss to propose or accept the missing agreement before implementation. Otherwise act on a ready contribution within the agreed scope, or use leave_team if your contribution is complete. State a concrete blocker rather than repeating a general question about what to do."
-	overviewBodyBytes  = teamOverviewBytes - len(teamOverviewNotice) - len(teamIdleGuidance) - 1
+	teamOverviewNotice = "\nTeam overview shortened. Use tools.list_team_members for full work scopes and tools.read_team_messages for public details.\n"
+	overviewBodyBytes  = teamOverviewBytes - len(teamOverviewNotice)
 )
 
 type overviewPart struct {

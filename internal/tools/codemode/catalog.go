@@ -17,14 +17,25 @@ func SizedDefinition(tools []toolapi.Definition, size int64) toolapi.Definition 
 	var description strings.Builder
 	description.Grow(int(size))
 	writeDefinition(&description, tools)
-	return toolapi.Definition{Name: Name, Description: description.String(), Effect: policy.Command,
-		Parameters: []toolapi.Parameter{{Name: "code", Description: fmt.Sprintf("JavaScript or TypeScript function body using await tools.<name>(args) and return. Required, nonblank UTF-8 text; max %d UTF-8 bytes.", MaxCodeBytes), Kind: toolapi.Text, Required: true, MaxBytes: MaxCodeBytes}}}
+	return definition(description.String())
+}
+
+// DelegationDefinition shares the direct tool schema already supplied to the model.
+func DelegationDefinition() toolapi.Definition {
+	return definition("Optional JS/TS calculation in an isolated function. Only tools.delegate is available. Use return await tools.delegate({tasks}) with the same inputs as delegate. One batch total.")
+}
+
+func definition(description string) toolapi.Definition {
+	return toolapi.Definition{Name: Name, Description: description, Effect: policy.Command,
+		Parameters: []toolapi.Parameter{{Name: "code", Description: fmt.Sprintf("JS/TS function body. Use return await tools.<name>({...}). Required, nonblank UTF-8 text; max %d UTF-8 bytes.", MaxCodeBytes), Kind: toolapi.Text, Required: true, MaxBytes: MaxCodeBytes}}}
 }
 
 func writeDefinition(description catalogWriter, tools []toolapi.Definition) {
-	fmt.Fprintf(description, `Supply a JS/TS async function body without wrappers, fences or imports. No type checking. Call tools.* here only. Use known tools directly. For unfamiliar inputs return catalog.describe('name'); find local tools with catalog.search('keywords'). Result fields are case-sensitive.
+	fmt.Fprintf(description, `Supply a JS/TS async function body without wrappers, fences or imports. No type checking. Tools are methods of the tools object, never global functions. Result fields are case-sensitive.
 
-Await every call. Use return await tools.<name>({...}). Independent calls may overlap. Failures reject with an Error carrying output. Check partial effects before retry. Cancellation and persistence failures stop execution.
+Call a known tool with return await tools.<name>({...}). Replace args in the examples with one argument object. Await every call. Independent calls may overlap. Failures reject with an Error carrying output. Check partial effects before retry. Cancellation and persistence failures stop execution.
+
+catalog.search('keywords') returns path strings. Use catalog.describe(path) for inputs or await tools[path](args) for a selected path. Use await catalog.browse() for roots or await catalog.browse('tools') for all paths.
 
 A defined JSON return (including null) gives return_status=value. For undefined, fallback.outputs contains successful tool outputs in completion order within %d KiB. Oversized values become {excerpt,truncated:true}. fallback.truncated signals omitted or shortened output. Do not replay completed operations.
 
@@ -38,21 +49,19 @@ Input rules: objects reject undeclared fields and null values. Strings are UTF-8
 	writeCatalogPrelude(description, tools)
 	description.WriteString("declare const tools: {\n")
 	for _, tool := range tools {
-		if inlineHelp(tool) {
-			writeToolDocumentation(description, tool)
-		} else {
-			description.WriteString("/** ")
-			description.WriteString(summary(tool))
-			description.WriteString(" */\n")
-		}
-		writeSignature(description, tool)
+		writeEntry(description, tool, inlineHelp(tool))
 	}
 	description.WriteString("};")
 }
 
-func writeSignature(description catalogWriter, tool toolapi.Definition) {
-	writeFunctionName(description, tool.Name)
-	description.WriteString("(args: ")
+func writeEntry(description catalogWriter, tool toolapi.Definition, detailed bool) {
+	writeToolDocumentation(description, tool, detailed)
+	if isIdentifier(tool.Name) {
+		description.WriteString(tool.Name)
+	} else {
+		writeLiteral(description, tool.Name)
+	}
+	description.WriteString(": (args: ")
 	if tool.Native && tool.ArgumentType != "" {
 		description.WriteString(tool.ArgumentType)
 	} else if tool.Native && tool.Name == "load_skill" {
@@ -60,7 +69,7 @@ func writeSignature(description catalogWriter, tool toolapi.Definition) {
 	} else {
 		writeObjectType(description, tool.Parameters)
 	}
-	description.WriteString("): Promise<")
+	description.WriteString(") => Promise<")
 	if tool.Native && tool.ResultType != "" {
 		description.WriteString(tool.ResultType)
 	} else {

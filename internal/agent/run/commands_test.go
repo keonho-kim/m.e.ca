@@ -26,10 +26,12 @@ type commandFixture struct {
 	active    bool
 	completed bool
 	stopped   bool
+	updates   chan struct{}
 }
 
 func (e *commandFixture) BeginCommands(context.Context, time.Time) {
 	e.mu.Lock()
+	e.updates = make(chan struct{}, 1)
 	e.active = true
 	e.mu.Unlock()
 }
@@ -77,24 +79,37 @@ func (e *commandFixture) CommandCapture(context.Context, string) (json.RawMessag
 	return nil, nil
 }
 
-func TestCommandLifecycleFeedbackExplainsManagementTools(t *testing.T) {
-	j := &journal{}
-	e := &commandFixture{executor: &executor{}, active: true}
-	r := fixture(&generator{}, e.executor, j)
-	r.Tools = e
-	s := execution{runner: r}
-	pending, err := s.pendingCommands(context.Background())
-	if err != nil || !pending || len(j.messages) != 1 {
-		t.Fatalf("pending command guidance not recorded: pending=%v messages=%d error=%v", pending, len(j.messages), err)
-	}
-	for _, value := range []string{"cmd_owned", "wait_command", "cancel_command", "list_command_runs", "command_id"} {
-		if !strings.Contains(j.messages[0].Content, value) {
-			t.Fatalf("model feedback omitted %s: %s", value, j.messages[0].Content)
+func (e *commandFixture) CommandUpdates() <-chan struct{} { return e.updates }
+
+func (e *commandFixture) complete() {
+	e.mu.Lock()
+	e.active, e.completed = false, true
+	e.mu.Unlock()
+	e.updates <- struct{}{}
+}
+
+func TestCommandLifecycleWaitsWithoutPollingModel(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		e := &commandFixture{executor: &executor{}}
+		r := fixture(&generator{}, e.executor, &journal{})
+		r.Tools = e
+		calls := 0
+		r.Generator = statisticsModel(func(_ context.Context, _ modelapi.Request, send func(modelapi.Event) error) error {
+			calls++
+			if calls == 1 {
+				go func() { time.Sleep(5 * time.Second); e.complete() }()
+				return send(modelapi.Event{Delta: "premature", Done: true})
+			}
+			if e.HasCommands() {
+				t.Error("model invoked before command completion")
+			}
+			return send(modelapi.Event{Delta: "verified", Done: true})
+		})
+		result, err := r.Run(t.Context(), "wait", emit)
+		if err != nil || result.Text != "verified" || calls != 2 {
+			t.Fatalf("calls=%d result=%+v error=%v", calls, result, err)
 		}
-	}
-	if !e.active || e.executed != 0 {
-		t.Fatal("guidance changed or replayed the running command")
-	}
+	})
 }
 
 func TestCommandLifecycleRechecksResultsBeforeFinalAnswer(t *testing.T) {
@@ -106,10 +121,7 @@ func TestCommandLifecycleRechecksResultsBeforeFinalAnswer(t *testing.T) {
 	r.Generator = statisticsModel(func(_ context.Context, request modelapi.Request, send func(modelapi.Event) error) error {
 		calls++
 		if calls == 1 {
-			e.mu.Lock()
-			e.active = false
-			e.completed = true
-			e.mu.Unlock()
+			e.complete()
 			return send(modelapi.Event{Delta: "premature response", Done: true})
 		}
 		found := false
@@ -218,10 +230,7 @@ func TestCommandLifecycleCollectsDuringQuietGeneration(t *testing.T) {
 		r.Generator = statisticsModel(func(_ context.Context, _ modelapi.Request, send func(modelapi.Event) error) error {
 			calls++
 			if calls == 1 {
-				e.mu.Lock()
-				e.active = false
-				e.completed = true
-				e.mu.Unlock()
+				e.complete()
 				time.Sleep(3 * time.Second)
 				if !observed.Load() {
 					t.Error("completion waited for model output instead of being committed while idle")

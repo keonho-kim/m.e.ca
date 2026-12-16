@@ -5,58 +5,41 @@
 package team
 
 import (
-	"context"
-	"errors"
 	"strings"
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	"github.com/keonho-kim/meca/internal/agent/team/channel"
 )
 
-func TestConsumedWakeKeepsCurrentExecutionIdle(t *testing.T) {
+func TestAnswersHandOffBeforeOneReviewedReport(t *testing.T) {
 	r := testRoom(t)
-	announced := make(chan struct{})
-	const position = "request.00000000000000000003"
-	var publishedPosition string
-	r.options.Emit = func(event runrecord.Event) error {
-		if event.Kind == "team_progress" && event.Agent == "Hana" {
-			publishedPosition = event.Presentation
-			close(announced)
+	a, b := &Peer{ID: "Hana", room: r}, &Peer{ID: "Ren", room: r}
+	var final []runrecord.Event
+	r.options.Emit = func(e runrecord.Event) error {
+		if e.Final {
+			final = append(final, e)
 		}
 		return nil
 	}
-	peer := &Peer{ID: "Hana", room: r}
-	if err := peer.Emit(runrecord.Event{Kind: "generation_started", Presentation: position}); err != nil {
-		t.Fatal(err)
+	if again, err := a.AfterAnswer(r.ctx, "first finding"); err != nil || again {
+		t.Fatal(again, err)
 	}
-	if _, err := r.publish(channel.Message{From: "Ren", Text: "I will update api/router.go."}); err != nil {
-		t.Fatal(err)
+	if again, err := b.AfterAnswer(r.ctx, "incomplete"); err != nil || !again {
+		t.Fatal("accepted answer before handoff", err)
 	}
-	if _, err := peer.Inbox(r.ctx); err != nil {
-		t.Fatal(err)
+	batch, err := b.Inbox(r.ctx)
+	if err != nil || len(batch.Messages) == 0 || !strings.Contains(batch.Messages[0].Content, "first finding") {
+		t.Fatal(batch, err)
 	}
-	peer.BeginDecision()
-	ctx, cancel := context.WithCancel(r.ctx)
-	defer cancel()
-	done := make(chan error, 1)
-	go func() {
-		again, err := peer.AfterAnswer(ctx, "I will update storage/query.go.")
-		if again {
-			err = errors.New("consumed wake resumed inference")
-		}
-		done <- err
-	}()
-	// Wait for publication before cancelling the idle run; consumed hints never restart it.
-	<-announced
-	if publishedPosition != position {
-		t.Errorf("public answer moved from %q to %q", position, publishedPosition)
+	b.BeginDecision()
+	if again, err := b.AfterAnswer(r.ctx, "both findings"); err != nil || again {
+		t.Fatal(again, err)
 	}
-	cancel()
-	if err := <-done; !errors.Is(err, context.Canceled) {
-		t.Fatal(err)
+	if len(final) != 1 || final[0].Text != "both findings" || r.result.Text != final[0].Text {
+		t.Fatal(final, r.result)
 	}
 }
+
 func TestActiveInvitationDoesNotPublishOrRestart(t *testing.T) {
 	r := testRoom(t)
 	peer := &Peer{ID: "Hana", room: r}

@@ -64,5 +64,6 @@ func (s *Service) sessionSnapshot(c *Conversation) Snapshot {
 }
 
 func (s *Service) baseSnapshot() Snapshot {
-	return Snapshot{Workspace: s.options.WorkspaceID, Language: string(s.currentConfig().Language), Cursor: s.feed.cursor(), Concurrency: s.concurrency()}
+	cfg := s.currentConfig()
+	return Snapshot{Workspace: s.options.WorkspaceID, Language: string(cfg.Language), SwarmConcurrency: cfg.SwarmConcurrency, Cursor: s.feed.cursor(), Concurrency: s.concurrency()}
 }

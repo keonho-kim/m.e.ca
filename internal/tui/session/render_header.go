@@ -8,7 +8,7 @@ import "github.com/keonho-kim/meca/internal/tui/view"
 
 func (a *app) renderHeader() {
 	w, h := a.screen.Size()
-	if w < 12 || h < 4 {
+	if w < 12 || h < 4 || a.configPanel != nil || a.question != nil {
 		return
 	}
 	switch a.focus() {

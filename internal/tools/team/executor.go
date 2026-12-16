@@ -21,7 +21,6 @@ type Local interface {
 	toolapi.Executor
 	PrepareAdmitted(context.Context, policy.Scope, toolapi.Call, func(context.Context) (func(), error)) (toolapi.Execution, error)
 	toolapi.CommandExecutor
-	toolapi.CommandNotifier
 	ActiveCommand() string
 	ParallelBatch(context.Context, policy.Scope, []toolapi.Call, []toolapi.Call, int) (toolapi.BatchPlan, error)
 	ProjectInstructions(context.Context) (string, error)
@@ -51,10 +50,10 @@ func (e *Executor) Definitions() []toolapi.Definition {
 	for i := range definitions {
 		switch definitions[i].Name {
 		case "write_file", "edit_file", "create_directory":
-			definitions[i].Description += " Declare the target files or subdirectories with set_work before changing them. Respect the named teammate's ownership and inspect newer relevant changes before retrying a conflict."
+			definitions[i].Description += " Declare the target files or subdirectories with tools.set_work before changing them. Respect the named teammate's ownership and inspect newer relevant changes before retrying a conflict."
 		}
 		if definitions[i].Name == "execute_command" {
-			definitions[i].Description = localcatalog.CommandDescription("Independent commands run concurrently across teammates. Submit independent commands together; sequence dependent steps. Tell teammates your contribution before the first local tool. Use set_work before changing files; Commands reserve your declared contribution paths while running. Overlapping declared paths wait for shared access. Coordinate commands that change the same dependency environment or generated outputs; arbitrary program effects cannot be inferred. Command controls manage only your own commands.")
+			definitions[i].Description = localcatalog.CommandDescription("Read-only inspection may start immediately. Declare file changes with tools.set_work first. Commands reserve declared paths while running. Coordinate shared environments and generated outputs. Command controls manage only your own commands.")
 		}
 	}
 	return append(definitions, catalog.Definitions()...)
@@ -96,13 +95,12 @@ func (e *Executor) Prepare(ctx context.Context, scope policy.Scope, call toolapi
 		held.Release()
 		return nil, err
 	}
-	if err := held.Check(op.Preparation().Paths, call.Name == "create_directory"); err != nil {
-		held.Release()
-		toolapi.Release(op)
-		return nil, err
-	}
+	targets := op.Preparation().Paths
 	if call.Name == "execute_command" {
+		err = e.checkCommandOutputs(targets)
 		paths = e.Peer.WorkPaths()
+	} else {
+		err = held.Check(targets, call.Name == "create_directory")
 	}
 	if err == nil {
 		err = e.Peer.CheckWork(paths)

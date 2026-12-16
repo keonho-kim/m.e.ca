@@ -126,7 +126,6 @@ func (p *Peer) BeginDecision() {
 	p.decisionView = p.receivedView
 	if live := r.active[p.ID]; live != nil {
 		live.reviewed = p.Cursor
-		live.waiting = false
 	}
 	if p.contextView != p.decisionView.view {
 		p.contextView, p.contextText = nil, ""
@@ -134,11 +133,11 @@ func (p *Peer) BeginDecision() {
 	r.pruneChangesLocked()
 }
 
-// Idle peers without active commands refresh their inbox before making another decision.
+// Retain changes until all active peers have reviewed them.
 func (r *Room) pruneChangesLocked() {
 	through := r.latestPublic
 	for _, live := range r.active {
-		if !live.closed && !live.leaving && (!live.waiting || len(live.statuses) != 0) {
+		if !live.closed && !live.leaving {
 			through = min(through, live.reviewed)
 		}
 	}

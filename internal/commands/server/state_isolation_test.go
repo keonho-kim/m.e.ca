@@ -53,8 +53,9 @@ func TestTargetedSettingEventSession(t *testing.T) {
 	s.conversations.conversation = second
 	s.conversations.jobs = map[string]*Conversation{first.Runtime.Session.ID: first}
 	cursor := s.State().Cursor
+	first.TeamEnabled = true
 	enabled := false
-	if _, err := s.Configure(t.Context(), first.Runtime.Session.ID, enabled); err != nil {
+	if _, err := s.Configure(t.Context(), first.Runtime.Session.ID, ExecutionSettings{Team: &enabled}); err != nil {
 		t.Fatal(err)
 	}
 	batch, err := s.Replay(cursor)

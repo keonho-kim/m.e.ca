@@ -9,9 +9,11 @@ import (
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	tasksession "github.com/keonho-kim/meca/internal/agent/session"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
 	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 func (a *app) startRequest(input requestinput.Request) {
@@ -23,6 +25,9 @@ func (a *app) startRequest(input requestinput.Request) {
 	if (swarmMode || teamMode) && a.opts.Team == nil {
 		a.status = a.language.Text("Team execution is unavailable")
 		return
+	}
+	if a.team.swarm {
+		a.team.hud = view.SwarmHUD{}
 	}
 	if teamMode {
 		a.team.begin()
@@ -86,6 +91,7 @@ func (a *app) startRequest(input requestinput.Request) {
 		}
 		request := agentrequest.New(options)
 		if swarmMode {
+			options.AssignmentsChanged = func(update work.AssignmentUpdate) { _ = a.post(ctx, notice{SwarmChanged: &update}) }
 			request = a.opts.Team.Swarm(options)
 		}
 		result, err := tasksession.Execute(ctx, request, emit)

@@ -23,7 +23,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file meca/v1/events.proto.
  */
 export const file_meca_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChRtZWNhL3YxL2V2ZW50cy5wcm90bxIHbWVjYS52MSKFAgoEVG9vbBIbChNwYXJlbnRfZXhlY3V0aW9uX2lkGAogASgJEiEKBXNraWxsGAkgASgLMhIubWVjYS52MS5Ta2lsbFJlYWQSDwoHc3VtbWFyeRgIIAEoCRIhCgVwaGFzZRgHIAEoDjISLm1lY2EudjEuVG9vbFBoYXNlEhQKDGV4ZWN1dGlvbl9pZBgFIAEoCRIQCghiYXRjaF9pZBgGIAEoCRIPCgdjYWxsX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSFgoOYXJndW1lbnRzX2pzb24YAyABKAwSKgoJcmVmZXJlbmNlGAQgASgLMhcubWVjYS52MS5FdmVudFJlZmVyZW5jZSJrCgVVc2FnZRINCgVpbnB1dBgBIAEoAxIOCgZvdXRwdXQYAiABKAMSEQoEY29zdBgDIAEoAUgAiAEBEhIKCmNhY2hlX3JlYWQYBCABKAMSEwoLY2FjaGVfd3JpdGUYBSABKANCBwoFX2Nvc3QipAEKClN0YXRpc3RpY3MSFwoPY29kZV9leGVjdXRpb25zGAUgASgDEhcKD3Rvb2xfZXhlY3V0aW9ucxgGIAEoAxISCgpjb25jdXJyZW50GAEgASgIEhYKDmVsYXBzZWRfbWlsbGlzGAIgASgDEhkKEWdlbmVyYXRpb25fbWlsbGlzGAMgASgDEh0KBXVzYWdlGAQgASgLMg4ubWVjYS52MS5Vc2FnZSJzChVHZW5lcmF0aW9uTWVhc3VyZW1lbnQSCgoCaWQYASABKAkSDAoEcm9sZRgCIAEoCRIPCgdhdHRlbXB0GAMgASgFEhYKDmVsYXBzZWRfbWlsbGlzGAQgASgDEhcKD21lYXN1cmVkX21pbGxpcxgFIAEoAyKFAQoEVGVhbRIQCghyZXBseV90bxgBIAEoAxIUCgxyZXBseV9hdXRob3IYAiABKAkSEAoIbWVudGlvbnMYAyADKAkSEAoIYmFzZWRfb24YBCABKAMSDQoFcGF0aHMYBSADKAkSEAoIY29udHJhY3QYBiABKAkSEAoIcmV2aXNpb24YByABKAQimgEKEVRyYW5zY3JpcHRNZXNzYWdlEgwKBHJvbGUYASABKAkSDAoEdGV4dBgCIAEoCRIQCgh0aGlua2luZxgDIAEoCRISCgppbmNvbXBsZXRlGAQgASgIEiYKBmltYWdlcxgFIAMoCzIWLm1lY2EudjEuSW1hZ2VNZXRhZGF0YRIbCgR0ZWFtGAYgASgLMg0ubWVjYS52MS5UZWFtIkMKEFRlYW1Db250cmlidXRpb24SDwoHc3VtbWFyeRgBIAEoCRIeCgdkZXRhaWxzGAIgASgLMg0ubWVjYS52MS5UZWFtIrwBCgZOb3RpY2USIgoEY29kZRgBIAEoDjIULm1lY2EudjEuTm90aWNlLkNvZGUSIQoFc2tpbGwYAiABKAsyEi5tZWNhLnYxLlNraWxsUmVhZCJrCgRDb2RlEhQKEENPREVfVU5TUEVDSUZJRUQQABIMCghSRVRSWUlORxABEhYKEkNPTVBBQ1RJT05fU1RBUlRFRBACEhcKE0NPTVBBQ1RJT05fRklOSVNIRUQQAxIOCgpTS0lMTF9SRUFEEAQiygEKDVJ1bkNvbXBsZXRpb24SLQoGc3RhdHVzGAEgASgOMh0ubWVjYS52MS5SdW5Db21wbGV0aW9uLlN0YXR1cxInCgpzdGF0aXN0aWNzGAIgASgLMhMubWVjYS52MS5TdGF0aXN0aWNzImEKBlN0YXR1cxIWChJTVEFUVVNfVU5TUEVDSUZJRUQQABINCglDT01QTEVURUQQARIKCgZGQUlMRUQQAhIPCgtJTlRFUlJVUFRFRBADEg0KCUVYSEFVU1RFRBAFIgQIBBAEIooHCgVFdmVudBIUCgxwcmVzZW50YXRpb24YJiABKAkSLQoHbWVzc2FnZRgfIAEoCzIaLm1lY2EudjEuVHJhbnNjcmlwdE1lc3NhZ2VIABIpCgR3b3JrGCAgASgLMhkubWVjYS52MS5UZWFtQ29udHJpYnV0aW9uSAASIQoGbm90aWNlGCEgASgLMg8ubWVjYS52MS5Ob3RpY2VIABIdCgR0b29sGA8gASgLMg0ubWVjYS52MS5Ub29sSAASLAoKY29tcGxldGlvbhgkIAEoCzIWLm1lY2EudjEuUnVuQ29tcGxldGlvbkgAEhgKEGhpc3Rvcnlfc2VxdWVuY2UYIyABKAMSMwoSb3JpZ2luYWxfcmVmZXJlbmNlGCUgASgLMhcubWVjYS52MS5FdmVudFJlZmVyZW5jZRIXCg9oaXN0b3J5X3Rocm91Z2gYIiABKAMSFAoMbXV0YXRpb25fa2V5GB4gASgJEhQKDHdvcmtzcGFjZV9pZBgcIAEoCRIkCgdvdXRjb21lGB0gASgLMhMubWVjYS52MS5SdW5PdXRjb21lEg4KBmN1cnNvchgBIAEoCRISCgpzZXNzaW9uX2lkGAIgASgJEg8KB3Rhc2tfaWQYAyABKAkSDQoFYWdlbnQYBCABKAkSDgoGcnVuX2lkGAUgASgJEhIKCmdlbmVyYXRpb24YBiABKAQSDAoEa2luZBgHIAEoCRINCgVyZXNldBgKIAEoCBIRCgl0cnVuY2F0ZWQYCyABKAgSDQoFZmluYWwYDCABKAgSHQoFdXNhZ2UYECABKAsyDi5tZWNhLnYxLlVzYWdlEg4KBnN0YXR1cxgTIAEoCRINCgVlcnJvchgUIAEoCRInCgpzdGF0aXN0aWNzGBUgASgLMhMubWVjYS52MS5TdGF0aXN0aWNzEjMKC21lYXN1cmVtZW50GBYgASgLMh4ubWVjYS52MS5HZW5lcmF0aW9uTWVhc3VyZW1lbnQSEwoLb2NjdXJyZWRfYXQYFyABKAkSEgoKZXJyb3JfY29kZRgYIAEoCRIQCghzZXF1ZW5jZRgaIAEoBBIXCg9tZWFzdXJlZF9taWxsaXMYGyABKANCCQoHY29udGVudEoECA0QDkoECA4QD0oECBIQE0oECAgQCUoECAkQCkoECBEQEkoECBkQGlIEdGV4dFIIdGhpbmtpbmdSBHRlYW1SBXNraWxsKrwBCglUb29sUGhhc2USGgoWVE9PTF9QSEFTRV9VTlNQRUNJRklFRBAAEhYKElRPT0xfUEhBU0VfUEVORElORxABEhYKElRPT0xfUEhBU0VfUlVOTklORxACEhgKFFRPT0xfUEhBU0VfU1VDQ0VFREVEEAMSFQoRVE9PTF9QSEFTRV9GQUlMRUQQBBIaChZUT09MX1BIQVNFX0lOVEVSUlVQVEVEEAUSFgoSVE9PTF9QSEFTRV9TS0lQUEVEEAZCQVo/Z2l0aHViLmNvbS9rZW9uaG8ta2ltL21lY2EvaW50ZXJuYWwvc2VydmVyYXBpL2dlbi9tZWNhdjE7bWVjYXYxYgZwcm90bzM", [file_meca_v1_control, file_meca_v1_skills, file_meca_v1_application, file_meca_v1_workspace]);
+  fileDesc("ChRtZWNhL3YxL2V2ZW50cy5wcm90bxIHbWVjYS52MSKFAgoEVG9vbBIbChNwYXJlbnRfZXhlY3V0aW9uX2lkGAogASgJEiEKBXNraWxsGAkgASgLMhIubWVjYS52MS5Ta2lsbFJlYWQSDwoHc3VtbWFyeRgIIAEoCRIhCgVwaGFzZRgHIAEoDjISLm1lY2EudjEuVG9vbFBoYXNlEhQKDGV4ZWN1dGlvbl9pZBgFIAEoCRIQCghiYXRjaF9pZBgGIAEoCRIPCgdjYWxsX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSFgoOYXJndW1lbnRzX2pzb24YAyABKAwSKgoJcmVmZXJlbmNlGAQgASgLMhcubWVjYS52MS5FdmVudFJlZmVyZW5jZSJrCgVVc2FnZRINCgVpbnB1dBgBIAEoAxIOCgZvdXRwdXQYAiABKAMSEQoEY29zdBgDIAEoAUgAiAEBEhIKCmNhY2hlX3JlYWQYBCABKAMSEwoLY2FjaGVfd3JpdGUYBSABKANCBwoFX2Nvc3QipAEKClN0YXRpc3RpY3MSFwoPY29kZV9leGVjdXRpb25zGAUgASgDEhcKD3Rvb2xfZXhlY3V0aW9ucxgGIAEoAxISCgpjb25jdXJyZW50GAEgASgIEhYKDmVsYXBzZWRfbWlsbGlzGAIgASgDEhkKEWdlbmVyYXRpb25fbWlsbGlzGAMgASgDEh0KBXVzYWdlGAQgASgLMg4ubWVjYS52MS5Vc2FnZSJzChVHZW5lcmF0aW9uTWVhc3VyZW1lbnQSCgoCaWQYASABKAkSDAoEcm9sZRgCIAEoCRIPCgdhdHRlbXB0GAMgASgFEhYKDmVsYXBzZWRfbWlsbGlzGAQgASgDEhcKD21lYXN1cmVkX21pbGxpcxgFIAEoAyKFAQoEVGVhbRIQCghyZXBseV90bxgBIAEoAxIUCgxyZXBseV9hdXRob3IYAiABKAkSEAoIbWVudGlvbnMYAyADKAkSEAoIYmFzZWRfb24YBCABKAMSDQoFcGF0aHMYBSADKAkSEAoIY29udHJhY3QYBiABKAkSEAoIcmV2aXNpb24YByABKAQimgEKEVRyYW5zY3JpcHRNZXNzYWdlEgwKBHJvbGUYASABKAkSDAoEdGV4dBgCIAEoCRIQCgh0aGlua2luZxgDIAEoCRISCgppbmNvbXBsZXRlGAQgASgIEiYKBmltYWdlcxgFIAMoCzIWLm1lY2EudjEuSW1hZ2VNZXRhZGF0YRIbCgR0ZWFtGAYgASgLMg0ubWVjYS52MS5UZWFtIkMKEFRlYW1Db250cmlidXRpb24SDwoHc3VtbWFyeRgBIAEoCRIeCgdkZXRhaWxzGAIgASgLMg0ubWVjYS52MS5UZWFtIrwBCgZOb3RpY2USIgoEY29kZRgBIAEoDjIULm1lY2EudjEuTm90aWNlLkNvZGUSIQoFc2tpbGwYAiABKAsyEi5tZWNhLnYxLlNraWxsUmVhZCJrCgRDb2RlEhQKEENPREVfVU5TUEVDSUZJRUQQABIMCghSRVRSWUlORxABEhYKEkNPTVBBQ1RJT05fU1RBUlRFRBACEhcKE0NPTVBBQ1RJT05fRklOSVNIRUQQAxIOCgpTS0lMTF9SRUFEEAQiygEKDVJ1bkNvbXBsZXRpb24SLQoGc3RhdHVzGAEgASgOMh0ubWVjYS52MS5SdW5Db21wbGV0aW9uLlN0YXR1cxInCgpzdGF0aXN0aWNzGAIgASgLMhMubWVjYS52MS5TdGF0aXN0aWNzImEKBlN0YXR1cxIWChJTVEFUVVNfVU5TUEVDSUZJRUQQABINCglDT01QTEVURUQQARIKCgZGQUlMRUQQAhIPCgtJTlRFUlJVUFRFRBADEg0KCUVYSEFVU1RFRBAFIgQIBBAEIpkBCg9Td2FybUFzc2lnbm1lbnQSCgoCaWQYASABKAkSEAoIcmV2aXNpb24YAiABKA0SDgoGc3RhdHVzGAMgASgJEgwKBHRpbWUYBCABKAkSDAoEbW9kZRgFIAEoCRINCgV0aXRsZRgGIAEoCRINCgVwaGFzZRgHIAEoCRIMCgR0b29sGAggASgJEhAKCHByb2dyZXNzGAkgASgJIksKEEFzc2lnbm1lbnRVcGRhdGUSDwoHcmVwbGFjZRgBIAEoCBImCgRyb3dzGAIgAygLMhgubWVjYS52MS5Td2FybUFzc2lnbm1lbnQiTgoURXhlY3V0aW9uUHJlZmVyZW5jZXMSDAoEdGVhbRgBIAEoCBINCgVzd2FybRgCIAEoCBIZChFzd2FybV9jb25jdXJyZW5jeRgDIAEoBSL0BwoFRXZlbnQSMgoLcHJlZmVyZW5jZXMYKCABKAsyHS5tZWNhLnYxLkV4ZWN1dGlvblByZWZlcmVuY2VzEjQKEWFzc2lnbm1lbnRfdXBkYXRlGCcgASgLMhkubWVjYS52MS5Bc3NpZ25tZW50VXBkYXRlEhQKDHByZXNlbnRhdGlvbhgmIAEoCRItCgdtZXNzYWdlGB8gASgLMhoubWVjYS52MS5UcmFuc2NyaXB0TWVzc2FnZUgAEikKBHdvcmsYICABKAsyGS5tZWNhLnYxLlRlYW1Db250cmlidXRpb25IABIhCgZub3RpY2UYISABKAsyDy5tZWNhLnYxLk5vdGljZUgAEh0KBHRvb2wYDyABKAsyDS5tZWNhLnYxLlRvb2xIABIsCgpjb21wbGV0aW9uGCQgASgLMhYubWVjYS52MS5SdW5Db21wbGV0aW9uSAASGAoQaGlzdG9yeV9zZXF1ZW5jZRgjIAEoAxIzChJvcmlnaW5hbF9yZWZlcmVuY2UYJSABKAsyFy5tZWNhLnYxLkV2ZW50UmVmZXJlbmNlEhcKD2hpc3RvcnlfdGhyb3VnaBgiIAEoAxIUCgxtdXRhdGlvbl9rZXkYHiABKAkSFAoMd29ya3NwYWNlX2lkGBwgASgJEiQKB291dGNvbWUYHSABKAsyEy5tZWNhLnYxLlJ1bk91dGNvbWUSDgoGY3Vyc29yGAEgASgJEhIKCnNlc3Npb25faWQYAiABKAkSDwoHdGFza19pZBgDIAEoCRINCgVhZ2VudBgEIAEoCRIOCgZydW5faWQYBSABKAkSEgoKZ2VuZXJhdGlvbhgGIAEoBBIMCgRraW5kGAcgASgJEg0KBXJlc2V0GAogASgIEhEKCXRydW5jYXRlZBgLIAEoCBINCgVmaW5hbBgMIAEoCBIdCgV1c2FnZRgQIAEoCzIOLm1lY2EudjEuVXNhZ2USDgoGc3RhdHVzGBMgASgJEg0KBWVycm9yGBQgASgJEicKCnN0YXRpc3RpY3MYFSABKAsyEy5tZWNhLnYxLlN0YXRpc3RpY3MSMwoLbWVhc3VyZW1lbnQYFiABKAsyHi5tZWNhLnYxLkdlbmVyYXRpb25NZWFzdXJlbWVudBITCgtvY2N1cnJlZF9hdBgXIAEoCRISCgplcnJvcl9jb2RlGBggASgJEhAKCHNlcXVlbmNlGBogASgEEhcKD21lYXN1cmVkX21pbGxpcxgbIAEoA0IJCgdjb250ZW50SgQIDRAOSgQIDhAPSgQIEhATSgQICBAJSgQICRAKSgQIERASSgQIGRAaUgR0ZXh0Ugh0aGlua2luZ1IEdGVhbVIFc2tpbGwqvAEKCVRvb2xQaGFzZRIaChZUT09MX1BIQVNFX1VOU1BFQ0lGSUVEEAASFgoSVE9PTF9QSEFTRV9QRU5ESU5HEAESFgoSVE9PTF9QSEFTRV9SVU5OSU5HEAISGAoUVE9PTF9QSEFTRV9TVUNDRUVERUQQAxIVChFUT09MX1BIQVNFX0ZBSUxFRBAEEhoKFlRPT0xfUEhBU0VfSU5URVJSVVBURUQQBRIWChJUT09MX1BIQVNFX1NLSVBQRUQQBkJBWj9naXRodWIuY29tL2tlb25oby1raW0vbWVjYS9pbnRlcm5hbC9zZXJ2ZXJhcGkvZ2VuL21lY2F2MTttZWNhdjFiBnByb3RvMw", [file_meca_v1_control, file_meca_v1_skills, file_meca_v1_application, file_meca_v1_workspace]);
 
 /**
  * @generated from message meca.v1.Tool
@@ -723,9 +723,210 @@ export const RunCompletion_StatusSchema: GenEnum<RunCompletion_Status, RunComple
   enumDesc(file_meca_v1_events, 8, 0);
 
 /**
+ * @generated from message meca.v1.SwarmAssignment
+ */
+export type SwarmAssignment = Message<"meca.v1.SwarmAssignment"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: uint32 revision = 2;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: string status = 3;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string time = 4;
+   */
+  time: string;
+
+  /**
+   * @generated from field: string mode = 5;
+   */
+  mode: string;
+
+  /**
+   * @generated from field: string title = 6;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string phase = 7;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string tool = 8;
+   */
+  tool: string;
+
+  /**
+   * @generated from field: string progress = 9;
+   */
+  progress: string;
+};
+
+/**
+ * @generated from message meca.v1.SwarmAssignment
+ */
+export type SwarmAssignmentJson = {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id?: string;
+
+  /**
+   * @generated from field: uint32 revision = 2;
+   */
+  revision?: number;
+
+  /**
+   * @generated from field: string status = 3;
+   */
+  status?: string;
+
+  /**
+   * @generated from field: string time = 4;
+   */
+  time?: string;
+
+  /**
+   * @generated from field: string mode = 5;
+   */
+  mode?: string;
+
+  /**
+   * @generated from field: string title = 6;
+   */
+  title?: string;
+
+  /**
+   * @generated from field: string phase = 7;
+   */
+  phase?: string;
+
+  /**
+   * @generated from field: string tool = 8;
+   */
+  tool?: string;
+
+  /**
+   * @generated from field: string progress = 9;
+   */
+  progress?: string;
+};
+
+/**
+ * Describes the message meca.v1.SwarmAssignment.
+ * Use `create(SwarmAssignmentSchema)` to create a new message.
+ */
+export const SwarmAssignmentSchema: GenMessage<SwarmAssignment, {jsonType: SwarmAssignmentJson}> = /*@__PURE__*/
+  messageDesc(file_meca_v1_events, 9);
+
+/**
+ * @generated from message meca.v1.AssignmentUpdate
+ */
+export type AssignmentUpdate = Message<"meca.v1.AssignmentUpdate"> & {
+  /**
+   * @generated from field: bool replace = 1;
+   */
+  replace: boolean;
+
+  /**
+   * @generated from field: repeated meca.v1.SwarmAssignment rows = 2;
+   */
+  rows: SwarmAssignment[];
+};
+
+/**
+ * @generated from message meca.v1.AssignmentUpdate
+ */
+export type AssignmentUpdateJson = {
+  /**
+   * @generated from field: bool replace = 1;
+   */
+  replace?: boolean;
+
+  /**
+   * @generated from field: repeated meca.v1.SwarmAssignment rows = 2;
+   */
+  rows?: SwarmAssignmentJson[];
+};
+
+/**
+ * Describes the message meca.v1.AssignmentUpdate.
+ * Use `create(AssignmentUpdateSchema)` to create a new message.
+ */
+export const AssignmentUpdateSchema: GenMessage<AssignmentUpdate, {jsonType: AssignmentUpdateJson}> = /*@__PURE__*/
+  messageDesc(file_meca_v1_events, 10);
+
+/**
+ * @generated from message meca.v1.ExecutionPreferences
+ */
+export type ExecutionPreferences = Message<"meca.v1.ExecutionPreferences"> & {
+  /**
+   * @generated from field: bool team = 1;
+   */
+  team: boolean;
+
+  /**
+   * @generated from field: bool swarm = 2;
+   */
+  swarm: boolean;
+
+  /**
+   * @generated from field: int32 swarm_concurrency = 3;
+   */
+  swarmConcurrency: number;
+};
+
+/**
+ * @generated from message meca.v1.ExecutionPreferences
+ */
+export type ExecutionPreferencesJson = {
+  /**
+   * @generated from field: bool team = 1;
+   */
+  team?: boolean;
+
+  /**
+   * @generated from field: bool swarm = 2;
+   */
+  swarm?: boolean;
+
+  /**
+   * @generated from field: int32 swarm_concurrency = 3;
+   */
+  swarmConcurrency?: number;
+};
+
+/**
+ * Describes the message meca.v1.ExecutionPreferences.
+ * Use `create(ExecutionPreferencesSchema)` to create a new message.
+ */
+export const ExecutionPreferencesSchema: GenMessage<ExecutionPreferences, {jsonType: ExecutionPreferencesJson}> = /*@__PURE__*/
+  messageDesc(file_meca_v1_events, 11);
+
+/**
  * @generated from message meca.v1.Event
  */
 export type Event = Message<"meca.v1.Event"> & {
+  /**
+   * @generated from field: meca.v1.ExecutionPreferences preferences = 40;
+   */
+  preferences?: ExecutionPreferences | undefined;
+
+  /**
+   * @generated from field: meca.v1.AssignmentUpdate assignment_update = 39;
+   */
+  assignmentUpdate?: AssignmentUpdate | undefined;
+
   /**
    * Stable request-scoped display identity, independent of delivery and persistence.
    *
@@ -905,6 +1106,16 @@ export type Event = Message<"meca.v1.Event"> & {
  */
 export type EventJson = {
   /**
+   * @generated from field: meca.v1.ExecutionPreferences preferences = 40;
+   */
+  preferences?: ExecutionPreferencesJson;
+
+  /**
+   * @generated from field: meca.v1.AssignmentUpdate assignment_update = 39;
+   */
+  assignmentUpdate?: AssignmentUpdateJson;
+
+  /**
    * Stable request-scoped display identity, independent of delivery and persistence.
    *
    * @generated from field: string presentation = 38;
@@ -1073,7 +1284,7 @@ export type EventJson = {
  * Use `create(EventSchema)` to create a new message.
  */
 export const EventSchema: GenMessage<Event, {jsonType: EventJson}> = /*@__PURE__*/
-  messageDesc(file_meca_v1_events, 9);
+  messageDesc(file_meca_v1_events, 12);
 
 /**
  * @generated from enum meca.v1.ToolPhase

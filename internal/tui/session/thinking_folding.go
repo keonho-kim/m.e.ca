@@ -23,7 +23,7 @@ type thinkingPreferenceSave struct {
 }
 
 func (a *app) canToggleThinking() bool {
-	return a.focus().composer() && !a.team.enabled
+	return a.focus().composer() && (a.team.swarm || !a.team.enabled)
 }
 
 func (a *app) thinkingShortcut() view.Shortcut {

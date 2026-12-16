@@ -52,10 +52,8 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
-	if a.configLines != nil {
-		for i, line := range a.configLines[:min(h, len(a.configLines))] {
-			view.Text(a.screen, 0, i, w, line, tcell.StyleDefault)
-		}
+	if a.configPanel != nil {
+		a.renderConfig(w, h)
 		a.screen.Show()
 		return
 	}

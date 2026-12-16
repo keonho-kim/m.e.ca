@@ -6,7 +6,7 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { FieldStatus } from '@astryxdesign/core/FieldStatus';
-import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -28,6 +28,7 @@ import {
 } from '@/pages/workspace/model/model-values';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { ModelFields } from '@/pages/workspace/ui/settings/model-fields';
+import { SettingsActions } from '@/pages/workspace/ui/settings/settings-actions';
 import { call, queries } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 import { captureError, describeError } from '@/shared/lib/errors';
@@ -196,17 +197,12 @@ export function ModelForm({
       setBusy(false);
     }
   };
+  const submit = form.handleSubmit((value) => {
+    setError('');
+    setProposed(value);
+  });
   return (
-    <VStack
-      as="form"
-      hidden={!active}
-      gap={5}
-      padding={6}
-      onSubmit={form.handleSubmit((value) => {
-        setError('');
-        setProposed(value);
-      })}
-    >
+    <VStack as="form" hidden={!active} gap={5} padding={6} onSubmit={submit}>
       <SaveConfirmation
         open={!!proposed}
         busy={busy}
@@ -264,16 +260,11 @@ export function ModelForm({
         }}
       />
       {status && <FieldStatus type="success" message={t(status)} />}
-      <HStack gap={3} justify="between" wrap="wrap">
-        <Button label={t('diagnose')} onClick={() => diagnose()} isDisabled={busy || !ready} />
-        <Button
-          label={t('save')}
-          type="submit"
-          variant="primary"
-          isLoading={busy}
-          isDisabled={busy || !ready || !isDirty}
-        />
-      </HStack>
+      {active && (
+        <SettingsActions busy={busy} disabled={!ready || !isDirty} onSave={() => void submit()}>
+          <Button label={t('diagnose')} onClick={() => diagnose()} isDisabled={busy || !ready} />
+        </SettingsActions>
+      )}
     </VStack>
   );
 }

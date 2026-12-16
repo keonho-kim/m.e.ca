@@ -25,7 +25,7 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 	if err != nil {
 		return err
 	}
-	s.observeRepetition(v, content, cause != nil || outcome.Failed)
+	s.observeRepetition(v, content, outcome.Failure)
 	state := s.code
 	if state != nil {
 		if toolapi.IsPagedObservation(v.call.Name) {

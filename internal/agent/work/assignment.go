@@ -1,0 +1,17 @@
+// Purpose: Describe redacted Swarm dashboard rows shared by the scheduler and observers.
+// Pattern: Immutable event payload with stable identities within a batch.
+// Usage: Swarm publishes the initial rows once and sends individual revisions until completion.
+// Related: internal/commands/teamrequest/dashboard.go, internal/serverapi/projection.go.
+package work
+
+type Assignment struct {
+	ID                        string
+	Revision                  uint32
+	Status, Time, Mode, Title string
+	Phase, Tool, Progress     string
+}
+
+type AssignmentUpdate struct {
+	Replace bool
+	Rows    []Assignment
+}

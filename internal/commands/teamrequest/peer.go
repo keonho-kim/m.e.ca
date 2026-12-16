@@ -7,8 +7,8 @@ package teamrequest
 import (
 	"context"
 	"errors"
+	"fmt"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/run"
@@ -21,11 +21,6 @@ import (
 	"github.com/keonho-kim/meca/internal/host"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
 	"github.com/keonho-kim/meca/internal/tools/team/catalog"
-)
-
-const (
-	teamEncodingCacheBytes = 16 << 20
-	peerEncodingCacheBytes = 2 << 20
 )
 
 func (r *request) execute(ctx context.Context, member identity.Member, input string, peer *team.Peer) (result run.Result, resultErr error) {
@@ -56,24 +51,13 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	own.Session, own.Store, own.Tools, own.Text = child.Session, child.Store, tools, input
 	own.Images = nil // Public room owns user attachments; private journals retain its source.
 	own.Skills = local.Skills()
-	own.PollSteering = nil
-	if scoped, ok := own.Generator.(interface {
-		NewRunGeneratorWithBudget(int) (modelapi.Generator, func())
-	}); ok {
-		cacheBytes := 0
-		select {
-		case r.encodingCaches <- struct{}{}:
-			cacheBytes = peerEncodingCacheBytes
-			defer func() { <-r.encodingCaches }()
-		default:
-		}
-		generator, release := scoped.NewRunGeneratorWithBudget(cacheBytes)
-		own.Generator = generator
-		defer release()
-	}
+	own.PollSteering, own.SteeringReady = nil, peer.Notifications()
 	own.LoadPrompts = func() (prompt.Templates, error) {
 		value := r.templates
-		value.System += "\n\nYour peer name is " + member.ID + ". Speak as " + member.ID + ".\n"
+		value.System += "\n\nYour peer name is " + member.ID + ".\n"
+		if i := peer.FirstItem; i > 0 {
+			value.System += fmt.Sprintf("For an unassigned list of independent items, take only items %d, %d, ... in request order. Your peer covers the others. Keep this split after handoffs unless work is missing. Skip roster and message lookups for this split.\n", i, i+2)
+		}
 		return value, nil
 	}
 	action := agentrequest.New(own)
@@ -93,12 +77,12 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	action.Runner.HideThinking = true
 	action.Runner.AdmitModel, action.Runner.Deadline = peer.AdmitModel, peer.Deadline()
 	if own.AdmitModel != nil {
-		action.Runner.AdmitModel = func(ctx context.Context) (bool, error) {
-			ok, err := peer.AdmitModel(ctx)
+		action.Runner.AdmitModel = func(ctx context.Context, yield func()) (bool, error) {
+			ok, err := peer.AdmitModel(ctx, yield)
 			if !ok || err != nil {
 				return ok, err
 			}
-			return own.AdmitModel(ctx)
+			return own.AdmitModel(ctx, yield)
 		}
 	}
 	emit := func(event runrecord.Event) error {

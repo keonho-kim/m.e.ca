@@ -1,6 +1,6 @@
 # Code Mode and tools
 
-The model submits JavaScript or TypeScript through `codemode`. The embedded runtime exposes the functions available to the current request through `tools.*`. No separate Node installation is required.
+Single and Team agents submit JavaScript or TypeScript through `codemode`. A [Swarm parent](#swarm-delegation) can call `delegate` directly. The embedded runtime exposes the functions available to the current request through `tools.*`. No separate Node installation is required.
 
 ## Execution boundaries
 
@@ -21,11 +21,12 @@ const result = await tools.execute_command({command: "git status --short", reaso
 return result;
 ```
 
-- `catalog.search("keywords")` finds local tools. `catalog.describe("name")` provides the full signature and input rules.
-- `await catalog.browse()` lists available roots. Browse `tools`, `skills` or `mcp` for the relevant catalog.
+- Call the model-facing `codemode` tool with a `code` string. Inside that code, call `tools.<name>` with an argument object. For names starting with a digit, use bracket notation such as `tools["9lookup"]({})`.
+- `catalog.search("keywords")` returns paths such as `tools.load_skill`. Pass a result directly to `catalog.describe(path)` for its signature and input rules. A bare name also works for lookup. After selecting a path, use `await tools[path](args)` with the required argument object.
+- `await catalog.browse()` lists the available roots. Use `await catalog.browse("tools")` for callable paths or `await catalog.browse("tools/load_skill")` for a particular tool.
 - An explicit return, including `null`, selects the result. Without one, MECA forwards bounded successful outputs. Check truncation markers before assuming a result is complete.
 - Skill instructions and images require a model decision. Request each separately and use the observation in the next step.
-- A failed call rejects with an error. Check command status, exit code and output before continuing.
+- A bare call such as `load_skill(...)` raises a JavaScript reference error. Use `tools.load_skill(...)` and avoid replaying earlier effects. A failed host call rejects with an error. Check command status, exit code and output before continuing.
 
 ## Available host functions
 
@@ -40,24 +41,26 @@ return result;
 | Delegate from a Swarm parent | `delegate` |
 | Coordinate a team | `discuss`, `set_work`, `list_team_members`, `read_team_messages`, `add_team_member`, `leave_team` |
 
-Use the returned `command_id` to follow a running command. Continue paged observations with the returned result ID, revision and next offset. Refresh expired references instead of guessing an offset.
+Use the returned `command_id` to inspect or stop a running command. If the model tries to finish early, MECA waits for command updates without polling the model. Continue paged observations with the returned result ID, revision and next offset. Refresh expired references instead of guessing an offset.
 
 ## Swarm delegation
 
-A [Swarm parent](usage.md#swarm-mode) has the three skill readers and `delegate`. Child sessions perform the project work. Pass each child the required constraints and its area of responsibility.
+A [Swarm parent](usage.md#swarm-mode) receives two tools, `delegate` and `codemode`. Call `delegate` directly with two to eight distinct objectives. Use `single` for focused work and `team` for substantial independent contributions within a child.
 
-```javascript
-return await tools.delegate({
-  tasks: [
-    {mode: "single", objective: "Identify the API contract and affected callers."},
-    {mode: "team", objective: "Update the endpoint and its callers, then verify the contract.", after: 1}
+```json
+{
+  "tasks": [
+    {"mode": "single", "objective": "Identify the API contract and affected callers."},
+    {"mode": "team", "objective": "Update the endpoint and its callers, then verify the contract.", "after": 1}
   ]
-});
+}
 ```
 
+For computed inputs, use `return await tools.delegate({tasks})` inside `codemode`. Both routes share a single batch per request. Submit one tool call per parent turn. Children perform the work and have access to skill readers. After the batch returns, the parent reports without tools.
+
 - `after` is the one-based position of an earlier assignment in this batch. Its report is included in the dependent task. A failed prerequisite produces `blocked`.
-- To continue work, pass the returned `session` with the same parent and mode. Select each child at most once per batch.
-- Each report contains `session`, `mode`, `status` and `report`. Inspect failed and cancelled work for partial changes before retrying.
+- Omit `session` for new work. To resume a child in a later request, pass the returned `session` with the same parent and mode. Select each child at most once per batch.
+- Each result contains `session`, `mode`, `status` and `report` in assignment order. Inspect failed and cancelled work for partial changes before retrying.
 
 ## MCP tools
 

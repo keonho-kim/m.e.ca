@@ -8,17 +8,15 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"github.com/keonho-kim/meca/internal/agent/presentation"
-
 	"sync"
 	"time"
 
+	"github.com/keonho-kim/meca/internal/agent/presentation"
+	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/team/channel"
 	"github.com/keonho-kim/meca/internal/agent/team/contribution"
 	"github.com/keonho-kim/meca/internal/agent/team/identity"
 	"github.com/keonho-kim/meca/internal/agent/team/source"
-
-	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -32,8 +30,6 @@ type participant struct {
 	firstCallReserved bool
 	wake              chan struct{}
 	leaving, closed   bool
-	spoke             bool
-	waiting           bool
 	reviewed          int64
 	attention         int64
 	discussion        discussionPreview
@@ -77,10 +73,8 @@ type Room struct {
 	modelBudgetChanged                  chan struct{}
 	budgetExhausted                     bool
 	finished                            bool
-	progress, idleEpoch                 uint64
 	progressFacts                       [64][32]byte
 	progressFactCount, progressFactNext int
-	idleAttempted                       bool
 	failures                            error
 	statistics                          runrecord.UsageTotals
 	runID                               string
@@ -163,8 +157,8 @@ func (r *Room) initialize() error {
 	for _, member := range members {
 		initial = append(initial, r.reserve(member, nil))
 	}
-	for _, live := range initial {
-		if err := r.launch(live); err != nil {
+	for i, live := range initial {
+		if err := r.launch(live, i+1); err != nil {
 			return err
 		}
 	}

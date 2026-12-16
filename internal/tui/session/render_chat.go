@@ -18,12 +18,12 @@ func (a *app) chatHeight(width, height int) int {
 func (a *app) chatComposer(width, height int) (input.Window, view.ComposerLayout, []string) {
 	window := a.composerWindow(width, min(a.opts.Config.UI.InputMaxLines, max(1, height-1)))
 	references := a.selectedReferenceLines(width, height-len(window.Rows)-2)
-	if a.team.swarm && a.opts.Team != nil {
-		jobs := a.opts.Team.Assignments()
-		rows := min(len(jobs), max(0, height-len(window.Rows)-len(references)-5))
-		references = append(references, jobs[:rows]...)
+	layout := view.Composer(len(window.Rows), height, a.candidates(), a.composerNotice(), len(references))
+	if a.team.swarm {
+		layout.SwarmRows = a.team.hud.Height(layout.TranscriptRows, a.work.state.agent())
+		layout.TranscriptRows -= layout.SwarmRows
 	}
-	return window, view.Composer(len(window.Rows), height, a.candidates(), a.composerNotice(), len(references)), references
+	return window, layout, references
 }
 
 func (a *app) renderChat(width, height int) {
@@ -47,6 +47,6 @@ func (a *app) renderChat(width, height int) {
 	if a.chat.selectedTranscript != nil && (a.textSelection.Active() || a.textSelection.Dragging()) {
 		lines = a.chat.selectedTranscript
 	}
-	view.Chat(a.screen, view.ChatDisplay{Notice: a.composerNotice(), Activity: a.activity(), Usage: a.chat.displayTokens(), Lines: lines, FocusedID: a.chat.chatProjection.focusedID, Scrollbar: a.scrollbar.bar, Input: window, References: references, Layout: layout, Candidates: a.candidates()}, width)
+	view.Chat(a.screen, view.ChatDisplay{Swarm: a.team.hud, Notice: a.composerNotice(), Activity: a.activity(), Usage: a.chat.displayTokens(), Lines: lines, FocusedID: a.chat.chatProjection.focusedID, Scrollbar: a.scrollbar.bar, Input: window, References: references, Layout: layout, Candidates: a.candidates()}, width)
 	a.captureChatSources(lines, available)
 }

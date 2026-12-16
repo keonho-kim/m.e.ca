@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/commands/server"
 )
 
 func TestTeamFullStreamIncludesPeersImagesAndResume(t *testing.T) {
@@ -35,7 +36,7 @@ func TestTeamFullStreamIncludesPeersImagesAndResume(t *testing.T) {
 				t.Fatal(err)
 			}
 			enabled := true
-			if _, err := f.app.Configure(ctx, f.app.State().Session.ID, enabled); err != nil {
+			if _, err := f.app.Configure(ctx, f.app.State().Session.ID, server.ExecutionSettings{Team: &enabled}); err != nil {
 				t.Fatal(err)
 			}
 			transport := nativeTransport(t, f, protocol)

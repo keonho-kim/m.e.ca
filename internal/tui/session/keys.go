@@ -25,8 +25,8 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		a.inputMCPKey(e)
 		return
 	}
-	if a.configLines != nil {
-		a.configLines = nil
+	if a.configPanel != nil {
+		a.configKey(e.Key())
 		return
 	}
 	if a.pendingDeleteKey(e) || a.selectionKey(e) {

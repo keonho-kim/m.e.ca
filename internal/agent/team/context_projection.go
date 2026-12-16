@@ -94,19 +94,12 @@ func (p *Peer) ContextObservations(messages []model.Message) string {
 	}
 	if !anyCovered {
 		p.contextView, p.contextText = nil, ""
-		overview := view.fullOverview()
-		if p.idleDirective != "" {
-			return overview + "\n" + p.idleDirective
-		}
-		return overview
+		return view.fullOverview()
 	}
 	if p.contextView != view || !slices.Equal(p.contextCovered, covered) {
 		p.contextView = view
 		p.contextCovered = append(p.contextCovered[:0], covered...)
 		p.contextText = view.render(covered)
-	}
-	if p.idleDirective != "" {
-		return p.contextText + "\n" + p.idleDirective
 	}
 	return p.contextText
 }

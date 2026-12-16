@@ -1,7 +1,7 @@
-// Purpose: Commit idle model changes and conversation team selection.
+// Purpose: Commit default and conversation model changes.
 // Pattern: Reserved state transition around existing configuration and model I/O use cases.
-// Usage: SetModel and Configure keep network and credential persistence outside the state mutex.
-// Related: internal/commands/modelchange/commit.go, internal/commands/server/operations.go.
+// Usage: Model operations keep network and credential persistence outside the state mutex.
+// Related: internal/commands/modelchange/commit.go, internal/commands/server/operations.go, internal/commands/server/execution_settings.go.
 package server
 
 import (
@@ -16,32 +16,6 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/setup"
 )
-
-func (s *Service) Configure(ctx context.Context, session string, team bool) (Snapshot, error) {
-	change, err := s.beginTargetChange(ctx, session)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	defer change.finish()
-	c := change.conversation
-	if c == nil {
-		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerOpenASessionFirst)
-	}
-	if c.SwarmEnabled {
-		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
-	}
-	if team && c.Team == nil {
-		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerTeamServiceIsUnavailable)
-	}
-	if err := c.History.SetTeamMode(change.ctx, team); err != nil {
-		return Snapshot{}, err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	c.TeamEnabled = team
-	s.publish(Event{Session: c.Runtime.Session.ID, Record: eventKind("settings_changed")})
-	return s.sessionSnapshot(c), nil
-}
 
 func (s *Service) SetModel(ctx context.Context, value ModelSettings) (Snapshot, error) {
 	if value.DefaultModel {
@@ -177,40 +151,4 @@ func (s *Service) installModel(c *Conversation, prepared PreparedModel, selected
 	c.Runtime.Selection, c.Model = selected, conversationruntime.NewModel(prepared.Generator, prepared.Close)
 	s.publish(Event{Session: c.Runtime.Session.ID, Record: eventKind("model_changed")})
 	return previous
-}
-
-func (s *Service) ConfigureSwarm(ctx context.Context, session string, enabled bool) (Snapshot, error) {
-	change, err := s.beginTargetChange(ctx, session)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	defer change.finish()
-	c := change.conversation
-	if c == nil || c.Team == nil || c.Team.Spawn == nil {
-		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerTeamServiceIsUnavailable)
-	}
-	if err := s.sessionIdle(c); err != nil {
-		return Snapshot{}, err
-	}
-	store, ok := c.History.(interface {
-		SetSwarmMode(context.Context, bool) error
-	})
-	if !ok {
-		return Snapshot{}, faults.New(diagcatalog.FailedPrecondition, diagcatalog.ServerWorkspaceUnavailable)
-	}
-	if err := store.SetSwarmMode(change.ctx, enabled); err != nil {
-		return Snapshot{}, err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	c.SwarmEnabled = enabled
-	s.publish(Event{Session: c.Runtime.Session.ID, Record: eventKind("settings_changed")})
-	return s.sessionSnapshot(c), nil
-}
-func (value *Snapshot) setSwarm(c *Conversation) {
-	value.Swarm = c.SwarmEnabled
-	value.Assignments = nil
-	if value.Swarm {
-		value.Assignments = c.Team.Assignments()
-	}
 }

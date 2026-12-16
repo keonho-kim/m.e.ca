@@ -1,7 +1,7 @@
-// Purpose: Start one host command without an authorization or shell-policy gate.
+// Purpose: Prepare a host command and expose detected output targets for Team coordination.
 // Pattern: One-shot prepared process operation with optional workspace admission.
 // Usage: Executor.Prepare freezes command text and environment; the process registry owns execution.
-// Related: internal/tools/local/command.go, internal/tools/local/prepare.go, internal/tools/team/command_admission.go.
+// Related: internal/tools/local/command.go, internal/tools/local/redirects.go, internal/tools/team/command_admission.go.
 package local
 
 import (
@@ -34,5 +34,10 @@ func (op *commandOperation) admitCommand(ctx context.Context) (func(), error) {
 }
 func (op *commandOperation) prepareCommand() {
 	op.preparation.Target = op.input.Command
+	if op.admit != nil {
+		if paths, ok := op.executor.literalOutputs(op.input.Command, true); ok {
+			op.preparation.Paths = paths
+		}
+	}
 	op.environment = os.Environ()
 }

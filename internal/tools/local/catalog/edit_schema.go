@@ -14,7 +14,7 @@ func editSpecification() Specification {
 		actionReason(),
 		filePath(),
 		{Name: "edits", Kind: toolapi.ObjectList, Required: true, Max: 64, Description: "One to 64 non-overlapping ranges against the original file, never against an earlier replacement in this call.", Fields: []toolapi.Parameter{
-			{Name: "old_text", Kind: toolapi.Text, Required: true, MaxBytes: toolapi.MaxArgumentsBytes, Description: "Exact nonempty current source, typically inspected through execute_command. Include enough context to match once; preserve whitespace."},
+			{Name: "old_text", Kind: toolapi.Text, Required: true, MaxBytes: toolapi.MaxArgumentsBytes, Description: "Exact nonempty current source, typically inspected through tools.execute_command. Include enough context to match once; preserve whitespace."},
 			textField("new_text", "Exact source replacement without line/hash labels or wrapping fences. Empty deletes the range.", true),
 		}},
 	}, policy.Change}

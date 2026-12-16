@@ -62,7 +62,7 @@ const (
 	RunSkillReaderIsUnavailableForExplicitMentions           Message = "skill reader is unavailable for explicit mentions"
 	RunToolReportedFailure                                   Message = "tool reported failure"
 	RunUnavailableIncompleteOrExcessiveNativeToolCalls       Message = "unavailable, incomplete or excessive native tool calls"
-	RunUnknownToolSelectADeclaredNativeFunction              Message = "unknown tool; select a declared native function"
+	RunUnknownToolSelectADeclaredNativeFunction              Message = "unknown tool. Use catalog.search inside codemode to find an available tool."
 	RunUserContextRequiresItsCommittedPublicSequence         Message = "user context requires its committed public sequence"
 	RunUserInstructionExceedsMiB                             Message = "user instruction exceeds 64 MiB"
 	SelectionEffortRequiresAnExplicitThinkingSetting         Message = "effort requires an explicit Thinking setting"

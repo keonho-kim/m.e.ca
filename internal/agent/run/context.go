@@ -35,6 +35,13 @@ func (s *execution) request(ctx context.Context) (modelapi.Request, error) {
 	}
 	request := parameters.Apply(modelapi.Request{ModelID: s.runner.Model, Thinking: s.runner.Thinking, ReasoningEffort: s.runner.ReasoningEffort, Tools: []toolapi.Definition{s.context.codeDefinition}})
 	request = parameters.ApplyThinking(request, s.runner.ThinkingSupported)
+	if d := s.runner.Delegation; d != nil {
+		if d.Submitted() {
+			request.Tools = nil
+		} else {
+			request.Tools = []toolapi.Definition{*s.toolDefinition("delegate"), s.context.codeDefinition}
+		}
+	}
 	observations := ""
 	if s.runner.ContextObservations != nil {
 		observations = s.runner.ContextObservations(s.context.messages)

@@ -1,27 +1,21 @@
 // Purpose: Present every settings command and navigation shortcut in one scoped modal.
-// Pattern: Stateful settings surface with explicit per-operation saves.
+// Pattern: Stateful settings surface with explicit per-page saves.
 // Usage: The sidebar gear and composer commands open the same Settings component.
-// Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/ui/settings/model-fields.tsx.
+// Related: webui/src/pages/workspace/ui/settings/model-form.tsx, webui/src/pages/workspace/ui/settings/execution-settings.tsx.
 
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { Banner } from '@astryxdesign/core/Banner';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
-import { Layout, LayoutContent, LayoutPanel, VStack } from '@astryxdesign/core/Layout';
-import { Switch } from '@astryxdesign/core/Switch';
+import { HStack, Layout, LayoutContent, LayoutPanel, VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
-import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { reportError } from '@/entities/server-session';
-import { changed, stateOptions } from '@/pages/workspace/api/queries';
 import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import type { WorkspaceState } from '@/pages/workspace/model/types';
-import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
+import { ExecutionSettings } from '@/pages/workspace/ui/settings/execution-settings';
 import { ModelForm } from '@/pages/workspace/ui/settings/model-form';
+import { SettingsFooter } from '@/pages/workspace/ui/settings/settings-actions';
 import { SettingsNavigation } from '@/pages/workspace/ui/settings/settings-navigation';
-import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
-import { captureError, describeError } from '@/shared/lib/errors';
 
 const MCPSettings = lazy(() => import('@/pages/workspace/ui/settings/mcp-settings'));
 export default function Settings({
@@ -34,43 +28,27 @@ export default function Settings({
   const [tab, setTab] = useState(settings.tab),
     [dirty, setDirty] = useState(false),
     [discard, setDiscard] = useState(false);
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
-  const onSaved = useCallback(() => useWorkspaceStore.getState().set({ settings: null }), []);
-  const [modelBusy, setModelBusy] = useState(false),
-    [error, setError] = useState<Error | string>('');
-  const target = settings.target,
-    state = useQuery({
-      ...stateOptions(target),
-      enabled: tab === 'execution' && !!target.workspace,
-    });
+  const [modelBusy, setModelBusy] = useState(false);
+  const [executionDirty, setExecutionDirty] = useState(false);
+  const target = settings.target;
+  const onSaved = useCallback(() => {
+    if (!executionDirty) useWorkspaceStore.getState().set({ settings: null });
+  }, [executionDirty]);
   const onDirty = useCallback((value: boolean) => setDirty(value), []);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !executionDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, executionDirty]);
   const close = () => {
     if (busy || modelBusy) return;
-    if (dirty) setDiscard(true);
+    if (dirty || executionDirty) setDiscard(true);
     else useWorkspaceStore.getState().set({ settings: null });
-  };
-  const configure = async (team: boolean, mode: 'team' | 'swarm' = 'team') => {
-    setBusy(true);
-    setError('');
-    try {
-      await call(target.workspace, {
-        setSettings: { [mode]: team, sessionId: target.session },
-      });
-      changed(target);
-    } catch (error) {
-      setError(captureError(error));
-      reportError(error);
-    } finally {
-      setBusy(false);
-    }
   };
   return (
     <>
@@ -82,72 +60,56 @@ export default function Settings({
         width={1040}
         purpose="form"
       >
-        <Layout
-          header={
-            <VStack gap={0}>
-              <DialogHeader title={t('settings')} onOpenChange={() => close()} />
-              {compact && (
-                <VStack paddingInline={4} paddingBlockEnd={3}>
-                  <SettingsNavigation compact tab={tab} onChange={setTab} />
-                </VStack>
-              )}
-            </VStack>
-          }
-          start={
-            compact ? undefined : (
-              <LayoutPanel width={224} padding={2}>
-                <SettingsNavigation tab={tab} onChange={setTab} />
-              </LayoutPanel>
-            )
-          }
-          content={
-            <LayoutContent padding={0}>
-              {error && <Banner status="error" title={describeError(error, t)} />}
-              <ModelForm
-                active={tab === 'model'}
-                onDirty={onDirty}
-                onBusy={setModelBusy}
-                onSaved={onSaved}
-              />
-              {tab === 'mcp' && (
-                <Suspense fallback={<Text>{t('loading')}</Text>}>
-                  <MCPSettings key={target.workspace} workspace={target.workspace} />
-                </Suspense>
-              )}
-              <VStack hidden={tab !== 'execution'} padding={6} gap={5}>
-                <Text type="label" weight="semibold">
-                  {state.data?.model?.model} · {t('currentChat')}
-                </Text>
-                {tab === 'execution' && <ExecutionStatus target={target} />}
-                <Switch
-                  label="Swarm"
-                  description={t('commandSwarm')}
-                  value={!!state.data?.swarm}
-                  isDisabled={busy || !target.session || !!state.data?.execution}
-                  onChange={(enabled) => {
-                    void configure(enabled, 'swarm');
-                  }}
-                />
-                <Switch
-                  label={t('team')}
-                  description={t('teamHelp')}
-                  value={!!state.data?.team}
-                  isDisabled={busy || !target.session || !!state.data?.swarm}
-                  onChange={(team) => {
-                    void configure(team);
-                  }}
-                />
+        <SettingsFooter value={footer}>
+          <Layout
+            footer={<HStack ref={setFooter} justify="end" />}
+            header={
+              <VStack gap={0}>
+                <DialogHeader title={t('settings')} onOpenChange={() => close()} />
+                {compact && (
+                  <VStack paddingInline={4} paddingBlockEnd={3}>
+                    <SettingsNavigation compact tab={tab} onChange={setTab} />
+                  </VStack>
+                )}
               </VStack>
-            </LayoutContent>
-          }
-        />
+            }
+            start={
+              compact ? undefined : (
+                <LayoutPanel width={224} padding={2}>
+                  <SettingsNavigation tab={tab} onChange={setTab} />
+                </LayoutPanel>
+              )
+            }
+            content={
+              <LayoutContent padding={0}>
+                <ModelForm
+                  active={tab === 'model'}
+                  onDirty={onDirty}
+                  onBusy={setModelBusy}
+                  onSaved={onSaved}
+                />
+                {tab === 'mcp' && (
+                  <Suspense fallback={<Text>{t('loading')}</Text>}>
+                    <MCPSettings key={target.workspace} workspace={target.workspace} />
+                  </Suspense>
+                )}
+                <ExecutionSettings
+                  target={target}
+                  active={tab === 'execution'}
+                  onBusy={setBusy}
+                  onDirty={setExecutionDirty}
+                />
+              </LayoutContent>
+            }
+          />
+        </SettingsFooter>
       </Dialog>
       {discard && (
         <AlertDialog
           isOpen={discard}
           onOpenChange={setDiscard}
           title={t('dirty')}
-          description={t('unsavedModel')}
+          description={t(executionDirty ? 'error_draft_changed' : 'unsavedModel')}
           cancelLabel={t('keepEditing')}
           actionLabel={t('discard')}
           isActionLoading={busy || modelBusy}

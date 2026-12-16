@@ -10,8 +10,10 @@ import (
 )
 
 type Peer struct {
-	presentation         string
-	ID                   string
+	presentation string
+	ID           string
+	// FirstItem is the starting position for independent, unallocated items. Invited peers use their invitation.
+	FirstItem            int
 	Cursor               int64
 	UserSequence         int64
 	DecisionCursor       int64
@@ -22,13 +24,12 @@ type Peer struct {
 	contextCovered       []bool
 	coverageScratch      []bool
 	contextText          string
-	idleDirective        string
 	room                 *Room
 }
 
 func (p *Peer) Deadline() time.Time { return p.room.deadline }
 
-func (p *Peer) AdmitModel(ctx context.Context) (bool, error) {
+func (p *Peer) AdmitModel(ctx context.Context, yield func()) (bool, error) {
 	r := p.room
 	for {
 		r.mu.Lock()
@@ -64,6 +65,10 @@ func (p *Peer) AdmitModel(ctx context.Context) (bool, error) {
 		}
 		changed := r.modelBudgetChanged
 		r.mu.Unlock()
+		// The invited peer needs a generation slot to consume its reserved call.
+		if yield != nil {
+			yield()
+		}
 		select {
 		case <-ctx.Done():
 			return false, ctx.Err()
@@ -93,12 +98,9 @@ func (r *Room) returnModelCallLocked() {
 }
 func (p *Peer) InitialCursor() int64 { return max(0, p.room.firstMessage-1) }
 
-// HasSpoken reports a committed public response in this active lifetime.
-// Private reasoning, streamed drafts and restored historical speech do not count.
-func (p *Peer) HasSpoken() bool {
-	r := p.room
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	live := r.active[p.ID]
-	return live != nil && !live.closed && !live.leaving && live.spoke
+// Notifications coalesces room changes. Only unread input requires inference.
+func (p *Peer) Notifications() <-chan struct{} {
+	p.room.mu.Lock()
+	defer p.room.mu.Unlock()
+	return p.room.active[p.ID].wake
 }

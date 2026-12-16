@@ -79,7 +79,13 @@ func TestSkillDiscoveryAndReferencePaging(t *testing.T) {
 			if len(page.Items) != 1 || page.Items[0].Name != "guide" {
 				t.Fatal(page)
 			}
-			name, args = "load_skill", map[string]any{"path": dir}
+			// Use the catalog result as a key without evaluating generated source.
+			code := `const [path] = catalog.search("load_skill"); return await tools[path]({path: ` + strconv.Quote(dir) + `});`
+			body, err := json.Marshal(map[string]string{"code": code})
+			if err != nil {
+				return err
+			}
+			return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{ID: "skill_step_2", Name: "codemode", Arguments: body}}})
 		case 3:
 			var doc instruction.Document
 			lastSkillToolOutput(t, request, "load_skill", &doc)

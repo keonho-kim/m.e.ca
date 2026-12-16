@@ -45,7 +45,7 @@ func (s *execution) modelCall(ctx context.Context) error {
 		return errModelBudget
 	}
 	if s.runner.AdmitModel != nil {
-		admitted, err := s.runner.AdmitModel(ctx)
+		admitted, err := s.runner.AdmitModel(ctx, s.releaseModel)
 		if err != nil {
 			return err
 		}
@@ -75,4 +75,27 @@ func (s *execution) prepareDecision(ctx context.Context, hasDraft bool) (bool, e
 		return true, s.stopBudget(ctx, "model call budget exhausted")
 	}
 	return false, nil
+}
+
+// One permit covers preparation and transmission. Compaction, sampling and
+// retries can also enter directly without a prepared decision.
+func (s *execution) acquireModel(ctx context.Context) error {
+	if s.releaseSlot != nil || s.runner.AcquireModel == nil {
+		return nil
+	}
+	wait, cancel := context.WithDeadline(ctx, s.usage.deadline)
+	defer cancel()
+	release, err := s.runner.AcquireModel(wait)
+	if err != nil {
+		return err
+	}
+	s.releaseSlot = release
+	return nil
+}
+
+func (s *execution) releaseModel() {
+	if s.releaseSlot != nil {
+		s.releaseSlot()
+		s.releaseSlot = nil
+	}
 }

@@ -4,6 +4,7 @@
 // Related: webui/src/pages/workspace/api/events.ts, webui/src/pages/workspace/api/cache-refresh.ts.
 import { reportError } from '@/entities/server-session';
 import { invalidate } from '@/pages/workspace/api/cache-refresh';
+import { applyAssignments, applyPreferences } from '@/pages/workspace/api/execution-state';
 import { stateOptions } from '@/pages/workspace/api/queries';
 import { isHistoryBoundary, isResponseEvent } from '@/pages/workspace/model/chat-events';
 import { refreshReferences } from '@/pages/workspace/model/file-references';
@@ -28,8 +29,12 @@ export function projectEventCache(events: EventJson[]) {
       invalidate(['mcp-input', workspace]);
       continue;
     }
+    if (event.kind === 'settings_changed' && event.preferences) {
+      applyPreferences(target, event.preferences, event.cursor);
+      continue;
+    }
     if (event.kind === 'swarm_changed') {
-      invalidate(stateOptions(target).queryKey);
+      applyAssignments(target, event);
       continue;
     }
     if (event.kind === 'file_references_changed' && !consumeMutation(target, event.mutationKey)) {
@@ -53,6 +58,7 @@ export function projectEventCache(events: EventJson[]) {
         };
         return {
           ...old,
+          ...(started && old.swarm ? { assignments: [] } : {}),
           ...(started || finished
             ? {
                 task,

@@ -22,7 +22,7 @@ func browserSpecifications() []Specification {
 	view.Values = []string{"snapshot", "text", "screenshot", "errors"}
 	return []Specification{
 		{tool.BrowserAction, "Browser action",
-			"Use for interactions or visual checks. Prefer web_fetch for document text. Open a URL or prepare a page by waiting, scrolling or resizing the viewport. " +
+			"Use for interactions or visual checks. Prefer tools.web_fetch for document text. Open a URL or prepare a page by waiting, scrolling or resizing the viewport. " +
 				"Uses one isolated browser for this request. Returns the current page URL (url) and a completion message (text), or an empty object on close. " +
 				"Use tools.browser_inspect to check the resulting page. Requires system scope. " +
 				"Pass structured fields, never shell commands, arbitrary JavaScript, browser flags, local file URLs or user profiles. " +

@@ -115,10 +115,7 @@ func validateValue(p Parameter, value json.RawMessage) (any, error) {
 	}
 	if p.Kind == ObjectList {
 		decoder := jsontext.NewDecoder(bytes.NewBuffer(value), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
-		minimum := 1
-		if p.AllowEmpty {
-			minimum = 0
-		}
+		minimum := p.MinimumItems()
 		if v, err := decoder.ReadToken(); err != nil || v.Kind() != '[' {
 			return nil, faults.Errorf(diagcatalog.ToolRequiresToObjects, p.Name, minimum, p.Max)
 		}
@@ -141,7 +138,7 @@ func validateValue(p Parameter, value json.RawMessage) (any, error) {
 	}
 	if p.Kind == TextList {
 		var values []string
-		if err := json.Unmarshal(value, &values); err != nil || !p.AllowEmpty && len(values) < 1 || len(values) > p.Max {
+		if err := json.Unmarshal(value, &values); err != nil || len(values) < p.MinimumItems() || len(values) > p.Max {
 			return nil, faults.Errorf(diagcatalog.ToolRequiresABoundedStringArray, p.Name)
 		}
 		for _, text := range values {

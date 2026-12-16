@@ -56,6 +56,7 @@ import {
 import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { Queue } from '@/pages/workspace/ui/composer/queue';
 import { ComposerSendHint } from '@/pages/workspace/ui/composer/send-hint';
+import { SwarmStatus } from '@/pages/workspace/ui/composer/swarm-status';
 import { useComposerTriggers } from '@/pages/workspace/ui/composer/use-composer-triggers';
 import { SkillPicker } from '@/pages/workspace/ui/skills/skill-picker';
 import { cancelTask } from '@/shared/api';
@@ -111,7 +112,11 @@ export function Composer({
   }, [skillsOpen, paletteOpen]);
   const [busy, setBusy] = useState(false);
   const [inputEpoch, setInputEpoch] = useState(0);
-  const state = useQuery({ ...stateOptions(target), enabled: !!target.session });
+  const state = useQuery({
+    ...stateOptions(target),
+    enabled: !!target.session,
+    select: ({ model, team, swarm }) => ({ model, team, swarm }),
+  });
   const defaultModel = useQuery({ ...defaultModelOptions, enabled: !target.session });
   const capabilities = useQuery(capabilitiesOptions);
   const patch = (text: string) => {
@@ -154,6 +159,7 @@ export function Composer({
       <Text id={sendLabel} hidden>
         {t(showStop ? 'stop' : task ? 'steer' : 'send')}
       </Text>
+      {showStatus && state.data?.swarm && <SwarmStatus target={target} active={!!task} />}
       <Queue target={target} />
       {task && (
         <Suspense fallback={null}>
@@ -184,7 +190,7 @@ export function Composer({
             key={inputEpoch}
             handleRef={editor}
             label={t('input')}
-            placeholder={t('placeholder')}
+            placeholder={t(state.data?.swarm ? 'swarmPlaceholder' : 'placeholder')}
             triggers={triggers}
             debounceMs={0}
             hasHistory={false}
@@ -243,12 +249,14 @@ export function Composer({
               maxFiles={capabilities.data?.inputImages ?? 8}
               maxSize={Number(capabilities.data?.imageBytes ?? 67108864)}
             />
-            <ComposerActions
-              target={target}
-              prepareSession={prepareSession}
-              teamEnabled={!!target.session && !!state.data?.team && !state.data.swarm}
-              busy={busy || !!state.data?.swarm}
-            />
+            {!state.data?.swarm && (
+              <ComposerActions
+                target={target}
+                prepareSession={prepareSession}
+                teamEnabled={!!target.session && !!state.data?.team}
+                busy={busy}
+              />
+            )}
           </HStack>
         }
         sendActions={

@@ -1,6 +1,6 @@
-// Purpose: Admit announced peer work and reserve its actual shared-workspace targets.
+// Purpose: Admit peer work and reserve its actual shared-workspace targets.
 // Pattern: Tool-to-resource adapter.
-// Usage: Executor.Prepare checks public participation before constructing large local candidates.
+// Usage: Executor.Prepare checks scope before constructing large local candidates.
 // Related: internal/agent/team/peer.go, internal/tools/team/executor.go, internal/tools/team/workspace/workspace.go.
 package team
 
@@ -22,13 +22,6 @@ func (e *Executor) reserve(ctx context.Context, call toolapi.Call) (*workspace.L
 	case "wait_command", "cancel_command", "list_command_runs", "list_skills", "load_skill", "read_skill_file":
 		return nil, nil, nil
 	}
-	if !e.Peer.HasSpoken() {
-		return nil, nil, &faults.Failure{
-			Code:   diagcatalog.TeamContributionRequired,
-			Detail: diagcatalog.Text(diagcatalog.TeamNothingExecutedTellYourTeammatesYourContribution),
-			Next:   diagcatalog.Text(diagcatalog.TeamInYourPublicResponseStateWhatYou),
-		}
-	}
 	if call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
 		return nil, nil, nil
 	}
@@ -36,7 +29,7 @@ func (e *Executor) reserve(ctx context.Context, call toolapi.Call) (*workspace.L
 		return nil, nil, e.Peer.CheckUserDecision()
 	}
 	if call.Name == "execute_command" {
-		// Mutation targets are available after local shell analysis. Reserve them
+		// Shell effects use the declared scope. Reserve it
 		// at execution, so freezing a batch cannot wait on its own pending calls.
 		return nil, nil, e.Peer.CheckUserDecision()
 	}

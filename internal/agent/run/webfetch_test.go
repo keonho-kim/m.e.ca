@@ -115,7 +115,7 @@ func TestWebFetchCompactionPreservesPendingPage(t *testing.T) {
 		switch step {
 		case 1:
 			if !slices.ContainsFunc(request.Tools, func(d toolapi.Definition) bool {
-				return d.Name == "codemode" && strings.Contains(d.Description, toolapi.WebFetch+"(args:")
+				return d.Name == "codemode" && strings.Contains(d.Description, "tools."+toolapi.WebFetch+"(")
 			}) {
 				t.Fatal("configured code function is missing")
 			}

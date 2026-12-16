@@ -14,6 +14,7 @@ import (
 )
 
 type Activity struct {
+	Swarm                bool
 	Language             locale.Language
 	MemoryUsage          string
 	Elapsed              time.Duration
@@ -32,6 +33,9 @@ func (a Activity) Status() string {
 }
 func (a Activity) Label() string {
 	label := a.Language.Text("STATUS") + " " + a.Status()
+	if a.Swarm {
+		label = "◆ SWARM · " + a.Status()
+	}
 	if a.Running {
 		seconds := int64(max(0, a.Elapsed) / time.Second)
 		label += fmt.Sprintf(" %02d : %02d : %02d", seconds/3600, seconds/60%60, seconds%60)

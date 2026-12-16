@@ -8,7 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+
 	"time"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -92,21 +92,35 @@ func commandOutputUnavailable(result toolapi.Result) bool {
 }
 
 func (s *execution) pendingCommands(ctx context.Context) (bool, error) {
-	changed, err := s.collectCommands(ctx)
-	if err != nil || changed {
-		return changed, err
-	}
 	commands, ok := s.runner.Tools.(toolapi.CommandExecutor)
 	if !ok || !commands.HasCommands() {
-		return false, nil
+		return false, ctx.Err()
 	}
-	pending := commands.CommandActivity()
-	if len(pending) == 0 {
-		return false, nil
+	// Subscribe before collecting so completion cannot race the start of the wait.
+	updates := commands.CommandUpdates()
+	wait, cancel := context.WithDeadline(ctx, s.usage.deadline)
+	defer cancel()
+	steering := s.runner.SteeringReady
+	for {
+		if changed, err := s.collectCommands(ctx); err != nil || changed {
+			return changed, err
+		}
+		if !commands.HasCommands() {
+			return false, nil
+		}
+		select {
+		case <-wait.Done():
+			return false, s.checkTimeBudget(ctx)
+		case <-updates:
+		case _, open := <-steering:
+			if !open {
+				steering = nil
+			}
+			if changed, err := s.admitInstructions(ctx); changed || err != nil {
+				return changed, err
+			}
+		}
 	}
-	body, _ := json.Marshal(pending)
-	message := fmt.Sprintf("Commands from this request are still active: %s\n%s\nObserve their terminal results before the final answer.", body, toolapi.CommandManagementHint)
-	return true, s.save(ctx, modelapi.Message{Role: "system", Content: message})
 }
 
 func (s *execution) stopCommands(ctx context.Context) error {

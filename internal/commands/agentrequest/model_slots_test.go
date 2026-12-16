@@ -1,0 +1,43 @@
+// Purpose: Verify generation queue limits and permit recovery on cancellation.
+// Pattern: Synchronous admission test with a controlled cancellation callback.
+// Usage: go test ./internal/commands/agentrequest.
+// Related: internal/commands/agentrequest/model_slots.go.
+package agentrequest
+
+import (
+	"context"
+	"testing"
+
+	"github.com/keonho-kim/meca/internal/provider/connection"
+)
+
+func TestGenerationQueue(t *testing.T) {
+	local := connection.Connection{Kind: connection.LMStudio}
+	remote := connection.Connection{Kind: connection.OpenRouter}
+	take := func(c connection.Connection) func() {
+		release, err := modelSlots.forConnection(c, func() { t.Fatal("unexpected wait") })(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return release
+	}
+	queued := func(c connection.Connection) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		release, err := modelSlots.forConnection(c, cancel)(ctx)
+		if release != nil {
+			release()
+		}
+		if err != context.Canceled {
+			t.Fatalf("expected cancellable queue, got %v", err)
+		}
+	}
+	first := take(local)
+	defer take(local)()
+	queued(local)
+	defer take(remote)()
+	defer take(remote)()
+	queued(remote)
+	first()
+	defer take(local)()
+}

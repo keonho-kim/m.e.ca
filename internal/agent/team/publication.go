@@ -8,7 +8,7 @@ import (
 	"context"
 	"errors"
 	"github.com/keonho-kim/meca/internal/agent/presentation"
-	"strings"
+
 	"time"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -96,15 +96,9 @@ func (r *Room) acceptPublic(value channel.Message, effect publicEffect) (channel
 		}
 	}
 	if work != nil {
-		if !r.work.SameCoordination(*work) && (len(work.Paths) > 0 || r.work.ContractChanged(*work) || r.work.DomainsChanged(*work) || !r.work.HasPaths(work.Member, nil)) {
-			r.recordProgress(work.ProgressKey())
-		}
 		work.Paths = value.Note.Work.Paths
 		r.work.Commit(*work, value.Sequence)
 		r.workView = nil
-		if live := r.active[value.From]; live != nil {
-			live.spoke = true
-		}
 	}
 	if discussion.sequence > 0 {
 		if live := r.active[value.From]; live != nil {
@@ -117,9 +111,6 @@ func (r *Room) acceptPublic(value channel.Message, effect publicEffect) (channel
 	if value.Observation {
 		r.work.Record(value.From, value.ChangedPaths, value.Sequence)
 	}
-	if value.From == "user" {
-		r.progress++
-	}
 	r.latestPublic = value.Sequence
 	if value.From == "user" {
 		r.latestUser = value.Sequence
@@ -127,9 +118,6 @@ func (r *Room) acceptPublic(value channel.Message, effect publicEffect) (channel
 			close(r.userChanged)
 			r.userChanged = nil
 		}
-	}
-	if live := r.active[value.From]; live != nil && (value.FromStream || value.Discussion) && strings.TrimSpace(value.Text) != "" {
-		live.spoke = true
 	}
 	r.mu.Unlock()
 	event := runrecord.Event{Presentation: value.Presentation, HistorySequence: value.Sequence, Kind: value.Kind(), Agent: value.From, Final: value.Final, Text: value.Text, Team: value.Note}

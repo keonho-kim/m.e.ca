@@ -59,6 +59,9 @@ func (s *execution) acceptResult(ctx context.Context, v validatedCall, outcome t
 		return err
 	}
 	events = append(events, event)
+	if s.code == nil && s.runner.Delegation != nil {
+		return s.saveReport(ctx, v.call, outcome, events)
+	}
 	if err := s.recordEvents(ctx, events); err != nil {
 		return err
 	}

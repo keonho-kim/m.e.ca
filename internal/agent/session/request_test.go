@@ -74,7 +74,7 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 			t.Fatalf("missing code tool: %+v", request.Tools)
 		}
 		for _, definition := range tools.Definitions() {
-			if definition.Name != "view_image" && !strings.Contains(request.Tools[0].Description, definition.Name+"(args:") {
+			if definition.Name != "view_image" && !strings.Contains(request.Tools[0].Description, "tools."+definition.Name+"(") {
 				t.Fatalf("main agent lost tool %s", definition.Name)
 			}
 		}

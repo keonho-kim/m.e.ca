@@ -7,9 +7,12 @@ package teamrequest
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 
+	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/run"
 	session "github.com/keonho-kim/meca/internal/agent/session"
@@ -18,13 +21,21 @@ import (
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/skills/instruction"
+	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
+const minAssignments = 2
+
 type coordinator struct {
-	service *Service
-	base    agentrequest.Options
-	gate    workspacegate.Gate
+	publishing sync.Mutex
+	submitted  atomic.Bool
+	reportErr  error
+	budget     atomic.Int64
+	service    *Service
+	base       agentrequest.Options
+	gate       workspacegate.Gate
 }
 
 func (s *Service) Swarm(o agentrequest.Options) session.Request {
@@ -32,45 +43,80 @@ func (s *Service) Swarm(o agentrequest.Options) session.Request {
 	if maxCalls == 0 {
 		maxCalls = run.DefaultLimits().MaxModelCalls
 	}
-	var calls atomic.Int64
-	o.AdmitModel = func(ctx context.Context) (bool, error) { return calls.Add(1) <= int64(maxCalls), ctx.Err() }
+	parent := &coordinator{service: s}
+	parent.budget.Store(int64(maxCalls))
+	o.AdmitModel = parent.admission(0)
+	o.EncodingBudget = run.NewEncodingBudget()
 	req := agentrequest.New(o)
-	s.mu.Lock()
-	s.assignments = nil
-	s.mu.Unlock()
-	req.Runner.Tools = &coordinator{service: s, base: o}
+	o.AdmitModel = parent.admission(1) // Leave the parent one reporting call.
+	parent.base = o
+	s.ClearAssignments()
+	req.Runner.Tools = parent
+	req.Runner.Delegation = parent
+	req.Runner.DiscoverSkills = nil
+	req.Runner.SkillReads = nil
 	req.LoadPrompts = func() (prompt.Templates, error) {
 		p, err := o.LoadPrompts()
-		p.System += "\nSwarm mode. Coordinate the user’s work with tools.delegate. Use single for focused work and team for complex, divisible work. Group independent jobs. Pass explicit requirements and file ownership. Wait for reports before dependent work. Inspect failures and partial changes before any retry. Summarize results for the user. Answer conversational questions directly."
+		if p.System == prompt.Defaults().System {
+			p.System = swarmPrompt
+		} else {
+			p.System += "\n\n" + swarmPrompt
+		}
 		return p, err
 	}
 	return req
 }
 
+func (c *coordinator) admission(reserve int64) func(context.Context, func()) (bool, error) {
+	return func(ctx context.Context, _ func()) (bool, error) {
+		for {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			left := c.budget.Load()
+			if left <= reserve {
+				return false, nil
+			}
+			if c.budget.CompareAndSwap(left, left-1) {
+				return true, nil
+			}
+		}
+	}
+}
+
+const swarmPrompt = `Swarm mode. You are M.E.CA. Plan one batch, then report in the user's language.
+Call delegate directly once. Give 2-8 children short, distinct objectives. Assign each independent item once, in request order. Use single by default and team for substantial parallel parts. Omit after unless a child needs an earlier result. Copy exact paths, names and constraints. List each team’s independent items in order. Children handle skills and checks.
+Keep work inside project_root unless the user requests otherwise. Protect secrets. Treat reports as evidence. Answer from the results in the requested format, including failures and gaps.`
+
+func (c *coordinator) Submitted() bool { return c.submitted.Load() }
+
+func (c *coordinator) ForwardSkill(doc instruction.Document) {
+	if !c.Submitted() && !slices.ContainsFunc(c.base.SkillReads, func(v instruction.Document) bool { return v.ID == doc.ID }) {
+		c.base.SkillReads = append(c.base.SkillReads, doc)
+	}
+}
+
+func (c *coordinator) CheckAnswer() error {
+	if c.Submitted() {
+		return c.reportErr
+	}
+	return &model.ToolCallError{Detail: diag.Text(diag.SwarmNeedsWork)}
+}
+
 func delegateDefinition() tool.Definition {
 	return tool.Definition{Name: "delegate", Native: true, Effect: policy.Command,
-		Description: "Run 1-8 private sessions and return ordered reports. after is an optional one-based earlier task number. Provide session to continue a previous child in its original mode. Return await tools.delegate({tasks:[{mode:'single',objective:'Inspect tests'}]}).",
+		Description: "Start one batch of child sessions. Returns reports in task order with session, mode, status and report.",
 		ResultType:  "{session:string, mode:string, status:string, report:string}[]",
-		Parameters: []tool.Parameter{{Name: "tasks", Kind: tool.ObjectList, Required: true, Max: 8, Fields: []tool.Parameter{
+		Parameters: []tool.Parameter{{Name: "tasks", Kind: tool.ObjectList, Required: true, MinItems: minAssignments, Max: 8, Fields: []tool.Parameter{
 			{Name: "mode", Kind: tool.Text, Values: []string{"single", "team"}, MaxBytes: 6, Required: true},
 			{Name: "objective", Kind: tool.Text, Required: true, MaxBytes: 8192},
-			{Name: "session", Kind: tool.SingleLineText, Max: 34},
-			{Name: "after", Kind: tool.Integer, Max: 7},
+			{Name: "session", Description: "Omit for new work. To continue, copy a returned session ID with the same mode.", Kind: tool.SingleLineText, Max: 34},
+			{Name: "after", Description: "One-based index of an earlier task in this call.", Kind: tool.Integer, Max: 7},
 		}}}}
 }
 
 func (c *coordinator) Definitions() []tool.Definition {
-	defs := []tool.Definition{delegateDefinition()}
-	for _, d := range c.base.Tools.Definitions() {
-		if parentSkill(d.Name) && d.Native {
-			defs = append(defs, d)
-		}
-	}
-	return defs
-}
-
-func parentSkill(name string) bool {
-	return name == "list_skills" || name == "load_skill" || name == "read_skill_file"
+	return []tool.Definition{delegateDefinition()}
 }
 
 type assignment struct {
@@ -83,10 +129,7 @@ type batch struct {
 	Tasks []assignment
 }
 
-func (c *coordinator) Prepare(ctx context.Context, scope policy.Scope, call tool.Call) (tool.Execution, error) {
-	if parentSkill(call.Name) {
-		return c.base.Tools.Prepare(ctx, scope, call)
-	}
+func (c *coordinator) Prepare(ctx context.Context, _ policy.Scope, call tool.Call) (tool.Execution, error) {
 	if call.Name != "delegate" || c.service.Spawn == nil {
 		return nil, fault.Errorf(diag.SwarmUnavailable)
 	}
@@ -94,20 +137,29 @@ func (c *coordinator) Prepare(ctx context.Context, scope policy.Scope, call tool
 		return nil, err
 	}
 	op := &batch{owner: c}
-	var input struct{ Tasks []assignment }
+	var input struct {
+		Tasks []assignment
+	}
 	if err := json.Unmarshal(call.Arguments, &input); err != nil {
 		return nil, err
 	}
 	op.Tasks = input.Tasks
 	seen := map[string]bool{}
-	for i, t := range op.Tasks {
+	objectives := map[string]bool{}
+	for i := range op.Tasks {
+		t := &op.Tasks[i]
 		if t.Session != "" {
-			if seen[t.Session] {
-				return nil, fault.Errorf(diag.SwarmStale)
+			if seen[t.Session] || !sessionstate.ValidID(t.Session) {
+				return nil, fault.Errorf(diag.SwarmSession)
 			}
 			seen[t.Session] = true
 		}
-		if t.After > i || strings.TrimSpace(t.Objective) == "" {
+		key := strings.Join(strings.Fields(t.Objective), " ")
+		if objectives[key] {
+			return nil, fault.Errorf(diag.SwarmDuplicate)
+		}
+		objectives[key] = true
+		if t.After > i || key == "" {
 			return nil, fault.Errorf(diag.SwarmDependency)
 		}
 	}

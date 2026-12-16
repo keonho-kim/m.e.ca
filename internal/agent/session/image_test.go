@@ -65,7 +65,7 @@ func runImageSession(t *testing.T, reject bool) {
 		step++
 		imageTool := false
 		for _, d := range request.Tools {
-			imageTool = imageTool || d.Name == "codemode" && strings.Contains(d.Description, "view_image(args:")
+			imageTool = imageTool || d.Name == "codemode" && strings.Contains(d.Description, "tools.view_image(")
 		}
 		if imageTool != (request.ModelID == "vision" && (!reject || step < 3)) {
 			t.Fatal("incorrect dynamic image tool selection")

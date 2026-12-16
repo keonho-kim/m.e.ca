@@ -95,7 +95,13 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 			input := agentrequest.New(options)
 			if r.swarmEnabled {
 				id := options.Session.ID
-				options.AssignmentsChanged = func() { s.notice(id, "swarm_changed") }
+				options.AssignmentsChanged = func(update work.AssignmentUpdate) {
+					s.mu.Lock()
+					defer s.mu.Unlock()
+					if !s.closed {
+						s.publish(Event{Session: id, Task: r.task.ID, Record: eventKind("swarm_changed"), Assignments: &update})
+					}
+				}
 				input = c.Team.Swarm(options)
 			}
 			options.Images = nil

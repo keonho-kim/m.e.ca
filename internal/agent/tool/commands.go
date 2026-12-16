@@ -11,7 +11,7 @@ import (
 )
 
 // CommandManagementHint guides subsequent native calls for an existing running command.
-const CommandManagementHint = "Use wait_command with this command_id to wait or inspect output (wait_seconds=0 checks immediately), cancel_command with this command_id to stop it, or list_command_runs with no arguments to list session commands and recover their IDs. Waiting does not stop the command. Do not execute the same command again just to check progress."
+const CommandManagementHint = "Use tools.wait_command with this command_id to wait or inspect output (wait_seconds=0 checks immediately), tools.cancel_command with this command_id to stop it, or tools.list_command_runs({}) to list session commands and recover their IDs. Waiting does not stop the command. Do not execute the same command again just to check progress."
 
 // CommandActive includes a queued command that has not acquired its mutation targets.
 func CommandActive(status string) bool {
@@ -40,12 +40,10 @@ type CommandExecutor interface {
 	BeginCommands(context.Context, time.Time)
 	StopCommands()
 	HasCommands() bool
+	// Subscribe before collecting. A single signal may cover several completions.
+	CommandUpdates() <-chan struct{}
 	CommandActivity() []CommandRun
 	CollectCommands() ([]CommandCompletion, error)
 	CommandCapture(context.Context, string) (json.RawMessage, error)
 	AcknowledgeCommand(string) error
 }
-
-// CommandNotifier signals terminal changes without exposing operating-system PIDs.
-// The channel coalesces completions; the runtime still collects every result.
-type CommandNotifier interface{ CommandUpdates() <-chan struct{} }

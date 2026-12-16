@@ -16,7 +16,7 @@ import (
 
 func (r *Room) reserve(member identity.Member, ticket *invitationReservation) *participant {
 	live := &participant{member: member, wake: make(chan struct{}, 1)}
-	progress := progressKey("member", member.ID, member.Session)
+
 	r.mu.Lock()
 	if ticket != nil {
 		delete(r.pendingInvitations, ticket)
@@ -27,11 +27,10 @@ func (r *Room) reserve(member identity.Member, ticket *invitationReservation) *p
 	}
 	r.active[member.ID] = live
 	r.invalidateWorkLocked()
-	r.recordProgress(progress)
 	r.mu.Unlock()
 	return live
 }
-func (r *Room) launch(live *participant) error {
+func (r *Room) launch(live *participant, firstItem int) error {
 	member := live.member
 	if err := r.notice(member.ID, "joined"); err != nil {
 		r.mu.Lock()
@@ -42,12 +41,12 @@ func (r *Room) launch(live *participant) error {
 		return err
 	}
 	r.workers.Add(1)
-	go r.worker(live)
+	go r.worker(live, firstItem)
 	return nil
 }
-func (r *Room) worker(live *participant) {
+func (r *Room) worker(live *participant, firstItem int) {
 	defer r.workers.Done()
-	peer := &Peer{ID: live.member.ID, room: r}
+	peer := &Peer{ID: live.member.ID, room: r, FirstItem: firstItem}
 	defer func() {
 		r.memberMu.Lock()
 		r.mu.Lock()
@@ -59,11 +58,6 @@ func (r *Room) worker(live *participant) {
 			delete(r.active, peer.ID)
 		}
 		r.pruneChangesLocked()
-		for _, other := range r.active {
-			if !other.closed && !other.leaving {
-				wake(other)
-			}
-		}
 		r.mu.Unlock()
 		if r.ctx.Err() == nil {
 			_ = r.notice(peer.ID, "left")
@@ -85,9 +79,9 @@ func (r *Room) worker(live *participant) {
 	}
 	if err == nil && !result.Departed {
 		r.mu.Lock()
-		finished := r.finished
+		settled := r.finished || live.leaving
 		r.mu.Unlock()
-		if !finished {
+		if !settled {
 			again, answerErr := peer.AfterAnswer(r.ctx, result.Text)
 			err = answerErr
 			if again && err == nil {

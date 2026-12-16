@@ -104,8 +104,8 @@ Use the header TabList for Chat, Files and Skills. Keep keyboard navigation, foc
 
 - Preserve draft text and selection during inline `!` and `#` completion. An Enter key that confirms IME composition must leave the draft unsent.
 - The composer menu and Ctrl+K or Cmd+K open the same command palette. Keep command selection, skill insertion, reference previews and MCP discovery distinct. Returning from a preview restores the list.
-- Show Team controls and the current execution mode in context. When Swarm is active, keep assignments and status alongside the conversation. Wrap usage, elapsed time, memory and speed on narrow screens.
-- Keep settings scoped to the selected conversation where applicable. The model form edits the global default. MCP argument rows support keyboard reordering, with JSON available for multiline and bulk input.
+- Show Team controls outside Swarm. In Swarm, keep a status summary above the composer. Show running and queued counts, batch progress, the latest activity and a short public progress message when available. Place objectives on a separate line on narrow screens. Wrap usage, elapsed time, memory and speed on narrow screens.
+- Keep settings scoped to the selected conversation where applicable. The model form edits the global default. Place one Save button at the bottom right of each editable settings page. Enable the global concurrency field and its minus and plus buttons only when Swarm is selected. MCP argument rows support keyboard reordering, with JSON available for multiline and bulk input.
 
 ### Chat and long responses
 

@@ -35,7 +35,7 @@ type History interface {
 	TimelineHead(context.Context, string) (int64, error)
 	TimelineSummaries(context.Context, string, int64, int, history.ReadBounds) ([]history.Record, int64, error)
 	ToolEvent(context.Context, record.EventReference, history.ReadBounds) (record.Event, error)
-	SetTeamMode(context.Context, bool) error
+	SetExecutionModes(context.Context, *bool, *bool) error
 }
 
 // Conversation transfers its resources to Service only after Open succeeds.
@@ -145,7 +145,8 @@ type Snapshot struct {
 	Workspace         string
 	ActivityTruncated bool
 	Swarm             bool
-	Assignments       []string
+	SwarmConcurrency  int
+	Assignments       []work.Assignment
 	Activity          []Event
 	Language          string
 	NextTask          string
@@ -162,6 +163,8 @@ type Snapshot struct {
 	Drafts            []Draft
 }
 type Event struct {
+	Preferences           *ExecutionSettings
+	Assignments           *work.AssignmentUpdate
 	HistoryThrough        int64
 	ToolPhase             record.ToolPhase
 	MutationKey           string

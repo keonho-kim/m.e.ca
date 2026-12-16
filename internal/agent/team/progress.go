@@ -1,7 +1,7 @@
-// Purpose: Classify new shared decisions and actual execution evidence for idle recovery.
+// Purpose: Recognize repeated execution evidence before notifying peers.
 // Pattern: Bounded request-owned fingerprint window with pure evidence projection.
-// Usage: Publication, execution observations and membership record stable facts under room.mu.
-// Related: internal/agent/team/idle.go, internal/agent/team/observations.go.
+// Usage: Publication records stable observations under room.mu.
+// Related: internal/agent/team/publication.go, internal/agent/team/observations.go.
 package team
 
 import (
@@ -23,7 +23,6 @@ func (r *Room) recordProgress(key [32]byte) bool {
 	r.progressFacts[r.progressFactNext] = key
 	r.progressFactCount = min(len(r.progressFacts), r.progressFactCount+1)
 	r.progressFactNext = (r.progressFactNext + 1) % len(r.progressFacts)
-	r.progress++
 	return true
 }
 

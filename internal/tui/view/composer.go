@@ -4,7 +4,7 @@
 // Related: internal/tui/view/chat.go, internal/tui/session/render_chat.go.
 package view
 
-type ComposerLayout struct{ InputY, ReferenceY, ReferenceRows, CandidateY, CandidateEnd, TranscriptRows int }
+type ComposerLayout struct{ InputY, ReferenceY, ReferenceRows, CandidateY, CandidateEnd, SwarmRows, TranscriptRows int }
 
 func Composer(rows, height int, choices Candidates, notice string, references int) ComposerLayout {
 	inputY := height - rows

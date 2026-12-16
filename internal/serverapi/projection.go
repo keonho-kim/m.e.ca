@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/server"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/redaction"
@@ -22,9 +23,21 @@ func task(value server.Task) *v1.Task {
 	return &v1.Task{Id: value.ID, SessionId: value.Session, Status: value.Status, Error: value.Error, Code: value.Code, Persistence: value.Persistence, Outcome: value.Outcome, SessionSummary: value.SessionSummary, HistoryThrough: value.HistoryThrough}
 }
 
+func wireAssignments(rows []work.Assignment) []*v1.SwarmAssignment {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([]*v1.SwarmAssignment, len(rows))
+	for i, a := range rows {
+		out[i] = &v1.SwarmAssignment{Id: a.ID, Revision: a.Revision, Mode: a.Mode, Status: a.Status, Time: a.Time, Title: a.Title, Phase: a.Phase, Tool: a.Tool, Progress: a.Progress}
+	}
+	return out
+}
+
 func snapshot(value server.Snapshot) *v1.Snapshot {
 	value = server.BoundSnapshot(value)
-	s := &v1.Snapshot{WorkspaceId: value.Workspace, Cursor: value.Cursor, Swarm: value.Swarm, Assignments: value.Assignments, Team: value.Team, Session: wireSession(value.Session), Model: wireModel(value.Selection), Concurrency: int64(value.Concurrency), NextTask: value.NextTask, TotalTasks: int64(value.TotalTasks), Language: value.Language, ActivityTruncated: value.ActivityTruncated}
+	s := &v1.Snapshot{WorkspaceId: value.Workspace, Cursor: value.Cursor, Swarm: value.Swarm, SwarmConcurrency: int32(value.SwarmConcurrency), Team: value.Team, Session: wireSession(value.Session), Model: wireModel(value.Selection), Concurrency: int64(value.Concurrency), NextTask: value.NextTask, TotalTasks: int64(value.TotalTasks), Language: value.Language, ActivityTruncated: value.ActivityTruncated}
+	s.Assignments = wireAssignments(value.Assignments)
 	for _, t := range value.Tasks {
 		s.Tasks = append(s.Tasks, task(t))
 	}
@@ -73,6 +86,15 @@ func wireModel(m connection.Selection) *v1.Model {
 func event(value server.Event) *v1.Event {
 	e := value.Record
 	result := &v1.Event{MutationKey: value.MutationKey, WorkspaceId: value.Workspace, Cursor: value.Cursor, SessionId: value.Session, TaskId: value.Task, Agent: e.Agent, RunId: e.RunID, Generation: value.Generation, Kind: e.Kind, Reset_: value.Reset, Truncated: value.Truncated, Final: e.Final}
+	if p := value.Preferences; p != nil {
+		result.Preferences = &v1.ExecutionPreferences{Team: *p.Team, Swarm: *p.Swarm}
+		if p.SwarmConcurrency != nil {
+			result.Preferences.SwarmConcurrency = *p.SwarmConcurrency
+		}
+	}
+	if a := value.Assignments; a != nil {
+		result.AssignmentUpdate = &v1.AssignmentUpdate{Replace: a.Replace, Rows: wireAssignments(a.Rows)}
+	}
 	if value.Outcome != nil {
 		result.Outcome = &v1.RunOutcome{Status: string(value.Outcome.Status), Reason: value.Outcome.Reason}
 	}

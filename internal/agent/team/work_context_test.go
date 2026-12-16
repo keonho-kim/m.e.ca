@@ -35,9 +35,9 @@ func TestOverviewStaysWithin256KiBAndPreservesRegisteredWork(t *testing.T) {
 		r.work.Commit(scope, int64(i+1))
 		lastPath, lastMember = paths[len(paths)-1], name
 	}
-	peer := &Peer{ID: "Hana", room: r, idleDirective: "Review the pending work."}
+	peer := &Peer{ID: "Hana", room: r}
 	text := peer.ContextObservations(nil)
-	if len(text) > 256*1024 || !utf8.ValidString(text) || !strings.Contains(text, "list_team_members") || !strings.Contains(text, peer.idleDirective) {
+	if len(text) > 256*1024 || !utf8.ValidString(text) || !strings.Contains(text, "list_team_members") {
 		t.Fatalf("overview is oversized or lacks its continuation guidance: %d bytes", len(text))
 	}
 	last := r.work.Scope(lastMember)
@@ -136,7 +136,7 @@ func TestOverviewIncludesUpdatedStatusAndExistingWork(t *testing.T) {
 	}
 }
 
-func TestUnrelatedIdlePeerDoesNotHoldReviewedChanges(t *testing.T) {
+func TestDepartingPeerDoesNotHoldReviewedChanges(t *testing.T) {
 	r := testRoom(t)
 	peer := &Peer{ID: "Hana", room: r}
 	other := &Peer{ID: "Ren", room: r}
@@ -147,7 +147,7 @@ func TestUnrelatedIdlePeerDoesNotHoldReviewedChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.mu.Lock()
-	r.active["Ren"].waiting = true
+	r.active["Ren"].leaving = true
 	r.mu.Unlock()
 	observation, err := r.publish(channel.Message{From: "Hana", Text: "Changed component", Observation: true, ChangedPaths: []string{"/project/component/file.go"}})
 	if err != nil {

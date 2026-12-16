@@ -125,7 +125,9 @@ message Snapshot {
   repeated Event activity = 16;
   bool activity_truncated = 17;
   bool swarm = 19;
-  repeated string assignments = 20;
+  reserved 20, 21;
+  repeated SwarmAssignment assignments = 23;
+  int32 swarm_concurrency = 22;
 }
 message HistoryItem {
   string presentation = 12;

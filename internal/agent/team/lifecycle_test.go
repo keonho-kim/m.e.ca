@@ -72,7 +72,7 @@ func TestModelAdmissionBudgetIsShared(t *testing.T) {
 	var admitted atomic.Int32
 	result, err := Run(context.Background(), Options{Store: &memoryRoom{}, Emit: quiet, MaxModelCalls: 1, MaxSeconds: 5,
 		Execute: func(ctx context.Context, _ identity.Member, _ string, peer *Peer) (run.Result, error) {
-			allowed, err := peer.AdmitModel(ctx)
+			allowed, err := peer.AdmitModel(ctx, nil)
 			if err != nil {
 				return run.Result{}, err
 			}

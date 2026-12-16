@@ -43,7 +43,7 @@ type Options struct {
 	Vault        *credentials.Vault
 }
 type app struct {
-	configLines                 []string
+	configPanel                 *configPanel
 	question                    *mcpPrompt
 	mcp                         mcpScreen
 	skills                      skillBrowserState

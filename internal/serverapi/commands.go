@@ -185,19 +185,13 @@ func (a *API) Call(ctx context.Context, cmd *v1.Command) (result *v1.Reply, caus
 	case *v1.Command_SetSettings:
 		r := op.SetSettings
 		var value server.Snapshot
-		var cause error
-		if r.Swarm != nil && r.Team == nil && r.Language == nil {
-			value, cause = a.Service.ConfigureSwarm(ctx, r.GetSessionId(), r.GetSwarm())
-		} else if r.Swarm != nil {
-			cause = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
-		} else if r.Language != nil && r.Team == nil {
-			value, cause = a.Service.SetLanguage(ctx, r.GetLanguage())
-		} else if r.Language != nil || r.Team == nil {
-			cause = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
+		if r.Language == nil {
+			value, err = a.Service.Configure(ctx, r.GetSessionId(), server.ExecutionSettings{Team: r.Team, Swarm: r.Swarm, SwarmConcurrency: r.SwarmConcurrency})
+		} else if r.Team != nil || r.Swarm != nil || r.SwarmConcurrency != nil {
+			err = faults.New(diagcatalog.InvalidArgument, diagcatalog.ServerChangeExactlyOneSettingPerCommand)
 		} else {
-			value, cause = a.Service.Configure(ctx, r.GetSessionId(), r.GetTeam())
+			value, err = a.Service.SetLanguage(ctx, r.GetLanguage())
 		}
-		err = cause
 		reply.Result = &v1.Reply_State{State: snapshot(value)}
 	case *v1.Command_Start:
 		r := op.Start

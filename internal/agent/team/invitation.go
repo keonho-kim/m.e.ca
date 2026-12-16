@@ -178,7 +178,7 @@ func (p *Peer) activateInvitation(ctx context.Context, ticket *invitationReserva
 		return nil, true, err
 	}
 	live := r.reserve(member, ticket)
-	if err := r.launch(live); err != nil {
+	if err := r.launch(live, 0); err != nil {
 		return nil, true, err
 	}
 	state := "created"

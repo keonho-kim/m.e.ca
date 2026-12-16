@@ -60,6 +60,27 @@ function presentation(value: unknown) {
   const sequence = BigInt(value.slice(value.indexOf('.') + 1));
   if (sequence === 0n || sequence > 18446744073709551615n) throw failure('invalid_response');
 }
+function assignments(rows: unknown) {
+  if (!Array.isArray(rows) || rows.length > 8 || !rows.length) throw failure('invalid_response');
+  for (const row of rows) {
+    object(row);
+    if (
+      !row.id ||
+      !row.title ||
+      !row.time ||
+      !Number.isSafeInteger(row.revision) ||
+      Number(row.revision) < 1 ||
+      !['team', 'single'].includes(String(row.mode)) ||
+      !['running', 'queued', 'completed', 'failed', 'blocked', 'cancelled'].includes(
+        String(row.status)
+      )
+    )
+      throw failure('invalid_response');
+    for (const key of ['id', 'title', 'time', 'tool', 'progress', 'phase', 'status', 'mode'])
+      text(row[key], 256);
+  }
+}
+
 export function parseEvent(value: unknown): EventJson {
   object(value);
   cursor(value.cursor);
@@ -67,6 +88,21 @@ export function parseEvent(value: unknown): EventJson {
   text(value.kind, 128);
   if (!value.kind || ['text', 'thinking', 'team', 'skill'].some((key) => Object.hasOwn(value, key)))
     throw failure('invalid_response');
+  if (value.assignmentUpdate !== undefined) {
+    if (value.kind !== 'swarm_changed') throw failure('invalid_response');
+    object(value.assignmentUpdate);
+    boolean(value.assignmentUpdate.replace);
+    assignments(value.assignmentUpdate.rows);
+    if (!value.assignmentUpdate.replace && (value.assignmentUpdate.rows as unknown[]).length !== 1)
+      throw failure('invalid_response');
+  }
+  if (value.preferences !== undefined) {
+    if (value.kind !== 'settings_changed') throw failure('invalid_response');
+    object(value.preferences);
+    boolean(value.preferences.team);
+    boolean(value.preferences.swarm);
+    concurrency(value.preferences.swarmConcurrency);
+  }
   const present = bodies.filter((key) => value[key] !== undefined);
   if (present.length > 1) throw failure('invalid_response');
   for (const key of ['historySequence', 'historyThrough', 'sequence', 'generation'])
@@ -171,9 +207,15 @@ export function parseHistory(value: unknown) {
   }
   if (BigInt(String(value.through ?? '0')) < through) throw failure('invalid_response');
 }
+function concurrency(limit: unknown) {
+  if (limit !== undefined && (!Number.isInteger(limit) || Number(limit) < 1 || Number(limit) > 8))
+    throw failure('invalid_response');
+}
 export function parseSnapshot(value: unknown) {
   object(value);
   cursor(value.cursor);
+  concurrency(value.swarmConcurrency);
+  if (value.assignments !== undefined) assignments(value.assignments);
   if (value.execution !== undefined) {
     object(value.execution);
     statistics(value.execution.statistics);

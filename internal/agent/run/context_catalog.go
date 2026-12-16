@@ -9,6 +9,8 @@ import (
 	"sync"
 
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/tools/codemode"
 )
 
@@ -21,6 +23,14 @@ type SharedCatalog struct {
 }
 
 func (s *execution) refreshCodeDefinition() error {
+	if s.runner.Delegation != nil {
+		native := s.toolDefinition("delegate")
+		if native == nil {
+			return faults.Errorf(diag.SwarmUnavailable)
+		}
+		s.context.codeDefinition = codemode.DelegationDefinition()
+		return s.reserveCatalog(int64(len(s.context.codeDefinition.Description) + len(native.Description)))
+	}
 	tools := s.context.definitions
 	shared := s.runner.SharedCatalog
 	if shared != nil {

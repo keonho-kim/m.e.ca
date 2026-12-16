@@ -92,7 +92,29 @@ message RunCompletion {
   Status status = 1;
   Statistics statistics = 2;
 }
+message SwarmAssignment {
+  string id = 1;
+  uint32 revision = 2;
+  string status = 3;
+  string time = 4;
+  string mode = 5;
+  string title = 6;
+  string phase = 7;
+  string tool = 8;
+  string progress = 9;
+}
+message AssignmentUpdate {
+  bool replace = 1;
+  repeated SwarmAssignment rows = 2;
+}
+message ExecutionPreferences {
+  bool team = 1;
+  bool swarm = 2;
+  int32 swarm_concurrency = 3;
+}
 message Event {
+  ExecutionPreferences preferences = 40;
+  AssignmentUpdate assignment_update = 39;
   reserved 13, 14, 18;
   // Stable request-scoped display identity, independent of delivery and persistence.
   string presentation = 38;

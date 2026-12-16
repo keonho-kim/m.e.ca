@@ -37,12 +37,12 @@ func (r *runtime) close() {
 }
 
 func (r *runtime) install(definitions []toolapi.Definition) error {
-	names := make([]string, len(definitions))
+	bindings := make([][2]string, len(definitions))
 	var skills, mcp bool
 	r.names = make(map[string]bool, len(definitions))
 	r.active = make(map[int]bool)
 	for i, d := range definitions {
-		names[i] = d.Name
+		bindings[i] = [2]string{d.Name, Reference(d.Name)}
 		if d.Native {
 			skills = skills || d.Name == "list_skills"
 			mcp = mcp || d.Name == "mcp"
@@ -55,7 +55,7 @@ func (r *runtime) install(definitions []toolapi.Definition) error {
 	if err := r.vm.RegisterHostFunc("__mecaCall", r.enqueue); err != nil {
 		return runtimeError(err)
 	}
-	encoded, err := json.Marshal(names)
+	encoded, err := json.Marshal(bindings)
 	if err != nil {
 		return runtimeError(err)
 	}

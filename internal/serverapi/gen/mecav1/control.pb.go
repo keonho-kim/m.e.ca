@@ -1585,13 +1585,14 @@ func (x *ModelRequest) GetDefaultModel() bool {
 }
 
 type SettingsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Team          *bool                  `protobuf:"varint,2,opt,name=team,proto3,oneof" json:"team,omitempty"`
-	SessionId     string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Language      *string                `protobuf:"bytes,4,opt,name=language,proto3,oneof" json:"language,omitempty"`
-	Swarm         *bool                  `protobuf:"varint,5,opt,name=swarm,proto3,oneof" json:"swarm,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Team             *bool                  `protobuf:"varint,2,opt,name=team,proto3,oneof" json:"team,omitempty"`
+	SessionId        string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Language         *string                `protobuf:"bytes,4,opt,name=language,proto3,oneof" json:"language,omitempty"`
+	Swarm            *bool                  `protobuf:"varint,5,opt,name=swarm,proto3,oneof" json:"swarm,omitempty"`
+	SwarmConcurrency *int32                 `protobuf:"varint,6,opt,name=swarm_concurrency,json=swarmConcurrency,proto3,oneof" json:"swarm_concurrency,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SettingsRequest) Reset() {
@@ -1650,6 +1651,13 @@ func (x *SettingsRequest) GetSwarm() bool {
 		return *x.Swarm
 	}
 	return false
+}
+
+func (x *SettingsRequest) GetSwarmConcurrency() int32 {
+	if x != nil && x.SwarmConcurrency != nil {
+		return *x.SwarmConcurrency
+	}
+	return 0
 }
 
 type StartRequest struct {
@@ -2147,16 +2155,18 @@ const file_meca_v1_control_proto_rawDesc = "" +
 	"session_id\x18\b \x01(\tR\tsessionId\x12#\n" +
 	"\rdefault_model\x18\t \x01(\bR\fdefaultModelB\v\n" +
 	"\t_thinkingB\x13\n" +
-	"\x11_reasoning_effort\"\xab\x01\n" +
+	"\x11_reasoning_effort\"\xf3\x01\n" +
 	"\x0fSettingsRequest\x12\x17\n" +
 	"\x04team\x18\x02 \x01(\bH\x00R\x04team\x88\x01\x01\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x03 \x01(\tR\tsessionId\x12\x1f\n" +
 	"\blanguage\x18\x04 \x01(\tH\x01R\blanguage\x88\x01\x01\x12\x19\n" +
-	"\x05swarm\x18\x05 \x01(\bH\x02R\x05swarm\x88\x01\x01B\a\n" +
+	"\x05swarm\x18\x05 \x01(\bH\x02R\x05swarm\x88\x01\x01\x120\n" +
+	"\x11swarm_concurrency\x18\x06 \x01(\x05H\x03R\x10swarmConcurrency\x88\x01\x01B\a\n" +
 	"\x05_teamB\v\n" +
 	"\t_languageB\b\n" +
-	"\x06_swarmJ\x04\b\x01\x10\x02\"\xc9\x01\n" +
+	"\x06_swarmB\x14\n" +
+	"\x12_swarm_concurrencyJ\x04\b\x01\x10\x02\"\xc9\x01\n" +
 	"\fStartRequest\x127\n" +
 	"\fhost_context\x18\x06 \x01(\v2\x14.meca.v1.HostContextR\vhostContext\x12\x1d\n" +
 	"\n" +

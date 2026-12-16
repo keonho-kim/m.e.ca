@@ -7,6 +7,7 @@ package session
 import (
 	"context"
 
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/modelchange"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/browser/controller"
@@ -18,6 +19,8 @@ import (
 )
 
 type notice struct {
+	SwarmChanged    *work.AssignmentUpdate
+	ConfigSave      *configSaveResult
 	MCPInput        bool
 	MCP             *mcpNotice
 	LanguageSave    *languageSaveResult
@@ -81,6 +84,16 @@ func (a *app) receiveFrame(n notice) bool {
 }
 
 func (a *app) receive(n notice) {
+	if n.ConfigSave != nil {
+		a.receiveConfigSave(n.ConfigSave)
+		return
+	}
+	if n.SwarmChanged != nil {
+		if a.team.swarm {
+			a.team.hud.Apply(*n.SwarmChanged)
+		}
+		return
+	}
 	if n.LanguageSave != nil {
 		a.receiveLanguageSave(n.LanguageSave)
 		return

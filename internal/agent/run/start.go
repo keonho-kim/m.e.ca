@@ -108,7 +108,37 @@ func (r Runner) newExecution(ctx context.Context, limits Limits, emit func(runre
 	return s
 }
 
+// EncodingBudget shares a 16 MiB retention allowance across related runs.
+// Workers that cannot claim a share still run with caching disabled.
+type EncodingBudget struct{ permits chan struct{} }
+
+const encodingShare = 2 << 20
+
+func NewEncodingBudget() EncodingBudget {
+	return EncodingBudget{permits: make(chan struct{}, (16<<20)/encodingShare)}
+}
+
 func (r *Runner) scopeGenerator() func() {
+	if budget := r.EncodingBudget.permits; budget != nil {
+		if scoped, ok := r.Generator.(interface {
+			NewRunGeneratorWithBudget(int) (modelapi.Generator, func())
+		}); ok {
+			size := 0
+			select {
+			case budget <- struct{}{}:
+				size = encodingShare
+			default:
+			}
+			generator, release := scoped.NewRunGeneratorWithBudget(size)
+			r.Generator = generator
+			return func() {
+				release()
+				if size > 0 {
+					<-budget
+				}
+			}
+		}
+	}
 	if scoped, ok := r.Generator.(interface {
 		NewRunGenerator() (modelapi.Generator, func())
 	}); ok {

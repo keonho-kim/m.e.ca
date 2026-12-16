@@ -27,7 +27,7 @@ func bridgeFactory(vm *quickjs.VM) (quickjs.Value, error) {
 	return vm.EvalBytecodeValue(*code)
 }
 
-const bridgeSource = `((encodedNames, skills, mcp, limit) => {
+const bridgeSource = `((encodedBindings, skills, mcp, limit) => {
 	const call = globalThis.__mecaCall;
 	delete globalThis.__mecaCall;
 	const lookup = globalThis.__mecaLookup;
@@ -39,11 +39,13 @@ const bridgeSource = `((encodedNames, skills, mcp, limit) => {
 	const ToolPromise = Promise;
 	const pending = new Map();
 	const tools = Object.create(null);
-	for (const name of parse(encodedNames)) {
+	for (const [name, path] of parse(encodedBindings)) {
 		tools[name] = (args = {}) => {
 			const id = call(name, stringify(args));
 			return new ToolPromise((resolve, reject) => pending.set(id, {resolve, reject}));
 		};
+		// A search result is also a key for dynamic calls. List each tool only once.
+		Object.defineProperty(tools, path, {value: tools[name]});
 	}
 	const search = (query = "") => parse(lookup("search", query));
 	const describe = name => lookup("describe", name);
@@ -51,6 +53,7 @@ const bridgeSource = `((encodedNames, skills, mcp, limit) => {
 		if (!path) return ["tools", ...(skills ? ["skills"] : []), ...(mcp ? ["mcp"] : [])];
 		if (path === "tools") return search(options.query);
 		if (path.startsWith("tools/")) return describe(path.slice(6));
+		if (path.startsWith("tools.") || path.startsWith('tools["')) return describe(path);
 		if (skills && path === "skills") return tools.list_skills(options);
 		if (mcp && path === "mcp") return tools.mcp({action:"list"});
 		const [root, server, group, ...more] = path.split("/");

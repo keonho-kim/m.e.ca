@@ -5,12 +5,19 @@
 package session
 
 import (
+	"context"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"strings"
 	"testing"
 
+	"github.com/gdamore/tcell/v3"
+
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/commands"
+	"github.com/keonho-kim/meca/internal/commands/teamrequest"
+	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/tui/locale"
+	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 func TestTeamStreamsStayInTheirOwnMessageBlocks(t *testing.T) {
@@ -141,5 +148,83 @@ func TestTeamFooterShowsActiveNamesInJoinOrder(t *testing.T) {
 		if a.teamCaption() != label {
 			t.Fatal("completed request retained previous peer names")
 		}
+	}
+}
+
+func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
+	a := fixture(t)
+	a.language = locale.English
+	a.opts.Team = &teamrequest.Service{Spawn: func(context.Context, string, string, string) (teamrequest.Worker, error) {
+		t.Fatal("opening Swarm launched a child without work")
+		return teamrequest.Worker{}, nil
+	}}
+	toggle := func() { a.submitCommand(commands.Command{Kind: commands.Swarm}) }
+	shown := func() string {
+		a.render()
+		_, height := a.screen.Size()
+		return strings.Join(screenRows(a, height), "\n")
+	}
+	toggle()
+	if text := shown(); !strings.Contains(text, "SWARM") || !strings.Contains(text, "Ready") {
+		t.Fatal(text)
+	}
+	a.work.state = workerAgent
+	a.team.hud = view.NewSwarmHUD([]work.Assignment{
+		{Status: "running", Mode: "single", Time: "09:01:02", Title: "Inspect API", Phase: "tool", Tool: "read_file", Progress: "Checking routes"},
+		{Status: "queued", Mode: "team", Time: "09:01:02", Title: "Review tests"},
+	})
+	a.compose.editor.Set("follow-up")
+	for _, width := range []int{80, 38} {
+		a.screen.SetSize(width, 18)
+		text := shown()
+		if !strings.Contains(text, "Inspect API") || !strings.Contains(text, "Review tests") || !strings.Contains(text, "follow-up") || !strings.Contains(text, "read_file") || !strings.Contains(text, "Checking routes") {
+			t.Fatal(text)
+		}
+	}
+	toggle()
+	if !a.team.swarm {
+		t.Fatal("mode changed during a task")
+	}
+	a.work.state = workerIdle
+	toggle()
+	if text := shown(); strings.Contains(text, "SWARM") || strings.Contains(text, "Inspect API") {
+		t.Fatal(text)
+	}
+}
+
+func TestSwarmConfigKeys(t *testing.T) {
+	a := fixture(t)
+	key := func(k tcell.Key) { a.keyEvent(tcell.NewEventKey(k, "", 0)) }
+	open := func() { a.submitCommand(commands.Command{Kind: commands.Config}) }
+	open()
+	key(tcell.KeyRight)
+	if a.configPanel.value != config.DefaultSwarmConcurrency {
+		t.Fatal("disabled Swarm accepted edits")
+	}
+	key(tcell.KeyEscape)
+	a.team.swarm = true
+	open()
+	for range 10 {
+		key(tcell.KeyLeft)
+	}
+	key(tcell.KeyEscape)
+	if a.opts.Config.SwarmConcurrency != config.DefaultSwarmConcurrency {
+		t.Fatal("cancel committed the draft")
+	}
+	open()
+	for range 10 {
+		key(tcell.KeyRight)
+	}
+	key(tcell.KeyLeft)
+	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "2", 0))
+	a.render()
+	if !strings.Contains(strings.Join(screenRows(a, 18), "\n"), "← 7 →") {
+		t.Fatal("missing staged concurrency")
+	}
+	key(tcell.KeyEnter)
+	a.receive(<-a.events)
+	saved, err := config.Load(a.opts.State)
+	if err != nil || saved.SwarmConcurrency != 7 || a.opts.Config.SwarmConcurrency != 7 || a.configPanel != nil {
+		t.Fatal(saved.SwarmConcurrency, err)
 	}
 }

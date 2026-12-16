@@ -20,6 +20,7 @@ var errEmptyReply = faults.Errorf(diagcatalog.RunEmptyReply)
 func (s *execution) drive(ctx context.Context) (resultErr error) {
 	var err error
 	var draft replyDraft
+	defer s.releaseModel()
 	defer func() {
 		if resultErr != nil && draft.output.bytes() != 0 {
 			s.presentation = draft.presentation
@@ -31,6 +32,8 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 	argumentCorrections := 0
 	var correctionRevision uint64
 	for {
+		// Discard stale preparations before readmitting the latest input.
+		s.releaseModel()
 		if _, err = s.collectCommands(ctx); err != nil {
 			return err
 		}
@@ -57,6 +60,11 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 		if err = s.persist(ctx); err != nil {
 			return err
 		}
+		// Finish journal writes before occupying a generation slot. Keep the
+		// full prompt and encoded body out of the queue.
+		if err = s.acquireModel(ctx); err != nil {
+			return err
+		}
 		decision, askErr := s.prepareAgentRequest(ctx, draft.continuation)
 		var reply modelapi.Response
 		if askErr == nil {
@@ -72,6 +80,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 				err := s.compactMemory(ctx, decision.prepared.Budget, nil, func() {
 					compactionAttempted = true
 					decision = decisionRequest{}
+					s.releaseModel()
 				})
 				if err != nil {
 					return err
@@ -94,6 +103,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			decision.request.Messages, decision.request.Tools = nil, nil
 			compactionAttempted = false
 		}
+		s.releaseModel()
 		if askErr == nil {
 			s.context.capacityRecovery = false
 			correctedReply = false
@@ -176,7 +186,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 				return err
 			}
 
-			calls, problems := s.validateCodeCalls(reply.Calls)
+			calls, problems := s.validateModelCalls(reply.Calls)
 			if problems != nil {
 				if err := s.rejectInvalidCalls(ctx, reply, problems, argumentCorrections); err != nil {
 					return err
@@ -189,7 +199,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			if s.context.webFetchAllowance >= 0 {
 				callCtx = toolapi.WithWebFetchDecision(ctx, s.context.webFetchAllowance, s.context.webFetchUserInput)
 			}
-			err = s.codeActions(callCtx, reply, calls, decision.supplied)
+			err = s.executeModelCalls(callCtx, reply, calls, decision.supplied)
 			if err != nil {
 				return err
 			}

@@ -7,6 +7,9 @@ package run
 import (
 	"crypto/sha256"
 	"encoding/json"
+
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 type repetition struct {
@@ -15,7 +18,7 @@ type repetition struct {
 	revision uint64
 }
 
-func (s *execution) observeRepetition(v validatedCall, content []byte, failed bool) {
+func (s *execution) observeRepetition(v validatedCall, content []byte, failure *fault.Failure) {
 	state := s.code
 	if state == nil {
 		return
@@ -35,12 +38,12 @@ func (s *execution) observeRepetition(v validatedCall, content []byte, failed bo
 			return
 		}
 	case "list_skills", "load_skill", "read_skill_file", "web_fetch":
-	case "execute_command":
-		if !failed {
+	default:
+		if failure == nil {
 			return
 		}
-	default:
-		if !failed {
+		// Each deferral means new public feedback arrived after this peer's decision.
+		if name == "leave_team" && failure.Code == diag.TeamFeedbackPending {
 			return
 		}
 	}

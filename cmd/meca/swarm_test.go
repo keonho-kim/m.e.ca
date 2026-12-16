@@ -24,31 +24,73 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
-type swarmModel struct{ team *teamModel }
+type swarmModel struct {
+	script    bool
+	team      *teamModel
+	decisions int
+}
 
-func (g swarmModel) Generate(ctx context.Context, r model.Request, emit func(model.Event) error) error {
+func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(model.Event) error) error {
+	parent := strings.Contains(r.Messages[0].Content, "Swarm mode.")
+	hasSkill := false
+	for _, m := range r.Messages {
+		if strings.Contains(m.Content, `"id":"meca:backend"`) {
+			hasSkill = true
+			break
+		}
+	}
+	if parent == hasSkill {
+		return fmt.Errorf("explicit skill delivery mismatch for parent=%t", parent)
+	}
 	if _, err := scriptedPeerName(r); err == nil {
 		return g.team.Generate(ctx, r, emit)
 	}
 	e := model.Event{Done: true, Usage: &model.TokenUsage{Input: 10, Output: 1}}
 	last := r.Messages[len(r.Messages)-1]
-	if strings.Contains(r.Messages[0].Content, "Swarm mode.") {
-		if last.Role == "tool" {
+	if parent {
+		g.decisions++
+		if g.decisions <= 3 && (len(r.Tools) != 2 || r.Tools[0].Name != "delegate" || r.Tools[1].Name != "codemode" || strings.Contains(r.Tools[1].Description, "load_skill")) {
+			return fmt.Errorf("unexpected parent tool set")
+		}
+		switch g.decisions {
+		case 1:
+			e.Delta = "Premature answer"
+			return emit(e)
+		case 2:
+			e.Calls = modeltest.Calls([]tool.Call{{Name: "delegate", ID: "one", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Too few"}]}`)}})
+			if !g.script {
+				e.Calls = append(e.Calls, tool.Call{ID: "extra", Name: "delegate", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"First"},{"mode":"single","objective":"Second"}]}`)})
+			}
+			return emit(e)
+		case 3:
+			if last.Role != "tool" || (g.script && !strings.Contains(last.Content, "error")) || (!g.script && !strings.Contains(last.Content, `"executed":false`)) {
+				return fmt.Errorf("expected delegation rejection: %.160s", last.Content)
+			}
+			body := json.RawMessage(`{"tasks":[{"mode":"single","objective":"Inspect"},{"mode":"team","objective":"Review"},{"mode":"single","objective":"Follow","after":1}]}`)
+			e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: body}}
+			if g.script {
+				e.Calls = modeltest.Calls(e.Calls)
+			}
+		default:
+			if len(r.Tools) != 0 {
+				return fmt.Errorf("parent retained tools while reporting")
+			}
 			var reply struct {
 				Result []struct{ Status, Session string }
 			}
-			if err := json.Unmarshal([]byte(last.Content), &reply); err != nil || len(reply.Result) != 3 {
-				return fmt.Errorf("invalid child reports %.400s", last.Content)
+			var target any = &reply.Result
+			if g.script {
+				target = &reply
+			}
+			if err := json.Unmarshal([]byte(last.Content), target); err != nil || len(reply.Result) != 3 {
+				return fmt.Errorf("invalid reports %.200s", last.Content)
 			}
 			for _, item := range reply.Result {
 				if item.Status != "completed" || item.Session == "" {
-					return fmt.Errorf("child reports: %.600s", last.Content)
+					return fmt.Errorf("unexpected child status %s", item.Status)
 				}
 			}
 			e.Delta = "integrated"
-		} else {
-			body := json.RawMessage(`{"tasks":[{"mode":"single","objective":"Inspect"},{"mode":"team","objective":"Review"},{"mode":"single","objective":"Follow","after":1}]}`)
-			e.Calls = modeltest.Calls([]tool.Call{{Name: "delegate", ID: "work", Arguments: body}})
 		}
 	} else {
 		if strings.Contains(last.Content, "Follow") && !strings.Contains(last.Content, "checked") {
@@ -60,8 +102,12 @@ func (g swarmModel) Generate(ctx context.Context, r model.Request, emit func(mod
 }
 
 func TestSwarm(t *testing.T) {
+	t.Run("native", func(t *testing.T) { runSwarm(t, false) })
+	t.Run("codemode", func(t *testing.T) { runSwarm(t, true) })
+}
+func runSwarm(t *testing.T, script bool) {
 	home, project := t.TempDir(), t.TempDir()
-	cfg, state, catalog := runtimeFixture(t, home, false)
+	cfg, state, catalog := runtimeFixture(t, home, true)
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	store, err := catalog.Create(ctx, project, project)
@@ -79,7 +125,7 @@ func TestSwarm(t *testing.T) {
 	if err := store.SetSwarmMode(ctx, true); err != nil {
 		t.Fatal(err)
 	}
-	req := service.Swarm(agentrequest.Options{Runtime: agentrequest.Runtime{Tools: local, Store: store, Session: store.Session(), Config: cfg, Selection: connection.Selection{Model: "test-model"}, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, Text: "Audit", Generator: swarmModel{team: &teamModel{steps: map[string]int{}}}})
+	req := service.Swarm(agentrequest.Options{Runtime: agentrequest.Runtime{Tools: local, Skills: local.Skills(), Store: store, Session: store.Session(), Config: cfg, Selection: connection.Selection{Model: "test-model"}, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, Text: "Audit #meca:backend", Generator: &swarmModel{script: script, team: &teamModel{steps: map[string]int{}}}})
 	res, err := session.Execute(ctx, req, func(record.Event) error { return nil })
 	if err != nil || res.Text != "integrated" {
 		t.Fatal(res.Text, err, service.Assignments())

@@ -17,17 +17,23 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
 
+const (
+	DefaultSwarmConcurrency = 4
+	MaxSwarmConcurrency     = 8
+)
+
 type Config struct {
-	Workspaces    []string             `toml:"workspaces,omitempty"`
-	Language      Language             `toml:"language"`
-	ContextLength int                  `toml:"context_length"`
-	Model         *SavedModel          `toml:"model,omitempty"`
-	Agent         inference.Parameters `toml:"agent"`
-	Diagnostics   inference.Parameters `toml:"diagnostics"`
-	Thinking      *bool                `toml:"thinking,omitempty"`
-	Loop          run.Limits           `toml:"loop"`
-	Compaction    Compaction           `toml:"compaction"`
-	UI            UI                   `toml:"ui"`
+	SwarmConcurrency int                  `toml:"swarm_concurrency"`
+	Workspaces       []string             `toml:"workspaces,omitempty"`
+	Language         Language             `toml:"language"`
+	ContextLength    int                  `toml:"context_length"`
+	Model            *SavedModel          `toml:"model,omitempty"`
+	Agent            inference.Parameters `toml:"agent"`
+	Diagnostics      inference.Parameters `toml:"diagnostics"`
+	Thinking         *bool                `toml:"thinking,omitempty"`
+	Loop             run.Limits           `toml:"loop"`
+	Compaction       Compaction           `toml:"compaction"`
+	UI               UI                   `toml:"ui"`
 }
 
 // Compaction stores history budgets and generation parameters in one TOML table.
@@ -50,14 +56,22 @@ type UI struct {
 func Defaults() Config {
 	parameters := inference.Defaults()
 	return Config{
-		Language:      LanguageAuto,
-		ContextLength: connection.DefaultContextLength,
-		Agent:         parameters.Agent,
-		Diagnostics:   parameters.Diagnostic,
-		UI:            UI{ColumnWidth: 24, InputMaxLines: 5},
-		Loop:          run.DefaultLimits(),
-		Compaction:    Compaction{Settings: compact.Defaults(), Parameters: parameters.Compaction},
+		SwarmConcurrency: DefaultSwarmConcurrency,
+		Language:         LanguageAuto,
+		ContextLength:    connection.DefaultContextLength,
+		Agent:            parameters.Agent,
+		Diagnostics:      parameters.Diagnostic,
+		UI:               UI{ColumnWidth: 24, InputMaxLines: 5},
+		Loop:             run.DefaultLimits(),
+		Compaction:       Compaction{Settings: compact.Defaults(), Parameters: parameters.Compaction},
 	}
+}
+
+func CheckSwarmConcurrency(value int) error {
+	if value < 1 || value > MaxSwarmConcurrency {
+		return faults.New(diagcatalog.InvalidArgument, diagcatalog.SwarmConcurrencyRange, MaxSwarmConcurrency)
+	}
+	return nil
 }
 
 func check(configuration Config) error {
@@ -65,6 +79,9 @@ func check(configuration Config) error {
 		if !filepath.IsAbs(path) || strings.ContainsRune(path, '\x00') {
 			return faults.New(diagcatalog.InvalidArgument, diagcatalog.UIWorkspaceInvalid)
 		}
+	}
+	if err := CheckSwarmConcurrency(configuration.SwarmConcurrency); err != nil {
+		return err
 	}
 	if err := configuration.Language.Check(); err != nil {
 		return err

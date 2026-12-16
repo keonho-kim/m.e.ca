@@ -231,6 +231,9 @@ func (s *execution) checkReply(text string, continuation []byte, calls []toolapi
 	if err := redaction.CheckProtected(continuation, s.runner.Redact); err != nil {
 		return err
 	}
+	if len(calls) == 0 && s.runner.Delegation != nil {
+		return s.runner.Delegation.CheckAnswer()
+	}
 	ids := map[string]bool{}
 	for _, call := range calls {
 		if ids[call.ID] {

@@ -59,10 +59,11 @@ The WebUI can open a self-contained MCP App from a `text/html;profile=mcp-app` r
 
 ## Resource limits
 
-Edit `~/.meca/config.toml` while MECA is stopped. Restart for changes to take effect. These examples show the default context and output settings.
+With Swarm enabled, use [`!config`](usage.md#session-information) to adjust concurrency without restarting. For manual changes, edit `~/.meca/config.toml` while MECA is stopped. These examples show the defaults.
 
 ```toml
 context_length = 262144
+swarm_concurrency = 4
 
 [agent]
 max_output_tokens = 0
@@ -72,10 +73,13 @@ The context includes both input and output. Zero selects automatic output sizing
 
 | Setting | Default | Controls |
 | --- | --- | --- |
+| `swarm_concurrency` | 4 | Simultaneous child sessions per Swarm batch, from 1 to 8. Single and Team each use one slot. |
 | `loop.max_model_calls` | 1,024 | Model calls available to one request, shared by its Swarm children |
 | `loop.max_seconds` | 14,400 | Total request time in seconds |
 | `loop.max_model_seconds` | 600 | Model receive inactivity in seconds |
 | `loop.max_context_bytes` | 256 MiB | Byte budget for the working context |
+
+All agent sessions in a MECA process share four slots for preparing and sending model requests. At most two can use local connections (LM Studio, Ollama or a loopback endpoint). A session waiting for a model does not hold up independent tool work. When the OS reports memory pressure, Swarm lets active sessions finish and admits one at a time until pressure clears.
 
 Use `[compaction]` for summarization and `[diagnostics]` for connection checks. Keep the token window, working-context bytes and process memory budget separate when tuning large tasks.
 

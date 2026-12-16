@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -95,15 +94,15 @@ func TestInvitationReservesFirstModelCallForNewPeer(t *testing.T) {
 		t.Fatalf("invite failed: %v %v", result, err)
 	}
 	for range 2 {
-		if allowed, err := inviter.AdmitModel(t.Context()); !allowed || err != nil {
+		if allowed, err := inviter.AdmitModel(t.Context(), nil); !allowed || err != nil {
 			t.Fatal("inviter lost an unreserved model call", err)
 		}
 	}
 	invitee := &Peer{ID: result["member_name"].(string), room: r}
-	if allowed, err := invitee.AdmitModel(t.Context()); !allowed || err != nil {
+	if allowed, err := invitee.AdmitModel(t.Context(), nil); !allowed || err != nil {
 		t.Fatal("invitee could not use the reserved call", err)
 	}
-	if allowed, err := inviter.AdmitModel(t.Context()); allowed || err != nil || !r.budgetExhausted || r.reservedModelCalls != 0 || r.modelCalls != 3 {
+	if allowed, err := inviter.AdmitModel(t.Context(), nil); allowed || err != nil || !r.budgetExhausted || r.reservedModelCalls != 0 || r.modelCalls != 3 {
 		t.Fatal("invitee could not use exactly the reserved call")
 	}
 }
@@ -123,34 +122,30 @@ func TestModelAdmissionResumesAfterPendingInvitationIsCancelled(t *testing.T) {
 	<-store.entered
 	peer := &Peer{ID: "Ren", room: r}
 	for range 3 {
-		if allowed, err := peer.AdmitModel(t.Context()); !allowed || err != nil {
+		if allowed, err := peer.AdmitModel(t.Context(), nil); !allowed || err != nil {
 			t.Fatal("lost unreserved model capacity", err)
 		}
 	}
 	wait, cancelWait := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancelWait()
 	admission := make(chan error, 1)
+	yielded := make(chan struct{}, 1)
 	go func() {
-		allowed, err := peer.AdmitModel(wait)
+		allowed, err := peer.AdmitModel(wait, func() {
+			select {
+			case yielded <- struct{}{}:
+			default:
+			}
+		})
 		if err == nil && !allowed {
 			err = errors.New("temporarily reserved capacity was reported as exhausted")
 		}
 		admission <- err
 	}()
-	for {
-		r.mu.Lock()
-		waiting, exhausted := r.modelBudgetChanged != nil, r.budgetExhausted
-		r.mu.Unlock()
-		if exhausted {
-			t.Fatal("room marked its remaining reservation as exhausted")
-		}
-		if waiting {
-			break
-		}
-		if wait.Err() != nil {
-			t.Fatal("model admission did not wait for the reservation")
-		}
-		runtime.Gosched()
+	select {
+	case <-yielded:
+	case <-wait.Done():
+		t.Fatal("admission did not yield the model slot to the invited peer")
 	}
 	cancelPrepare()
 	if err := <-invitation; !errors.Is(err, context.Canceled) {
@@ -174,7 +169,7 @@ func TestNinthTeammateStartsAndPublishesAResult(t *testing.T) {
 		}
 		peer.BeginDecision()
 		_ = peer.ContextObservations(batch.Messages)
-		if allowed, err := peer.AdmitModel(ctx); !allowed || err != nil {
+		if allowed, err := peer.AdmitModel(ctx, nil); !allowed || err != nil {
 			return run.Result{}, fmt.Errorf("invited peer %s received no first model call: %v", member.ID, err)
 		}
 		if err := peer.Emit(runrecord.Event{Kind: "progress", Text: "Verified by " + member.ID}); err != nil {

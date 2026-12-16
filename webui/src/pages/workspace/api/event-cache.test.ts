@@ -58,3 +58,31 @@ test('new durable records invalidate only the newest history window', () => {
     queries.clear();
   }
 });
+
+test('Swarm activity updates one row and recovers a missing revision', () => {
+  const key = ['state', 'alpha', 'one'];
+  const frame = { kind: 'swarm_changed', workspaceId: 'alpha', sessionId: 'one' };
+  const rows = [
+    { id: 'a', revision: 1, status: 'running' },
+    { id: 'b', revision: 1, status: 'queued' },
+  ];
+  try {
+    queries.setQueryData(key, { swarm: true });
+    projectEventCache([{ ...frame, assignmentUpdate: { replace: true, rows } }]);
+    const update = (revision: number) =>
+      projectEventCache([
+        { ...frame, assignmentUpdate: { rows: [{ ...rows[0], revision, phase: 'model' }] } },
+      ]);
+    update(2);
+    update(1);
+    expect(queries.getQueryData(key)).toEqual({
+      swarm: true,
+      assignments: [{ ...rows[0], revision: 2, phase: 'model' }, rows[1]],
+    });
+    expect(queries.getQueryState(key)?.isInvalidated).toBe(false);
+    update(4);
+    expect(queries.getQueryState(key)?.isInvalidated).toBe(true);
+  } finally {
+    queries.clear();
+  }
+});

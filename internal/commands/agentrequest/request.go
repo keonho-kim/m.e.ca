@@ -13,6 +13,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/run"
 	agentsession "github.com/keonho-kim/meca/internal/agent/session"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/host"
@@ -40,8 +41,10 @@ type Runtime struct {
 }
 
 type Options struct {
-	AssignmentsChanged func()
-	AdmitModel         func(context.Context) (bool, error)
+	EncodingBudget     run.EncodingBudget
+	AssignmentsChanged func(work.AssignmentUpdate)
+	ModelWaiting       func()
+	AdmitModel         func(context.Context, func()) (bool, error)
 	Host               *host.Context
 	SkillReads         []instruction.Document
 	Generator          modelapi.Generator
@@ -65,7 +68,7 @@ func New(options Options) agentsession.Request {
 		value := *selected.Thinking
 		thinking = &value
 	}
-	runner := run.Runner{AdmitModel: options.AdmitModel,
+	runner := run.Runner{EncodingBudget: options.EncodingBudget, AcquireModel: modelSlots.forConnection(selected.Connection, options.ModelWaiting), AdmitModel: options.AdmitModel,
 		Images:     options.Images,
 		SkillReads: options.SkillReads,
 		ImageInput: selected.Details != nil && selected.Details.ImageInput.Supported(),
@@ -74,7 +77,7 @@ func New(options Options) agentsession.Request {
 		Model: selected.Model, Provider: selected.Connection.ID,
 		Thinking: thinking, ThinkingSupported: selected.ThinkingSupported, ReasoningEffort: selected.Effort(), Scope: policy.System, Limits: options.Config.Loop, Inference: &parameters,
 		Redact: options.Vault.Redact, RedactionVersion: options.Vault.RedactionVersion,
-		NewStreamMask: options.Vault.NewStreamMask, PollSteering: options.PollSteering,
+		NewStreamMask: options.Vault.NewStreamMask, PollSteering: options.PollSteering, SteeringReady: options.SteeringReady,
 	}
 
 	if options.Skills != nil {

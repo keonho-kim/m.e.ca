@@ -12,6 +12,14 @@ type Read = {
 };
 const pending = new Map<string, Read>();
 
+// Compare positions only within the same server lifetime.
+export function olderCursor(incoming?: string, current?: string) {
+  if (!incoming || !current) return false;
+  const [epoch, position] = incoming.split(':');
+  const [priorEpoch, priorPosition] = current.split(':');
+  return epoch === priorEpoch && BigInt(position ?? 0) < BigInt(priorPosition ?? 0);
+}
+
 export function snapshotMetadata(snapshot: SnapshotJson): SnapshotJson {
   const { drafts: _drafts, activity: _activity, ...metadata } = snapshot;
   return metadata;

@@ -26,20 +26,23 @@ func parameterType(kind toolapi.ParameterKind) string {
 	}
 }
 
-func writeFunctionName(out catalogWriter, name string) {
-	identifier := name != ""
-	for index, character := range name {
-		if !(character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character == '_' || index > 0 && character >= '0' && character <= '9') {
-			identifier = false
-			break
+// JavaScript property access must also work for app names starting with a digit.
+func isIdentifier(name string) bool {
+	for i, c := range name {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' || i > 0 && c >= '0' && c <= '9') {
+			return false
 		}
 	}
-	if identifier {
-		out.WriteString(name)
-		return
+	return name != ""
+}
+
+// Reference returns the callable JavaScript path for a registered tool name.
+func Reference(name string) string {
+	if isIdentifier(name) {
+		return "tools." + name
 	}
 	quoted, _ := json.Marshal(name)
-	out.Write(quoted)
+	return "tools[" + string(quoted) + "]"
 }
 
 func writeObjectType(out catalogWriter, parameters []toolapi.Parameter) {

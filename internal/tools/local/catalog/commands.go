@@ -12,7 +12,7 @@ import (
 const commandResultDescription = "Read ExitCode when Status is exited. Large output includes excerpts and session log paths. "
 
 func commandSpecifications() []Specification {
-	id := toolapi.Parameter{Name: "command_id", Description: "Opaque command_id returned by execute_command or list_command_runs in this session. Never an OS PID.", Kind: toolapi.Text, Required: true, MaxBytes: 128}
+	id := toolapi.Parameter{Name: "command_id", Description: "Opaque command_id returned by tools.execute_command or tools.list_command_runs in this session. Never an OS PID.", Kind: toolapi.Text, Required: true, MaxBytes: 128}
 	wait := toolapi.Parameter{Name: "wait_seconds", Description: "Maximum time to wait for completion, in seconds. Default 180; 0 checks immediately. Expiration returns the current pending state and does not stop the command or renew its execution budget.", Kind: toolapi.Integer, Max: 86400}
 	return []Specification{
 		{"list_command_runs", "Listing commands", "List commands started by this session: waiting, running and finalizing commands and completed results awaiting collection. Returns command_id, command, status, elapsed time and last output time. Does not inspect system processes or consume results.", nil, policy.ProcessControl},

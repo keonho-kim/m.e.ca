@@ -20,28 +20,28 @@ func buildDefinitions() []toolapi.Definition {
 	}
 	reply := toolapi.Parameter{Name: "reply_to", Description: "Optional public sequence to reply to or follow up, including your earlier note. Links context, not permission or assignment.", Kind: toolapi.Integer, Max: 1<<53 - 1}
 	domain := toolapi.Parameter{Name: "domain", Description: "Stable shared key for the independent work domain, such as api-compatibility. Reuse the same key for the same work.", Kind: toolapi.SingleLineText, Required: true, Max: source.MaxWorkDomainCharacters}
-	workRef := toolapi.Parameter{Name: "work_ref", Description: "Optional sequence of the public discuss proposal for this exact work. Reuse it across invitations and declarations even if the labels differ.", Kind: toolapi.Integer, Max: source.MaxWorkRef}
+	workRef := toolapi.Parameter{Name: "work_ref", Description: "Optional sequence of the public proposal from tools.discuss for this exact work. Reuse it across invitations and declarations even if the labels differ.", Kind: toolapi.Integer, Max: source.MaxWorkRef}
 	return []toolapi.Definition{
 		{
 			Name: "add_team_member",
 			Description: "Invite one teammate for required work that can start independently now and has no owner or pending invitation. " +
 				"Review active teammates' current work, command progress and blockers in the team overview and public conversation. Include your own workload. " +
-				"Offer the work to an active teammate who can start without delaying their other work. If a likely candidate's availability is unclear, ask them with discuss and mentions and wait for their reply before inviting. " +
+				"Offer the work to an active teammate who can start without delaying their other work. If a likely candidate's availability is unclear, ask them with tools.discuss and mentions and wait for their reply before inviting. " +
 				"Invite when no active teammate can take it now and your work can continue in parallel. " +
 				"Omit member_name for a new named session or name an inactive teammate to restore their history. An active name returns status without assigning work or waking that peer. " +
 				"Reuse an existing domain key or public work_ref. If the work is already owned, an invitation is pending, or resources are unavailable, continue useful work within the active team.",
 			Parameters: []toolapi.Parameter{
 				domain, workRef,
 				text("message", "Expected result, exact paths or inspection area, boundaries, ready prerequisites, relevant interfaces and why no active teammate can take it now.", true),
-				text("member_name", "Optional inactive member's exact name from list_team_members.", false),
+				text("member_name", "Optional inactive member's exact name from tools.list_team_members.", false),
 			},
 		},
-		{Name: "leave_team", Description: "Finish your contribution and close your session after this native result is saved. First settle your running commands and review relevant feedback received since your last model decision. Tell peers what changed, actual checks and remaining issues. If you are the final peer, the result instead asks you to report directly to the user; answer normally. This must be the final call in a batch.", Parameters: []toolapi.Parameter{text("message", "Your contribution, observed checks and remaining concerns.", true)}},
-		{Name: "list_team_members", Description: "List teammate names, active status, invitation domains, declared domains and public work references, owned paths, contribution summaries and shared behavior. Read the complete declaration with read_team_messages using after equal to the work sequence minus one. Use a closed member's name with add_team_member to restore their session. Private history and reasoning remain private.", Parameters: []toolapi.Parameter{text("after_member", "Last member name from a preceding page; omit for the first page.", false)}},
-		{Name: "read_team_messages", Description: "Read a chronological page of committed public conversation after a sequence. New messages are supplied automatically at decision boundaries; use this for older context. Continue from the final returned sequence.", Parameters: []toolapi.Parameter{{Name: "after", Description: "Last known public sequence; omit or use zero for the beginning.", Kind: toolapi.Integer, Max: 1<<53 - 1}}},
+		{Name: "leave_team", Description: "Optional early handoff after settling commands. Use a plain answer for normal completion. If last, answer the user directly. Must be the final call.", Parameters: []toolapi.Parameter{text("message", "Your contribution, observed checks and remaining concerns.", true)}},
+		{Name: "list_team_members", Description: "Page active and closed peers, work, paths and agreements omitted from the overview. Use a closed name with tools.add_team_member to resume.", Parameters: []toolapi.Parameter{text("after_member", "Last member name from a preceding page; omit for the first page.", false)}},
+		{Name: "read_team_messages", Description: "Page older public notes by sequence. Current updates arrive automatically. Continue from the last sequence.", Parameters: []toolapi.Parameter{{Name: "after", Description: "Last known public sequence; omit or use zero for the beginning.", Kind: toolapi.Integer, Max: 1<<53 - 1}}},
 		{
 			Name: "set_work",
-			Description: "Record your agreed contribution before changing files. Use the same domain and work_ref as the shared proposal or invitation. Coordinate acceptance with affected peers through discuss. " +
+			Description: "Record your agreed contribution before changing files. Use the same domain and work_ref as the shared proposal or invitation. Coordinate acceptance with affected peers through tools.discuss. " +
 				"A conflict identifies the owner and preserves your prior scope. Coordinate a handoff or choose independent work. Settle active commands before changing paths. Submit before dependent edits.",
 			Parameters: []toolapi.Parameter{
 				text("summary", "Your agreed responsibility or current result in the user's language, related to peers' actual work.", true),
@@ -51,7 +51,7 @@ func buildDefinitions() []toolapi.Definition {
 				reply,
 			},
 		},
-		{Name: "discuss", Description: "Publish a role or Spec proposal/acceptance, question, answer, objection, alternative or finding to all teammates. Use reply_to for the addressed note and mentions for affected peers; everyone can read and challenge it. Returns after publication without waiting, assigning work, interrupting generation or starting sessions. Agreement requires the relevant peers' acceptance. Include concrete responsibilities, evidence and paths as needed. Keep routine progress and empty acknowledgments in ordinary responses; avoid duplicate text. Continue ready agreed work or read-only inspection while your role is unresolved.", Parameters: []toolapi.Parameter{text("message", "Your concise role/Spec proposal, acceptance, feedback, question or evidence in the user's language.", true), reply, {Name: "mentions", Description: "Optional exact names of other teammates whose attention is useful. Never include your own name. Omit unless particular other teammates need attention. The message remains public; inactive teammates are not restarted.", Kind: toolapi.TextList, AllowEmpty: true, Max: team.MaxMentions, MaxBytes: 4096}}},
+		{Name: "discuss", Description: "Share a decision, question, objection or evidence. Address peers with mentions or reply_to. The message is public and does not assign work or wait for replies.", Parameters: []toolapi.Parameter{text("message", "Your concise role/Spec proposal, acceptance, feedback, question or evidence in the user's language.", true), reply, {Name: "mentions", Description: "Optional exact names of other teammates whose attention is useful. Never include your own name. Omit unless particular other teammates need attention. The message remains public; inactive teammates are not restarted.", Kind: toolapi.TextList, AllowEmpty: true, Max: team.MaxMentions, MaxBytes: 4096}}},
 	}
 }
 

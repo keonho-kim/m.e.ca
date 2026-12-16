@@ -11,6 +11,7 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
+	"github.com/keonho-kim/meca/internal/commands/server"
 	v1 "github.com/keonho-kim/meca/internal/serverapi/gen/mecav1"
 )
 
@@ -65,7 +66,7 @@ func TestManualCompaction(t *testing.T) {
 	if reply := start("bad-compact", "!compact", "blue.txt"); reply.GetError().GetCode() != "invalid_argument" {
 		t.Fatal("compaction accepted a file reference", reply)
 	}
-	if _, err := f.app.Configure(ctx, session, true); err != nil {
+	if _, err := f.app.Configure(ctx, session, server.ExecutionSettings{Team: new(true)}); err != nil {
 		t.Fatal(err)
 	}
 	awaitSummary := func() model.Request {
@@ -119,7 +120,7 @@ func TestManualCompaction(t *testing.T) {
 	if len(packets) != 0 {
 		t.Fatal("repeated compaction called the model without new history")
 	}
-	if _, err := f.app.Configure(ctx, session, false); err != nil {
+	if _, err := f.app.Configure(ctx, session, server.ExecutionSettings{Team: new(false)}); err != nil {
 		t.Fatal(err)
 	}
 	wait(start("next-request", "Where is the file?"), "completed")

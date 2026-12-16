@@ -12,6 +12,7 @@ import (
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
+	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 func (a *app) finishWorker(n notice) {
@@ -24,6 +25,7 @@ func (a *app) finishWorker(n notice) {
 	}()
 	a.team.finish(&a.chat.output)
 	if active && a.team.swarm {
+		a.team.hud = view.NewSwarmHUD(a.opts.Team.Assignments())
 		if u, err := a.opts.Store.TokenUsage(a.ctx, a.opts.Session.ID); err == nil {
 			a.chat.tokenTotal = u
 		}

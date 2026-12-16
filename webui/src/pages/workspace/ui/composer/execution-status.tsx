@@ -52,8 +52,6 @@ export function ExecutionStatus({ target }: { target: Target }) {
   const stats = latest ?? execution?.statistics;
   const resident = Number(resources.data?.residentBytes ?? 0);
   const summary = [
-    data?.swarm ? 'Swarm' : '',
-    ...(data?.swarm && task ? (data.assignments ?? []) : []),
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
       : '',

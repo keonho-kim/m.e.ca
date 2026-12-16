@@ -33,7 +33,16 @@ type Parameter struct {
 	// Max is the numeric, item or character limit for the parameter kind.
 	Max      int
 	MaxBytes int
+	MinItems int `json:"-"`
 }
+
+func (p Parameter) MinimumItems() int {
+	if p.AllowEmpty || p.MinItems > 0 {
+		return p.MinItems
+	}
+	return 1
+}
+
 type Definition struct {
 	// Native marks built-in contracts for Code Mode. External catalogs cannot supply it.
 	Native bool `json:"-"`

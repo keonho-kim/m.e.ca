@@ -10,7 +10,7 @@ import (
 
 	"encoding/json"
 	"fmt"
-	"strings"
+
 	"testing"
 
 	record "github.com/keonho-kim/meca/internal/agent/record"
@@ -60,7 +60,7 @@ func TestContractChangesIncludingRemovalRequireReview(t *testing.T) {
 	}
 }
 
-func TestRepeatedFailureRemainsVisibleWithoutRestartingIdlePeers(t *testing.T) {
+func TestRepeatedFailureRemainsVisibleWithoutInterruptingPeers(t *testing.T) {
 	r := testRoom(t)
 	a, b := &Peer{ID: "Hana", room: r}, &Peer{ID: "Ren", room: r}
 	emit := func(id, diagnostic string) {
@@ -84,16 +84,6 @@ func TestRepeatedFailureRemainsVisibleWithoutRestartingIdlePeers(t *testing.T) {
 	batch, err := b.Inbox(r.ctx)
 	if err != nil || batch.Reconsider || len(batch.Messages) != 1 {
 		t.Fatal("repeated failure was hidden or renewed attention", batch, err)
-	}
-	r.mu.Lock()
-	for _, live := range r.active {
-		live.waiting = true
-	}
-	r.idleAttempted, r.idleEpoch = true, r.progress
-	_, idleErr := r.resolveIdleLocked()
-	r.mu.Unlock()
-	if idleErr == nil || !strings.Contains(idleErr.Error(), "team stalled") {
-		t.Fatal("repeated failure bypassed collective idle detection", idleErr)
 	}
 	emit("third", "a different failure")
 	if next, err := b.Inbox(r.ctx); err != nil || !next.Reconsider {

@@ -10,6 +10,7 @@ export const layoutComponents = {
       ':is([data-content="inline-value"])': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
       ':is([data-slot="transcript"])': { maxWidth: '100%', overflowWrap: 'anywhere' },
       ':is([data-slot="composer-frame"])': { marginInline: 'auto' },
+      ':is([data-slot="swarm-objective"])': { flexGrow: '1', flexBasis: '0' },
       ':is([data-slot="document-title"])': {
         flexGrow: '1',
         flexBasis: 'calc(var(--spacing-12) * 4)',

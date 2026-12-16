@@ -25,12 +25,12 @@ import (
 )
 
 type request struct {
-	service             *Service
-	options             agentrequest.Options
-	templates           prompt.Templates
-	access              *workspace.Access
-	images              chan struct{}
-	encodingCaches      chan struct{}
+	service   *Service
+	options   agentrequest.Options
+	templates prompt.Templates
+	access    *workspace.Access
+	images    chan struct{}
+
 	toolCatalog         run.SharedCatalog
 	skillCatalog        func(*skills.Reader) string
 	instructions        sync.Once
@@ -61,9 +61,12 @@ func (s *Service) Run(ctx context.Context, options agentrequest.Options, emit fu
 			options.SkillReads = append(options.SkillReads, doc)
 		}
 	}
+	if options.EncodingBudget == (run.EncodingBudget{}) {
+		options.EncodingBudget = run.NewEncodingBudget()
+	}
 	current := &request{
 		service: s, options: options, templates: templates, access: workspace.New(),
-		images: make(chan struct{}, 1), encodingCaches: make(chan struct{}, teamEncodingCacheBytes/peerEncodingCacheBytes),
+		images: make(chan struct{}, 1),
 	}
 	// Some teams create the reader only when the first peer opens its tools.
 	// Discovery belongs to the parent task, even if that peer is cancelled.

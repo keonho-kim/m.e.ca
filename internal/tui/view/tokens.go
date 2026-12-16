@@ -44,13 +44,20 @@ func Header(screen tcell.Screen, title string, usage modelapi.TokenUsage, width 
 	if title != "" && !activity.Compressing {
 		label += " · " + title
 	}
+	style := tcell.StyleDefault.Bold(activity.Running).Dim(!activity.Running)
+	if activity.Swarm {
+		style = swarmAccent
+		if uniseg.StringWidth(label+tokens)+1 > width {
+			tokens = ""
+		}
+	}
 	x := width - uniseg.StringWidth(tokens)
 	if x < 0 {
 		used := Text(screen, 0, 0, width, label, tcell.StyleDefault)
 		screen.FillArea(used, 0, width-used, 1, ' ', tcell.StyleDefault)
 		return
 	}
-	used := Text(screen, 0, 0, max(0, x-1), label, tcell.StyleDefault.Bold(activity.Running).Dim(!activity.Running))
+	used := Text(screen, 0, 0, max(0, x-1), label, style)
 	screen.FillArea(used, 0, x-used, 1, ' ', tcell.StyleDefault)
 	Text(screen, x, 0, width-x, tokens, tcell.StyleDefault.Dim(true))
 }

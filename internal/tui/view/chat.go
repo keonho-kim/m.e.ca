@@ -14,6 +14,7 @@ import (
 )
 
 type ChatDisplay struct {
+	Swarm      SwarmHUD
 	Notice     string
 	Activity   Activity
 	Usage      modelapi.TokenUsage
@@ -56,6 +57,7 @@ func Chat(screen tcell.Screen, display ChatDisplay, width int) {
 	}
 	Scrollbar(screen, width-1, 1, display.Scrollbar)
 	layout := display.Layout
+	display.Swarm.draw(screen, width, layout, display.Activity)
 	candidates(screen, display.Candidates, layout.CandidateY, width, layout.CandidateEnd)
 	drawReferences(screen, display.References, layout.ReferenceY, width, layout.ReferenceRows)
 	if display.Notice != "" && layout.InputY > 1 {

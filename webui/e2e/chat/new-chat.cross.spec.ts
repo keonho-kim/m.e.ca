@@ -121,7 +121,39 @@ test('creation does not redirect or submit after switching workspaces', async ({
   }
 });
 
-test('Swarm stays with the selected conversation and toggles without starting work', async ({
+test('config only edits concurrency with Swarm enabled and saves the execution page', async ({
+  server,
+  page,
+}) => {
+  await connectBrowser(page, server);
+  await create(page);
+  await send(page, '!config');
+  const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+  const field = dialog.getByLabel('Swarm 동시 실행 세션 수', { exact: true });
+  await expect(field).toBeDisabled();
+  await dialog.getByRole('switch', { name: 'Swarm', exact: true }).click();
+  await expect(field).toBeEnabled();
+  await expect(field).toHaveValue('4');
+  await dialog.getByRole('button', { name: '동시 실행 수 줄이기' }).click();
+  await expect(field).toHaveValue('3');
+  await dialog.getByRole('button', { name: '동시 실행 수 늘리기' }).click();
+  await field.press('ArrowUp');
+  await expect(field).toHaveValue('5');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(async () => (await rpc(page, { state: {} })).state?.swarmConcurrency).toBe(5);
+  await page.reload();
+  await send(page, '!config');
+  await expect(field).toHaveValue('5');
+  await field.fill('7');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(async () => (await rpc(page, { state: {} })).state?.swarmConcurrency).toBe(7);
+  await dialog.getByRole('switch', { name: 'Swarm', exact: true }).click();
+  await expect(field).toBeDisabled();
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(async () => !!(await rpc(page, { state: {} })).state?.swarm).toBe(false);
+});
+
+test('Swarm shows two live assignments across reload and lets the parent stop them', async ({
   server: fixture,
   page,
 }) => {
@@ -129,10 +161,16 @@ test('Swarm stays with the selected conversation and toggles without starting wo
   await workspaceButton(page, 'alpha').click();
   await send(page, '!swarm');
   await expect(page).toHaveURL(/\/c\/session_/);
-  const mode = page.getByTestId('execution-status').getByText('Swarm', { exact: true });
-  await expect(mode).toBeVisible();
+  const mode = page.getByTestId('swarm-status');
+  await expect(mode).toContainText('준비됨');
+  await send(page, 'SWARM_DASHBOARD_FIXTURE');
+  await expect(mode).toContainText('Inspect the API');
+  await expect(mode).toContainText('Review the tests');
   await page.reload();
-  await expect(mode).toBeVisible();
+  await expect(mode.getByText('응답 생성 중', { exact: true })).toHaveCount(2);
+  const stop = page.getByRole('button', { name: '작업 중지', exact: true });
+  await stop.click();
+  await expect(stop).toBeHidden();
   await send(page, '!swarm');
   await expect(mode).toHaveCount(0);
 });

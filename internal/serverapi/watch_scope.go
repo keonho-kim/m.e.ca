@@ -21,7 +21,7 @@ type bodyScope struct {
 
 func globalEvent(kind string) bool {
 	switch kind {
-	case "mcp_input", "swarm_changed", "file_references_changed", "request_started", "request_finished", "draft_reset", "session_deleted", "session_opened", "session_closed", "settings_changed", "usage", "usage_progress":
+	case "mcp_input", "file_references_changed", "request_started", "request_finished", "draft_reset", "session_deleted", "session_opened", "session_closed", "settings_changed", "usage", "usage_progress":
 		return true
 	default:
 		return false

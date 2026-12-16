@@ -30,7 +30,7 @@ func Semantic(code string) string {
 		return OperationFailed
 	case PathNotFound:
 		return NotFound
-	case TeamCommandPending, TeamContributionRequired, TeamFeedbackPending, SessionClosed:
+	case TeamCommandPending, TeamFeedbackPending, SessionClosed:
 		return FailedPrecondition
 	case OutputTruncated, DiagnosticRecordLimitCode:
 		return ResourceExhausted

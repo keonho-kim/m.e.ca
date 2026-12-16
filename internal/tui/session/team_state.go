@@ -6,10 +6,12 @@ package session
 
 import (
 	teamview "github.com/keonho-kim/meca/internal/tui/chat/team"
+	"github.com/keonho-kim/meca/internal/tui/view"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
 type teamMode struct {
+	hud                          view.SwarmHUD
 	swarm                        bool
 	enabled, active, skipInitial bool
 	view                         teamview.State
@@ -24,7 +26,7 @@ func (t *teamMode) begin() {
 func (t *teamMode) finish(output *viewport.View) { t.view.Finish(output); t.active = false }
 func (a *app) toggleTeam() {
 	if a.team.swarm {
-		a.stopNotice = "Turn off Swarm with !swarm first"
+		a.stopNotice = a.language.Text("Disable Swarm first")
 		return
 	}
 	value := !a.team.enabled
@@ -46,10 +48,7 @@ func (a *app) toggleTeam() {
 	a.stopNotice = text
 }
 func (a *app) teamCaption() string {
-	if a.team.swarm {
-		return "Swarm"
-	}
-	if !a.team.enabled && !a.team.active {
+	if a.team.swarm || !a.team.enabled && !a.team.active {
 		return ""
 	}
 	label := a.language.Text("Team")

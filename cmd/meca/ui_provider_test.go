@@ -108,9 +108,10 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 		}
 		hold := strings.Contains(text, "HOLD_FIXTURE")
 		writeFixture := strings.Contains(text, "EFFECT_FIXTURE")
+		delegate := strings.Contains(text, "SWARM_DASHBOARD_FIXTURE")
 		for _, message := range request.Messages {
 			if message.Role == "tool" {
-				writeFixture = false
+				writeFixture, delegate = false, false
 			}
 		}
 		if len(text) > 256 {
@@ -150,6 +151,10 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 				}
 			}
 			sequence.reply(w, r, tools)
+			return
+		}
+		if delegate {
+			uiSwarmReply(w)
 			return
 		}
 		if writeFixture {

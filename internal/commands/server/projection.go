@@ -109,6 +109,11 @@ func eventBytes(value Event) int {
 	// backing slices and small allocations rather than replacing text accounting.
 	n := 1024 + len(value.Cursor) + len(value.Session) + len(value.Task) + len(value.Status) + len(value.Error)
 	n += len(value.Workspace) + len(value.MutationKey)
+	if value.Assignments != nil {
+		for _, a := range value.Assignments.Rows {
+			n += 144 + len(a.ID) + len(a.Time) + len(a.Title) + len(a.Status) + len(a.Mode) + len(a.Phase) + len(a.Tool) + len(a.Progress)
+		}
+	}
 	if value.Outcome != nil {
 		n += len(value.Outcome.Status) + len(value.Outcome.Reason)
 	}

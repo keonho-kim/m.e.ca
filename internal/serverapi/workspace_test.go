@@ -61,6 +61,15 @@ func TestWorkspaceSessionIsolationAndDiscovery(t *testing.T) {
 	if updated.GetState().GetLanguage() != language {
 		t.Fatal(updated)
 	}
+	saveLimit := func(n int32) *v1.Reply {
+		return nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_SetSettings{SetSettings: &v1.SettingsRequest{SessionId: first, SwarmConcurrency: &n}}})
+	}
+	if reply := saveLimit(6); reply.GetError() == nil {
+		t.Fatal(reply)
+	}
+	if reply := saveLimit(9); reply.GetError() == nil || f.app.State().SwarmConcurrency != 4 {
+		t.Fatal(reply)
+	}
 	caps := nativeCommand(t, transport, &v1.Command{Operation: &v1.Command_Capabilities{Capabilities: &v1.Empty{}}}).GetCapabilities()
 	if caps.GetInputImages() != 8 || caps.GetImageBytes() != 64<<20 || caps.GetApiVersion() != "meca.v1" {
 		t.Fatal(caps)

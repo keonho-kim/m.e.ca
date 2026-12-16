@@ -19,6 +19,7 @@ import (
 )
 
 type execution struct {
+	releaseSlot             func()
 	repetition              repetition
 	context                 contextState
 	code                    *codeExecution

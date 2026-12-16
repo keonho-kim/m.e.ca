@@ -1,4 +1,4 @@
-// Purpose: Honor operator-selected task concurrency above eight without preallocating by the configured maximum.
+// Purpose: Verify task admission above eight while local model calls queue independently.
 // Pattern: Channel-controlled native execution and wire contract tests.
 // Usage: go test -race ./internal/serverapi -run 'TestConcurrentTasksAboveEight|TestConcurrencyState'.
 // Related: internal/commands/server/service.go, internal/commands/server/task_registry.go, api/meca/v1/state.proto.
@@ -19,11 +19,14 @@ import (
 
 func TestConcurrentTasksAboveEightHonorConfiguredCapacity(t *testing.T) {
 	const limit = 9
-	started := make(chan struct{}, limit)
-	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, _ func(model.Event) error) error {
-		started <- struct{}{}
-		<-ctx.Done()
-		return ctx.Err()
+	release := make(chan struct{})
+	f := newFixture(t, generateFunc(func(ctx context.Context, _ model.Request, emit func(model.Event) error) error {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-release:
+			return emit(model.Event{Delta: "done", Done: true})
+		}
 	}), limit)
 	var tasks []server.Task
 	for i := range limit {
@@ -31,13 +34,6 @@ func TestConcurrentTasksAboveEightHonorConfiguredCapacity(t *testing.T) {
 		tasks = append(tasks, task)
 	}
 	ctx := deadline(t)
-	for range limit {
-		select {
-		case <-started:
-		case <-ctx.Done():
-			t.Fatal(ctx.Err())
-		}
-	}
 	state := f.app.State()
 	if state.Concurrency != limit || len(state.Tasks) != limit {
 		t.Fatal("configured tasks were not running", state.Concurrency, len(state.Tasks))
@@ -45,9 +41,10 @@ func TestConcurrentTasksAboveEightHonorConfiguredCapacity(t *testing.T) {
 	if _, err := f.app.Start(ctx, state.Session.ID, "capacity-overflow", "wait"); faults.Code(err) != diagcatalog.ResourceExhausted {
 		t.Fatal("operator limit was ignored", err)
 	}
+	close(release)
 	for _, task := range tasks {
-		if err := f.app.Cancel(task.ID); err != nil {
-			t.Fatal(err)
+		if result := waitNativeTask(t, ctx, f.app, task.ID, state.Cursor); result.Status != "answered" {
+			t.Fatal(result.Status, result.Error)
 		}
 	}
 }

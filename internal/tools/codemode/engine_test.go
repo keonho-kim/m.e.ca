@@ -125,6 +125,21 @@ func TestRuntimeFailureRetainsOneCompletedHostCall(t *testing.T) {
 	}
 }
 
+func TestUnboundToolFeedbackRespectsAvailableCapabilities(t *testing.T) {
+	defs := []toolapi.Definition{{Name: "load_skill"}}
+	for _, tc := range []struct{ code, hint string }{
+		{`return await load_skill({id:"meca:backend"})`, "tools.load_skill("},
+		{`return describe("load_skill")`, "catalog.describe"},
+		{`return await write_file({})`, ""},
+	} {
+		result, err := Run(t.Context(), tc.code, defs, nil)
+		if err == nil || result.Calls != 0 || !strings.Contains(err.Error(), "ReferenceError") ||
+			!strings.Contains(err.Error(), tc.hint) || strings.Contains(err.Error(), "tools.write_file") {
+			t.Fatalf("%s: calls=%d error=%v", tc.code, result.Calls, err)
+		}
+	}
+}
+
 func TestRuntimeHasNoAmbientHostCapabilities(t *testing.T) {
 	result, err := Run(t.Context(), `return [typeof process, typeof require, typeof fetch, typeof std, typeof os, typeof console];`, nil, nil)
 	if err != nil || string(result.Value) != `["undefined","undefined","undefined","undefined","undefined","undefined"]` {

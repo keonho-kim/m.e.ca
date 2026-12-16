@@ -26,7 +26,7 @@ func TestRequestBudget(t *testing.T) {
 
 func TestSharedAdmissionCancellationDoesNotConsumeLocalCall(t *testing.T) {
 	s := &execution{limits: Limits{MaxModelCalls: 1}, runner: Runner{
-		AdmitModel: func(ctx context.Context) (bool, error) { return false, ctx.Err() },
+		AdmitModel: func(ctx context.Context, _ func()) (bool, error) { return false, ctx.Err() },
 	}}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

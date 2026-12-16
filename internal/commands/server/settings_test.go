@@ -1,4 +1,4 @@
-// Purpose: Verify model settings after committed or uncertain writes.
+// Purpose: Verify settings after committed, partial or uncertain writes.
 // Pattern: Feature-level behavior tests.
 // Usage: go test ./internal/commands/server.
 // Related: internal/commands/server/service.go, internal/config/settings.go, internal/commands/server/settings.go.
@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/commands/conversation"
+	"github.com/keonho-kim/meca/internal/commands/teamrequest"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/provider/connection"
@@ -92,5 +93,32 @@ func TestUncertainModelSaveInvalidatesLiveConnection(t *testing.T) {
 	}
 	if previousClosed.Load() != 1 || candidateClosed.Load() != 1 {
 		t.Fatal("connection owner not released", previousClosed.Load(), candidateClosed.Load())
+	}
+}
+
+func TestSwarmSettingsPartialSave(t *testing.T) {
+	s := detailFixture(&detailHistory{}, &credentials.Vault{})
+	defer s.Close()
+	c := s.conversations.conversation
+	c.Team = &teamrequest.Service{Spawn: func(context.Context, string, string, string) (teamrequest.Worker, error) {
+		panic("unexpected execution")
+	}}
+	s.options.Config = config.Defaults()
+	failure := errors.New("write failed")
+	s.options.UpdateConfig = func(context.Context, func(*config.Config)) (config.Config, error) { return config.Config{}, failure }
+	patch := ExecutionSettings{Swarm: new(true), SwarmConcurrency: new(int32(7))}
+	if _, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); !errors.Is(err, failure) {
+		t.Fatal(err)
+	}
+	if state := s.State(); !state.Swarm || state.SwarmConcurrency != config.DefaultSwarmConcurrency {
+		t.Fatal("reported preferences do not match committed values")
+	}
+	s.options.UpdateConfig = func(_ context.Context, apply func(*config.Config)) (config.Config, error) {
+		cfg := s.options.Config
+		apply(&cfg)
+		return cfg, nil
+	}
+	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); err != nil || !state.Swarm || state.SwarmConcurrency != 7 {
+		t.Fatal(state.SwarmConcurrency, err)
 	}
 }

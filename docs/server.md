@@ -16,7 +16,7 @@ Use `server` or `full` for the API. Only `full` includes `--ui`. Pass the projec
 | --- | --- |
 | `--listen IP:port` | Bind to `127.0.0.1:8787` by default. |
 | `--session ID` | Select a saved conversation in the startup project. |
-| `--concurrency N` | Limit active tasks across workspaces. The default is one. Each session runs at most one task at a time. |
+| `--concurrency N` | Limit active tasks across workspaces. The default is one. Each session runs at most one task at a time. Admitted tasks can wait for a [model slot](configuration.md#resource-limits). |
 | `--protocol` | Choose `sse` (default), `socket` or `grpc`. HTTP commands and SSE remain available. |
 | `--external-host` | Allow trusted applications to register [model and tool catalogs](host.md). |
 
@@ -63,13 +63,18 @@ The [command](../api/meca/v1/control.proto), [reply](../api/meca/v1/state.proto)
 
 ### Execution mode
 
-Set one option per command. For an idle conversation, enable [Swarm](usage.md#swarm-mode) with the following request.
+Send only changed execution settings for the target session. An idle conversation can enable [Swarm](usage.md#swarm-mode) and set its global concurrency limit in one request.
 
 ```json
-{"setSettings":{"sessionId":"<session-id>","swarm":true}}
+{"setSettings":{"sessionId":"<session-id>","swarm":true,"swarmConcurrency":4}}
 ```
 
-Set `swarm` to `false` to restore the Team preference. Set `team` separately while Swarm is off. Read `state.swarm`, `state.team` and `state.assignments` to display the current mode and assignment labels. A Swarm parent uses one server task slot. Cancelling it also stops active children.
+- Set `swarmConcurrency` (1–8) while the resulting mode is Swarm. Set `team` while the resulting mode is not Swarm. Turning Swarm off restores the Team preference. Send `language` separately.
+- The response contains the saved state. Session modes commit together in SQLite. The global limit commits separately in the configuration file. If the global write fails, the mode remains saved. Refresh state before retrying only the missing change.
+- `settings_changed` events with `preferences` provide the session mode flags and any updated global limit. Other settings events require a refresh.
+- `state.assignments` contains structured rows with `id`, `revision`, `status`, `time`, `mode`, `title` and optional `phase`, `tool` and `progress`. Phases include `model`, `tool`, `waiting` for a model slot, `dependency` and `memory`.
+- Apply `swarm_changed.assignmentUpdate` in cursor order. When `replace` is true, replace the visible assignments with `rows`. Otherwise update the matching ID, ignore older or equal revisions and reload the session snapshot for an unknown row or skipped revision.
+- A Swarm parent uses one server task slot. Cancelling it also stops active children.
 
 Send `{"sessionUsage":{"sessionId":"<session-id>"}}` to read persisted totals in `usage`. Totals include recorded child usage. The provider can report cache reads, cache writes and cost.
 

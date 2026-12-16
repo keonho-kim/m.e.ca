@@ -6,6 +6,8 @@ package codemode
 
 import toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 
+const modelInputDeclaration = "type ModelInput<T> = never; // T goes to the next model decision.\n"
+
 func writeCatalogPrelude(out catalogWriter, tools []toolapi.Definition) {
 	var skills, shell bool
 	var declaration string
@@ -30,9 +32,9 @@ Additional guide: await tools.read_skill_file({id, path}) with the exact candida
 More choices: return await tools.list_skills({})
 `)
 		if shell {
-			out.WriteString("Use skill readers for project and installed skills. Reserve execute_command for ordinary files and commands.\n")
+			out.WriteString("Use skill readers for project and installed skills. Reserve tools.execute_command for ordinary files and commands.\n")
 		}
 	}
-	out.WriteString("type ModelInput<T> = never; // T goes to the next model decision.\n")
+	out.WriteString(modelInputDeclaration)
 	out.WriteString(declaration)
 }

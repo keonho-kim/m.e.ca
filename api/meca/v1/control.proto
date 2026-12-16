@@ -120,7 +120,7 @@ message ModelRequest {
   // Explicitly updates the global default. Mutually exclusive with session_id.
   bool default_model = 9;
 }
-message SettingsRequest { reserved 1; optional bool team = 2; string session_id = 3; optional string language = 4; optional bool swarm = 5; }
+message SettingsRequest { reserved 1; optional bool team = 2; string session_id = 3; optional string language = 4; optional bool swarm = 5; optional int32 swarm_concurrency = 6; }
 message StartRequest {
   HostContext host_context = 6;
   string session_id = 1;

@@ -3,7 +3,7 @@
 // Usage: Composer, header and settings shortcuts call these functions.
 // Related: internal/commands/browser.go, webui/src/pages/workspace/model/store.ts.
 import { reportError } from '@/entities/server-session';
-import { changed } from '@/pages/workspace/api/queries';
+import { savePreferences } from '@/pages/workspace/api/execution-state';
 import {
   emptyInput,
   type Target,
@@ -29,8 +29,7 @@ export function view(mode: 'chat' | 'files' | 'skills', path?: string) {
 }
 export async function team(target: Target, value: boolean) {
   if (!target.session) throw failure('no_session');
-  await call(target.workspace, { setSettings: { sessionId: target.session, team: value } });
-  changed(target);
+  await savePreferences(target, { team: value });
 }
 export async function command(
   target: Target,
@@ -70,10 +69,7 @@ export async function command(
     case 'swarm': {
       destination = await prepareSession(async (next) => {
         const snapshot = await call(next.workspace, { state: { sessionId: next.session } });
-        await call(next.workspace, {
-          setSettings: { sessionId: next.session, swarm: !snapshot.state.swarm },
-        });
-        changed(next);
+        await savePreferences(next, { swarm: !snapshot.state.swarm });
       });
       break;
     }

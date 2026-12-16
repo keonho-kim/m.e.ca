@@ -1,6 +1,6 @@
 // Purpose: Own code execution, its native dialogue pair and final model-facing result.
 // Pattern: Request-owned orchestration with nested durable effects.
-// Usage: The decision loop dispatches only validated codemode calls here.
+// Usage: The decision loop dispatches validated model calls here.
 // Related: internal/agent/run/code_dispatch.go, internal/agent/run/code_result.go.
 package run
 
@@ -52,7 +52,7 @@ type codeExecution struct {
 	fallback            codeFallback
 }
 
-func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, calls []validatedCall, observedThrough int) error {
+func (s *execution) executeModelCalls(ctx context.Context, reply modelapi.Response, calls []validatedCall, observedThrough int) error {
 	reply.Calls = make([]toolapi.Call, len(calls))
 	for i := range calls {
 		reply.Calls[i] = calls[i].call
@@ -64,6 +64,10 @@ func (s *execution) codeActions(ctx context.Context, reply modelapi.Response, ca
 		if err := s.emit(runrecord.Event{Kind: "progress", Text: reply.Text}); err != nil {
 			return err
 		}
+	}
+	if len(calls) == 1 && calls[0].call.Name == "delegate" {
+		s.acknowledgeObservations(observedThrough)
+		return s.delegate(ctx, calls)
 	}
 	for i, call := range calls {
 		err := s.executeCode(ctx, call.call, observedThrough)

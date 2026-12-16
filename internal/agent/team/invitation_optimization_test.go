@@ -101,7 +101,7 @@ func TestInvitationTimingUsesOneIdentifierWithoutWorkText(t *testing.T) {
 		t.Fatalf("invite failed: %v %v", result, err)
 	}
 	peer := &Peer{ID: result["member_name"].(string), room: r}
-	if allowed, err := peer.AdmitModel(t.Context()); !allowed || err != nil {
+	if allowed, err := peer.AdmitModel(t.Context(), nil); !allowed || err != nil {
 		t.Fatal("invitee could not use its first call", err)
 	}
 	if err := sink.Close(); err != nil {

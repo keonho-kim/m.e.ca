@@ -42,9 +42,27 @@ func summary(d tool.Definition) string {
 }
 
 func writeHelp(out catalogWriter, d tool.Definition) {
+	if d.Native && strings.Contains(d.ResultType, "ModelInput<") {
+		out.WriteString(modelInputDeclaration)
+	}
 	out.WriteString(d.ResultDeclaration)
-	writeToolDocumentation(out, d)
-	writeSignature(out, d)
+	out.WriteString("declare const tools: {\n")
+	writeEntry(out, d, true)
+	out.WriteString("};")
+}
+
+// Only strip access syntax that the catalog emits. Never evaluate a lookup.
+func lookupName(value string) string {
+	value = strings.TrimSpace(value)
+	if name, ok := strings.CutPrefix(value, "tools."); ok {
+		return name
+	}
+	if key, ok := strings.CutPrefix(value, `tools["`); ok {
+		if name, ok := strings.CutSuffix(key, `"]`); ok {
+			return name
+		}
+	}
+	return value
 }
 
 func lookup(defs []tool.Definition) func([]any) (any, error) {
@@ -59,6 +77,7 @@ func lookup(defs []tool.Definition) func([]any) (any, error) {
 			return nil, fault.New(diag.ResourceExhausted, diag.CodeResourceLimit, "catalog lookup")
 		}
 		remaining--
+		q = lookupName(q)
 		if args[0] == "describe" {
 			for _, d := range defs {
 				if d.Name == q {
@@ -93,6 +112,9 @@ func lookup(defs []tool.Definition) func([]any) (any, error) {
 		query := searchmatch.NewToolQuery[string](q, len(defs))
 		for i, d := range defs {
 			query.Consider(d.Name, d.Name, searchText[i], params[i])
+		}
+		for i, name := range query.Matches {
+			query.Matches[i] = Reference(name)
 		}
 		data, err := json.Marshal(query.Matches)
 		return string(data), err
