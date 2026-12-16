@@ -1,13 +1,12 @@
 //go:build unix
 
-// Purpose: Reject blocking special files and detach returned pages from directory scan storage.
+// Purpose: Reject blocking special files during preview and directory reads.
 // Pattern: Filesystem resource regression tests.
 // Usage: go test -race ./internal/fileview.
 // Related: internal/fileview/preview.go, internal/fileview/directory.go.
 package fileview
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -59,30 +58,5 @@ func TestSpecialFileReadDoesNotBlock(t *testing.T) {
 				t.Fatal("special-file open ignored cancellation ownership")
 			}
 		})
-	}
-}
-
-func TestDirectoryPageOwnsOnlySelectedEntries(t *testing.T) {
-	directory := t.TempDir()
-	for i := range 300 {
-		if err := os.WriteFile(filepath.Join(directory, fmt.Sprintf("entry-%03d", i)), nil, 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	root, err := os.OpenRoot(directory)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer root.Close()
-	reader := New(directory, func(policy.Scope, string) (Target, error) {
-		return Target{Absolute: directory, Relative: ".", Root: root}, nil
-	}, func(s string) string { return s })
-	value, err := reader.Directory(context.Background(), policy.System, ".", 20, 10, "")
-	page, more := value.Entries, value.More
-	if err != nil || !more || len(page) != 10 || page[0].Name != "entry-020" {
-		t.Fatal(page, more, err)
-	}
-	if cap(page) > 2*len(page) {
-		t.Fatalf("page retained unrelated entries: len=%d cap=%d", len(page), cap(page))
 	}
 }

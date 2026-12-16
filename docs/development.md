@@ -81,11 +81,10 @@ bun run --cwd webui verify
 bun run --cwd webui dev
 ```
 
-For browser checks, build the embedded UI and install the matching Playwright browser. Use `playwright install` without a browser name for all supported engines.
+Build the embedded UI before running browser checks. The Chromium project uses a standard local Chrome Stable installation when available. CI and runs with `PLAYWRIGHT_BROWSERS_PATH` use Playwright-managed browsers. Missing managed browsers are downloaded on first use, so a cold cache requires network access.
 
 ```sh
 sh scripts/test/check.sh web
-bun run --cwd webui playwright install --no-shell chromium
 sh scripts/test/check.sh browser
 ```
 

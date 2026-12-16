@@ -42,9 +42,13 @@ func TestDirectorySnapshotRevisionAndCurrentVisibility(t *testing.T) {
 	if err != nil || first.Revision == "" || !first.More {
 		t.Fatal(first, err)
 	}
+	next, err := reader.Directory(t.Context(), settings, ".", 1, 1, first.Revision)
+	if err != nil || next.More || len(next.Entries) != 1 || next.Entries[0].Name != "two" {
+		t.Fatal(next, err)
+	}
 	first.Entries[0].Name = "caller mutation"
 	second, err := reader.Directory(t.Context(), settings, ".", 0, 2, first.Revision)
-	if err != nil || second.Entries[0].Name != "one" {
+	if err != nil || len(second.Entries) != 2 || second.Entries[0].Name != "one" {
 		t.Fatal(second, err)
 	}
 	denied = true

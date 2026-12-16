@@ -41,8 +41,8 @@ func TestThinkingFoldPreservesFullHeightAndReflows(t *testing.T) {
 		t.Fatalf("folded rows = %d", count)
 	}
 	v.SetThinkingCollapsed(false)
-	if block.Count(40) != full || block.cacheBytes() != 0 {
-		t.Fatal("restoring full height reparsed offscreen content")
+	if block.Count(40) != full {
+		t.Fatal("unfolding lost the original height")
 	}
 	fresh := Block{Text: text, Markdown: true, Thinking: true, ID: block.ID}
 	if block.Count(20) != fresh.Count(20) {

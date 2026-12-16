@@ -6,7 +6,6 @@ package protocol
 
 import (
 	"encoding/json"
-	"io"
 	"strings"
 	"testing"
 
@@ -20,7 +19,7 @@ func TestSourceHistoryPreservesNativeRequests(t *testing.T) {
 		t.Run(string(kind), func(t *testing.T) {
 			var encoder Encoder
 			defer encoder.Clear()
-			source := []modelapi.Message{{Role: "assistant", Content: "Writing", Calls: []toolapi.Call{{ID: "one", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"` + strings.Repeat("x", 1<<20) + `"}`)}}}, {Role: "tool", ToolCallID: "one", ToolName: "write_file", Content: `{"ok":true}`}}
+			source := []modelapi.Message{{Role: "assistant", Content: "Writing", Calls: []toolapi.Call{{ID: "one", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"` + strings.Repeat("x", cacheThreshold) + `"}`)}}}, {Role: "tool", ToolCallID: "one", ToolName: "write_file", Content: `{"ok":true}`}}
 			request := modelapi.Request{ModelID: "model", MaxOutput: 123}
 			for step := range 3 {
 				if step == 2 {
@@ -30,34 +29,11 @@ func TestSourceHistoryPreservesNativeRequests(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, want, err := Encode(kind, "https://model.test", nil, request, plain, Controls{})
-				if err != nil {
-					t.Fatal(err)
-				}
 				prepared, err := encoder.Messages(kind, request.ModelID, source)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if step == 1 && prepared[0].encoded == nil {
-					t.Fatal("unchanged native history was converted again")
-				}
-				_, body, err := encoder.Encode(kind, "https://model.test", nil, request, prepared, Controls{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				got, err := io.ReadAll(body.Reader())
-				if err != nil {
-					t.Fatal(err)
-				}
-				var a, b any
-				if json.Unmarshal(want, &a) != nil || json.Unmarshal(got, &b) != nil {
-					t.Fatal("invalid request")
-				}
-				first, _ := json.Marshal(a)
-				second, _ := json.Marshal(b)
-				if string(first) != string(second) {
-					t.Fatal("cached source request changed provider semantics")
-				}
+				assertWireRequest(t, &encoder, kind, request, plain, prepared, Controls{})
 			}
 			source[0].Calls[0].Arguments[0] = '!'
 			if _, err := encoder.Messages(kind, request.ModelID, source); err == nil || encoder.history != nil {

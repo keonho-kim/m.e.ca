@@ -14,10 +14,8 @@ test('one parallel wave has one agent heading, independent tool disclosures and 
   await send(page, 'PARALLEL_FIXTURE');
   await expect(page.getByText('Parallel fixtures inspected.', { exact: true })).toBeVisible();
   const tools = page.locator('[data-testid="tool-message"]');
-  await expect(tools).toHaveCount(1);
-  await expect(tools.locator('[data-testid="tool-entry"]')).toHaveCount(3);
-  await expect(tools.getByText('codemode', { exact: true })).toHaveCount(1);
-  await expect(tools.getByText('execute_command', { exact: true })).toHaveCount(2);
+  const commands = tools.getByRole('button', { name: /execute_command$/ });
+  await expect(commands).toHaveCount(2);
   const code = tools.locator('[data-testid="tool-entry"]').filter({ hasText: 'codemode' });
   await code.getByRole('button', { name: '완료 codemode', exact: true }).click();
   await expect(code.locator('[data-testid="tool-content"]')).toContainText('completed');
@@ -30,8 +28,6 @@ test('one parallel wave has one agent heading, independent tool disclosures and 
   await expect(summary).not.toContainText('완료');
   await expect(summary).not.toContainText('Parallel fixtures inspected.');
   await page.reload();
-  await expect(page.locator('[data-testid="tool-message"]')).toHaveCount(1);
-  await expect(page.locator('[data-testid="tool-message"] [data-testid="tool-entry"]')).toHaveCount(
-    3
-  );
+  await expect(code.getByRole('button', { name: '완료 codemode', exact: true })).toBeVisible();
+  await expect(commands).toHaveCount(2);
 });

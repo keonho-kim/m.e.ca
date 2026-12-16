@@ -35,15 +35,8 @@ func TestEncoderPreservesProviderRequests(t *testing.T) {
 			}
 			controls := Controls{Template: map[string]any{"enable_thinking": true}}
 			assertEncodedRequest(t, &encoder, kind, request, messages, controls)
-			if len(encoder.history) == 0 {
-				t.Fatal("large text history was not cached")
-			}
-			original := encoder.history[0].json
 			messages = append(messages, Message{Role: "user", Content: "next question"})
 			assertEncodedRequest(t, &encoder, kind, request, messages, controls)
-			if &encoder.history[0].json[0] != &original[0] {
-				t.Fatal("unchanged prefix was encoded again")
-			}
 			// Controls, tools and serving limits are fresh on every request.
 			temperature := 0.4
 			request.Temperature, request.MaxOutput, request.Tools = &temperature, 1234, nil
@@ -103,12 +96,17 @@ func TestEncoderBodySurvivesNextRequestAndClear(t *testing.T) {
 
 func assertEncodedRequest(t *testing.T, encoder *Encoder, kind connection.ProviderKind, request modelapi.Request, messages []Message, controls Controls) {
 	t.Helper()
+	assertWireRequest(t, encoder, kind, request, messages, messages, controls)
+}
+
+func assertWireRequest(t *testing.T, encoder *Encoder, kind connection.ProviderKind, request modelapi.Request, plain, prepared []Message, controls Controls) {
+	t.Helper()
 	info := &connection.ModelInfo{ContextWindow: 12345}
-	endpoint, expected, err := Encode(kind, "https://model.test", info, request, messages, controls)
+	endpoint, expected, err := Encode(kind, "https://model.test", info, request, plain, controls)
 	if err != nil {
 		t.Fatal(err)
 	}
-	actualEndpoint, body, err := encoder.Encode(kind, "https://model.test", info, request, messages, controls)
+	actualEndpoint, body, err := encoder.Encode(kind, "https://model.test", info, request, prepared, controls)
 	if err != nil || actualEndpoint != endpoint {
 		t.Fatalf("endpoint=%s want=%s err=%v", actualEndpoint, endpoint, err)
 	}

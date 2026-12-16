@@ -15,7 +15,7 @@ export default defineConfig({
   timeout: 60000,
   reporter: [['line'], ['./e2e/required.ts']],
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium', channel: 'chromium' } },
+    { name: 'chromium', use: { browserName: 'chromium' } },
     { name: 'firefox', use: { browserName: 'firefox' }, testMatch: portable },
     { name: 'webkit', use: { browserName: 'webkit' }, testMatch: portable },
   ],

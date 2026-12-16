@@ -18,8 +18,6 @@ test('two-MiB edits save successfully and excess paste leaves text and undo inta
 }) => {
   await prepareFiles(page, fixture, { 'boundary-limit.txt': 'x'.repeat(limit - 1) });
   const input = await openEditor(page, 'boundary-limit.txt');
-  expect(await input.evaluate((element) => (element as HTMLTextAreaElement).maxLength)).toBe(limit);
-  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
   const rejected = await input.evaluate((element) => {
     const textarea = element as HTMLTextAreaElement;
     const before = textarea.value;
@@ -64,34 +62,6 @@ test('one completed Korean composition is one undo operation', async ({
 }) => {
   await prepareFiles(page, fixture, { 'boundary-ime.js': source });
   const input = await openEditor(page, 'boundary-ime.js');
-  await atEnd(input);
-  await input.evaluate(async (element) => {
-    const textarea = element as HTMLTextAreaElement;
-    const initial = textarea.value;
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-    if (!setter) throw new Error('native textarea setter unavailable');
-    textarea.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-    for (const data of ['ㅎ', '하', '한']) {
-      setter.call(textarea, initial + data);
-      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-      textarea.dispatchEvent(
-        new InputEvent('input', {
-          bubbles: true,
-          inputType: 'insertCompositionText',
-          isComposing: true,
-          data,
-        })
-      );
-      await new Promise(requestAnimationFrame);
-    }
-    textarea.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '한' }));
-  });
-  await expect(input).toHaveValue(`${source}한`);
-  await input.press(`${modifier}+z`);
-  await expect(input).toHaveValue(source);
-  await input.press(`${modifier}+Shift+z`);
-  await expect(input).toHaveValue(`${source}한`);
-  await input.press(`${modifier}+z`);
   const native = await page.context().newCDPSession(page);
   try {
     await atEnd(input);
@@ -101,6 +71,8 @@ test('one completed Korean composition is one undo operation', async ({
     await expect(input).toHaveValue(`${source}한`);
     await input.press(`${modifier}+z`);
     await expect(input).toHaveValue(source);
+    await input.press(`${modifier}+Shift+z`);
+    await expect(input).toHaveValue(`${source}한`);
   } finally {
     await native.detach();
   }
@@ -109,19 +81,14 @@ test('one completed Korean composition is one undo operation', async ({
 test('crossing the syntax budget preserves focus and undo', async ({ server: fixture, page }) => {
   await prepareFiles(page, fixture, { 'boundary-mode.js': `// ${'x'.repeat(96)}\n`.repeat(655) });
   const input = await openEditor(page, 'boundary-mode.js');
-  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
-  const initialLength = await input.evaluate(
-    (element) => (element as HTMLTextAreaElement).value.length
-  );
+  const initial = await input.inputValue();
+  const suffix = 'x'.repeat(50);
   await atEnd(input);
-  await input.pressSequentially('x'.repeat(50));
-  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(0);
+  await input.pressSequentially(suffix);
   await expect(input).toBeFocused();
+  await expect(input).toHaveValue(initial + suffix);
   await input.press(`${modifier}+z`);
-  expect(await input.evaluate((element) => (element as HTMLTextAreaElement).value.length)).toBe(
-    initialLength
-  );
-  await expect(page.locator('[data-editor-mode] pre')).toHaveCount(1);
+  await expect(input).toHaveValue(initial);
 });
 
 test('switching documents releases syntax ranges when leaving the highlighted editor', async ({

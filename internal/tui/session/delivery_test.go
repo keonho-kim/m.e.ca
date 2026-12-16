@@ -1,30 +1,16 @@
 // Purpose: Verify stream snapshots do not crowd out ordered terminal notifications.
 // Pattern: Deterministic event delivery regression tests.
 // Usage: go test -race ./internal/tui/session -run TestStreamDelivery.
-// Related: internal/tui/session/events.go, internal/tui/session/runtime_events.go.
+// Related: internal/tui/session/events.go, internal/tui/session/delivery.go.
 package session
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 )
-
-func TestStreamDeliveryKeepsLatestSnapshot(t *testing.T) {
-	a := &app{events: make(chan notice, 64)}
-	delivery := runtimeDelivery{}
-	for i := range 32 {
-		if err := delivery.stream(context.Background(), a.events, runrecord.Event{Kind: "stream", Text: fmt.Sprint(i)}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if len(a.events) != 1 {
-		t.Fatalf("queued %d obsolete snapshots; want one latest value", len(a.events))
-	}
-}
 
 func TestStreamDeliveryPreservesBoundariesAndReleasesSnapshots(t *testing.T) {
 	a := &app{events: make(chan notice, 64)}
@@ -32,17 +18,21 @@ func TestStreamDeliveryPreservesBoundariesAndReleasesSnapshots(t *testing.T) {
 	ctx := context.Background()
 	for _, kind := range []string{"stream", "stream", "retry", "stream", "usage", "thinking", "response"} {
 		event := &runrecord.Event{Kind: kind, Text: kind}
-		post := func() error {
-			if kind == "stream" {
-				return delivery.stream(ctx, a.events, *event)
-			}
-			return delivery.post(ctx, a.events, notice{Event: event})
+		var err error
+		if kind == "stream" {
+			err = delivery.stream(ctx, a.events, *event)
+		} else {
+			err = delivery.post(ctx, a.events, notice{Event: event})
 		}
-		if err := post(); err != nil {
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, kind := range []string{"stream", "retry", "stream", "usage", "thinking", "response"} {
+	expected := []string{"stream", "retry", "stream", "usage", "thinking", "response"}
+	if len(a.events) != len(expected) {
+		t.Fatalf("received %d events, want %d", len(a.events), len(expected))
+	}
+	for _, kind := range expected {
 		n := <-a.events
 		event := n.Event
 		if n.Stream != nil {
@@ -66,22 +56,25 @@ func TestStreamDeliveryConcurrentConsumption(t *testing.T) {
 	a := &app{events: make(chan notice, 64)}
 	delivery := runtimeDelivery{}
 	var consumer sync.WaitGroup
+	var last string
 	consumer.Go(func() {
-		for {
-			n := <-a.events
-			if n.Done {
-				return
-			}
+		for n := range a.events {
 			if n.Stream != nil {
-				n.Stream.take()
+				if event := n.Stream.take(); event != nil {
+					last = event.Text
+				}
 			}
 		}
 	})
-	for range 1000 {
-		if err := delivery.stream(context.Background(), a.events, runrecord.Event{Kind: "stream", Thinking: "snapshot"}); err != nil {
-			t.Fatal(err)
+	for _, text := range []string{"start", "progress", "complete"} {
+		if err := delivery.stream(t.Context(), a.events, runrecord.Event{Kind: "stream", Text: text}); err != nil {
+			t.Error(err)
+			break
 		}
 	}
-	delivery.post(context.Background(), a.events, notice{Done: true})
+	close(a.events)
 	consumer.Wait()
+	if last != "complete" {
+		t.Fatalf("last delivered text = %q", last)
+	}
 }

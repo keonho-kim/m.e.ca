@@ -54,7 +54,7 @@ func TestRunSummaryFollowsInterruptedDraft(t *testing.T) {
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Text: "partial answer", Thinking: "partial reasoning"})
 	a.receiveRuntime(&runrecord.Event{Statistics: &runrecord.Statistics{ElapsedMillis: 1000}})
 	a.receive(notice{Done: true, RunStatus: runrecord.Interrupted, Err: context.Canceled})
-	if len(a.chat.output.Blocks) != 3 || a.chat.output.Blocks[1].Markdown == false || !a.chat.output.Blocks[2].Centered || a.chat.runSummary != nil {
+	if len(a.chat.output.Blocks) != 3 || !a.chat.output.Blocks[1].Markdown || a.chat.runSummary != nil {
 		t.Fatalf("interrupted response ordering: %+v", a.chat.output.Blocks)
 	}
 	if strings.TrimSpace(a.chat.output.Blocks[1].Text) != "partial answer" || !strings.Contains(a.chat.output.Blocks[2].Text, "입력 — | 출력 —") {

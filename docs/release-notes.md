@@ -28,6 +28,10 @@ Each view retains up to 48 recent updates for the current batch. Scroll back to 
 - Large Code Mode results share storage across messages and events. Expand an entry to inspect its original content.
 - API clients should keep the assignment title from the initial snapshot or replacement batch when applying status updates. Reload the snapshot if a revision is missing. See the [server contract](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md#common-commands).
 
+## Run WebUI checks from source
+
+The Chromium test suite uses locally installed Chrome Stable when available. CI and runs with `PLAYWRIGHT_BROWSERS_PATH` use Playwright-managed browsers. The first run needs network access if a required browser is missing. This change does not affect MECA's browser tool.
+
 ## Upgrade existing installations
 
 Stop MECA, back up `~/.meca` and run `meca upgrade` with at least 1 GiB free on the state filesystem. The installer migrates supported sessions to one stored execution mode per conversation and preserves titles and pins. Conflicting mode settings stop the affected migration.

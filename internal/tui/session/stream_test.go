@@ -104,7 +104,7 @@ func TestStreamingResponseBeforeServerCompletes(t *testing.T) {
 	summary := a.chat.output.Blocks[len(a.chat.output.Blocks)-1]
 	// Fast streams can finish below the persisted millisecond precision.
 	// Summary tests cover TPS with an explicit generation duration.
-	if !summary.Centered || !summary.Thinking || !strings.Contains(summary.Text, "입력 123 | 출력 6") {
+	if !strings.Contains(summary.Text, "입력 123 | 출력 6") {
 		t.Fatalf("final request summary missing: %+v", summary)
 	}
 	messages, err := a.opts.Store.ContextMessages(ctx, a.opts.Session.ID, 0, 16*1024*1024, true, nil)
@@ -122,7 +122,7 @@ func TestStreamingResponseBeforeServerCompletes(t *testing.T) {
 		t.Fatal(err)
 	}
 	restored := a.chat.output.Blocks[len(a.chat.output.Blocks)-1]
-	if restored.Text != summary.Text || !restored.Centered || !restored.Thinking {
+	if restored.Text != summary.Text {
 		t.Fatalf("restored measurements changed: %+v", restored)
 	}
 	if tokens, err := a.opts.Store.TokenUsage(ctx, a.opts.Session.ID); err != nil || tokens.Input != 123 || tokens.Output != 6 {

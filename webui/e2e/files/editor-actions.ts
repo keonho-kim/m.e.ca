@@ -27,7 +27,6 @@ export async function openEditor(page: Page, filename: string) {
     name: new RegExp(`${filename.replaceAll('.', '\\.')}$`),
   });
   await expect(input).toBeVisible();
-  expect(await input.evaluate((node) => node.tagName)).toBe('TEXTAREA');
   return input;
 }
 export async function atEnd(input: Locator) {

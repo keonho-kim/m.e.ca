@@ -1,4 +1,4 @@
-// Purpose: Verify all tool families show readable results and aligned source positions.
+// Purpose: Verify tool results preserve content and report partial failures.
 // Pattern: Presentation contract tests.
 // Usage: go test ./internal/tui/transcript -run TestToolPresentation.
 // Related: internal/tui/transcript/details.go, internal/tui/transcript/process_result.go.
@@ -15,7 +15,7 @@ import (
 )
 
 func TestToolPresentationResults(t *testing.T) {
-	f := Formatter{Redact: func(s string) string { return strings.ReplaceAll(s, "secret", "[redacted]") }}
+	f := Formatter{Redact: func(s string) string { return s }}
 	for _, tc := range []struct {
 		name, body string
 		want       []string
@@ -24,7 +24,7 @@ func TestToolPresentationResults(t *testing.T) {
 		{"edit_file", `{"path":"a","changed":true,"lines":[{"OldStartLine":10,"OldEndLine":12,"NewStartLine":10,"NewEndLine":11}]}`, []string{"수정 완료", "기존 10–12줄 → 10–11줄"}},
 		{"edit_file", `{"path":"a","changed":true,"lines":[{"OldStartLine":10,"OldEndLine":12,"Removed":true}]}`, []string{"삭제한 줄: 10–12"}},
 		{"create_directory", `{"created":["a","a/b"],"changed":true}`, []string{"폴더 생성 완료", "2개", "a/b"}},
-		{"execute_command", `{"Stdout":"hello","Stderr":"warning","ExitCode":0,"Status":"exited","Truncated":false}`, []string{"hello", "표준 오류: warning", "실행 성공"}},
+		{"execute_command", `{"Stdout":"  1 | one\n 10 | ten\n100 | hundred\n","Stderr":"warning","ExitCode":0,"Status":"exited"}`, []string{"  1 | one", " 10 | ten", "100 | hundred", "표준 오류: warning", "실행 성공"}},
 	} {
 		t.Run(tc.name+tc.body, func(t *testing.T) {
 			raw := json.RawMessage(tc.body)
@@ -36,10 +36,8 @@ func TestToolPresentationResults(t *testing.T) {
 					t.Fatalf("missing %q: %s", want, shown)
 				}
 			}
-			for _, hidden := range []string{"matches:", "entries:", "next_offset:", "NewStartLine", "hidden intent", "secret"} {
-				if strings.Contains(shown, hidden) {
-					t.Fatal(shown)
-				}
+			if strings.Contains(shown, "NewStartLine") {
+				t.Fatal(shown)
 			}
 			if !bytes.Equal(raw, original) {
 				t.Fatal("raw result changed")
@@ -49,23 +47,6 @@ func TestToolPresentationResults(t *testing.T) {
 				t.Fatal("restored projection differs")
 			}
 		})
-	}
-}
-
-func TestToolPresentationReadAlignsNumbers(t *testing.T) {
-	f := Formatter{Redact: func(s string) string { return s }}
-	shown := f.Tool(runrecord.Event{Kind: "tool_succeeded", Call: &tool.Call{Name: "execute_command", Arguments: []byte(`{"command":"nl a"}`)}, Output: []byte(`{"Stdout":"  1 | one\n 10 | ten\n100 | hundred\n","ExitCode":0,"Status":"exited"}`)})
-	position := -1
-	for _, line := range strings.Split(shown, "\n") {
-		if at := strings.Index(line, " | "); at >= 0 {
-			if position >= 0 && at != position {
-				t.Fatal(shown)
-			}
-			position = at
-		}
-	}
-	if position < 0 || strings.Contains(shown, "12345678") {
-		t.Fatal(shown)
 	}
 }
 

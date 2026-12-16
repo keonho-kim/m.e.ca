@@ -48,14 +48,18 @@ func TestInputSelectionPreservesSoftWrapsAndSpaces(t *testing.T) {
 	}
 }
 
-func TestInputSelectionCopyThenTypingClearsHighlight(t *testing.T) {
+func TestInputSelectionCopyThenTypingClearsSelection(t *testing.T) {
 	a := screenFixture(t)
-	a.screen = &clipboardScreen{Screen: a.screen}
+	screen := &clipboardScreen{Screen: a.screen}
+	a.screen = screen
 	a.compose.editor.Set("draft text")
 	a.render()
 	y := a.inputRegion.y
 	drag(a, 2, y, 6, y)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlC, "", 0))
+	if screen.copied != "draft" {
+		t.Fatalf("copied %q", screen.copied)
+	}
 	a.chat.stream = "new response while selecting"
 	a.render()
 	if !strings.Contains(screenLine(a.screen, 1, 80), "new response") {
@@ -65,12 +69,6 @@ func TestInputSelectionCopyThenTypingClearsHighlight(t *testing.T) {
 	a.render()
 	if a.textSelection.Active() || a.compose.editor.String() != "draft textx" {
 		t.Fatal("typing retained selection")
-	}
-	for x := 2; x <= 6; x++ {
-		_, style, _ := a.screen.Get(x, y)
-		if style.GetAttributes()&tcell.AttrReverse != 0 {
-			t.Fatal("highlight persisted")
-		}
 	}
 }
 

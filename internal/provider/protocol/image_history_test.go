@@ -5,9 +5,6 @@
 package protocol
 
 import (
-	"encoding/json"
-	"io"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -40,10 +37,6 @@ func TestImageHistoryPreservesNativeGroups(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, want, err := Encode(kind, "https://model", nil, request, plain, Controls{})
-				if err != nil {
-					t.Fatal(err)
-				}
 				cached, err := encoder.Messages(kind, "model", source)
 				if err != nil {
 					t.Fatal(err)
@@ -56,15 +49,7 @@ func TestImageHistoryPreservesNativeGroups(t *testing.T) {
 						t.Fatal("cached images would enter text tokenization")
 					}
 				}
-				_, body, err := encoder.Encode(kind, "https://model", nil, request, cached, Controls{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				got, err := io.ReadAll(body.Reader())
-				var a, b any
-				if err != nil || json.Unmarshal(want, &a) != nil || json.Unmarshal(got, &b) != nil || !reflect.DeepEqual(a, b) {
-					t.Fatal("cached multimodal request differs", err)
-				}
+				assertWireRequest(t, &encoder, kind, request, plain, cached, Controls{})
 				if step == 4 {
 					encoder.Clear()
 					if encoder.groups != nil || encoder.history != nil {

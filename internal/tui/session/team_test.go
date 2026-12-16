@@ -259,26 +259,32 @@ func TestSwarmInspectAssignmentAcrossCompletion(t *testing.T) {
 	if text := strings.Join(screenRows(a, 9), "\n"); strings.Contains(text, "**") || strings.Count(text, "Review") < 2 {
 		t.Fatal(text)
 	}
-	click := func(y int) {
-		a.mouse(tcell.NewEventMouse(3, y, tcell.Button1, 0))
-		a.mouse(tcell.NewEventMouse(3, y, tcell.ButtonNone, 0))
-		a.render()
+	click := func(label string) {
+		t.Helper()
+		for y, row := range screenRows(a, 30) {
+			if strings.Contains(row, label) {
+				a.mouse(tcell.NewEventMouse(3, y, tcell.Button1, 0))
+				a.mouse(tcell.NewEventMouse(3, y, tcell.ButtonNone, 0))
+				a.render()
+				return
+			}
+		}
+		t.Fatalf("missing %q on the Swarm board", label)
 	}
-	click(2)
+	click("Review")
 	a.team.hud.Apply(work.AssignmentUpdate{Rows: []work.Assignment{{
 		ID: "one", Revision: 2, Mode: "single", Status: "completed",
 	}}})
 	a.render()
-	_, style, _ := a.screen.Get(2, 3)
-	if !strings.Contains(screenLine(a.screen, 2, 88), "Collapse") || style.GetAttributes()&tcell.AttrBold == 0 {
-		t.Fatal(screenRows(a, 9))
+	if text := strings.Join(screenRows(a, 9), "\n"); !strings.Contains(text, "Collapse") || !strings.Contains(text, "Check routes") || strings.Contains(text, "**") {
+		t.Fatal(text)
 	}
-	click(2)
-	if row := screenLine(a.screen, 2, 88); !strings.Contains(row, "Completed") {
-		t.Fatal(row)
+	click("Collapse")
+	if text := strings.Join(screenRows(a, 9), "\n"); !strings.Contains(text, "Completed") || strings.Contains(text, "Collapse") {
+		t.Fatal(text)
 	}
-	click(2)
-	click(3)
+	click("Review")
+	click("Check routes")
 	if !strings.Contains(strings.Join(screenRows(a, 9), "\n"), "Check routes") || a.compose.editor.String() != "next request" {
 		t.Fatal(screenRows(a, 9))
 	}

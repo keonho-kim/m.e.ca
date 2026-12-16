@@ -59,14 +59,14 @@ class Commands:
         self.temporary = self.directory / "tmp"
         self.temporary.mkdir()
 
-    def run(self, args, *, env=None, cwd=None, timeout=180, quiet=False, check=True):
+    def run(self, args, *, env=None, timeout=180, quiet=False, check=True):
         args = [str(arg) for arg in args]
         environment = {**os.environ, "TMPDIR": str(self.temporary), **(env or {})}
         if not quiet:
             print("Running:", " ".join(args), flush=True)
         with tempfile.TemporaryFile(dir=self.directory) as output:
             process = subprocess.Popen(
-                args, cwd=cwd or self.repository, env=environment,
+                args, cwd=self.repository, env=environment,
                 stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
             )
             try:

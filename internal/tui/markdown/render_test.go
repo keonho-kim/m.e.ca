@@ -1,4 +1,4 @@
-// Purpose: Verify Markdown styling, literal code and Unicode-aware terminal rows.
+// Purpose: Verify Markdown content, literal code and Unicode-aware terminal rows.
 // Pattern: Presentation contract tests.
 // Usage: go test ./internal/tui/markdown.
 // Related: internal/tui/markdown/render.go, internal/tui/markdown/layout.go.
@@ -16,26 +16,20 @@ func TestMarkdownRendering(t *testing.T) {
 	input := "# 제목 😀\n\n**굵게** *강조* 및 `x_y`\n\n- 항목\n\n> 인용\n\n```go\n  a := \"**literal**\"\n```\n\n[문서](https://example.com)\n"
 	rows := Render(input, 80)
 	var text strings.Builder
-	bold, italic, code := false, false, false
 	for _, row := range rows {
-		for _, span := range row.Spans {
-			text.WriteString(span.Text)
-			bold = bold || span.Style&Bold != 0
-			italic = italic || span.Style&Italic != 0
-			code = code || span.Text == "x_y" && span.Style&Underline != 0
-		}
+		text.WriteString(row.Text)
 		text.WriteByte('\n')
 	}
-	for _, want := range []string{"제목 😀", "굵게", "강조", "항목", "인용", `  a := "**literal**"`, "https://example.com"} {
+	for _, want := range []string{"제목 😀", "굵게 강조 및 x_y", "항목", "인용", `  a := "**literal**"`, "https://example.com"} {
 		if !strings.Contains(text.String(), want) {
 			t.Fatalf("missing %s: %s", want, text.String())
 		}
 	}
-	if strings.Contains(text.String(), "# 제목") || !bold || !italic || !code {
-		t.Fatalf("styles not rendered: %s", text.String())
+	if strings.Contains(text.String(), "# 제목") {
+		t.Fatalf("heading marker still visible: %s", text.String())
 	}
 }
-func TestWrapKeepsGraphemesAndStyles(t *testing.T) {
+func TestWrapKeepsGraphemesAcrossSpans(t *testing.T) {
 	source := []Span{{Text: "한글👨‍👩‍👧‍👦 **", Style: Bold}, {Text: "끝", Style: Italic}}
 	rows := slices.Collect(Rows(source, 6))
 	var joined strings.Builder

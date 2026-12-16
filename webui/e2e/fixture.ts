@@ -1,8 +1,13 @@
-// Purpose: Provide each browser test its own MECA server, authentication and common UI actions.
+// Purpose: Prepare the selected browser and isolate each MECA test server and login.
 // Pattern: Playwright fixtures and shared behavior actions.
 // Usage: Specs request the server fixture and authenticate with connectBrowser as needed.
 // Related: webui/e2e/browser-server.ts, webui/playwright.config.ts.
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { test as base, expect, type Page } from '@playwright/test';
 
 import { type BrowserFixture, withBrowserServer } from '#e2e/server';
@@ -98,12 +103,39 @@ export function required<T>(value: T | null | undefined): T {
   return value;
 }
 
+function hasLocalChrome() {
+  if (process.env.CI || process.env.PLAYWRIGHT_BROWSERS_PATH) return false;
+  if (process.platform === 'darwin')
+    return existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  if (process.platform === 'linux') return existsSync('/opt/google/chrome/chrome');
+  return (
+    process.platform === 'win32' &&
+    ['LOCALAPPDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)'].some((key) => {
+      const root = process.env[key];
+      return root && existsSync(join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+    })
+  );
+}
+
 export const test = base.extend<{
   server: BrowserFixture;
   archive: boolean;
   externalHost: boolean;
   bundledSkills: boolean;
 }>({
+  channel: [
+    async ({ browserName, playwright }, use) => {
+      if (browserName === 'chromium' && hasLocalChrome()) return use('chrome');
+      if (!existsSync(playwright[browserName].executablePath())) {
+        const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+        await promisify(execFile)(process.execPath, [cli, 'install', '--no-shell', browserName], {
+          timeout: 300000,
+        });
+      }
+      await use(browserName === 'chromium' ? 'chromium' : undefined);
+    },
+    { scope: 'worker', timeout: 310000 },
+  ],
   archive: [false, { option: true }],
   bundledSkills: [false, { option: true }],
   externalHost: [false, { option: true }],

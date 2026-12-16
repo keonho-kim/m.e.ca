@@ -44,19 +44,12 @@ def native(commands):
 
 def ui(commands):
     commands.run(["sh", "scripts/build-ui.sh"], timeout=600)
-    webui = commands.repository / "webui"
-    query = "import {chromium} from '@playwright/test'; console.log(chromium.executablePath())"
-    browser = commands.run(["bun", "-e", query], cwd=webui, quiet=True).strip()
-    environment = {}
-    if not Path(browser).is_file():
-        environment["PLAYWRIGHT_BROWSERS_PATH"] = str(commands.directory / "playwright")
-        commands.run(["bun", "run", "--cwd", "webui", "playwright", "install", "--no-shell", "chromium"],
-                     env=environment, timeout=600)
+    # Browser provisioning and the scenario share one supervised process group.
     output = commands.run([
         "bun", "run", "--cwd", "webui", "test:e2e", "--project=chromium",
         "--grep", "@external-host",
         "--output", commands.directory / "ui-results",
-    ], env=environment, timeout=300)
+    ], timeout=600)
     if "1 passed" not in output or "skipped" in output:
         raise RuntimeError("The required embedded-UI host scenario did not run")
 
