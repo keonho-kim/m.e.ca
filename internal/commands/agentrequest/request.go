@@ -13,6 +13,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/run"
 	agentsession "github.com/keonho-kim/meca/internal/agent/session"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/config/credentials"
@@ -41,9 +42,11 @@ type Runtime struct {
 }
 
 type Options struct {
+	Meter              *usage.Request
 	EncodingBudget     run.EncodingBudget
 	SkillCatalog       func(*skills.Reader) string
 	AssignmentsChanged func(work.AssignmentUpdate)
+	ChildUsageChanged  func(bool)
 	ModelWaiting       func()
 	AdmitModel         func(context.Context, func()) (bool, error)
 	Host               *host.Context
@@ -69,7 +72,7 @@ func New(options Options) agentsession.Request {
 		value := *selected.Thinking
 		thinking = &value
 	}
-	runner := run.Runner{EncodingBudget: options.EncodingBudget, AcquireModel: modelSlots.forConnection(selected.Connection, options.ModelWaiting), AdmitModel: options.AdmitModel,
+	runner := run.Runner{Meter: options.Meter, EncodingBudget: options.EncodingBudget, AcquireModel: modelSlots.forConnection(selected.Connection, options.ModelWaiting), AdmitModel: options.AdmitModel,
 		Images:     options.Images,
 		SkillReads: options.SkillReads,
 		ImageInput: selected.Details != nil && selected.Details.ImageInput.Supported(),

@@ -6,9 +6,11 @@ package session
 
 import (
 	"strings"
+	"time"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
@@ -21,8 +23,10 @@ type chatState struct {
 	chatVisible, selectedTranscript []viewport.Line
 	historyLoading, historyEnd      bool
 	chatProjection                  chatProjection
-	attempts                        map[string]runrecord.ModelActivity
-	tokenTotal, tokenCurrent        modelapi.TokenUsage
+	meter                           *usage.Request
+	measurements                    runrecord.Statistics
+	refreshAfter                    time.Time
+	tokenTotal                      modelapi.TokenUsage
 	runSummary                      *viewport.Block
 	output                          viewport.View
 	stream, thinking                string

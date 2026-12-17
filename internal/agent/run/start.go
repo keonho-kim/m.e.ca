@@ -16,6 +16,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/presentation"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/processmemory"
@@ -90,7 +91,10 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 
 func (r Runner) newExecution(ctx context.Context, limits Limits, emit func(runrecord.Event) error, started time.Time) *execution {
 	id := "run_" + rand.Text()
-	s := &execution{runner: r, limits: limits, statistics: runStatistics{started: started},
+	if r.Meter == nil {
+		r.Meter = usage.New(started)
+	}
+	s := &execution{runner: r, limits: limits, statistics: r.Meter,
 		checkpoint: runrecord.Checkpoint{ID: id, Status: runrecord.Running, Phase: "decision"}}
 	_, s.order = presentation.Scope(ctx)
 	send := newRunEmitter(ctx, r.Journal, r.Session, id, emit)

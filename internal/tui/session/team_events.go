@@ -29,15 +29,11 @@ func (a *app) receiveTeam(event *runrecord.Event) {
 		if !a.team.view.Compressing() {
 			a.stopCompression()
 		}
-	case "usage_progress", "usage":
-		if event.Kind == "usage" && event.Usage != nil {
-			a.chat.tokenTotal = a.chat.tokenTotal.Add(*event.Usage)
-		}
-		a.chat.tokenCurrent = a.team.view.CurrentUsage()
 	case "image_input_unavailable":
 		a.connection.rejectImages()
 	}
 }
+
 func (a *app) updateTeamCommands() {
 	if a.opts.Team == nil {
 		return

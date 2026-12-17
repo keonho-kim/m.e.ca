@@ -37,33 +37,31 @@ function createMeasurementFormatters(locale: string) {
     style: 'currency',
     currency: 'USD',
     currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: 4,
-    maximumFractionDigits: 4,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 6,
   });
   const displayCount = (value: unknown) => {
     const parsed = count(value);
     return parsed === undefined ? '—' : counts.format(BigInt(parsed));
   };
-  const tokenSummary = (usage: StatisticsJson['usage'], t: Translate, showCost = true) => {
+  const tokenSummary = (usage: StatisticsJson['usage'], t: Translate) => {
     const parts = [
       `${t('inputTokens')} ${usage ? displayCount(usage.input) : '—'}`,
       `${t('outputTokens')} ${usage ? displayCount(usage.output) : '—'}`,
     ];
-    if (
-      showCost &&
-      typeof usage?.cost === 'number' &&
-      Number.isFinite(usage.cost) &&
-      usage.cost >= 0
-    )
-      parts.push(`${t('cost')} ${dollars.format(usage.cost)}`);
+    if (typeof usage?.cost === 'number' && Number.isFinite(usage.cost) && usage.cost >= 0) {
+      const amount =
+        usage.cost > 0 && usage.cost < 0.000001
+          ? `<${dollars.format(0.000001)}`
+          : dollars.format(usage.cost);
+      parts.push(`${t('cost')} ${amount}${usage.costPartial ? '+' : ''}`);
+    }
     return parts;
   };
   const throughput = (stats: StatisticsJson | undefined | null) => {
-    if (!stats?.usage) return '';
-    const millis = Number(count(stats.generationMillis)),
-      output = Number(count(stats.usage.output));
-    return Number.isSafeInteger(millis) && millis > 0 && Number.isSafeInteger(output) && output >= 0
-      ? `${rates.format((1000 * output) / millis)} tok/s`
+    const rate = stats?.tps;
+    return typeof rate === 'number' && Number.isFinite(rate) && rate >= 0
+      ? `${rates.format(rate)} tok/s`
       : '';
   };
   return {

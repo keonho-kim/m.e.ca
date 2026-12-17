@@ -12,6 +12,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/presentation"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/diagnostics"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -34,7 +35,7 @@ type execution struct {
 	checkpoint              runrecord.Checkpoint
 	emit                    func(runrecord.Event) error
 	usage                   requestBudget
-	statistics              runStatistics
+	statistics              *usage.Request
 	commandRevision         uint64
 	userSequence            int64
 	instructionRevision     uint64

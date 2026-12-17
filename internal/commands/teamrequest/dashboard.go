@@ -89,6 +89,10 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 
 func (c *coordinator) observe(i int, e record.Event) {
 	switch e.Kind {
+	case "usage_progress", "usage", "generation_finished":
+		if notify := c.base.ChildUsageChanged; notify != nil {
+			notify(e.Kind != "usage_progress")
+		}
 	case "model_activity":
 		if e.Activity != nil && !e.Activity.Finished && e.Activity.FirstOutput.IsZero() {
 			c.phase(i, "model", "", "")

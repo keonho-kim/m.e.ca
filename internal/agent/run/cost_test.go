@@ -1,7 +1,7 @@
 // Purpose: Verify retries, interrupted calls and compaction preserve each reported charge once.
 // Pattern: Runtime accounting contract tests.
 // Usage: go test ./internal/agent/run -run TestCost.
-// Related: internal/agent/run/usage.go, internal/agent/run/statistics.go.
+// Related: internal/agent/run/usage.go, internal/agent/usage/snapshot.go.
 package run
 
 import (
@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/inference"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 )
 
 func TestCostRetriesAndInterruption(t *testing.T) {
@@ -76,15 +76,17 @@ func TestCostCompactionUsesSameAccounting(t *testing.T) {
 	r.Generator = statisticsModel(func(_ context.Context, _ modelapi.Request, emit func(modelapi.Event) error) error {
 		return emit(modelapi.Event{Done: true, Usage: &modelapi.TokenUsage{Input: 10, Output: 2, Cost: new(0.001)}})
 	})
-	s := execution{runner: r, limits: DefaultLimits(), usage: requestBudget{}, emit: emit, statistics: runStatistics{started: time.Now()}}
+	s := execution{runner: r, limits: DefaultLimits(), usage: requestBudget{}, emit: emit, statistics: usage.New(time.Now())}
 	s.usage.begin(s.limits)
 	for _, role := range []inference.Role{inference.Agent, inference.Compaction} {
 		if err := s.generate(context.Background(), modelapi.Request{}, role, nil, func(modelapi.Event) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
 	}
-	snapshot := s.statistics.snapshot(time.Now())
-	*s.statistics.usage.Cost = 9
+	snapshot := s.statistics.Snapshot(true)
+	next := s.statistics.Begin()
+	next.Observe(&modelapi.TokenUsage{Cost: new(1.0)}, runrecord.ModelActivity{})
+	next.Finish(0)
 	if snapshot.Usage.Cost == nil || *snapshot.Usage.Cost != 0.002 {
 		t.Fatal("compaction cost omitted or snapshot aliased")
 	}

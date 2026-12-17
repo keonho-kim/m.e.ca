@@ -9,7 +9,7 @@ import { eventIdentities, historyIdentities } from '@/pages/workspace/model/chat
 import { reached } from '@/pages/workspace/model/history-handoff';
 import { presentationGroup } from '@/pages/workspace/model/presentation-order';
 import { applyEvents, snapshotDrafts } from '@/pages/workspace/model/stream-projection';
-import { isActiveTask, trimTasks } from '@/pages/workspace/model/task-state';
+import { activeTask, isActiveTask, trimTasks } from '@/pages/workspace/model/task-state';
 import type { WorkspaceState } from '@/pages/workspace/model/types';
 
 type StreamSlice = Pick<
@@ -144,6 +144,13 @@ export const createStreamSlice: StateCreator<WorkspaceState, [], [], StreamSlice
         )
     );
     const events = retained.length === state.events.length ? state.events : retained;
-    if (drafts !== state.drafts || events !== state.events) set({ drafts, events });
+    const statistics =
+      state.statistics ??
+      (revision === state.historyRevision && !activeTask(target, state.tasks)
+        ? page.items?.at(-1)?.completion?.statistics
+        : null) ??
+      null;
+    if (drafts !== state.drafts || events !== state.events || statistics !== state.statistics)
+      set({ drafts, events, statistics });
   },
 });

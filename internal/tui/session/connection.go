@@ -5,6 +5,7 @@
 package session
 
 import (
+	"github.com/keonho-kim/meca/internal/agent/record"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/provider/connection"
@@ -38,6 +39,6 @@ func (a *app) adoptConnection(n notice) (adopted bool, err error) {
 		a.opts.Config.UI.AutoCollapseThinking = a.chat.output.AutoCollapseThinking
 	}
 	a.connection.adopt(n.Client, n.Commit.Selection)
-	clear(a.chat.attempts)
+	a.chat.measurements = record.Statistics{}
 	return true, n.Commit.DefaultError
 }

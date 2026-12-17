@@ -6,8 +6,10 @@ package session
 
 import (
 	"context"
+	"time"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
@@ -36,7 +38,9 @@ func (a *app) startRequest(input requestinput.Request) {
 	}
 	a.chat.output.Follow = true
 	a.chat.setStream("", "")
-	clear(a.chat.attempts)
+	a.chat.meter = usage.New(time.Now())
+	a.chat.measurements = runrecord.Statistics{}
+	a.chat.refreshAfter = time.Time{}
 	a.chat.runSummary = nil
 	a.chat.retry = retryNotice{}
 	a.stopNotice = ""
@@ -61,7 +65,7 @@ func (a *app) startRequest(input requestinput.Request) {
 		_, err := reader.Reference(ctx, settings, path)
 		return err == nil
 	}
-	options := agentrequest.Options{Runtime: agentrequest.Runtime{Config: a.opts.Config, Selection: a.connection.selection, Session: a.opts.Session,
+	options := agentrequest.Options{Meter: a.chat.meter, Runtime: agentrequest.Runtime{Config: a.opts.Config, Selection: a.connection.selection, Session: a.opts.Session,
 		Tools: a.opts.Tools, Skills: a.opts.Skills, Store: a.opts.Store, Vault: a.opts.Vault,
 		LoadPrompts: a.opts.LoadPrompts}, SteeringReady: steeringReady, CompactOnly: input.CompactOnly,
 		PollSteering: func() []string {

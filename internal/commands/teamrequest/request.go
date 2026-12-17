@@ -7,6 +7,7 @@ package teamrequest
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
@@ -14,6 +15,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/run"
 	"github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/team"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -87,13 +89,16 @@ func (s *Service) run(ctx context.Context, options agentrequest.Options, emit fu
 	if options.EncodingBudget == (run.EncodingBudget{}) {
 		options.EncodingBudget = run.NewEncodingBudget()
 	}
+	if options.Meter == nil {
+		options.Meter = usage.New(time.Now())
+	}
 	current := &request{
 		service: s, track: track, options: options, templates: templates, access: workspace.New(),
 		images: make(chan struct{}, 1),
 	}
 	shareSkillPreview(ctx, &current.options)
 	ctx = process.WithProjectionBudget(ctx)
-	return team.Run(ctx, team.Options{
+	return team.Run(ctx, team.Options{Meter: options.Meter,
 		Images: options.Images, Store: s.Repository, Execute: current.execute, Emit: emit, Record: s.Record,
 		PollSteering: options.PollSteering, SteeringReady: options.SteeringReady, Redact: options.Vault.Redact,
 		MaxModelCalls: options.Config.Loop.MaxModelCalls, MaxSeconds: options.Config.Loop.MaxSeconds,

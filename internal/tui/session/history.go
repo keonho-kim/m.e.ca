@@ -18,6 +18,10 @@ func (a *app) loadHistory() error {
 	if err != nil {
 		return err
 	}
+	if page.latest != nil {
+		a.chat.measurements = *page.latest
+		a.chat.measurements.TPS = page.latest.CompletedRate()
+	}
 	a.applyHistory(page)
 	return nil
 }
@@ -27,7 +31,14 @@ func readLocalizedHistory(ctx context.Context, store Store, id string, language 
 	if err != nil {
 		return nil, err
 	}
-	return &historyPage{cursor: cursor, blocks: (transcript.Formatter{Language: language, Redact: redact}).History(records)}, nil
+	page := &historyPage{cursor: cursor, blocks: (transcript.Formatter{Language: language, Redact: redact}).History(records)}
+	for i := len(records) - 1; i >= 0; i-- {
+		if stats := records[i].Event.Statistics; stats != nil {
+			page.latest = stats
+			break
+		}
+	}
+	return page, nil
 }
 
 func (a *app) applyHistory(page *historyPage) {
@@ -43,6 +54,7 @@ func (a *app) applyHistory(page *historyPage) {
 	a.chat.historyCursor = page.cursor
 	a.chat.historyEnd = page.cursor == 0
 }
+
 func (a *app) scroll(n, w, h int) {
 	transcript := a.chatLayout(view.TranscriptWidth(w))
 	transcript.Scroll(&a.chat.output, n, h)

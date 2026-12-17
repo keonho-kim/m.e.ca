@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS session_options(
 INSERT OR IGNORE INTO session_options(singleton) VALUES(1);
 ` + jobsTable
 
+const costCoverage = `ALTER TABLE swarm_jobs ADD COLUMN cost_partial INTEGER NOT NULL DEFAULT 0 CHECK(cost_partial IN (0,1));`
+
 const jobsTable = `CREATE TABLE IF NOT EXISTS swarm_jobs(
  child TEXT PRIMARY KEY, generation TEXT NOT NULL, mode TEXT NOT NULL, objective TEXT NOT NULL,
  started TEXT NOT NULL, status TEXT NOT NULL, input INTEGER NOT NULL DEFAULT 0,
@@ -72,8 +74,18 @@ func (s *Store) OpenSwarmChild(ctx context.Context, id, mode string) (*Store, *S
 	return child, lease, gen, nil
 }
 
-func (s *Store) FinishSwarmChild(ctx context.Context, id, generation, status string, u model.TokenUsage) error {
-	result, err := s.execWrite(ctx, "UPDATE swarm_jobs SET status=?,input=?,output=?,cost=?,cache_read=?,cache_write=? WHERE child=? AND generation=? AND status='running'", status, u.Input, u.Output, u.Cost, u.CacheRead, u.CacheWrite, id, generation)
+func (s *Store) FinishSwarmChild(ctx context.Context, id, generation, status string, u *model.TokenUsage) error {
+	// A failed read must not replace a resumed child's last durable balance with zeros.
+	var result sql.Result
+	var err error
+	if u == nil {
+		result, err = s.execWrite(ctx, "UPDATE swarm_jobs SET status='failed',cost_partial=1 WHERE child=? AND generation=? AND status='running'", id, generation)
+	} else {
+		if err := u.CheckTotals(); err != nil {
+			return err
+		}
+		result, err = s.execWrite(ctx, "UPDATE swarm_jobs SET status=?,input=?,output=?,cost=?,cache_read=?,cache_write=?,cost_partial=? WHERE child=? AND generation=? AND status='running'", status, u.Input, u.Output, u.Cost, u.CacheRead, u.CacheWrite, u.CostPartial, id, generation)
+	}
 	if err != nil {
 		return err
 	}
@@ -87,7 +99,10 @@ func (s *Store) FinishSwarmChild(ctx context.Context, id, generation, status str
 func (s *Store) withChildUsage(ctx context.Context, own model.TokenUsage) (model.TokenUsage, error) {
 	var u model.TokenUsage
 	var cost sql.NullFloat64
-	err := s.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(input),0),COALESCE(SUM(output),0),SUM(cost),COALESCE(SUM(cache_read),0),COALESCE(SUM(cache_write),0) FROM swarm_jobs").Scan(&u.Input, &u.Output, &cost, &u.CacheRead, &u.CacheWrite)
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(input),0), COALESCE(SUM(output),0), SUM(cost),
+ COALESCE(SUM(cache_read),0), COALESCE(SUM(cache_write),0),
+ COALESCE(MAX(cost_partial OR (cost IS NULL AND (input>0 OR output>0))),0)
+ FROM swarm_jobs`).Scan(&u.Input, &u.Output, &cost, &u.CacheRead, &u.CacheWrite, &u.CostPartial)
 	if err != nil {
 		return model.TokenUsage{}, err
 	}
@@ -95,5 +110,8 @@ func (s *Store) withChildUsage(ctx context.Context, own model.TokenUsage) (model
 		u.Cost = &cost.Float64
 	}
 	total := own.Add(u)
+	if total.Cost == nil {
+		total.CostPartial = false
+	}
 	return total, total.CheckTotals()
 }

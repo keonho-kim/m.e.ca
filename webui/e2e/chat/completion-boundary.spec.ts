@@ -30,7 +30,9 @@ test('completion rows preserve status without detail actions through later updat
               status,
               statistics: {
                 elapsedMillis: '9000',
-                generationMillis: '3000',
+                generationMillis: '6000',
+                activeMillis: '3000',
+                tps: 10,
                 usage: { input: '32', output: '30' },
               },
             },

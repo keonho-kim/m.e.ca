@@ -90,7 +90,7 @@ export function ExecutionSettings({
         {state.data?.model?.model && `${state.data.model.model} · `}
         {t('currentChat')}
       </Text>
-      {active && <ExecutionStatus target={target} />}
+      {active && <ExecutionStatus target={target} details />}
       <Text type="label" weight="semibold">
         {t('executionMode')}
       </Text>

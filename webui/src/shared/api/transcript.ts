@@ -14,6 +14,7 @@ import {
   statistics,
   team,
   text,
+  usage,
 } from '@/shared/api/transcript-values';
 import { failure } from '@/shared/lib/errors';
 
@@ -113,6 +114,7 @@ export function parseEvent(value: unknown): EventJson {
     );
   for (const key of ['agent', 'runId', 'sessionId', 'taskId', 'workspaceId']) text(value[key], 256);
   statistics(value.statistics);
+  usage(value.usage);
   reference(value.originalReference);
   const body = present[0],
     kind = String(value.kind);

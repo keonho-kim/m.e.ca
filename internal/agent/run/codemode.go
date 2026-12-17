@@ -101,7 +101,7 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	if err := s.emit(started); err != nil {
 		return errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", err))
 	}
-	s.statistics.codeExecutions++
+	s.statistics.CountTools(1, 0)
 	var input struct {
 		Code string `json:"code"`
 	}

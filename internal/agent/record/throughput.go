@@ -1,7 +1,7 @@
 // Purpose: Calculate output speed from an explicit measured count and interval.
 // Pattern: Immutable measurement value.
 // Usage: Attempt metrics and transcript summaries supply their observed measurement interval.
-// Related: internal/agent/record/events.go, internal/tui/session/tokens.go, internal/tui/chat/team/state.go.
+// Related: internal/agent/record/events.go, internal/agent/usage/snapshot.go, internal/agent/record/statistics.go.
 package record
 
 import "time"

@@ -19,14 +19,7 @@ import (
 )
 
 func (a *app) showConfig() {
-	usage := a.chat.displayTokens()
-	used, limit := processmemory.Reservations()
-	speed := "—"
-	if _, attempt := a.chat.currentAttempt(); attempt != nil {
-		if rate := attempt.Speed.Rate(); rate != nil {
-			speed = fmt.Sprintf("%.1f", *rate)
-		}
-	}
+
 	servers := "—"
 	if a.opts.MCP != nil {
 		servers = a.opts.MCP.EnabledNames()
@@ -37,24 +30,44 @@ func (a *app) showConfig() {
 			storage = fmt.Sprintf("%.1f / %d MiB", float64(size)/(1<<20), capacity>>20)
 		}
 	}
-	a.configPanel = &configPanel{mode: a.team.mode, value: a.opts.Config.SwarmConcurrency, lines: []string{
+	a.configPanel = &configPanel{mode: a.team.mode, value: a.opts.Config.SwarmConcurrency,
+		details: &configDetails{storage: storage, servers: servers, browser: runtime.Available(a.opts.State)}}
+}
+
+type configDetails struct {
+	storage, servers string
+	browser          bool
+}
+
+func (a *app) configLines(info *configDetails) []string {
+	tokens := a.chat.displayTokens()
+	stats := a.chat.measurements
+	rate := "TPS      —"
+	if stats.TPS != nil {
+		rate = a.language.Format("TPS      %.1f", *stats.TPS)
+	}
+	if stats.FirstOutputMillis != nil {
+		rate += fmt.Sprintf("  ·  TTFT %d ms", *stats.FirstOutputMillis)
+	}
+	used, limit := processmemory.Reservations()
+	return []string{
 		"Session  ·  " + a.opts.Session.ID,
 		"Model    " + a.connection.selection.Model + "  ·  " + a.connection.selection.Connection.ID,
-		fmt.Sprintf("Tokens   %d  ·  %d in  ·  %d out", usage.Input+usage.Output, usage.Input, usage.Output),
-		fmt.Sprintf("Cache    %d read  ·  %d written", usage.CacheRead, usage.CacheWrite),
-		"TPS      " + speed,
+		fmt.Sprintf("Tokens   %d  ·  %d in  ·  %d out", tokens.Input+tokens.Output, tokens.Input, tokens.Output),
+		fmt.Sprintf("Cache    %d read  ·  %d written", tokens.CacheRead, tokens.CacheWrite),
+		rate, a.language.Charge(tokens),
 		fmt.Sprintf("Memory   %s  ·  reserved %d / %d MiB", a.memory.label, used>>20, limit>>20),
-		"Session DB    " + storage,
-		fmt.Sprintf("Browser  %t", runtime.Available(a.opts.State)),
-		"MCP      " + servers,
-	}}
+		"Session DB    " + info.storage,
+		fmt.Sprintf("Browser  %t", info.browser),
+		"MCP      " + info.servers,
+	}
 }
 
 type configPanel struct {
 	mode           work.Mode
 	limit          bool
 	message        string
-	lines          []string
+	details        *configDetails
 	value          int
 	saving, failed bool
 }
@@ -93,7 +106,8 @@ func (a *app) renderConfig(width, height int) {
 	}
 	hint := lang("Mode keys")
 	y := 3
-	if panel.lines != nil {
+	if panel.details != nil {
+		lines := a.configLines(panel.details)
 		label := fmt.Sprintf("swarm_concurrency   ← %d →", panel.value)
 		if width < 27 {
 			label = fmt.Sprintf("← %d →", panel.value)
@@ -102,7 +116,7 @@ func (a *app) renderConfig(width, height int) {
 			hint = lang("Swarm edit keys")
 			view.Text(a.screen, 0, row+1, width, label, normal.Reverse(panel.limit))
 		}
-		for i, line := range panel.lines[:min(max(height-5, 0), len(panel.lines))] {
+		for i, line := range lines[:min(max(height-5, 0), len(lines))] {
 			view.Text(a.screen, 0, i+4, width, line, normal)
 			y = i + 5
 		}
@@ -130,7 +144,7 @@ func (a *app) configKey(key tcell.Key) {
 	case tcell.KeyEscape:
 		a.configPanel = nil
 	case tcell.KeyTab, tcell.KeyUp, tcell.KeyDown:
-		if panel.lines != nil {
+		if panel.details != nil {
 			if panel.mode == work.Swarm {
 				panel.limit = !panel.limit
 			}

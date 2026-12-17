@@ -5,11 +5,13 @@
 package session
 
 import (
+	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
 type historyPage struct {
+	latest   *record.Statistics
 	revision int
 	blocks   []viewport.Block
 	cursor   int64

@@ -88,7 +88,11 @@ export function projectEventCache(events: EventJson[]) {
       isResponseEvent(event)
     )
       histories.set(`${workspace}/${session}`, ['history', workspace, session, '0']);
-    if (finished || event.kind === 'usage') invalidate(['session-usage', workspace, session]);
+    if (finished) {
+      const key = ['session-usage', workspace, session];
+      if (event.statistics?.sessionUsage) queries.setQueryData(key, event.statistics.sessionUsage);
+      invalidate(key);
+    }
     if (event.kind === 'settings_changed') settings = true;
     if (event.kind === 'model_changed' || event.kind === 'model_unavailable') {
       invalidate(stateOptions(target).queryKey);

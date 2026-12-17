@@ -7,10 +7,12 @@ package run
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/inference"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	accounting "github.com/keonho-kim/meca/internal/agent/usage"
 )
 
 func TestUsageProgressKeepsCostChangesAndOneFinal(t *testing.T) {
@@ -26,7 +28,7 @@ func TestUsageProgressKeepsCostChangesAndOneFinal(t *testing.T) {
 	}}
 	var progress []modelapi.TokenUsage
 	finals, consumed := 0, 0
-	s := execution{runner: r, limits: DefaultLimits(), emit: func(e runrecord.Event) error {
+	s := execution{statistics: accounting.New(time.Now()), runner: r, limits: DefaultLimits(), emit: func(e runrecord.Event) error {
 		if e.Kind == "usage_progress" {
 			progress = append(progress, *e.Usage)
 		}

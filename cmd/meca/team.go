@@ -39,9 +39,9 @@ func teamService(root *sqlite.Store, home, state string, vault *credentials.Vaul
 				defer cancel()
 				usage, readErr := child.TokenUsage(flush, child.Session().ID)
 				if readErr != nil {
-					status = "failed"
+					return errors.Join(readErr, root.FinishSwarmChild(flush, child.Session().ID, generation, "failed", nil), child.Close(), lease.Close())
 				}
-				return errors.Join(readErr, root.FinishSwarmChild(flush, child.Session().ID, generation, status, usage), child.Close(), lease.Close())
+				return errors.Join(root.FinishSwarmChild(flush, child.Session().ID, generation, status, &usage), child.Close(), lease.Close())
 			}}, nil
 		},
 		Open: func(ctx context.Context, id string) (teamrequest.Child, error) {

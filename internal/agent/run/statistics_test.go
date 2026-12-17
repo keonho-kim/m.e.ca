@@ -1,7 +1,7 @@
 // Purpose: Verify request summaries retain measured attempts, weighted generation time and independent request totals.
 // Pattern: Runtime contract tests with virtual time.
 // Usage: go test ./internal/agent/run -run TestRunStatistics.
-// Related: internal/agent/run/statistics.go, internal/agent/run/usage.go, internal/agent/run/journal.go.
+// Related: internal/agent/usage/snapshot.go, internal/agent/run/usage.go, internal/agent/run/journal.go.
 package run
 
 import (
@@ -14,6 +14,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/inference"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 )
 
 type statisticsModel func(context.Context, modelapi.Request, func(modelapi.Event) error) error
@@ -157,14 +158,14 @@ func TestRunStatisticsIncludesCompaction(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := fixture(&generator{}, &executor{}, &journal{})
 		r.Generator = throughputGenerator{}
-		s := execution{runner: r, limits: DefaultLimits(), usage: requestBudget{}, emit: emit, statistics: runStatistics{started: time.Now()}}
+		s := execution{runner: r, limits: DefaultLimits(), usage: requestBudget{}, emit: emit, statistics: usage.New(time.Now())}
 		s.usage.begin(s.limits)
 		for _, role := range []inference.Role{inference.Agent, inference.Compaction} {
 			if err := s.generate(context.Background(), modelapi.Request{}, role, nil, func(modelapi.Event) error { return nil }); err != nil {
 				t.Fatal(err)
 			}
 		}
-		got := s.statistics.snapshot(time.Now())
+		got := s.statistics.Snapshot(true)
 		if got.ElapsedMillis != 28000 || got.GenerationMillis != 8000 || got.Usage == nil || *got.Usage != (modelapi.TokenUsage{Input: 200, Output: 120}) {
 			t.Fatalf("compaction usage omitted: %+v", got)
 		}

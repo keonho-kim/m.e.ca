@@ -14,16 +14,17 @@ import (
 const MaxCallTokens int64 = 1 << 40
 
 type TokenUsage struct {
-	CacheRead  int64    `json:"cache_read,omitempty"`
-	CacheWrite int64    `json:"cache_write,omitempty"`
-	Input      int64    `json:"input"`
-	Output     int64    `json:"output"`
-	Cost       *float64 `json:"cost,omitempty"`
+	CacheRead   int64    `json:"cache_read,omitempty"`
+	CacheWrite  int64    `json:"cache_write,omitempty"`
+	Input       int64    `json:"input"`
+	Output      int64    `json:"output"`
+	CostPartial bool     `json:"cost_partial,omitempty"`
+	Cost        *float64 `json:"cost,omitempty"`
 }
 
 // Equal compares received values, preserving absent cost versus reported zero.
 func (u TokenUsage) Equal(other TokenUsage) bool {
-	return u.CacheRead == other.CacheRead && u.CacheWrite == other.CacheWrite && u.Input == other.Input && u.Output == other.Output &&
+	return u.CostPartial == other.CostPartial && u.CacheRead == other.CacheRead && u.CacheWrite == other.CacheWrite && u.Input == other.Input && u.Output == other.Output &&
 		(u.Cost == nil && other.Cost == nil || u.Cost != nil && other.Cost != nil && *u.Cost == *other.Cost)
 }
 
@@ -31,7 +32,7 @@ func (u TokenUsage) Check() error {
 	if err := u.CheckTotals(); err != nil {
 		return err
 	}
-	if u.Input > MaxCallTokens || u.Output > MaxCallTokens {
+	if u.CostPartial || u.Input > MaxCallTokens || u.Output > MaxCallTokens {
 		return faults.Errorf(diagcatalog.ModelInvalidPerCallTokenUsage)
 	}
 	return nil
@@ -58,6 +59,9 @@ func (u TokenUsage) Clone() TokenUsage {
 
 // Add sums only received measurements; missing cost remains distinct from a reported zero.
 func (u TokenUsage) Add(other TokenUsage) TokenUsage {
+	u.CostPartial = u.CostPartial || other.CostPartial ||
+		(u.Cost != nil && other.Cost == nil && (other.Input > 0 || other.Output > 0)) ||
+		(other.Cost != nil && u.Cost == nil && (u.Input > 0 || u.Output > 0))
 	u.CacheRead += other.CacheRead
 	u.CacheWrite += other.CacheWrite
 	u.Input += other.Input

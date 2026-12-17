@@ -15,6 +15,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/policy"
 	"github.com/keonho-kim/meca/internal/skills/instruction"
@@ -28,6 +29,7 @@ type Delegation interface {
 }
 
 type Runner struct {
+	Meter                    *usage.Request
 	EncodingBudget           EncodingBudget
 	Images                   []media.Image
 	Skills                   SkillLoader

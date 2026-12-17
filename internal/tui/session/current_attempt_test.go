@@ -7,29 +7,29 @@ package session
 import (
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/agent/inference"
 	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 )
 
 func TestCurrentAttemptHeader(t *testing.T) {
-	a := screenFixture(t)
-	now := time.Now()
-	v := record.ModelActivity{Role: inference.Agent, Started: now.Add(-4 * time.Second)}
-	check := func(want string) {
-		a.receiveRuntime(&record.Event{Kind: "model_activity", Activity: &v})
+	synctest.Test(t, func(t *testing.T) {
+		a := screenFixture(t)
+		a.chat.meter = usage.New(time.Now())
+		call := a.chat.meter.Begin()
+		time.Sleep(4 * time.Second)
 		a.render()
-		line := screenLine(a.screen, 0, 80)
-		if !strings.Contains(line, want) {
-			t.Fatalf("header=%q want=%q", line, want)
+		if line := screenLine(a.screen, 0, 80); !strings.Contains(line, "첫 출력 대기 4") {
+			t.Fatal(line)
 		}
-	}
-	check("첫 출력 대기 4")
-	v.FirstOutput = now
-	check("초당 토큰 —")
-	v.Speed = record.OutputSpeed{Source: "received", Throughput: record.Throughput{Output: 100, Duration: time.Second}}
-	check("수신 TPS 100.0")
-	v.Speed = record.OutputSpeed{Source: "provider", Throughput: record.Throughput{Output: 50, Duration: time.Second}}
-	check("생성 TPS 50.0")
+		call.Observe(nil, record.ModelActivity{FirstOutput: time.Now()})
+		time.Sleep(time.Second)
+		a.render()
+		if line := screenLine(a.screen, 0, 80); !strings.Contains(line, "TPS —") {
+			t.Fatal(line)
+		}
+		call.Finish(0)
+	})
 }

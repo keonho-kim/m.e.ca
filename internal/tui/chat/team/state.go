@@ -5,13 +5,12 @@
 package team
 
 import (
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
 type peerDisplay struct {
-	message             messageDisplay
-	current             modelapi.TokenUsage
+	message messageDisplay
+
 	compressing, active bool
 }
 type State struct {
@@ -24,16 +23,19 @@ type State struct {
 func (s *State) Begin() {
 	*s = State{peers: make(map[string]*peerDisplay), tools: make(map[string]toolDisplay)}
 }
+
 func (s *State) Finish(output *viewport.View) {
 	for _, peer := range s.peers {
 		output.FinishStream(peer.message.body)
 	}
 	*s = State{}
 }
+
 func (s *State) Count() int { return len(s.members) }
 
 // Names returns cached active names separated by spaces in join order.
 func (s *State) Names() string { return s.names }
+
 func (s *State) peer(id string) *peerDisplay {
 	if s.peers == nil {
 		s.peers = make(map[string]*peerDisplay)
@@ -45,6 +47,7 @@ func (s *State) peer(id string) *peerDisplay {
 	}
 	return peer
 }
+
 func appendBlock(output *viewport.View, block viewport.Block) int {
 	previous := output.Next
 	output.AppendBlock(block)
@@ -53,6 +56,7 @@ func appendBlock(output *viewport.View, block viewport.Block) int {
 	}
 	return output.Next
 }
+
 func (s *State) Compressing() bool {
 	for _, peer := range s.peers {
 		if peer.compressing {
@@ -60,11 +64,4 @@ func (s *State) Compressing() bool {
 		}
 	}
 	return false
-}
-func (s *State) CurrentUsage() modelapi.TokenUsage {
-	var current modelapi.TokenUsage
-	for _, peer := range s.peers {
-		current = current.Add(peer.current)
-	}
-	return current
 }

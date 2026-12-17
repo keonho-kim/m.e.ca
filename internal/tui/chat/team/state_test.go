@@ -1,4 +1,4 @@
-// Purpose: Verify independent display streams, aggregate usage and complete projection cleanup without a terminal.
+// Purpose: Verify independent display streams and complete projection cleanup without a terminal.
 // Pattern: Pure feature-state behavior tests.
 // Usage: go test ./internal/tui/chat/team.
 // Related: internal/tui/chat/team/state.go, internal/tui/chat/team/events.go.
@@ -7,9 +7,7 @@ package team
 import (
 	"strings"
 	"testing"
-	"time"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
@@ -18,7 +16,8 @@ import (
 func formatter() transcript.Formatter {
 	return transcript.Formatter{Redact: func(text string) string { return text }}
 }
-func TestStateAggregatesOnlyReportedUsage(t *testing.T) {
+
+func TestPeerDepartureKeepsOtherMembersActive(t *testing.T) {
 	var state State
 	state.Begin()
 	output := viewport.View{Follow: true}
@@ -31,13 +30,6 @@ func TestStateAggregatesOnlyReportedUsage(t *testing.T) {
 	if state.Count() != 2 {
 		t.Fatal(state.Count())
 	}
-	measured := 2 * time.Second
-	state.Apply(runrecord.Event{Kind: "usage", Agent: "Hana", Usage: &modelapi.TokenUsage{Input: 100, Output: 20}, Generation: &runrecord.Generation{MeasuredMillis: 1000}}, f, &output)
-	state.Apply(runrecord.Event{Kind: "usage_progress", Agent: "Ren", Usage: &modelapi.TokenUsage{Input: 200, Output: 40}, MeasuredDuration: measured}, f, &output)
-	usage := state.CurrentUsage()
-	if usage.Input != 200 || usage.Output != 40 {
-		t.Fatalf("usage=%+v", usage)
-	}
 	state.Apply(runrecord.Event{Kind: "compaction_started", Agent: "Hana"}, f, &output)
 	state.Apply(runrecord.Event{Kind: "compaction_started", Agent: "Ren"}, f, &output)
 	state.Apply(runrecord.Event{Kind: "compaction_finished", Agent: "Hana"}, f, &output)
@@ -49,6 +41,7 @@ func TestStateAggregatesOnlyReportedUsage(t *testing.T) {
 		t.Fatal("closed peer retained active compression")
 	}
 }
+
 func TestStatePreservesStreamsAndReleasesOwnedReferences(t *testing.T) {
 	var state State
 	state.Begin()

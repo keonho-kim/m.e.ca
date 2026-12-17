@@ -5,6 +5,10 @@
 package protocol
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -34,6 +38,7 @@ func TestTokenUsageAccompaniesTextAndDoesNotBecomeStale(t *testing.T) {
 		t.Fatal("incomplete snapshot presented as final usage")
 	}
 }
+
 func TestTokenUsageZeroIsReported(t *testing.T) {
 	state := streamState{provider: connection.VLLM, State: native.State{Streaming: true}}
 	var usage *modelapi.TokenUsage
@@ -60,5 +65,28 @@ func TestOpenRouterRejectsNegativeCost(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("negative charge was accepted")
+	}
+}
+
+func TestLiteLLMReportsOneCharge(t *testing.T) {
+	for _, sample := range []struct {
+		header, extra string
+		want          float64
+	}{
+		{"0.012", "", 0.012}, {"0.012", `,"cost":0`, 0},
+	} {
+		response := &http.Response{Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2` + sample.extra + `}}`))}
+		response.Header.Set("X-LiteLLM-Response-Cost", sample.header)
+		var cost *float64
+		err := ReadResponse(context.Background(), response, connection.LiteLLM, func(e modelapi.Event) error {
+			if e.Usage != nil {
+				cost = e.Usage.Cost
+			}
+			return nil
+		})
+		response.Body.Close()
+		if err != nil || cost == nil || *cost != sample.want {
+			t.Fatal(cost, err)
+		}
 	}
 }

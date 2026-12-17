@@ -6,14 +6,13 @@ package session
 
 import (
 	"github.com/keonho-kim/meca/internal/agent/work"
-	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 func (a *app) activity() view.Activity {
-	agent, timing := a.chat.currentAttempt()
-	return view.Activity{Swarm: a.team.mode == work.Swarm && a.page == "chat", Language: a.language, MemoryUsage: a.memory.label, Elapsed: a.work.elapsed, Timing: timing, TimingAgent: agent, Running: a.work.state.active(), Compressing: a.work.compressing, Dots: a.work.indicatorDots, ShowCost: a.connection.selection.Connection.Kind == connection.OpenRouter}
+	return view.Activity{Swarm: a.team.mode == work.Swarm && a.page == "chat", Language: a.language, MemoryUsage: a.memory.label, Elapsed: a.work.elapsed, TPS: a.chat.measurements.TPS, Measuring: a.chat.meter != nil, WaitingSince: a.chat.measurements.WaitingSince, Running: a.work.state.active(), Compressing: a.work.compressing, Dots: a.work.indicatorDots}
 }
+
 func (a *app) interruptTask() {
 	if !a.work.state.agent() || !a.work.state.active() || a.work.cancel == nil {
 		return
@@ -31,6 +30,7 @@ func (a *app) interruptTask() {
 	a.clearToolActivity()
 	a.stopNotice = a.language.Text("Stopping and cleaning up")
 }
+
 func (a *app) startCompression() {
 	if a.work.state.stopping() {
 		return

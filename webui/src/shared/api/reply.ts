@@ -4,7 +4,7 @@
 // Related: api/meca/v1/control.proto, api/meca/v1/state.proto, webui/src/shared/api/client.ts.
 import type { CommandJson, ReplyJson } from '@/shared/api';
 import { parseHistory, parseSnapshot } from '@/shared/api/transcript';
-import { boolean, integer, text } from '@/shared/api/transcript-values';
+import { boolean, integer, text, usage } from '@/shared/api/transcript-values';
 import { ApiError, failure } from '@/shared/lib/errors';
 
 const results = {
@@ -106,6 +106,7 @@ export function parseReply<K extends keyof ReplyJson>(
     throw nativeError(payload);
   }
   if (key !== expected) throw failure('invalid_response');
+  if (key === 'usage') usage(payload);
   if (key === 'history') parseHistory(payload);
   if (key === 'state') parseSnapshot(payload);
   if (key === 'historyMatches') {

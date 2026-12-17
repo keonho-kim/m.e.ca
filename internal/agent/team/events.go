@@ -36,14 +36,9 @@ func (p *Peer) Emit(event runrecord.Event) error {
 		return nil
 	}
 	event.Agent = p.ID
-	if event.Kind == "usage" || event.Kind == "tool_started" {
-		r.mu.Lock()
-		r.statistics.Add(event)
-		r.mu.Unlock()
-	}
 	observed, err := p.observe(event)
 	if err != nil {
 		return err
 	}
-	return r.deliver(event, !observed && event.Reference != nil || event.Kind == "usage")
+	return r.deliver(event, !observed && event.Reference != nil || event.Kind == "usage" || event.Kind == "generation_finished")
 }

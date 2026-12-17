@@ -12,6 +12,7 @@ import (
 )
 
 func (a *app) render() {
+	a.chat.sampleUsage()
 	page := a.focus().page()
 	w, h := a.screen.Size()
 	if page != "chat" || w < 12 || h < 4 {

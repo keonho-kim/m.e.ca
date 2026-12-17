@@ -47,6 +47,9 @@ var requiredSchemaRevisions = []schemaRevision{{
 		_, err := tx.ExecContext(ctx, migrateExecutionMode)
 		return err
 	},
+}, {
+	id: "29.usage_coverage", checksum: sha256.Sum256([]byte(costCoverage)),
+	apply: func(ctx context.Context, tx *sql.Tx) error { _, err := tx.ExecContext(ctx, costCoverage); return err },
 }}
 
 type revisionReader interface {

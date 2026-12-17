@@ -8,23 +8,14 @@ import (
 	"strings"
 	"time"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
-type usageSample struct {
-	value          modelapi.TokenUsage
-	measuredMillis int64
-}
-
 func (r *request) observe(value record.Event) {
-	if value.Kind == "tool_started" && value.Call != nil {
-		if value.Call.Name == "codemode" && value.Call.ParentExecutionID == "" {
-			r.codeExecutions++
-		} else {
-			r.toolExecutions++
-		}
+	if value.Statistics != nil && value.Kind == "run_checkpoint" {
+		r.final = value.Statistics
 	}
 	if value.Kind == "progress" || value.Kind == "team_progress" || value.Kind == "tool_started" {
 		if draft := r.drafts[value.Agent]; draft != nil {
@@ -38,22 +29,6 @@ func (r *request) observe(value record.Event) {
 				delete(r.activity, key)
 			}
 		}
-	}
-	if r.liveUsage == nil {
-		r.liveUsage = make(map[string]usageSample)
-	}
-	if value.Kind == "usage_progress" && value.Usage != nil {
-		r.liveUsage[value.Agent] = usageSample{value: value.Usage.Clone(), measuredMillis: value.MeasuredDuration.Milliseconds()}
-	}
-	if value.Kind == "usage" && value.Usage != nil {
-		r.completed = r.completed.Add(*value.Usage)
-		delete(r.liveUsage, value.Agent)
-		if value.Generation != nil {
-			r.generationMillis += value.Generation.MeasuredMillis
-		}
-	}
-	if value.Kind == "generation_finished" {
-		delete(r.liveUsage, value.Agent)
 	}
 	key := ""
 	switch value.Kind {
@@ -95,15 +70,34 @@ func (r *request) observe(value record.Event) {
 }
 
 func (r *request) statistics() record.Statistics {
-	usage := r.completed.Clone()
-	generationMillis := r.generationMillis
-	for _, sample := range r.liveUsage {
-		usage = usage.Add(sample.value)
-		generationMillis += sample.measuredMillis
+	var s record.Statistics
+	if r.final != nil {
+		s = *r.final
+	} else {
+		s = r.meter.Snapshot(false)
 	}
-	elapsed := int64(0)
-	if !r.started.IsZero() {
-		elapsed = time.Since(r.started).Milliseconds()
+	if r.mode == work.Team {
+		s.Concurrent = true
 	}
-	return record.Statistics{Usage: &usage, ElapsedMillis: elapsed, GenerationMillis: generationMillis, Concurrent: r.mode == work.Team, CodeExecutions: r.codeExecutions, ToolExecutions: r.toolExecutions}
+	if r.baseline != nil {
+		return s.WithSession(*r.baseline)
+	}
+	return s
+}
+
+// Child telemetry carries only aggregate values. Never replay private child events.
+func (s *Service) progress(r *request, value record.Event, force bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.requests.active[r.task.ID] != r {
+		return
+	}
+	now := time.Now()
+	if !force && now.Sub(r.lastSample) < usage.RefreshInterval {
+		return
+	}
+	r.lastSample = now
+	stats := r.statistics()
+	value.Statistics = &stats
+	s.publish(Event{Task: r.task.ID, Record: value})
 }

@@ -5,17 +5,19 @@
 package session
 
 import (
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 )
 
 func (a *app) receiveRuntime(e *runrecord.Event) {
-	a.chat.updateAttempt(e)
 	if e.Kind == "model_activity" {
 		return
 	}
 	a.updateRetryNotice(e)
+	switch e.Kind {
+	case "usage_progress", "usage", "generation_finished":
+		return
+	}
 	if e.Agent != "" {
 		a.receiveTeam(e)
 		return
@@ -31,11 +33,6 @@ func (a *app) receiveRuntime(e *runrecord.Event) {
 		a.compose.rememberInput(e.Text)
 		return
 
-	case "generation_started":
-		a.chat.tokenCurrent = modelapi.TokenUsage{}
-		return
-	case "generation_finished":
-		return
 	case "compaction_started":
 		a.startCompression()
 		return
@@ -51,10 +48,6 @@ func (a *app) receiveRuntime(e *runrecord.Event) {
 		return
 	}
 	if e.Kind == "retry" {
-		return
-	}
-	if e.Kind == "usage_progress" || e.Kind == "usage" {
-		a.chat.receiveTokens(*e)
 		return
 	}
 	switch e.Kind {

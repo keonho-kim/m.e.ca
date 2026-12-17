@@ -14,6 +14,8 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/media"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands"
 	conversationruntime "github.com/keonho-kim/meca/internal/commands/conversation"
@@ -24,29 +26,28 @@ import (
 )
 
 type request struct {
-	mode             work.Mode
-	compactOnly      bool
-	releaseCapacity  func()
-	draftCleanup     error
-	draftGeneration  uint64
-	started          time.Time
-	activity         map[string]Event
-	completed        modelapi.TokenUsage
-	liveUsage        map[string]usageSample
-	generationMillis int64
-	codeExecutions   int64
-	toolExecutions   int64
-	outputMu         sync.Mutex
-	originals        map[string]*draftOriginal
-	sequence         uint64
-	model            *conversationruntime.Model
-	conversation     *Conversation
-	task             Task
-	cancel           context.CancelFunc
-	steering         []string
-	steeringBytes    int
-	steeringReady    chan struct{}
-	drafts           map[string]*draftState
+	mode            work.Mode
+	compactOnly     bool
+	releaseCapacity func()
+	draftCleanup    error
+	draftGeneration uint64
+	started         time.Time
+	activity        map[string]Event
+	meter           *usage.Request
+	baseline        *modelapi.TokenUsage
+	final           *record.Statistics
+	lastSample      time.Time
+	outputMu        sync.Mutex
+	originals       map[string]*draftOriginal
+	sequence        uint64
+	model           *conversationruntime.Model
+	conversation    *Conversation
+	task            Task
+	cancel          context.CancelFunc
+	steering        []string
+	steeringBytes   int
+	steeringReady   chan struct{}
+	drafts          map[string]*draftState
 }
 
 func (s *Service) Start(ctx context.Context, session, key, text string, images ...media.Image) (Task, error) {

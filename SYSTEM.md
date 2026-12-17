@@ -31,6 +31,10 @@ The parent runs outside Team mode and coordinates private Single and Team sessio
 - Related runs share a 16 MiB encoding cache budget with up to 2 MiB per active run. Children without a free share can proceed without caching. Model admission precedes request preparation and ends before final usage persistence.
 - The same parent can continue a child in its original mode. Accounting replaces that child's recorded totals on completion to avoid counting earlier work twice.
 
+## Request measurements
+
+The [request meter](internal/agent/usage/) owns model timing and usage for one execution tree. Each attempt replaces its current sample and settles once, including retries. Child scopes update their ancestors under the same short lock. No storage, network or presentation work runs under that lock. The UI reads bounded snapshots and the journal stores the final request measurement.
+
 ## Resource ownership
 
 MECA selects history for each model call and compacts it when space is needed. SQLite preserves original messages and tool results. When input pressure triggers compaction, the engine can replace earlier identical large tool observations with a notice while preserving the latest full result. Views can fold content and read large originals in pages without changing the conversation.

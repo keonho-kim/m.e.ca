@@ -47,9 +47,18 @@ Choose Swarm while the conversation is idle. The parent leaves Team mode. Each c
 
 ## Session information
 
-In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, generation speed when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Use Left and Right to select a mode. With Swarm selected, use Up, Down or Tab to move between mode and `swarm_concurrency`. Press Left or Right to adjust the selected value. Press Enter to save or Esc to discard changes.
+In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, reported cost, time to first output (TTFT), throughput when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Use Left and Right to select a mode. With Swarm selected, use Up, Down or Tab to move between mode and `swarm_concurrency`. Press Left or Right to adjust the selected value. Press Enter to save or Esc to discard changes.
 
 In the WebUI, `!config` opens execution settings. Select Swarm to enable the minus and plus buttons and numeric field. Select **Save** at the bottom right to apply the execution settings. In both interfaces, the [global limit](configuration.md#resource-limits) applies to new requests and leaves active sessions unchanged. The composer status line shows usage and current work. Cache counts describe provider-reported activity. [Resource limits](configuration.md#resource-limits) explains the separate memory budget.
+
+### Reading the counters
+
+The terminal header and the WebUI composer show conversation totals. The completion line covers one request, including Team peers, Swarm children, retries and context compaction. Resuming a child counts only its new calls toward the current request.
+
+- Live **TPS** or **tok/s** sums recent measured output rates. A dash means no fresh measurement is available. Some providers report usage only at completion.
+- The final rate divides reported output tokens by the time at least one model call was active. Overlapping calls share the same time. Waiting for a model slot, retry backoff and tool-only work do not count. Elapsed time includes all three.
+- Cost uses reported charges. A trailing `+` marks a partial amount. A reported zero is free. Missing prices are never estimated. OpenRouter, LiteLLM and external hosts can report costs.
+- Narrow terminals shorten counts and may hide fields. Open `!config` to inspect exact totals, cache usage and request timing.
 
 ## During a task
 

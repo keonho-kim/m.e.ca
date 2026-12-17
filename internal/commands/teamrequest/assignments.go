@@ -101,6 +101,7 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 		}
 		err = errors.Join(err, w.Finish(out.Status))
 	}()
+	o.Meter = c.base.Meter.Child()
 	out.Session = w.Session.ID
 	ctx = host.PeerScope(ctx, w.Session.ID, w.Session.ID)
 	o.Session, o.Store, o.Text = w.Session, w.Store, t.Objective

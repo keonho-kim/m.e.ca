@@ -78,7 +78,11 @@ Send only changed execution settings for the target session. An idle conversatio
 - For a Swarm task, `commands` identifies a Single child by session ID and a Team member by `sessionID/peer`.
 - A Swarm parent uses one server task slot. Cancelling it also stops active children.
 
-Send `{"sessionUsage":{"sessionId":"<session-id>"}}` to read persisted totals in `usage`. Totals include recorded child usage. The provider can report cache reads, cache writes and cost.
+Send `{"sessionUsage":{"sessionId":"<session-id>"}}` to read persisted totals in `usage`. Totals include recorded child usage. During a task, use the latest `statistics.sessionUsage` for live conversation totals. It already includes this request. Replace previous values on each snapshot or update, including after reconnecting.
+
+- `statistics.usage` covers only this request. `usage_progress` can carry aggregate statistics without an individual call's `usage`. A completed call, final checkpoint and `request_finished` may describe the same work.
+- `tps` is an optional measured rate. `activeMillis` counts overlapping model calls once, `generationMillis` sums per-call usage intervals and `firstOutputMillis` measures the wait from request start to first output. See [counter semantics](usage.md#reading-the-counters).
+- An absent `cost` means unavailable. `costPartial` flags incomplete coverage. Cache reads and writes are part of input usage.
 
 ## Request state and restoration
 

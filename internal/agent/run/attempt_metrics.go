@@ -41,7 +41,11 @@ func (m *attemptMetrics) observe(event modelapi.Event, now time.Time) bool {
 		m.activity.Speed = record.OutputSpeed{}
 	} else if output > m.lastTokens && now.After(m.baseTime) {
 		m.lastTokens = output
-		m.activity.Speed = record.OutputSpeed{Source: "received", Throughput: record.Throughput{Output: output - m.baseTokens, Duration: now.Sub(m.baseTime)}}
+		span := now.Sub(m.baseTime)
+		m.activity.Speed = record.OutputSpeed{Source: "received", Throughput: record.Throughput{Output: output - m.baseTokens, Duration: span}}
+		if span >= time.Second {
+			m.baseTime, m.baseTokens = now, output
+		}
 	}
 	return first
 }

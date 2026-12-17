@@ -6,10 +6,7 @@ package session
 
 import (
 	"testing"
-	"time"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/httpclient"
@@ -33,7 +30,7 @@ func TestConnectionSaveFailure(t *testing.T) {
 	defer candidate.Close()
 	a.connection.client = old
 	a.connection.selection = connection.Selection{Connection: conn, Model: "old"}
-	a.receiveRuntime(&runrecord.Event{Kind: "usage", Activity: testAttempt(20, time.Second, true), Usage: &modelapi.TokenUsage{Output: 20}, MeasuredDuration: time.Second})
+	a.chat.measurements.TPS = new(20.0)
 	a.opts.Session.ID = "missing-session"
 	next := connection.Selection{Connection: conn, Model: "new"}
 	a.startModelCommit(notice{Client: candidate, Selection: &next})
@@ -41,7 +38,7 @@ func TestConnectionSaveFailure(t *testing.T) {
 	if a.connection.client != old || a.connection.selection.Model != "old" || a.status == "" {
 		t.Fatalf("failed save applied: model=%s status=%s", a.connection.selection.Model, a.status)
 	}
-	if a.activity().Timing == nil || *a.activity().Timing.Speed.Rate() != 20 {
+	if a.activity().TPS == nil || *a.activity().TPS != 20 {
 		t.Fatal("failed connection replacement discarded the active model's measured TPS")
 	}
 }
@@ -63,13 +60,13 @@ func TestConnectionCredentialDoesNotOverwriteSavedKey(t *testing.T) {
 	}
 	defer candidate.Close()
 	next := connection.Selection{Connection: conn, Model: "alias"}
-	a.receiveRuntime(&runrecord.Event{Kind: "usage", Activity: testAttempt(20, time.Second, true), Usage: &modelapi.TokenUsage{Output: 20}, MeasuredDuration: time.Second})
+	a.chat.measurements.TPS = new(20.0)
 	a.startModelCommit(notice{Client: candidate, Selection: &next, credential: "new-key"})
 	finishModelChange(t, a)
 	if a.status != "" {
 		t.Fatal(a.status)
 	}
-	if a.activity().Timing != nil {
+	if a.activity().TPS != nil {
 		t.Fatal("new connection reused throughput measured for the previous model")
 	}
 	if a.connection.selection.Connection.CredentialRef == conn.CredentialRef {

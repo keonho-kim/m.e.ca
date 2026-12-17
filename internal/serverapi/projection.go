@@ -103,16 +103,9 @@ func event(value server.Event) *v1.Event {
 	result.MeasuredMillis = e.MeasuredDuration.Milliseconds()
 	result.OccurredAt, result.ErrorCode = e.OccurredAt, e.ErrorCode
 
-	if e.Usage != nil {
-		result.Usage = &v1.Usage{CacheRead: e.Usage.CacheRead, CacheWrite: e.Usage.CacheWrite, Input: e.Usage.Input, Output: e.Usage.Output, Cost: e.Usage.Cost}
-	}
+	result.Usage = wireUsage(e.Usage)
 	if e.Statistics != nil {
-		stats := e.Statistics
-		result.Statistics = &v1.Statistics{Concurrent: stats.Concurrent, ElapsedMillis: stats.ElapsedMillis, GenerationMillis: stats.GenerationMillis, CodeExecutions: stats.CodeExecutions, ToolExecutions: stats.ToolExecutions}
-		if stats.Usage != nil {
-			u := stats.Usage
-			result.Statistics.Usage = &v1.Usage{CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, Input: u.Input, Output: u.Output, Cost: u.Cost}
-		}
+		result.Statistics = wireStatistics(*e.Statistics)
 	}
 	if e.Generation != nil {
 		g := e.Generation

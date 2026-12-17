@@ -92,7 +92,7 @@ Omit the flag to keep the current distribution. Choose one flag to switch. MECA 
 
 For authenticated GitHub downloads, MECA checks `GH_TOKEN`, then `GITHUB_TOKEN`, then the signed-in `gh` account.
 
-The installer refreshes bundled prompts and skills, publishes the executable and migrates supported session databases. For a manual upgrade, extract the matching archive and run `./meca install --no-shell --migrate-sessions`.
+The installer refreshes bundled prompts and skills, publishes the executable and migrates supported session databases. Schema 29 includes a revision for partial Swarm charges. Run `meca upgrade` before opening sessions that lack required revisions. For a manual upgrade, extract the matching archive and run `./meca install --no-shell --migrate-sessions`.
 
 The session migration preserves the selected execution mode, titles and pins. Conflicting execution settings stop migration for the affected database. Keep its original files for recovery.
 

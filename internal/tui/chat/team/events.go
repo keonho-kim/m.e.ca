@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/tui/transcript"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
@@ -42,7 +41,7 @@ func (s *State) Apply(event runrecord.Event, f transcript.Formatter, output *vie
 	case "generation_started":
 		peer := s.peer(event.Agent)
 		peer.message.discard(output)
-		peer.current = modelapi.TokenUsage{}
+
 	case "stream":
 		peer := s.peer(event.Agent)
 		if event.Text == "" {
@@ -69,14 +68,6 @@ func (s *State) Apply(event runrecord.Event, f transcript.Formatter, output *vie
 		s.peer(event.Agent).compressing = true
 	case "compaction_finished", "compaction":
 		s.peer(event.Agent).compressing = false
-	case "usage_progress":
-		if event.Usage != nil {
-			peer := s.peer(event.Agent)
-			peer.current = event.Usage.Clone()
-		}
-	case "usage":
-		peer := s.peer(event.Agent)
-		peer.current = modelapi.TokenUsage{}
 	case "tool_started", "tool_waiting":
 		s.startTool(event, f, output)
 	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":

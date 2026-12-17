@@ -1,0 +1,55 @@
+// Purpose: Verify overlapping calls, isolated scopes and one-time settlement under virtual time.
+// Pattern: Request-level behavior test.
+// Usage: go test -race ./internal/agent/usage.
+// Related: internal/agent/usage/request.go, internal/agent/usage/snapshot.go.
+package usage
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/keonho-kim/meca/internal/agent/model"
+	"github.com/keonho-kim/meca/internal/agent/record"
+)
+
+func TestParallelWorkSharesTimeAndPreservesChildBalances(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		root := New(time.Now())
+		team := root.Child()
+		first := team.Child().Begin()
+		time.Sleep(time.Second)
+		second := root.Child().Begin()
+		speed := record.ModelActivity{FirstOutput: time.Now(), Speed: record.OutputSpeed{Throughput: record.Throughput{Output: 10, Duration: time.Second}}}
+		first.Observe(&model.TokenUsage{Input: 20, Output: 3}, speed)
+		first.Observe(&model.TokenUsage{Input: 20, Output: 30, Cost: new(0.01)}, speed)
+		second.Observe(&model.TokenUsage{Input: 10, Output: 20}, speed)
+		live := root.Snapshot(false)
+		if live.TPS == nil || *live.TPS != 20 || live.Usage.Output != 50 {
+			t.Fatal(live)
+		}
+		time.Sleep(time.Second)
+		first.Finish(2 * time.Second)
+		first.Finish(2 * time.Second)
+		time.Sleep(2 * time.Second)
+		if root.Snapshot(false).TPS != nil {
+			t.Fatal("stale live rate")
+		}
+		second.Finish(3 * time.Second)
+		time.Sleep(5 * time.Second)
+		retry := root.Begin()
+		time.Sleep(time.Second)
+		retry.Observe(&model.TokenUsage{Input: 10, Output: 10, Cost: new(0.02)}, record.ModelActivity{})
+		retry.Finish(time.Second)
+		got := root.Snapshot(true)
+		if got.ElapsedMillis != 10000 || got.ActiveMillis != 5000 || got.FirstOutputMillis == nil || *got.FirstOutputMillis != 1000 || got.TPS == nil || *got.TPS != 12 {
+			t.Fatal(got)
+		}
+		if u := got.Usage; u.Input != 40 || u.Output != 60 || u.Cost == nil || *u.Cost != 0.03 || !u.CostPartial {
+			t.Fatal(u)
+		}
+		if team.Snapshot(true).Usage.Output != 30 || live.Usage.Output != 50 {
+			t.Fatal("child or previously published snapshot changed")
+		}
+	})
+}

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	requestinput "github.com/keonho-kim/meca/internal/commands/input"
 	"github.com/keonho-kim/meca/internal/fileview"
 	"github.com/keonho-kim/meca/internal/policy"
@@ -35,13 +34,13 @@ func TestRequestPreparationRunsOnWorker(t *testing.T) {
 	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
 	a.ctx = ctx
 	defer cancel()
-	a.receiveRuntime(&runrecord.Event{Kind: "usage", Usage: &modelapi.TokenUsage{Output: 20}, MeasuredDuration: time.Second})
+	a.chat.tokenTotal = modelapi.TokenUsage{Output: 20}
 	a.startRequest(requestinput.Capture("review", []string{"captured.txt"}))
 	if ctx.Err() != nil {
 		t.Fatal("request preparation blocked the terminal event loop")
 	}
 	a.render()
-	if line := screenLine(a.screen, 0, 80); strings.Contains(line, "초당 토큰") || !strings.HasSuffix(line, "출력 20") {
+	if line := screenLine(a.screen, 0, 80); !strings.Contains(line, "출력 20") || !strings.Contains(line, "TPS —") {
 		t.Fatalf("new request reused old TPS or lost session totals: %q", line)
 	}
 	timer := time.NewTimer(5 * time.Second)

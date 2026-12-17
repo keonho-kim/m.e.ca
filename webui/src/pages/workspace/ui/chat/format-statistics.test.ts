@@ -8,15 +8,22 @@ import { measurementFormatters } from '@/pages/workspace/ui/chat/format-statisti
 const { completionMeasurements, throughput, tokenSummary } = measurementFormatters('en');
 
 test('completed measurements report zero TPS when generation took time without output', () => {
-  const rate = throughput({ generationMillis: '4000', usage: { input: '13' } });
+  const rate = throughput({ tps: 0, usage: { input: '13' } });
   expect(rate).toBe('0.0 tok/s');
+});
+
+test('partial charges remain visible and missing rates are not guessed', () => {
+  expect(tokenSummary({ cost: 0.0000001, costPartial: true }, (key) => key).join(' ')).toContain(
+    '<$0.000001+'
+  );
+  expect(throughput({ generationMillis: '1000', usage: { output: '15' } })).toBe('');
 });
 
 test('large counts retain int64 precision and use readable grouping', () => {
   const parts = tokenSummary({ input: '9223372036854775807', output: '1234567' }, (key) => key);
   expect(parts.join(' ')).toContain('9,223,372,036,854,775,807');
   expect(parts.join(' ')).toContain('1,234,567');
-  expect(throughput({ generationMillis: '1000', usage: { output: '1200' } })).toBe('1,200.0 tok/s');
+  expect(throughput({ tps: 1200 })).toBe('1,200.0 tok/s');
 });
 
 test('numeric statistics never echo arbitrary API strings', () => {
@@ -39,11 +46,9 @@ test('locale changes update numeric separators without losing integer precision'
   expect(
     german.tokenSummary({ input: '9223372036854775807', cost: 1.25 }, (key) => key).join(' ')
   ).toContain('9.223.372.036.854.775.807');
-  expect(german.throughput({ generationMillis: '1000', usage: { output: '1200' } })).toBe(
-    '1.200,0 tok/s'
-  );
+  expect(german.throughput({ tps: 1200 })).toBe('1.200,0 tok/s');
   expect(german.memory(1048576 * 12.5)).toBe('12,5 MiB');
   const french = measurementFormatters('fr-FR').tokenSummary({ cost: 1.25 }, (key) => key);
-  expect(french.join(' ')).toContain('1,2500');
+  expect(french.join(' ')).toContain('1,25');
   expect(french.join(' ')).toContain('$');
 });

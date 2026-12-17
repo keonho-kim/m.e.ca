@@ -28,6 +28,7 @@ func historyCompletion(event record.Event) *v1.RunCompletion {
 	}
 	if event.Statistics != nil {
 		value.Statistics = wireStatistics(*event.Statistics)
+		value.Statistics.Tps = event.Statistics.CompletedRate()
 	}
 	return value
 }

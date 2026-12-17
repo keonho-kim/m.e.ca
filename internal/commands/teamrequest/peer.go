@@ -48,6 +48,7 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	}
 	peer.Cursor = cursor
 	own := r.options
+	own.Meter = r.options.Meter.Child()
 	own.Session, own.Store, own.Tools, own.Text = child.Session, child.Store, tools, input
 	own.Images = nil // Public room owns user attachments; private journals retain its source.
 	own.Skills = local.Skills()

@@ -25,6 +25,21 @@ export function integer(value: unknown, max = 9223372036854775807n) {
 export function boolean(value: unknown) {
   if (value !== undefined && typeof value !== 'boolean') throw failure('invalid_response');
 }
+function nonnegative(value: unknown) {
+  if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < 0))
+    throw failure('invalid_response');
+}
+export function usage(value: unknown) {
+  if (value === undefined) return;
+  object(value);
+  only(value, ['input', 'output', 'cost', 'costPartial', 'cacheRead', 'cacheWrite']);
+  integer(value.input);
+  integer(value.output);
+  integer(value.cacheRead);
+  integer(value.cacheWrite);
+  boolean(value.costPartial);
+  nonnegative(value.cost);
+}
 export function statistics(value: unknown) {
   if (value === undefined) return;
   object(value);
@@ -32,6 +47,10 @@ export function statistics(value: unknown) {
     'concurrent',
     'elapsedMillis',
     'generationMillis',
+    'activeMillis',
+    'tps',
+    'firstOutputMillis',
+    'sessionUsage',
     'usage',
     'codeExecutions',
     'toolExecutions',
@@ -41,19 +60,11 @@ export function statistics(value: unknown) {
   integer(value.generationMillis);
   integer(value.codeExecutions);
   integer(value.toolExecutions);
-  if (value.usage !== undefined) {
-    object(value.usage);
-    only(value.usage, ['input', 'output', 'cost']);
-    integer(value.usage.input);
-    integer(value.usage.output);
-    if (
-      value.usage.cost !== undefined &&
-      (typeof value.usage.cost !== 'number' ||
-        !Number.isFinite(value.usage.cost) ||
-        value.usage.cost < 0)
-    )
-      throw failure('invalid_response');
-  }
+  integer(value.activeMillis);
+  integer(value.firstOutputMillis);
+  nonnegative(value.tps);
+  usage(value.usage);
+  usage(value.sessionUsage);
 }
 export function completion(value: unknown) {
   object(value);

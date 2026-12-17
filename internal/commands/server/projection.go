@@ -62,9 +62,19 @@ func ProjectEvent(value Event) Event {
 	}
 	if e.Statistics != nil {
 		stats := *e.Statistics
+		if stats.FirstOutputMillis != nil {
+			stats.FirstOutputMillis = new(*stats.FirstOutputMillis)
+		}
+		if stats.TPS != nil {
+			stats.TPS = new(*stats.TPS)
+		}
 		if stats.Usage != nil {
 			u := stats.Usage.Clone()
 			stats.Usage = &u
+		}
+		if stats.SessionUsage != nil {
+			u := stats.SessionUsage.Clone()
+			stats.SessionUsage = &u
 		}
 		p.Statistics = &stats
 	}

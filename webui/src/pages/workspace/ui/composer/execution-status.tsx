@@ -15,7 +15,13 @@ import { duration, useMeasurements } from '@/pages/workspace/ui/chat/format-stat
 import { call } from '@/shared/api';
 import { useLocale } from '@/shared/i18n';
 
-export function ExecutionStatus({ target }: { target: Target }) {
+export function ExecutionStatus({
+  target,
+  details = false,
+}: {
+  target: Target;
+  details?: boolean;
+}) {
   const t = useLocale();
   const { throughput, tokenSummary, memory } = useMeasurements();
   const task = useWorkspaceStore((s) => activeTask(target, s.tasks));
@@ -23,7 +29,7 @@ export function ExecutionStatus({ target }: { target: Target }) {
   const { data } = useQuery({
     ...stateOptions(target),
     enabled: !!target.session,
-    select: ({ team, swarm, execution, model }) => ({ team, swarm, execution, model }),
+    select: ({ team, swarm, execution }) => ({ team, swarm, execution }),
   });
   const usage = useQuery({
     queryKey: ['session-usage', target.workspace, target.session],
@@ -51,17 +57,27 @@ export function ExecutionStatus({ target }: { target: Target }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [started]);
-  const stats = latest ?? execution?.statistics;
+  const stats =
+    latest ?? (task && task.id === execution?.taskId ? execution.statistics : undefined);
+  const totals = task ? (stats?.sessionUsage ?? usage.data) : usage.data;
+  const [expired, setExpired] = useState<typeof stats>();
+  useEffect(() => {
+    if (!task || stats?.tps == null) return;
+    const timeout = setTimeout(() => setExpired(stats), 2000);
+    return () => clearTimeout(timeout);
+  }, [stats, task]);
+  const speed = task && expired === stats ? '' : throughput(stats);
   const resident = Number(resources.data?.residentBytes ?? 0);
   const mode = { single: 'Single', team: 'Team', swarm: 'Swarm' }[executionMode(data)];
   const summary = [
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
       : '',
-    ...tokenSummary(usage.data, t, data?.model?.provider === 'openrouter'),
-    usage.data?.cacheRead ? `Cache ↓ ${usage.data.cacheRead}` : '',
-    usage.data?.cacheWrite ? `Cache ↑ ${usage.data.cacheWrite}` : '',
-    throughput(stats),
+    ...tokenSummary(totals, t),
+    totals?.cacheRead ? `Cache ↓ ${totals.cacheRead}` : '',
+    totals?.cacheWrite ? `Cache ↑ ${totals.cacheWrite}` : '',
+    speed || (task ? '— tok/s' : ''),
+    details && stats?.firstOutputMillis != null ? `TTFT ${stats.firstOutputMillis} ms` : '',
   ].filter(Boolean);
   return (
     <Tooltip content={t('conversationUsage')}>

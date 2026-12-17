@@ -90,7 +90,10 @@ test('the composer status line displays completed usage', async ({ page }) => {
   await expect(page.locator('[data-testid="completion-summary"]')).toContainText(
     /소요 시간 \d{2}:\d{2}:\d{2}.*입력 13.*출력 7/
   );
-  await expect(page.locator('[data-testid="execution-status"]')).toContainText(/입력 13.*출력 7/);
+  const status = page.getByTestId('execution-status');
+  await expect(status).toContainText(/입력 13.*출력 7.*tok\/s/);
+  await page.reload();
+  await expect(status).toContainText(/입력 13.*출력 7.*tok\/s/);
 });
 
 archiveTest(

@@ -1,26 +1,55 @@
 // Purpose: Define validated final request measurements shared by persistence and presentation.
 // Pattern: Immutable execution record contract.
 // Usage: Runtime publishes statistics; event validation and terminal history consume them.
-// Related: internal/agent/record/events.go, internal/agent/run/statistics.go.
+// Related: internal/agent/record/events.go, internal/agent/usage/snapshot.go.
 package record
 
 import (
+	"math"
+	"time"
+
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 type Statistics struct {
-	CodeExecutions   int64                `json:"code_executions"`
-	ToolExecutions   int64                `json:"tool_executions"`
-	Concurrent       bool                 `json:"concurrent,omitempty"`
-	ElapsedMillis    int64                `json:"elapsed_millis"`
-	GenerationMillis int64                `json:"generation_millis"`
-	Usage            *modelapi.TokenUsage `json:"usage,omitempty"`
+	WaitingSince      time.Time            `json:"-"`
+	ActiveMillis      int64                `json:"active_millis,omitempty"`
+	FirstOutputMillis *int64               `json:"first_output_millis,omitempty"`
+	TPS               *float64             `json:"tps,omitempty"`
+	SessionUsage      *modelapi.TokenUsage `json:"-"`
+	CodeExecutions    int64                `json:"code_executions"`
+	ToolExecutions    int64                `json:"tool_executions"`
+	Concurrent        bool                 `json:"concurrent,omitempty"`
+	ElapsedMillis     int64                `json:"elapsed_millis"`
+	GenerationMillis  int64                `json:"generation_millis"`
+	Usage             *modelapi.TokenUsage `json:"usage,omitempty"`
+}
+
+// WithSession combines a fixed pre-request balance with the latest absolute request snapshot.
+func (s Statistics) WithSession(baseline modelapi.TokenUsage) Statistics {
+	if s.Usage != nil {
+		baseline = baseline.Add(*s.Usage)
+	}
+	s.SessionUsage = &baseline
+	return s
+}
+
+// CompletedRate retains the original measurement on saved records without active time.
+func (s Statistics) CompletedRate() *float64 {
+	if s.TPS != nil || s.Usage == nil || s.ActiveMillis > 0 || s.Concurrent {
+		return s.TPS
+	}
+	return (Throughput{Output: s.Usage.Output, Duration: time.Duration(s.GenerationMillis) * time.Millisecond}).Rate()
 }
 
 func (s Statistics) check() error {
-	if s.CodeExecutions < 0 || s.ToolExecutions < 0 || s.ElapsedMillis < 0 || s.GenerationMillis < 0 || !s.Concurrent && s.GenerationMillis > s.ElapsedMillis {
+	invalidFirst := s.FirstOutputMillis != nil && (*s.FirstOutputMillis < 0 || *s.FirstOutputMillis > s.ElapsedMillis)
+	invalidSpeed := s.TPS != nil && (s.Usage == nil || *s.TPS < 0 || math.IsNaN(*s.TPS) || math.IsInf(*s.TPS, 0))
+	if invalidFirst || invalidSpeed || s.ActiveMillis < 0 || s.ActiveMillis > s.ElapsedMillis ||
+		s.CodeExecutions < 0 || s.ToolExecutions < 0 || s.ElapsedMillis < 0 || s.GenerationMillis < 0 ||
+		!s.Concurrent && s.GenerationMillis > s.ElapsedMillis {
 		return faults.Errorf(diagcatalog.RecordInvalidRequestMeasurementDuration)
 	}
 	if s.Usage == nil {

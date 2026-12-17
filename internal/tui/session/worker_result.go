@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -26,16 +25,8 @@ func (a *app) finishWorker(n notice) {
 	a.team.finish(&a.chat.output)
 	if active && a.team.mode == work.Swarm {
 		a.team.hud.Sync(a.opts.Team.Assignments())
-		if u, err := a.opts.Store.TokenUsage(a.ctx, a.opts.Session.ID); err == nil {
-			a.chat.tokenTotal = u
-		}
 	}
-	a.chat.tokenCurrent = modelapi.TokenUsage{}
-	for agent, attempt := range a.chat.attempts {
-		if !attempt.Finished {
-			delete(a.chat.attempts, agent)
-		}
-	}
+	a.chat.finishUsage()
 	stopped := a.work.state.stopping()
 	a.work.state = workerIdle
 	a.stopCompression()

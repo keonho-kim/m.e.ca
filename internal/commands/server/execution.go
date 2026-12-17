@@ -12,6 +12,7 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/media"
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/run"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	"github.com/keonho-kim/meca/internal/commands/teamrequest"
@@ -41,6 +42,7 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		c.Team.ClearAssignments()
 	}
 	r := &request{releaseCapacity: release, mode: mode, compactOnly: compactOnly, originals: make(map[string]*draftOriginal), started: time.Now(), task: task, cancel: cancel, steeringReady: make(chan struct{}, 1), drafts: map[string]*draftState{}, model: model, conversation: c}
+	r.meter = usage.New(r.started)
 	r.task.Status = "running"
 	r.task.Persistence = PersistencePending
 	if s.requests.active == nil {
@@ -51,7 +53,7 @@ func (s *Service) launch(c *Conversation, task Task, text string, images []media
 		s.requests.bySession = make(map[string]*request)
 	}
 	s.requests.bySession[task.Session] = r
-	options := agentrequest.Options{Host: hostContext, Runtime: c.Runtime, Generator: model.Generator(), Text: text, Images: images, CompactOnly: compactOnly}
+	options := agentrequest.Options{Meter: r.meter, Host: hostContext, Runtime: c.Runtime, Generator: model.Generator(), Text: text, Images: images, CompactOnly: compactOnly}
 	options.Config = s.currentConfig()
 	options.PollSteering = func() []string { return s.pollSteering(r) }
 	options.SteeringReady = r.steeringReady
@@ -87,6 +89,15 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 	emit := func(e record.Event) error { s.emit(r, e); return nil }
 	var result run.Result
 	err := faults.Guard(func() error {
+		if reader, ok := c.History.(usageReader); ok {
+			baseline, err := reader.TokenUsage(ctx, r.task.Session)
+			if err != nil {
+				return err
+			}
+			s.mu.Lock()
+			r.baseline = &baseline
+			s.mu.Unlock()
+		}
 		if options.Host != nil && options.Host.ToolVersion != "" {
 			if s.options.BindTools == nil {
 				return faults.New(diagcatalog.Unavailable, diagcatalog.HostUnavailable)
@@ -98,6 +109,7 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 			}
 		}
 		if r.mode == work.Swarm {
+			options.ChildUsageChanged = func(final bool) { s.progress(r, eventKind("usage_progress"), final) }
 			options.AssignmentsChanged = func(update work.AssignmentUpdate) {
 				s.mu.Lock()
 				defer s.mu.Unlock()
@@ -156,6 +168,10 @@ func (s *Service) execute(ctx context.Context, r *request, c *Conversation, opti
 	}
 	r.steering, r.drafts = nil, nil
 	terminal := eventKind("request_finished")
+	if r.final == nil {
+		f := r.meter.Snapshot(true)
+		r.final = &f
+	}
 	stats := r.statistics()
 	terminal.Statistics = &stats
 	terminal.ErrorCode = task.Code

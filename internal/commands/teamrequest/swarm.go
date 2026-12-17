@@ -11,12 +11,14 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	"github.com/keonho-kim/meca/internal/agent/run"
 	session "github.com/keonho-kim/meca/internal/agent/session"
 	"github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/usage"
 	"github.com/keonho-kim/meca/internal/commands/agentrequest"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -42,6 +44,9 @@ func (s *Service) Swarm(o agentrequest.Options) session.Request {
 	maxCalls := o.Config.Loop.MaxModelCalls
 	if maxCalls == 0 {
 		maxCalls = run.DefaultLimits().MaxModelCalls
+	}
+	if o.Meter == nil {
+		o.Meter = usage.New(time.Now())
 	}
 	parent := &coordinator{service: s}
 	parent.budget.Store(int64(maxCalls))

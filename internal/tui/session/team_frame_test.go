@@ -44,9 +44,6 @@ func TestTeamFrameStatusKeepsBodyAndFinalAnswerVisible(t *testing.T) {
 		}
 		paintNotice(a, notice{Event: &event})
 	}
-	if a.chat.displayTokens().Output != 17 {
-		t.Fatal("team status lost output usage", a.chat.displayTokens())
-	}
 	for _, event := range []record.Event{
 		{Kind: "team_notice", Agent: "Hana", Text: "left"},
 		{Kind: "stream", Agent: "Ren", Text: "최종 응답을 완료했습니다."},

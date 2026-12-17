@@ -1,7 +1,7 @@
 // Purpose: Persist execution messages and checkpoint snapshots with provenance and the active uncompacted context.
 // Pattern: Simple Module (journal I/O boundary).
 // Usage: Called by execution phases and the final cancellation-safe flush.
-// Related: internal/agent/record/events.go, internal/agent/run/run.go, internal/agent/run/statistics.go, internal/storage/sqlite/events.go.
+// Related: internal/agent/record/events.go, internal/agent/run/run.go, internal/agent/usage/snapshot.go, internal/storage/sqlite/events.go.
 package run
 
 import (
@@ -87,7 +87,7 @@ func (s *execution) checkpointEvent() (runrecord.Event, error) {
 	copy := s.checkpoint
 	event := runrecord.Event{Kind: "run_checkpoint", RunID: copy.ID, Checkpoint: &copy}
 	if copy.Phase == "finished" {
-		statistics := s.statistics.snapshot(time.Now())
+		statistics := s.statistics.Snapshot(true)
 		event.Statistics = &statistics
 	}
 	return event, nil

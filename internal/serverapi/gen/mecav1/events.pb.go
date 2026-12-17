@@ -322,6 +322,7 @@ type Usage struct {
 	Cost          *float64               `protobuf:"fixed64,3,opt,name=cost,proto3,oneof" json:"cost,omitempty"`
 	CacheRead     int64                  `protobuf:"varint,4,opt,name=cache_read,json=cacheRead,proto3" json:"cache_read,omitempty"`
 	CacheWrite    int64                  `protobuf:"varint,5,opt,name=cache_write,json=cacheWrite,proto3" json:"cache_write,omitempty"`
+	CostPartial   bool                   `protobuf:"varint,6,opt,name=cost_partial,json=costPartial,proto3" json:"cost_partial,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -391,6 +392,13 @@ func (x *Usage) GetCacheWrite() int64 {
 	return 0
 }
 
+func (x *Usage) GetCostPartial() bool {
+	if x != nil {
+		return x.CostPartial
+	}
+	return false
+}
+
 type Statistics struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	CodeExecutions   int64                  `protobuf:"varint,5,opt,name=code_executions,json=codeExecutions,proto3" json:"code_executions,omitempty"`
@@ -399,8 +407,13 @@ type Statistics struct {
 	ElapsedMillis    int64                  `protobuf:"varint,2,opt,name=elapsed_millis,json=elapsedMillis,proto3" json:"elapsed_millis,omitempty"`
 	GenerationMillis int64                  `protobuf:"varint,3,opt,name=generation_millis,json=generationMillis,proto3" json:"generation_millis,omitempty"`
 	Usage            *Usage                 `protobuf:"bytes,4,opt,name=usage,proto3" json:"usage,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Model wall time counts overlapping calls once. Session totals are live projections only.
+	ActiveMillis      int64    `protobuf:"varint,7,opt,name=active_millis,json=activeMillis,proto3" json:"active_millis,omitempty"`
+	Tps               *float64 `protobuf:"fixed64,8,opt,name=tps,proto3,oneof" json:"tps,omitempty"`
+	FirstOutputMillis *int64   `protobuf:"varint,9,opt,name=first_output_millis,json=firstOutputMillis,proto3,oneof" json:"first_output_millis,omitempty"`
+	SessionUsage      *Usage   `protobuf:"bytes,10,opt,name=session_usage,json=sessionUsage,proto3" json:"session_usage,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Statistics) Reset() {
@@ -471,6 +484,34 @@ func (x *Statistics) GetGenerationMillis() int64 {
 func (x *Statistics) GetUsage() *Usage {
 	if x != nil {
 		return x.Usage
+	}
+	return nil
+}
+
+func (x *Statistics) GetActiveMillis() int64 {
+	if x != nil {
+		return x.ActiveMillis
+	}
+	return 0
+}
+
+func (x *Statistics) GetTps() float64 {
+	if x != nil && x.Tps != nil {
+		return *x.Tps
+	}
+	return 0
+}
+
+func (x *Statistics) GetFirstOutputMillis() int64 {
+	if x != nil && x.FirstOutputMillis != nil {
+		return *x.FirstOutputMillis
+	}
+	return 0
+}
+
+func (x *Statistics) GetSessionUsage() *Usage {
+	if x != nil {
+		return x.SessionUsage
 	}
 	return nil
 }
@@ -1478,7 +1519,7 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
 	"\x0earguments_json\x18\x03 \x01(\fR\rargumentsJson\x125\n" +
-	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"\x97\x01\n" +
+	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"\xba\x01\n" +
 	"\x05Usage\x12\x14\n" +
 	"\x05input\x18\x01 \x01(\x03R\x05input\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\x03R\x06output\x12\x17\n" +
@@ -1486,8 +1527,9 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"cache_read\x18\x04 \x01(\x03R\tcacheRead\x12\x1f\n" +
 	"\vcache_write\x18\x05 \x01(\x03R\n" +
-	"cacheWriteB\a\n" +
-	"\x05_cost\"\xf8\x01\n" +
+	"cacheWrite\x12!\n" +
+	"\fcost_partial\x18\x06 \x01(\bR\vcostPartialB\a\n" +
+	"\x05_cost\"\xbe\x03\n" +
 	"\n" +
 	"Statistics\x12'\n" +
 	"\x0fcode_executions\x18\x05 \x01(\x03R\x0ecodeExecutions\x12'\n" +
@@ -1497,7 +1539,14 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"concurrent\x12%\n" +
 	"\x0eelapsed_millis\x18\x02 \x01(\x03R\relapsedMillis\x12+\n" +
 	"\x11generation_millis\x18\x03 \x01(\x03R\x10generationMillis\x12$\n" +
-	"\x05usage\x18\x04 \x01(\v2\x0e.meca.v1.UsageR\x05usage\"\xa5\x01\n" +
+	"\x05usage\x18\x04 \x01(\v2\x0e.meca.v1.UsageR\x05usage\x12#\n" +
+	"\ractive_millis\x18\a \x01(\x03R\factiveMillis\x12\x15\n" +
+	"\x03tps\x18\b \x01(\x01H\x00R\x03tps\x88\x01\x01\x123\n" +
+	"\x13first_output_millis\x18\t \x01(\x03H\x01R\x11firstOutputMillis\x88\x01\x01\x123\n" +
+	"\rsession_usage\x18\n" +
+	" \x01(\v2\x0e.meca.v1.UsageR\fsessionUsageB\x06\n" +
+	"\x04_tpsB\x16\n" +
+	"\x14_first_output_millis\"\xa5\x01\n" +
 	"\x15GenerationMeasurement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x18\n" +
@@ -1660,31 +1709,32 @@ var file_meca_v1_events_proto_depIdxs = []int32{
 	0,  // 1: meca.v1.Tool.phase:type_name -> meca.v1.ToolPhase
 	17, // 2: meca.v1.Tool.reference:type_name -> meca.v1.EventReference
 	4,  // 3: meca.v1.Statistics.usage:type_name -> meca.v1.Usage
-	18, // 4: meca.v1.TranscriptMessage.images:type_name -> meca.v1.ImageMetadata
-	7,  // 5: meca.v1.TranscriptMessage.team:type_name -> meca.v1.Team
-	7,  // 6: meca.v1.TeamContribution.details:type_name -> meca.v1.Team
-	1,  // 7: meca.v1.Notice.code:type_name -> meca.v1.Notice.Code
-	16, // 8: meca.v1.Notice.skill:type_name -> meca.v1.SkillRead
-	2,  // 9: meca.v1.RunCompletion.status:type_name -> meca.v1.RunCompletion.Status
-	5,  // 10: meca.v1.RunCompletion.statistics:type_name -> meca.v1.Statistics
-	12, // 11: meca.v1.AssignmentUpdate.rows:type_name -> meca.v1.SwarmAssignment
-	14, // 12: meca.v1.Event.preferences:type_name -> meca.v1.ExecutionPreferences
-	13, // 13: meca.v1.Event.assignment_update:type_name -> meca.v1.AssignmentUpdate
-	8,  // 14: meca.v1.Event.message:type_name -> meca.v1.TranscriptMessage
-	9,  // 15: meca.v1.Event.work:type_name -> meca.v1.TeamContribution
-	10, // 16: meca.v1.Event.notice:type_name -> meca.v1.Notice
-	3,  // 17: meca.v1.Event.tool:type_name -> meca.v1.Tool
-	11, // 18: meca.v1.Event.completion:type_name -> meca.v1.RunCompletion
-	17, // 19: meca.v1.Event.original_reference:type_name -> meca.v1.EventReference
-	19, // 20: meca.v1.Event.outcome:type_name -> meca.v1.RunOutcome
-	4,  // 21: meca.v1.Event.usage:type_name -> meca.v1.Usage
-	5,  // 22: meca.v1.Event.statistics:type_name -> meca.v1.Statistics
-	6,  // 23: meca.v1.Event.measurement:type_name -> meca.v1.GenerationMeasurement
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	4,  // 4: meca.v1.Statistics.session_usage:type_name -> meca.v1.Usage
+	18, // 5: meca.v1.TranscriptMessage.images:type_name -> meca.v1.ImageMetadata
+	7,  // 6: meca.v1.TranscriptMessage.team:type_name -> meca.v1.Team
+	7,  // 7: meca.v1.TeamContribution.details:type_name -> meca.v1.Team
+	1,  // 8: meca.v1.Notice.code:type_name -> meca.v1.Notice.Code
+	16, // 9: meca.v1.Notice.skill:type_name -> meca.v1.SkillRead
+	2,  // 10: meca.v1.RunCompletion.status:type_name -> meca.v1.RunCompletion.Status
+	5,  // 11: meca.v1.RunCompletion.statistics:type_name -> meca.v1.Statistics
+	12, // 12: meca.v1.AssignmentUpdate.rows:type_name -> meca.v1.SwarmAssignment
+	14, // 13: meca.v1.Event.preferences:type_name -> meca.v1.ExecutionPreferences
+	13, // 14: meca.v1.Event.assignment_update:type_name -> meca.v1.AssignmentUpdate
+	8,  // 15: meca.v1.Event.message:type_name -> meca.v1.TranscriptMessage
+	9,  // 16: meca.v1.Event.work:type_name -> meca.v1.TeamContribution
+	10, // 17: meca.v1.Event.notice:type_name -> meca.v1.Notice
+	3,  // 18: meca.v1.Event.tool:type_name -> meca.v1.Tool
+	11, // 19: meca.v1.Event.completion:type_name -> meca.v1.RunCompletion
+	17, // 20: meca.v1.Event.original_reference:type_name -> meca.v1.EventReference
+	19, // 21: meca.v1.Event.outcome:type_name -> meca.v1.RunOutcome
+	4,  // 22: meca.v1.Event.usage:type_name -> meca.v1.Usage
+	5,  // 23: meca.v1.Event.statistics:type_name -> meca.v1.Statistics
+	6,  // 24: meca.v1.Event.measurement:type_name -> meca.v1.GenerationMeasurement
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_meca_v1_events_proto_init() }
@@ -1697,6 +1747,7 @@ func file_meca_v1_events_proto_init() {
 	file_meca_v1_application_proto_init()
 	file_meca_v1_workspace_proto_init()
 	file_meca_v1_events_proto_msgTypes[1].OneofWrappers = []any{}
+	file_meca_v1_events_proto_msgTypes[2].OneofWrappers = []any{}
 	file_meca_v1_events_proto_msgTypes[12].OneofWrappers = []any{
 		(*Event_Message)(nil),
 		(*Event_Work)(nil),

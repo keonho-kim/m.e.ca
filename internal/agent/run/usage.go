@@ -1,7 +1,7 @@
 // Purpose: Record measured usage per attempt and apply retry budgets before restarting generation.
 // Pattern: Model I/O boundary.
 // Usage: Agent and compaction share execution.generate accounting.
-// Related: internal/agent/run/generate.go, internal/agent/run/memory.go, internal/agent/run/statistics.go, internal/storage/sqlite/usage.go.
+// Related: internal/agent/run/generate.go, internal/agent/run/memory.go, internal/agent/usage/request.go, internal/storage/sqlite/usage.go.
 package run
 
 import (
@@ -15,6 +15,7 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	"github.com/keonho-kim/meca/internal/agent/presentation"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	accounting "github.com/keonho-kim/meca/internal/agent/usage"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
@@ -40,6 +41,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 		}
 	}
 	var usage *modelapi.TokenUsage
+	var attempt *accounting.Attempt
 	var measured time.Duration
 	started := time.Now()
 	generation := runrecord.Generation{ID: "generation_" + rand.Text(), Role: role, Attempt: 1}
@@ -59,10 +61,16 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 	var budget modelapi.InputBudget
 	var metrics attemptMetrics
 	startAttempt := func() error {
+		attempt = s.statistics.Begin()
 		metrics = attemptMetrics{activity: runrecord.ModelActivity{Started: started, Role: role}}
 		copy := metrics.activity
 		return s.emit(runrecord.Event{Kind: "model_activity", Activity: &copy})
 	}
+	defer func() {
+		if attempt != nil {
+			attempt.Finish(measured)
+		}
+	}()
 	if err := startAttempt(); err != nil {
 		return err
 	}
@@ -81,7 +89,8 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 		defer cancel()
 		generation.ElapsedMillis = time.Since(started).Milliseconds()
 		generation.MeasuredMillis = measured.Milliseconds()
-		s.statistics.add(usage, measured)
+		attempt.Finish(measured)
+		attempt = nil
 		generation.Context = measuredContext(request, budget, inputBytes, usage)
 		generation.FirstOutputMillis = nil
 		if !metrics.activity.FirstOutput.IsZero() {
@@ -104,6 +113,10 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 		return err
 	}
 	err := s.observeModelIO(ctx, send, func(event modelapi.Event) error {
+		if event.Done && event.Retry == nil {
+			// Stop the active interval before provider cleanup and journal I/O.
+			defer func(a *accounting.Attempt) { a.Finish(measured) }(attempt)
+		}
 		if event.InputBytes > 0 {
 			inputBytes = event.InputBytes
 		}
@@ -142,6 +155,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 		if metrics.activity.FirstOutput.IsZero() || event.Usage != nil {
 			now = time.Now()
 			if metrics.observe(event, now) {
+				attempt.Observe(nil, metrics.activity)
 				copy := metrics.activity
 				if err := s.emit(runrecord.Event{Kind: "model_activity", Activity: &copy}); err != nil {
 					return err
@@ -170,6 +184,7 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 				measured = now.Sub(started)
 			}
 			usage = &snapshot
+			attempt.Observe(usage, metrics.activity)
 			activity := metrics.activity
 			if err := s.emit(runrecord.Event{Activity: &activity, Kind: "usage_progress", Usage: usage, MeasuredDuration: measured}); err != nil {
 				return err

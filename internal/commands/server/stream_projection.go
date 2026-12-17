@@ -17,6 +17,10 @@ type draftState struct {
 }
 
 func (s *Service) emit(r *request, value record.Event) {
+	if value.Kind == "usage_progress" {
+		s.progress(r, value, false)
+		return
+	}
 	if value.Kind == "model_activity" {
 		return
 	}
@@ -51,7 +55,7 @@ func (s *Service) emit(r *request, value record.Event) {
 	defer s.mu.Unlock()
 	r.observe(value)
 	r.reclaimStoredText(value)
-	if value.Usage != nil {
+	if value.Usage != nil || value.Kind == "generation_finished" {
 		stats := r.statistics()
 		value.Statistics = &stats
 	}

@@ -76,8 +76,8 @@ type Room struct {
 	progressFacts                       [64][32]byte
 	progressFactCount, progressFactNext int
 	failures                            error
-	statistics                          runrecord.UsageTotals
-	runID                               string
+
+	runID string
 }
 
 func Run(ctx context.Context, options Options, text string) (Result, error) {
@@ -224,7 +224,8 @@ func (r *Room) complete(cause error) (Result, error) {
 	if cause != nil {
 		cp.End.Reason = cause.Error()
 	}
-	statistics := r.statistics.Snapshot(time.Since(r.result.Started).Milliseconds(), true)
+	statistics := r.options.Meter.Snapshot(true)
+	statistics.Concurrent = true
 	event := runrecord.Event{Kind: "run_checkpoint", RunID: cp.ID, Checkpoint: &cp, Statistics: &statistics}
 	if r.options.Record != nil {
 		flush, cancel := context.WithTimeout(context.WithoutCancel(r.ctx), 5*time.Second)

@@ -83,7 +83,7 @@ func (d *codeDispatcher) start() (bool, error) {
 	if err := s.startExecutions(d.ctx, ready, s.emit); err != nil {
 		return false, errors.Join(err, errRuntimeRecord, s.skipCalls(d.ctx, calls, skipForContext, err.Error()))
 	}
-	s.statistics.toolExecutions += int64(len(ready))
+	s.statistics.CountTools(0, int64(len(ready)))
 	started = true
 	for i, task := range tasks {
 		task.ready = ready[i]

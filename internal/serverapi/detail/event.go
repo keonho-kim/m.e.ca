@@ -44,17 +44,23 @@ type reference struct {
 	Sequence  int64  `json:"sequence,string"`
 }
 type usage struct {
-	Input  int64    `json:"input,string"`
-	Output int64    `json:"output,string"`
-	Cost   *float64 `json:"cost,omitempty"`
+	CostPartial bool     `json:"costPartial,omitempty"`
+	CacheRead   int64    `json:"cacheRead,string,omitempty"`
+	CacheWrite  int64    `json:"cacheWrite,string,omitempty"`
+	Input       int64    `json:"input,string"`
+	Output      int64    `json:"output,string"`
+	Cost        *float64 `json:"cost,omitempty"`
 }
 type statistics struct {
-	CodeExecutions   int64  `json:"codeExecutions,string"`
-	ToolExecutions   int64  `json:"toolExecutions,string"`
-	Concurrent       bool   `json:"concurrent"`
-	ElapsedMillis    int64  `json:"elapsedMillis,string"`
-	GenerationMillis int64  `json:"generationMillis,string"`
-	Usage            *usage `json:"usage,omitempty"`
+	ActiveMillis      int64    `json:"activeMillis,string,omitempty"`
+	FirstOutputMillis *int64   `json:"firstOutputMillis,string,omitempty"`
+	TPS               *float64 `json:"tps,omitempty"`
+	CodeExecutions    int64    `json:"codeExecutions,string"`
+	ToolExecutions    int64    `json:"toolExecutions,string"`
+	Concurrent        bool     `json:"concurrent"`
+	ElapsedMillis     int64    `json:"elapsedMillis,string"`
+	GenerationMillis  int64    `json:"generationMillis,string"`
+	Usage             *usage   `json:"usage,omitempty"`
 }
 type team struct {
 	ReplyTo     int64    `json:"replyTo,string,omitempty"`
@@ -70,7 +76,7 @@ func publicUsage(value *model.TokenUsage) *usage {
 	if value == nil {
 		return nil
 	}
-	return &usage{Input: value.Input, Output: value.Output, Cost: value.Cost}
+	return &usage{Input: value.Input, Output: value.Output, Cost: value.Cost, CostPartial: value.CostPartial, CacheRead: value.CacheRead, CacheWrite: value.CacheWrite}
 }
 
 func publicEvent(value record.Event) *event {
@@ -86,7 +92,7 @@ func publicEvent(value record.Event) *event {
 		e.Operation = publicOperation(*value.Operation)
 	}
 	if s := value.Statistics; s != nil {
-		e.Statistics = &statistics{CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions, Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis, Usage: publicUsage(s.Usage)}
+		e.Statistics = &statistics{TPS: s.TPS, ActiveMillis: s.ActiveMillis, FirstOutputMillis: s.FirstOutputMillis, CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions, Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis, Usage: publicUsage(s.Usage)}
 	}
 	if t := value.Team; t != nil {
 		e.Team = &team{ReplyTo: t.ReplyTo, ReplyAuthor: t.ReplyAuthor, Mentions: t.Mentions, BasedOn: t.BasedOn}

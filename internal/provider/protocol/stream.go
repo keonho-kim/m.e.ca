@@ -9,9 +9,10 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
@@ -29,6 +30,14 @@ func readResponse(ctx context.Context, response *http.Response, provider modelco
 		return err
 	}
 	state := streamState{provider: provider}
+	// Some LiteLLM deployments report a USD charge only in the HTTP response.
+	if provider == modelconn.LiteLLM {
+		if raw := response.Header.Get("X-Litellm-Response-Cost"); raw != "" {
+			if cost, err := strconv.ParseFloat(strings.TrimSpace(raw), 64); err == nil && cost >= 0 && !math.IsInf(cost, 0) {
+				state.headerCost = &cost
+			}
+		}
+	}
 	native := provider == modelconn.Ollama
 	reader := streamLines{Reader: bufio.NewReader(response.Body), limit: frameLimit}
 	sse := strings.Contains(response.Header.Get("Content-Type"), "text/event-stream")

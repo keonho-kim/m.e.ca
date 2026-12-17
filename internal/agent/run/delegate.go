@@ -27,7 +27,7 @@ func (s *execution) delegate(ctx context.Context, calls []validatedCall) error {
 	if err := s.startExecutions(ctx, ready, s.emit); err != nil {
 		return errors.Join(err, errRuntimeRecord, s.skipCalls(ctx, calls, skipForContext, err.Error()))
 	}
-	s.statistics.toolExecutions++
+	s.statistics.CountTools(0, 1)
 	result, cause := executePrepared(ctx, ready[0])
 	_, err = s.recordExecution(ctx, calls[0], ready[0], result, cause, s.emit)
 	return fatalBatchError(ctx, err)
