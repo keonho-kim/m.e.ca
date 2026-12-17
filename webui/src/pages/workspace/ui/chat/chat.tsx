@@ -29,13 +29,11 @@ import { CompletionRow } from '@/pages/workspace/ui/chat/completion-row';
 import { EmptyChat } from '@/pages/workspace/ui/chat/empty-chat';
 import { HistoryWindow } from '@/pages/workspace/ui/chat/history-window';
 import { chatWidth } from '@/pages/workspace/ui/chat/layout';
+import { LiveOutput } from '@/pages/workspace/ui/chat/live-output';
 import { useHistoryViewport } from '@/pages/workspace/ui/chat/use-history-viewport';
 import { ConversationInspector } from '@/pages/workspace/ui/inspection/conversation-inspector';
 import { useLocale } from '@/shared/i18n';
 
-const LiveOutput = lazy(() =>
-  import('@/pages/workspace/ui/chat/live-output').then((module) => ({ default: module.LiveOutput }))
-);
 const HistorySearch = lazy(() =>
   import('@/pages/workspace/ui/chat/history-search').then((module) => ({
     default: module.HistorySearch,
@@ -47,10 +45,12 @@ export function Chat({
   scroller,
   searchSlot,
   onEmpty,
+  starting,
 }: {
   target: Target;
   scroller: HTMLDivElement | null;
   searchSlot: HTMLDivElement | null;
+  starting: boolean;
   onEmpty: (empty: boolean) => void;
 }) {
   const blocked = useChatPresentationBlocked();
@@ -92,7 +92,8 @@ export function Chat({
       previousSize.current = null;
     }
   }, [items.length, virtual, scroller]);
-  const empty = history.isSuccess && items.length === 0 && !taskId && !hasOutput;
+  const empty =
+    !starting && history.isSuccess && items.length === 0 && !taskId && !hasOutput && !hasActivity;
   useLayoutEffect(() => {
     if (searchRequested.current && history.isSuccess && !history.isFetching) {
       searchRequested.current = false;
@@ -188,7 +189,7 @@ export function Chat({
             }}
           />
         )}
-        {history.isPending && (
+        {history.isPending && !starting && (
           <VStack gap={3} aria-label={t('loading')}>
             <Skeleton height={14} />
             <Skeleton height={14} width="80%" index={1} />
@@ -197,7 +198,7 @@ export function Chat({
         {history.error && (
           <Button label={`${t('readError')} · ${t('retry')}`} onClick={() => history.refetch()} />
         )}
-        {(!empty || hasActivity) && (
+        {!empty && (
           <ChatMessageList isStreaming={!!taskId} align="top" gap={0}>
             <HistoryWindow
               rows={visibleRows}
@@ -212,9 +213,7 @@ export function Chat({
             />
             {/* Astryx must observe live content growth as part of the message list. */}
             {before === '0' && (taskId || hasOutput || hasActivity) && (
-              <Suspense fallback={<Skeleton height={80} />}>
-                <LiveOutput target={target} history={tail} inspect={inspector.actions} />
-              </Suspense>
+              <LiveOutput target={target} history={tail} inspect={inspector.actions} />
             )}
             {completion &&
               !taskId &&

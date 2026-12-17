@@ -15,6 +15,7 @@ import { stateOptions } from '@/pages/workspace/api/queries';
 import { type ExecutionMode, executionMode, modeSettings } from '@/pages/workspace/model/commands';
 import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { activeTask } from '@/pages/workspace/model/task-state';
+import type { PrepareSession } from '@/pages/workspace/model/use-composer-session';
 import { ExecutionStatus } from '@/pages/workspace/ui/composer/execution-status';
 import { SettingsActions } from '@/pages/workspace/ui/settings/settings-actions';
 import { SwarmConcurrency } from '@/pages/workspace/ui/settings/swarm-concurrency';
@@ -22,11 +23,13 @@ import { useLocale } from '@/shared/i18n';
 import { captureError, describeError } from '@/shared/lib/errors';
 export function ExecutionSettings({
   target,
+  prepareSession,
   active,
   onDirty,
   onBusy,
 }: {
   target: Target;
+  prepareSession: PrepareSession;
   active: boolean;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
@@ -50,22 +53,24 @@ export function ExecutionSettings({
     }),
   });
   const current = state.data;
-  const mode = draft.mode ?? executionMode(current);
+  const savedMode = target.session ? executionMode(current) : 'single';
+  const mode = draft.mode ?? savedMode;
   const swarm = mode === 'swarm';
   const limit = draft.limit ?? current?.swarmConcurrency;
-  const modeChanged = mode !== executionMode(current);
-  const switchingSwarm = swarm !== !!current?.swarm;
+  const modeChanged = mode !== savedMode;
+  const switchingSwarm = swarm !== (savedMode === 'swarm');
   const limitChanged = swarm && limit !== undefined && limit !== current?.swarmConcurrency;
   const executionDirty = modeChanged || limitChanged;
 
   useEffect(() => onDirty(executionDirty), [executionDirty, onDirty]);
   const saveExecution = async () => {
-    if (!executionDirty || busy || !target.session) return;
+    if (!executionDirty || busy || !target.workspace) return;
     setBusy(true);
     onBusy(true);
     setError('');
     try {
-      await savePreferences(target, {
+      const destination = await prepareSession();
+      await savePreferences(destination, {
         ...(modeChanged ? modeSettings(mode) : {}),
         ...(limitChanged ? { swarmConcurrency: limit } : {}),
       });
@@ -92,7 +97,7 @@ export function ExecutionSettings({
       <ModeSelector
         mode={mode}
         active={running}
-        disabled={busy || !current || !target.session}
+        disabled={busy || !current || !target.workspace}
         onChange={(mode) => {
           setDraft({ mode });
           setInvalid(false);
@@ -103,7 +108,7 @@ export function ExecutionSettings({
         <SwarmConcurrency
           key={String(swarm)}
           value={limit}
-          disabled={busy || !swarm || !target.session}
+          disabled={busy || !swarm || !target.workspace}
           onChange={(n) => setDraft((prev) => ({ ...prev, limit: n }))}
           onInvalid={setInvalid}
           onEditing={setEditing}
@@ -113,7 +118,7 @@ export function ExecutionSettings({
         <SettingsActions
           busy={busy}
           disabled={
-            !target.session ||
+            !target.workspace ||
             (!executionDirty && !editing) ||
             (swarm && invalid) ||
             (switchingSwarm && running)

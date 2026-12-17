@@ -69,18 +69,27 @@ func (a *app) renderConfig(width, height int) {
 	lang := a.language.Text
 	normal := tcell.StyleDefault
 	selectMode := normal.Bold(!panel.limit)
-	view.Text(a.screen, 0, 0, width, lang("Mode"), selectMode)
-	labels := [...]string{"Single", "Team", "Swarm"}
+	row := 1
+	if height == 4 && width < 17 {
+		row = 0
+	} else {
+		view.Text(a.screen, 0, 0, width, lang("Mode"), selectMode)
+	}
 	x := 0
-	for i, label := range labels {
+	for mode := work.Single; mode <= work.Swarm; mode++ {
+		label := mode.String()
+		if width >= 23 {
+			label = " " + label + " "
+		}
+		if x+len(label) > width {
+			row++
+			x = 0
+		}
 		style := normal.Dim(true)
-		if work.Mode(i) == panel.mode {
+		if mode == panel.mode {
 			style = selectMode.Reverse(true)
 		}
-		if width < 24 && work.Mode(i) != panel.mode {
-			continue
-		}
-		x = view.Text(a.screen, x, 1, width-x, " "+label+" ", style) + 1
+		x += view.Text(a.screen, x, row, width-x, label, style) + 1
 	}
 	hint := lang("Mode keys")
 	y := 3
@@ -91,7 +100,7 @@ func (a *app) renderConfig(width, height int) {
 		}
 		if panel.mode == work.Swarm {
 			hint = lang("Swarm edit keys")
-			view.Text(a.screen, 0, 2, width, label, normal.Reverse(panel.limit))
+			view.Text(a.screen, 0, row+1, width, label, normal.Reverse(panel.limit))
 		}
 		for i, line := range panel.lines[:min(max(height-5, 0), len(panel.lines))] {
 			view.Text(a.screen, 0, i+4, width, line, normal)

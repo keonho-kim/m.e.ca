@@ -62,8 +62,19 @@ func TestModeSelectionPersistsWithoutStartingWork(t *testing.T) {
 	if a.configPanel == nil {
 		t.Fatal("expected mode picker")
 	}
-	a.configKey(tcell.KeyRight)
-	a.configKey(tcell.KeyEnter)
+	key := func(k tcell.Key) { a.keyEvent(tcell.NewEventKey(k, "", 0)) }
+	for _, width := range []int{80, 18, 12} {
+		a.screen.SetSize(width, 18)
+		a.render()
+		text := strings.Join(screenRows(a, 6), "\n")
+		for _, label := range []string{"Single", "Team", "Swarm"} {
+			if !strings.Contains(text, label) {
+				t.Fatalf("missing %s: %s", label, text)
+			}
+		}
+	}
+	key(tcell.KeyRight)
+	key(tcell.KeyEnter)
 	selected, err := a.opts.Store.ExecutionMode(a.ctx)
 	if err != nil || selected != work.Team || a.team.mode != work.Team || a.work.state.active() {
 		t.Fatal(selected, err)

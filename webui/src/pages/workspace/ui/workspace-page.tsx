@@ -38,7 +38,7 @@ import {
   stateOptions,
   workspaceOptions,
 } from '@/pages/workspace/api/queries';
-import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
+import { type Target, targetKey, useWorkspaceStore } from '@/pages/workspace/model/store';
 import { observeUnsavedWork } from '@/pages/workspace/model/unsaved-work';
 import { useFileReferences } from '@/pages/workspace/model/use-file-references';
 import { EmptyChat } from '@/pages/workspace/ui/chat/empty-chat';
@@ -112,6 +112,7 @@ export default function WorkspaceShell() {
   const [creating, setCreating] = useState(false);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
+  const starting = useWorkspaceStore((s) => !!s.startingSessions?.has(targetKey(target)));
   const [landing, setLanding] = useState(false);
   const { data: swarm } = useQuery({
     ...stateOptions(target),
@@ -241,14 +242,16 @@ export default function WorkspaceShell() {
                     data-testid="workspace-body"
                     density={swarm ? 'compact' : 'balanced'}
                     composer={composer}
-                    data-landing={!target.session || (landing && !swarm)}
+                    data-landing={!target.session || (landing && !swarm && !starting)}
                   >
                     <FeatureBoundary key={`chat:${target.workspace}/${target.session}`}>
                       <Suspense
                         fallback={
-                          <Center padding={6}>
-                            <Spinner label={t('loading')} />
-                          </Center>
+                          starting ? null : (
+                            <Center padding={6}>
+                              <Spinner label={t('loading')} />
+                            </Center>
+                          )
                         }
                       >
                         {target.session ? (
@@ -256,6 +259,7 @@ export default function WorkspaceShell() {
                             target={target}
                             scroller={scroller}
                             searchSlot={searchSlot}
+                            starting={starting}
                             onEmpty={setLanding}
                           />
                         ) : (
@@ -305,7 +309,7 @@ export default function WorkspaceShell() {
       <Suspense fallback={null}>
         {settings && (
           <FeatureBoundary>
-            <Settings settings={settings} />
+            <Settings settings={settings} onCreated={navigate} />
           </FeatureBoundary>
         )}
         {picker && (

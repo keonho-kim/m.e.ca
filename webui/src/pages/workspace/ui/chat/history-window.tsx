@@ -4,18 +4,15 @@
 // Related: webui/src/pages/workspace/ui/chat/chat.tsx, webui/src/pages/workspace/model/presentation.ts.
 
 import { VStack } from '@astryxdesign/core/Layout';
-import { Skeleton } from '@astryxdesign/core/Skeleton';
 import type { VirtualItem } from '@tanstack/react-virtual';
-import { lazy, memo, Suspense } from 'react';
+import { memo } from 'react';
 import type { HistoryJump, HistoryRowValue } from '@/pages/workspace/model/history-rows';
 import type { InspectionActions } from '@/pages/workspace/model/inspection';
 import type { Target } from '@/pages/workspace/model/store';
 import { CompletionRow } from '@/pages/workspace/ui/chat/completion-row';
+import { HistoryRow } from '@/pages/workspace/ui/chat/history-row';
 import { VirtualWindow } from '@/shared/ui/virtual-window';
 
-const HistoryRow = lazy(() =>
-  import('@/pages/workspace/ui/chat/history-row').then((module) => ({ default: module.HistoryRow }))
-);
 type Props = {
   rows: HistoryRowValue[];
   window: VirtualItem[];
@@ -65,16 +62,14 @@ export const HistoryWindow = memo(
                 {'completion' in value ? (
                   <CompletionRow completion={value.completion} />
                 ) : (
-                  <Suspense fallback={<Skeleton height={80} />}>
-                    <HistoryRow
-                      item={value.item}
-                      thinking={value.thinking}
-                      tools={value.tools}
-                      target={target}
-                      inspect={inspect}
-                      match={match}
-                    />
-                  </Suspense>
+                  <HistoryRow
+                    item={value.item}
+                    thinking={value.thinking}
+                    tools={value.tools}
+                    target={target}
+                    inspect={inspect}
+                    match={match}
+                  />
                 )}
               </VStack>
             );

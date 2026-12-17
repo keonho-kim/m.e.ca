@@ -86,6 +86,7 @@ export function Composer({
   const t = useLocale(),
     input = useWorkspaceStore((s) => s.inputs[targetKey(target)]) ?? emptyInput();
   const task = useWorkspaceStore((state) => activeTask(target, state.tasks));
+  const starting = useWorkspaceStore((s) => !!s.startingSessions?.has(targetKey(target)));
   const hasInput = !!(input.text.trim() || input.files.length);
   const showStop = !!task && !hasInput;
   const editor = useRef<ChatComposerInputHandle>(null);
@@ -106,7 +107,8 @@ export function Composer({
     if (previousPicker.current && !open) editor.current?.focus();
     previousPicker.current = open;
   }, [skillsOpen, paletteOpen]);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setBusy] = useState(false);
+  const busy = submitting || starting;
   const [inputEpoch, setInputEpoch] = useState(0);
   const state = useQuery({
     ...stateOptions(target),
@@ -140,8 +142,17 @@ export function Composer({
         const captured = useWorkspaceStore.getState().inputs[targetKey(target)] ?? input;
         if (!capabilities.data) throw failure('invalid_response');
         await admitSubmission(captured, capabilities.data);
-        const destination = await prepareSession();
-        if (await send(destination, captured, reserve)) view('chat');
+        const destination = await prepareSession(true);
+        try {
+          if (await send(destination, captured, reserve)) view('chat');
+        } finally {
+          const store = useWorkspaceStore.getState();
+          if (!target.session && store.startingSessions) {
+            const startingSessions = new Set(store.startingSessions);
+            startingSessions.delete(targetKey(destination));
+            store.set({ startingSessions });
+          }
+        }
       }
     } catch (error) {
       reportError(error);
@@ -172,7 +183,7 @@ export function Composer({
         onSubmit={() => {
           void submit();
         }}
-        isDisabled={!target.workspace || (busy && !target.session)}
+        isDisabled={!target.workspace || starting || (busy && !target.session)}
         data-testid="composer"
         onDragOver={images.onDragOver}
         onDrop={images.onDrop}

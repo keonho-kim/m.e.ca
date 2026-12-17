@@ -21,7 +21,7 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 
 ## Execution modes
 
-Each conversation has one mode. In the terminal, open `!mode`, choose with the arrows and press Enter to apply or Esc to cancel. In the WebUI, the status line below the composer shows the mode beside memory usage. Open `!mode` or `!config`, select a mode in execution settings and choose **Save**.
+Each conversation has one mode. In the terminal, open `!mode`, choose with the arrows and press Enter to apply or Esc to cancel. In the WebUI, the status line below the composer shows the mode beside memory usage. Open **Settings → Execution**, `!mode` or `!config`, select a mode and choose **Save**. Before your first message, saving a mode change from the sidebar settings creates a conversation and keeps your draft.
 
 | Mode | Who handles the request | When to use it |
 | --- | --- | --- |

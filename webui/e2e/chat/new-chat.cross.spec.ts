@@ -130,6 +130,28 @@ test('creation does not redirect or submit after switching workspaces', async ({
   }
 });
 
+test('execution settings save a mode for the first request without losing the draft', async ({
+  server,
+  page,
+}) => {
+  await connectBrowser(page, server);
+  await workspaceButton(page, 'alpha').click();
+  await input(page).fill('First request');
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '설정', exact: true });
+  await dialog.getByRole('button', { name: '실행', exact: true }).click();
+  const team = dialog.getByRole('radio', { name: 'Team', exact: true });
+  await team.click();
+  await expect(team).toBeChecked();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog.getByTestId('execution-status')).toContainText('Team');
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(input(page)).toHaveText('First request');
+  await page.reload();
+  await expect(page.getByTestId('execution-status')).toContainText('Team');
+});
+
 test('config only edits concurrency with Swarm enabled and saves the execution page', async ({
   server,
   page,

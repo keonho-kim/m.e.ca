@@ -1,6 +1,12 @@
 # Execution modes, Swarm board and model connections
 
-Choose **Single**, **Team** or **Swarm** for each conversation with `!mode` or `!config`. In the WebUI, open **Settings → Execution** to change the mode. The status line below the composer shows the active mode beside memory usage.
+Choose **Single**, **Team** or **Swarm** for each conversation. If you installed an earlier build of this release, run `meca upgrade` to get the mode selection and first-message fixes.
+
+## Choose a mode before the first message
+
+- In the terminal, `!mode` and `!config` show all three choices, even on narrow screens. Use the arrow keys to select a mode, then press **Enter** to save or **Esc** to cancel.
+- In the WebUI, select a workspace and open **Settings → Execution**. Saving a mode change creates the conversation if needed and keeps your draft. The status line below the composer shows the active mode beside memory usage.
+- The WebUI keeps the empty-chat prompt from reappearing during the first submission. The reply stays visible as streaming ends and saved history takes over.
 
 ## Coordinate work in the current conversation
 

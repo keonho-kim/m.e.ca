@@ -9,8 +9,9 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { HStack, Layout, LayoutContent, LayoutPanel, VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { useWorkspaceStore } from '@/pages/workspace/model/store';
+import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
 import type { WorkspaceState } from '@/pages/workspace/model/types';
+import { useComposerSession } from '@/pages/workspace/model/use-composer-session';
 import { ExecutionSettings } from '@/pages/workspace/ui/settings/execution-settings';
 import { ModelForm } from '@/pages/workspace/ui/settings/model-form';
 import { SettingsFooter } from '@/pages/workspace/ui/settings/settings-actions';
@@ -20,7 +21,9 @@ import { useLocale } from '@/shared/i18n';
 const MCPSettings = lazy(() => import('@/pages/workspace/ui/settings/mcp-settings'));
 export default function Settings({
   settings,
+  onCreated,
 }: {
+  onCreated: (next: Target) => void;
   settings: NonNullable<WorkspaceState['settings']>;
 }) {
   const t = useLocale();
@@ -33,6 +36,10 @@ export default function Settings({
   const [modelBusy, setModelBusy] = useState(false);
   const [executionDirty, setExecutionDirty] = useState(false);
   const target = settings.target;
+  const prepareSession = useComposerSession(target, (next) => {
+    useWorkspaceStore.getState().set({ settings: { tab: 'execution', target: next } });
+    onCreated(next);
+  });
   const onSaved = useCallback(() => {
     if (!executionDirty) useWorkspaceStore.getState().set({ settings: null });
   }, [executionDirty]);
@@ -94,6 +101,7 @@ export default function Settings({
                   </Suspense>
                 )}
                 <ExecutionSettings
+                  prepareSession={prepareSession}
                   target={target}
                   active={tab === 'execution'}
                   onBusy={setBusy}

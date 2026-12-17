@@ -40,6 +40,7 @@ export interface WorkspaceState {
   historyRevision: number;
   statistics: StatisticsJson | null;
   selection: Target;
+  startingSessions?: ReadonlySet<string>;
   mode: 'chat' | 'files' | 'skills';
   folder: string;
   picker: boolean;

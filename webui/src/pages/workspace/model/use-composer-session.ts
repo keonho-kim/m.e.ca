@@ -1,15 +1,16 @@
 // Purpose: Create a conversation on first use and transfer its workspace draft without copying payloads.
-// Pattern: Composer-owned single-flight creation with stale-view rejection.
-// Usage: Composer prepares a session before submitting work or changing execution mode.
+// Pattern: Single-flight creation with stale-view rejection.
+// Usage: Composer and execution settings prepare a session before submitting work or changing execution mode.
 // Related: webui/src/pages/workspace/model/store.ts, webui/src/pages/workspace/api/queries.ts.
 import { useEffect, useRef } from 'react';
 import { useServerSession } from '@/entities/server-session';
-import { changed } from '@/pages/workspace/api/queries';
+import { changed, stateOptions } from '@/pages/workspace/api/queries';
+import { snapshotMetadata } from '@/pages/workspace/api/snapshots';
 import { type Target, targetKey, useWorkspaceStore } from '@/pages/workspace/model/store';
-import { call } from '@/shared/api';
+import { call, queries } from '@/shared/api';
 import { failure } from '@/shared/lib/errors';
 
-export type PrepareSession = () => Promise<Target>;
+export type PrepareSession = (submitting?: boolean) => Promise<Target>;
 
 export function useComposerSession(target: Target, onCreated: (next: Target) => void) {
   const pending = useRef<Promise<Target> | null>(null);
@@ -20,7 +21,7 @@ export function useComposerSession(target: Target, onCreated: (next: Target) => 
       alive.current = false;
     };
   }, []);
-  const prepare: PrepareSession = async () => {
+  const prepare: PrepareSession = async (submitting = false) => {
     if (target.session) return target;
     if (pending.current) return pending.current;
     if (!target.workspace) throw failure('no_session');
@@ -45,7 +46,11 @@ export function useComposerSession(target: Target, onCreated: (next: Target) => 
       const input = inputs[targetKey(target)];
       delete inputs[targetKey(target)];
       if (input) inputs[targetKey(next)] = input;
-      state.set({ inputs });
+      queries.setQueryData(stateOptions(next).queryKey, snapshotMetadata(reply.state));
+      const startingSessions = submitting
+        ? new Set(state.startingSessions).add(targetKey(next))
+        : state.startingSessions;
+      state.set({ inputs, startingSessions });
       onCreated(next);
       return next;
     };
