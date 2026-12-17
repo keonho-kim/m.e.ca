@@ -81,7 +81,8 @@ Send only changed execution settings for the target session. An idle conversatio
 Send `{"sessionUsage":{"sessionId":"<session-id>"}}` to read persisted totals in `usage`. Totals include recorded child usage. During a task, use the latest `statistics.sessionUsage` for live conversation totals. It already includes this request. Replace previous values on each snapshot or update, including after reconnecting.
 
 - `statistics.usage` covers only this request. `usage_progress` can carry aggregate statistics without an individual call's `usage`. A completed call, final checkpoint and `request_finished` may describe the same work.
-- `tps` is an optional measured rate. `activeMillis` counts overlapping model calls once, `generationMillis` sums per-call usage intervals and `firstOutputMillis` measures the wait from request start to first output. See [counter semantics](usage.md#reading-the-counters).
+- `tps` is the per-call mean. `throughputTps` is the aggregate rate. `averageTps` is the last measured request average for completed calls. Live snapshots include `activeCalls` and `pendingUsage`. Session totals include `sessionTps` when timed summaries exist.
+- `activeMillis` counts overlapping model calls once, `generationMillis` sums per-call usage intervals and `firstOutputMillis` measures the wait from request start to first output. See [counter semantics](usage.md#reading-the-counters).
 - An absent `cost` means unavailable. `costPartial` flags incomplete coverage. Cache reads and writes are part of input usage.
 
 ## Request state and restoration

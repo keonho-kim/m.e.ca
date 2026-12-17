@@ -17,6 +17,8 @@ func parameterType(kind toolapi.ParameterKind) string {
 		return "Record<string, unknown>"
 	case toolapi.Integer:
 		return "number"
+	case toolapi.IntegerList:
+		return "number[]"
 	case toolapi.TextList:
 		return "string[]"
 	case toolapi.ObjectList:

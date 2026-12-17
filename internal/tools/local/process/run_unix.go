@@ -1,45 +1,51 @@
 //go:build linux || darwin
 
-// Purpose: Run shell commands under the caller context and clean up process groups on cancellation.
+// Purpose: Run shell commands and clean up their process groups on exit or cancellation.
 // Pattern: Process Adapter.
 // Usage: Prepared calls supply the project directory, command and prepared environment snapshot.
-// Related: internal/tools/local/command.go, internal/tools/local/process/output.go, internal/tools/local/process/run_unsupported.go.
+// Related: internal/tools/local/command.go, internal/tools/local/process/group_darwin.go, internal/tools/local/process/group_linux.go.
 
 package process
 
 import (
 	"context"
 	"errors"
-
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-
-	// start launches synchronously; its owner joins once, then materializes the capture.
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func start(ctx context.Context, directory, commandText string, environment []string, stdout, stderr *cappedOutput) (startedCommand, error) {
-	if !filepath.IsAbs(directory) {
+func stopGroup(pid int) error {
+	err := syscall.Kill(-pid, syscall.SIGKILL)
+	if err == nil {
+		return nil
+	}
+	if groupGone(pid, err) {
+		return os.ErrProcessDone
+	}
+	return os.NewSyscallError("kill process group", err)
+}
+
+// start launches synchronously; its owner joins once, then materializes the capture.
+func start(ctx context.Context, input Command, stdout, stderr *cappedOutput) (startedCommand, error) {
+	if !filepath.IsAbs(input.Directory) {
 		return startedCommand{}, faults.Errorf(diagcatalog.ProcessCommandWorkingDirectoryMustBeAbsolute)
 	}
-	command := exec.CommandContext(ctx, "/bin/sh", "-c", commandText)
-	command.Dir = directory
-	command.Env = environment
+	command := exec.CommandContext(ctx, "/bin/sh", "-c", input.Text)
+	command.Dir = input.Directory
+	command.Env = input.Env
+	if input.Stdin != "" {
+		command.Stdin = strings.NewReader(input.Stdin)
+	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
-		if command.Process == nil {
-			return nil
-		}
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
-		return err
+		return stopGroup(command.Process.Pid)
 	}
 	command.WaitDelay = 2 * time.Second
 	command.Stdout, command.Stderr = stdout, stderr
@@ -52,10 +58,9 @@ func start(ctx context.Context, directory, commandText string, environment []str
 		if ctx.Err() != nil {
 			executionCause = context.Cause(ctx)
 		}
-		if command.Process != nil {
-			if err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-				runErr = errors.Join(runErr, err)
-			}
+		// The shell may have left background processes in its group.
+		if err := stopGroup(command.Process.Pid); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			return errors.Join(runErr, err)
 		}
 		return runErr
 	}
@@ -75,8 +80,9 @@ func start(ctx context.Context, directory, commandText string, environment []str
 			return output, cause
 		}
 		if runErr != nil {
-			var exitErr *exec.ExitError
-			if !errors.As(runErr, &exitErr) {
+			// A joined cleanup failure must not be hidden by a nonzero shell exit.
+			exitErr, ok := runErr.(*exec.ExitError)
+			if !ok {
 				return output, runErr
 			}
 			output.ExitCode = exitErr.ExitCode()

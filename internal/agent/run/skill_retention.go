@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/keonho-kim/meca/internal/agent/media"
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -69,18 +70,27 @@ func (s *execution) checkInstruction(key, discard string, m modelapi.Message) er
 	return nil
 }
 
-// Drop a redundant or oversized optional attachment before publication. A full
-// page can replace an earlier partial page, even when its revision is unchanged.
-func (s *execution) checkSkillResult(call toolapi.Call, result *toolapi.Result) error {
+// Check all inputs for this decision before publishing any new result.
+// A repeated skill can share a retained revision but still costs wire bytes.
+func (s *execution) checkModelInput(call toolapi.Call, result *toolapi.Result) error {
+	if s.code != nil && len(result.Images) > 0 {
+		if err := media.CheckInput(append(s.code.images, result.Images...)); err != nil {
+			return err
+		}
+	}
 	if result.Skill == nil && result.SkillFile == nil {
 		return nil
+	}
+	remaining := maxSkillReadBytes
+	if s.code != nil {
+		remaining -= s.code.skillBytes
 	}
 	g := &s.context.guidance
 	m := modelapi.Message{Content: s.runner.Redact(string(result.Content)), ToolCallID: call.ID, ToolName: call.Name}
 	if doc := result.Skill; doc != nil {
 		if ref := result.SkillFile; ref != nil {
 			old := g.index[referenceKey(*ref)+"0"]
-			if old.complete && old.revision == ref.Revision || g.bytes+2*m.ContextBytes() > maxSkillReadBytes {
+			if old.complete && old.revision == ref.Revision || g.bytes+2*m.ContextBytes() > maxSkillReadBytes || len(m.Content) > remaining {
 				body, err := json.Marshal(doc)
 				if err != nil {
 					return err
@@ -89,7 +99,12 @@ func (s *execution) checkSkillResult(call toolapi.Call, result *toolapi.Result) 
 				m.Content = s.runner.Redact(string(body))
 			}
 		}
-		return s.checkInstruction("skill:"+doc.ID, "", m)
+	}
+	if len(m.Content) > remaining {
+		return faults.New(diagcatalog.ResourceExhausted, diagcatalog.SkillsInstructionBudget)
+	}
+	if result.Skill != nil {
+		return s.checkInstruction("skill:"+result.Skill.ID, "", m)
 	}
 	read := result.SkillFile
 	base, discard := referenceKey(*read), ""

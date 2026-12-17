@@ -1,7 +1,5 @@
 {
-  "Clear after cursor": {"other": "删除光标后内容"},
-  "Delete word": {"other": "删除单词"},
-  "Shortcuts": {"other": "快捷键"},
+  "Skipped": {"other": "已跳过"},
   "Cancel lookup": {"other": "取消查询"},
   "Edit queue": {"other": "编辑队列"},
   "Browse queue": {"other": "浏览队列"},

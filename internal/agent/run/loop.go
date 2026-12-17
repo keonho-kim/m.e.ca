@@ -34,8 +34,6 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 		}
 	}()
 	var retry decisionRecovery
-	argumentCorrections := 0
-	var correctionRevision uint64
 	for {
 		// Discard stale preparations before readmitting the latest input.
 		s.releaseModel()
@@ -50,10 +48,6 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 				return err
 			}
 			continue
-		}
-		if correctionRevision != s.instructionRevision {
-			correctionRevision = s.instructionRevision
-			argumentCorrections = 0
 		}
 		if tail := draft.continuation; tail != nil && tail.revision != s.instructionRevision {
 			// The new instruction needs an ordinary tool-enabled decision.
@@ -111,7 +105,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			}
 			reply, askErr = s.askResponse(ctx, decision.request, decision.prepared.Send, &draft)
 			decision.prepared.Send = nil
-			decision.request.Messages, decision.request.Tools = nil, nil
+			decision.request.Messages = nil
 			retry.compacted = false
 		}
 		s.releaseModel()
@@ -134,24 +128,21 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 				return err
 			}
 
-			calls, problems := s.validateModelCalls(reply.Calls)
-			if problems != nil {
-				if err := s.rejectInvalidCalls(ctx, reply, problems, argumentCorrections); err != nil {
+			call, problem := s.validateModelCall(reply.Calls, decision.request.Tools)
+			if problem != nil {
+				if err := s.rejectInvalidCall(ctx, reply, problem); err != nil {
 					return err
 				}
-				argumentCorrections++
 				continue
 			}
-			argumentCorrections = 0
 			callCtx := ctx
 			if s.context.webFetchAllowance >= 0 {
 				callCtx = toolapi.WithWebFetchDecision(ctx, s.context.webFetchAllowance, s.context.webFetchUserInput)
 			}
-			err = s.executeModelCalls(callCtx, reply, calls, decision.supplied)
+			err = s.executeModelCall(callCtx, reply, call, decision.supplied)
 			if err != nil {
 				return err
 			}
-
 		} else {
 			if changed, err := s.continueContext(ctx, reply, decision.supplied); err != nil {
 				return err
@@ -186,7 +177,6 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			if err := s.finish(ctx, reply, decision.supplied); err != nil {
 				return err
 			}
-			argumentCorrections = 0
 			if s.runner.OnAnswer == nil {
 				return nil
 			}

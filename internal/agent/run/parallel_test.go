@@ -100,7 +100,7 @@ func realBatchRunner(t *testing.T, calls []toolapi.Call) (Runner, *local.Executo
 func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
 	var calls []toolapi.Call
 	for i := 0; i < 18; i++ {
-		calls = append(calls, batchCall(fmt.Sprint(i), "create_directory", map[string]any{"paths": []string{fmt.Sprintf("dir%d", i)}}))
+		calls = append(calls, batchCall(fmt.Sprint(i), "create_directory", map[string]any{"path": fmt.Sprintf("dir%d", i)}))
 	}
 	r, tools, root, j, model := realBatchRunner(t, calls)
 	held := &heldTools{Executor: tools, entered: make(chan string, 18), release: make(chan struct{})}
@@ -126,12 +126,12 @@ func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
 	seen := make(map[string]bool)
 	for _, event := range innerOutcomes(j) {
 		var args struct {
-			Paths []string `json:"paths"`
+			Path string `json:"path"`
 		}
-		if err := json.Unmarshal(event.Call.Arguments, &args); err != nil || len(args.Paths) != 1 || seen[args.Paths[0]] {
+		if err := json.Unmarshal(event.Call.Arguments, &args); err != nil || args.Path == "" || seen[args.Path] {
 			t.Fatalf("invalid or repeated result: %s", event.Call.Arguments)
 		}
-		seen[args.Paths[0]] = true
+		seen[args.Path] = true
 	}
 	if len(model.requests) != 2 {
 		t.Fatalf("unexpected main model calls: %d", len(model.requests))
@@ -150,7 +150,7 @@ func TestParallelBoundedExecutionAndPairedResults(t *testing.T) {
 }
 func TestParallelSerializesDependentTargets(t *testing.T) {
 	calls := []toolapi.Call{
-		batchCall("parent", "create_directory", map[string]any{"paths": []string{"dir"}}),
+		batchCall("parent", "create_directory", map[string]any{"path": "dir"}),
 		batchCall("first", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": "dir/a", "content": "one"}),
 		batchCall("second", "write_file", map[string]any{"reason": "Update file under parallel scheduling", "path": "dir/a", "content": "two"}),
 	}
@@ -165,7 +165,7 @@ func TestParallelSerializesDependentTargets(t *testing.T) {
 	}
 }
 func TestParallelCancellationJoinsWorkersAndPairsResults(t *testing.T) {
-	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"paths": []string{"a"}}), batchCall("b", "create_directory", map[string]any{"paths": []string{"b"}})}
+	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"path": "a"}), batchCall("b", "create_directory", map[string]any{"path": "b"})}
 	r, tools, _, j, _ := realBatchRunner(t, calls)
 	held := &heldTools{Executor: tools, entered: make(chan string, 2), release: make(chan struct{})}
 	r.Tools = held
@@ -198,7 +198,7 @@ func TestParallelCancellationJoinsWorkersAndPairsResults(t *testing.T) {
 
 func TestParallelDirectoryCreationRecordsBothOutcomes(t *testing.T) {
 	root := t.TempDir()
-	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "a")}}), batchCall("b", "create_directory", map[string]any{"paths": []string{filepath.Join(root, "b")}})}
+	calls := []toolapi.Call{batchCall("a", "create_directory", map[string]any{"path": filepath.Join(root, "a")}), batchCall("b", "create_directory", map[string]any{"path": filepath.Join(root, "b")})}
 	r, _, _, j, _ := realBatchRunner(t, calls)
 	result, err := r.Run(t.Context(), "create both", emit)
 	if err != nil || result.Status != runrecord.Answered {

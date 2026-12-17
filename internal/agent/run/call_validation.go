@@ -17,10 +17,10 @@ type validatedCall struct {
 	definition toolapi.Definition
 }
 
-func (s *execution) toolDefinition(name string) *toolapi.Definition {
-	for i := range s.context.definitions {
-		if s.context.definitions[i].Name == name {
-			return &s.context.definitions[i]
+func toolDefinition(tools []toolapi.Definition, name string) *toolapi.Definition {
+	for i := range tools {
+		if tools[i].Name == name {
+			return &tools[i]
 		}
 	}
 	return nil
@@ -31,7 +31,7 @@ func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
 	if err := call.CheckIdentity(); err != nil {
 		return validatedCall{}, err
 	}
-	definition := s.toolDefinition(call.Name)
+	definition := toolDefinition(s.context.definitions, call.Name)
 	if definition == nil {
 		return validatedCall{}, faults.Errorf(diagcatalog.RunUnknownToolSelectADeclaredNativeFunction)
 	}
@@ -45,10 +45,13 @@ func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
 		_, err = toolapi.ValidateArguments(*definition, call.Arguments)
 	}
 	if err != nil {
-		hint := "This operation did not execute. If it remains needed for the user's request, a subsequent call must satisfy the declared argument schema."
+		hint := "Not executed. Use catalog.describe for the declared arguments."
 		var invalid *toolapi.ArgumentError
-		if call.Name == "edit_file" && errors.As(err, &invalid) && invalid.Name == "edits" {
-			hint = "This operation did not execute. A subsequent edit uses edits:[{old_text,new_text}] from completed reads of the unchanged original. old_text must match once; a read in this batch cannot supply source for its dependent edit."
+		if errors.As(err, &invalid) {
+			hint = "Not executed. Expected " + invalid.Expected + ", received " + invalid.Actual + "."
+		}
+		if call.Name == "edit_file" {
+			hint = "Not executed. Use tools.edit(path, oldText, newText) with one unique match from the current file."
 		}
 		return validatedCall{}, faults.Errorf(diagcatalog.RunArgumentValidationFailed, err, hint)
 	}

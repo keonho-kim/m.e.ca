@@ -57,24 +57,40 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 		}
 		switch g.decisions {
 		case 1:
+			if g.recoverChild {
+				e.Calls = []tool.Call{{Name: "delegate", ID: "invalid", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Check #not-a-skill"}]}`)}}
+				return emit(e)
+			}
 			e.Delta = "Premature answer"
 			e.Streaming = true
 		case 2:
 			if g.recoverChild {
+				if last.Role != "tool" || !strings.Contains(last.Content, "plain text") {
+					return fmt.Errorf("missing objective correction: %.250s", last.Content)
+				}
 				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Check A"}]}`)}}
 			} else {
-				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Inspect"},{"mode":"single","objective":"Hold until cancelled"},{"mode":"single","objective":"Follow inspection","after":1}]}`)}}
+				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(fmt.Sprintf(`{"tasks":[{"mode":"single","objective":"Inspect %s 지시끝"},{"mode":"single","objective":"Hold until cancelled"},{"mode":"single","objective":"Follow inspection","after":1}]}`, strings.Repeat("한글 지시 ", 1200)))}}
 			}
 		case 3:
 			var reports []struct {
 				Status, Session string
-				Failure         *struct{ Code string }
+				Failure         *struct {
+					Code     string
+					Tool     string `json:"last_failed_tool"`
+					ToolCode string `json:"last_tool_code"`
+					Count    int    `json:"tool_failures"`
+					ExitCode int    `json:"last_exit_code"`
+				}
 			}
 			if err := json.Unmarshal([]byte(last.Content), &reports); err != nil || len(reports) == 0 {
 				return fmt.Errorf("missing reports %.180s", last.Content)
 			}
 			if reports[0].Failure == nil || reports[0].Failure.Code == "" || reports[0].Session == "" {
 				return fmt.Errorf("missing failure %.320s", last.Content)
+			}
+			if f := reports[0].Failure; f.Tool != "" || f.ToolCode != "" || f.ExitCode != 7 || f.Count != 0 {
+				return fmt.Errorf("expected exit 7 without a tool failure: %+v", f)
 			}
 			g.failedID = reports[0].Session
 			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "inspect", Arguments: json.RawMessage(`{"command":"pwd","reason":"Check workspace"}`)}})
@@ -91,13 +107,16 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 		}
 	} else {
 		if g.recoverChild && g.failedID == "" {
-			e.Calls = []tool.Call{{ID: fmt.Sprintf("invalid%d", len(r.Messages)), Name: "codemode", Arguments: json.RawMessage(`{}`)}}
+			if last.Role == "tool" {
+				return fmt.Errorf("child cannot proceed")
+			}
+			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "broken", Arguments: json.RawMessage(`{"command":"exit 7","reason":"Verify failure reporting"}`)}})
 			return emit(e)
 		}
 
 		history := fmt.Sprint(r.Messages)
 		if strings.Contains(history, "Follow inspection") {
-			if !strings.Contains(history, "checked") {
+			if !strings.Contains(history, "checked") || !strings.Contains(history, "지시끝") || !strings.Contains(history, "보고끝 #not-a-skill") {
 				return fmt.Errorf("missing prerequisite")
 			}
 			select {
@@ -108,7 +127,7 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 			e.Delta = "prerequisite verified"
 			return emit(e)
 		}
-		if strings.Contains(history, "Handoff validation") && !strings.Contains(history, "Assignment #4") {
+		if strings.Contains(history, "Handoff validation") && !strings.Contains(history, "Assignment 4") {
 			return fmt.Errorf("missing handoff")
 		}
 		if strings.Contains(history, "Hold until cancelled") {
@@ -116,6 +135,9 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 			return ctx.Err()
 		}
 		e.Delta = "checked"
+		if strings.Contains(history, "지시끝") {
+			e.Delta += strings.Repeat("한글 결과 ", 1200) + "보고끝 #not-a-skill"
+		}
 	}
 	return emit(e)
 }
@@ -127,7 +149,7 @@ func (g *swarmModel) follow(last model.Message, e model.Event, emit func(model.E
 	}
 	switch g.decisions {
 	case 3:
-		if !strings.Contains(last.Content, "checked") || !strings.Contains(last.Content, "running") {
+		if !strings.Contains(last.Content, "보고끝") || !strings.Contains(last.Content, "running") {
 			return fmt.Errorf("expected early report: %.300s", last.Content)
 		}
 		e.Delta = "Inspection complete. Waiting for verification."
@@ -219,6 +241,9 @@ func runSwarm(t *testing.T, recoverChild bool) {
 	}
 	if err != nil || usage.Input <= 40 || summary == nil || summary.Usage == nil || !usage.Equal(*summary.Usage) || (!recoverChild && !usage.CostPartial) {
 		t.Fatal("nested usage differs from stored session", usage, summary, err)
+	}
+	if summary.GenerationMillis > 0 && (usage.TimedMillis != summary.GenerationMillis || usage.TimedOutput != summary.Usage.Output) {
+		t.Fatal("session rate included an overlapping child twice", usage, summary)
 	}
 	list, err := catalog.Conversations(ctx, project)
 	if err != nil || len(list) != 1 {

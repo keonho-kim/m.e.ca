@@ -25,14 +25,14 @@ func TestParallelWorkSharesTimeAndPreservesChildBalances(t *testing.T) {
 		first.Observe(&model.TokenUsage{Input: 20, Output: 30, Cost: new(0.01)}, speed)
 		second.Observe(&model.TokenUsage{Input: 10, Output: 20}, speed)
 		live := root.Snapshot(false)
-		if live.TPS == nil || *live.TPS != 20 || live.Usage.Output != 50 {
+		if live.TPS == nil || *live.TPS != 10 || live.ThroughputTPS == nil || *live.ThroughputTPS != 20 || live.ActiveCalls != 2 || live.Usage.Output != 50 {
 			t.Fatal(live)
 		}
 		time.Sleep(time.Second)
 		first.Finish(2 * time.Second)
 		first.Finish(2 * time.Second)
 		time.Sleep(2 * time.Second)
-		if root.Snapshot(false).TPS != nil {
+		if s := root.Snapshot(false); s.TPS != nil || s.AverageTPS == nil || *s.AverageTPS != 15 {
 			t.Fatal("stale live rate")
 		}
 		second.Finish(3 * time.Second)
@@ -42,11 +42,15 @@ func TestParallelWorkSharesTimeAndPreservesChildBalances(t *testing.T) {
 		retry.Observe(&model.TokenUsage{Input: 10, Output: 10, Cost: new(0.02)}, record.ModelActivity{})
 		retry.Finish(time.Second)
 		got := root.Snapshot(true)
-		if got.ElapsedMillis != 10000 || got.ActiveMillis != 5000 || got.FirstOutputMillis == nil || *got.FirstOutputMillis != 1000 || got.TPS == nil || *got.TPS != 12 {
+		if got.ElapsedMillis != 10000 || got.ActiveMillis != 5000 || got.FirstOutputMillis == nil || *got.FirstOutputMillis != 1000 || got.TPS == nil || *got.TPS != 10 || got.ThroughputTPS == nil || *got.ThroughputTPS != 12 {
 			t.Fatal(got)
 		}
 		if u := got.Usage; u.Input != 40 || u.Output != 60 || u.Cost == nil || *u.Cost != 0.03 || !u.CostPartial {
 			t.Fatal(u)
+		}
+		balance := got.WithSession(model.TokenUsage{TimedOutput: 20, TimedMillis: 2000})
+		if avg := balance.SessionUsage.SessionTPS(); avg == nil || *avg != 10 {
+			t.Fatal(avg)
 		}
 		if team.Snapshot(true).Usage.Output != 30 || live.Usage.Output != 50 {
 			t.Fatal("child or previously published snapshot changed")

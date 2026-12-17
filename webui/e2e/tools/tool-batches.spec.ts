@@ -22,6 +22,8 @@ test('one parallel wave has one agent heading, independent tool disclosures and 
   await code.getByRole('button', { name: '요청 원문', exact: true }).click();
   await expect(code.locator('[data-testid="tool-request-content"]')).toContainText('Promise.all');
   await expect(tools.getByText('MECA', { exact: true })).toHaveCount(1);
+  await expect(code.getByTestId('tool-content')).toContainText('parallel-second');
+  await expect(code.getByTestId('tool-content')).toContainText(/(?:종료 코드|exit_code)[^0-9]*7/);
   const summary = page.locator('[data-testid="completion-summary"]');
   await expect(summary).toContainText('입력 64');
   await expect(summary).toContainText('출력 128');
@@ -30,4 +32,19 @@ test('one parallel wave has one agent heading, independent tool disclosures and 
   await page.reload();
   await expect(code.getByRole('button', { name: '완료 codemode', exact: true })).toBeVisible();
   await expect(commands).toHaveCount(2);
+});
+
+test('a skipped write remains distinct from a failed edit after reload', async ({
+  server: fixture,
+  page,
+}) => {
+  await connectBrowser(page, fixture);
+  await create(page);
+  await send(page, 'SKIP_PARALLEL_FIXTURE');
+  await expect(page.getByText('Parallel fixtures inspected.', { exact: true })).toBeVisible();
+  const skipped = page.getByRole('button', { name: /write_file · 건너뜀/ });
+  await skipped.click();
+  await expect(page.getByTestId('tool-content')).toContainText('skipped');
+  await page.reload();
+  await expect(skipped).toBeVisible();
 });

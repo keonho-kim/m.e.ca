@@ -20,25 +20,24 @@ import (
 )
 
 type execution struct {
-	releaseSlot             func()
-	repetition              repetition
-	context                 contextState
-	code                    *codeExecution
-	codeArgumentCorrections int
-	beforeCompaction        *modelapi.ContextMeasurement
-	order                   *presentation.Sequence
-	presentation            string
-	replyMemory             *processmemory.ReplyLease
-	runner                  Runner
-	limits                  Limits
-	result                  Result
-	checkpoint              runrecord.Checkpoint
-	emit                    func(runrecord.Event) error
-	usage                   requestBudget
-	statistics              *usage.Request
-	commandRevision         uint64
-	userSequence            int64
-	instructionRevision     uint64
+	releaseSlot         func()
+	repetition          repetition
+	context             contextState
+	code                *codeExecution
+	beforeCompaction    *modelapi.ContextMeasurement
+	order               *presentation.Sequence
+	presentation        string
+	replyMemory         *processmemory.ReplyLease
+	runner              Runner
+	limits              Limits
+	result              Result
+	checkpoint          runrecord.Checkpoint
+	emit                func(runrecord.Event) error
+	usage               requestBudget
+	statistics          *usage.Request
+	commandRevision     uint64
+	userSequence        int64
+	instructionRevision uint64
 }
 
 func (r Runner) Run(ctx context.Context, input string, emit func(runrecord.Event) error) (result Result, err error) {

@@ -156,7 +156,7 @@ func (s *Decoder) finishItem(index int, wire []byte, state *native.State, partia
 			return false, nil
 		}
 		return false, s.text.observeItem(index, item)
-	case "function_call":
+	case "function_call", "custom_tool_call":
 		if partial {
 			_, err := state.Calls.At(index)
 			return false, err

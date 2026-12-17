@@ -28,20 +28,20 @@ func TestSharedProposalConnectsInvitationsAndDeclaredDomains(t *testing.T) {
 	}
 	claimed := source.WorkDomain{Domain: "api-check", WorkRef: ref}
 	other := source.WorkDomain{Domain: "storage-check"}
-	if _, err := b.SetWork("Review API and storage", nil, "", 0, claimed, other); err != nil {
+	if _, err := b.SetWork("Review API and storage", nil, "", 0, WorkPlan{Domains: []source.WorkDomain{claimed, other}}); err != nil {
 		t.Fatal(err)
 	}
 	invite := Invitation{Domain: "api-review", WorkRef: ref, Message: "Review the API"}
 	if status, err := a.AddMember(r.ctx, invite); err != nil || status["status"] != "domain_active" || status["member_name"] != "Ren" {
 		t.Fatalf("same proposal was not linked to its existing owner: %v %v", status, err)
 	}
-	if _, err := a.SetWork("Review API", nil, "", 0, source.WorkDomain{Domain: "api-review", WorkRef: ref}); err == nil {
+	if _, err := a.SetWork("Review API", nil, "", 0, WorkPlan{Domains: []source.WorkDomain{{Domain: "api-review", WorkRef: ref}}}); err == nil {
 		t.Fatal("concurrent declaration claimed another peer's proposal")
 	}
 	if scope, err := b.SetWork("Update the review", nil, "", 0); err != nil || len(scope.Domains) != 2 {
 		t.Fatalf("omitted domains lost earlier claims: %+v %v", scope, err)
 	}
-	if _, err := b.SetWork("Release the API review", nil, "", 0, other); err != nil {
+	if _, err := b.SetWork("Release the API review", nil, "", 0, WorkPlan{Domains: []source.WorkDomain{other}}); err != nil {
 		t.Fatal(err)
 	}
 	if status, err := a.AddMember(r.ctx, invite); err != nil || status["status"] != "created" {
@@ -224,7 +224,7 @@ func TestNewWorkClaimBeforeActivationDiscardsPreparedPeer(t *testing.T) {
 	case <-wait.Done():
 		t.Fatal("invitation did not start preparing")
 	}
-	_, claimErr := b.SetWork("Review the API", nil, "", 0, source.WorkDomain{Domain: "api-review"})
+	_, claimErr := b.SetWork("Review the API", nil, "", 0, WorkPlan{Domains: []source.WorkDomain{{Domain: "api-review"}}})
 	close(store.releaseFirst)
 	if err := <-done; err != nil || claimErr != nil {
 		t.Fatalf("claim or invitation failed: %v %v", claimErr, err)

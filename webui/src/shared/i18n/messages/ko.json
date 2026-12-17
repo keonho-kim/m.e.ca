@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "건너뜀",
   "routingStandard": "표준 (균형)",
   "routingNitro": "최고 속도 (Nitro)",
   "routingFloor": "최저가 (Floor)",
@@ -303,6 +304,11 @@
   "swarmDependency": "선행 작업 대기",
   "swarmProgress": "진행",
   "swarmReviewing": "결과 검토 중",
+  "averageRate": "평균",
+  "totalThroughput": "전체 처리량",
+  "sessionTPS": "세션 평균 TPS",
+  "activeCalls": "활성 호출",
+  "pendingUsage": "사용량 대기",
   "swarmReady": "준비됨",
   "swarmAssigning": "업무 배정 중",
   "swarmSettled": "종료",

@@ -72,7 +72,7 @@ func TestCreationReceipt(t *testing.T) {
 		name, args, want string
 		size             bool
 	}{
-		{"create_directory", `{"paths":["project"]}`, "Created directories: 1", false},
+		{"create_directory", `{"path":"project"}`, "Created directories: 1", false},
 		{"write_file", `{"path":"project/empty","content":""}`, "(0 bytes)", true},
 	} {
 		op, err := e.Prepare(context.Background(), settings, call(tc.name, tc.args))

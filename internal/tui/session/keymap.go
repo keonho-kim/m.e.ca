@@ -10,7 +10,7 @@ import (
 )
 
 func (a *app) shortcuts() []view.Shortcut {
-	keys := append(a.screenShortcuts(), view.Shortcut{Key: "F1", Label: "Shortcuts"})
+	keys := a.screenShortcuts()
 	for i := range keys {
 		keys[i].Label = a.language.Text(keys[i].Label)
 	}
@@ -18,6 +18,9 @@ func (a *app) shortcuts() []view.Shortcut {
 }
 
 func (a *app) screenShortcuts() []view.Shortcut {
+	if p := a.configPanel; p != nil {
+		return p.shortcuts()
+	}
 	focus := a.focus()
 	if a.textSelection.Active() {
 		keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Copy"}, {Key: "Esc", Label: "Clear selection"}}

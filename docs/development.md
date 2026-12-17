@@ -7,6 +7,8 @@ Run commands from the repository root. See [architecture](../SYSTEM.md) for pack
 Use Go 1.27.5 or later. Building the embedded UI also requires Bun 1.4.4 or later.
 
 ```sh
+# Generate the mandatory embedded compiler before Go builds or tests.
+go -C devtools run ./cmd/tsbundle
 mkdir -p bin
 
 # tui
@@ -19,6 +21,10 @@ go build -tags=godbus_no_tcp,server -trimpath -o bin/meca ./cmd/meca
 sh scripts/build-ui.sh
 go build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
 ```
+
+The [compiler builder](../devtools/cmd/tsbundle/main.go) verifies the pinned [Microsoft TypeScript compiler](https://github.com/microsoft/TypeScript/tree/release-7.0/tsc) module checksum and builds [MECA’s compiler entry point](../devtools/cmd/tsbundle/worker.go) in a disposable copy of the upstream Go module. The worker uses the product’s `golang.org/x/text` and `golang.org/x/sync` pins. Run the generator again after changing those pins, the worker, Go toolchain or TypeScript revision. Use `-all` for cross-platform builds. The generator writes ignored, target-specific assets into [tscompiler](../internal/tools/codemode/tscompiler/).
+
+The worker uses compiler internals. When updating the pin, verify the upstream license and notices, all target builds, diagnostic locations and tool signatures. The runtime uses a virtual filesystem and accepts no project configuration or plugins.
 
 ### Distribution build boundaries
 

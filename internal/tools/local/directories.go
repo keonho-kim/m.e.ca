@@ -9,6 +9,7 @@ import (
 
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
@@ -23,90 +24,56 @@ type directoryTarget struct {
 
 // Include existing ancestors for identity checks; missing ancestors also define
 // the write footprint, preventing parallel calls from racing to create a parent.
-func (e *Executor) directoryTargets(scope policy.Scope, paths []string) ([]directoryTarget, error) {
-	dirs, _, err := e.planDirectories(scope, paths)
-	return dirs, err
-}
-
-func (e *Executor) planDirectories(scope policy.Scope, paths []string) (dirs []directoryTarget, requested []target, err error) {
+func (e *Executor) directoryTargets(scope policy.Scope, path string) (dirs []directoryTarget, err error) {
 	if err := e.boundary.Check(); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer func() { err = errors.Join(err, e.boundary.Check()) }()
-	return e.collectDirectories(scope, paths)
+	return e.collectDirectories(scope, path)
 }
 
-// The planning owner checks the project at both ends. Each individual path is
-// still canonicalized so aliases and private paths never use a cached decision.
-func (e *Executor) collectDirectories(scope policy.Scope, paths []string) ([]directoryTarget, []target, error) {
+func (e *Executor) collectDirectories(scope policy.Scope, path string) ([]directoryTarget, error) {
+	if strings.TrimSpace(path) == "" || strings.ContainsAny(path, "\r\n") {
+		return nil, faults.Errorf(diagcatalog.LocalEachDirectoryPathMustBeOneNonempty)
+	}
 	var dirs []directoryTarget
-	var requested []target
-	seen := map[string]bool{}
-	var visit func(target) error
-	visit = func(t target) error {
-		if seen[t.absolute] {
-			return nil
+	for len(dirs) < 64 {
+		t, err := e.resolveTarget(scope, path)
+		if err != nil {
+			return nil, err
 		}
 		info, err := t.root.Stat(t.relative)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
+			return nil, err
 		}
-		if err == nil && !info.IsDir() {
-			return faults.Errorf(diagcatalog.LocalDirectoryPathIsAFile, t.absolute)
-		}
-		if info == nil {
-			parent, err := e.resolveTarget(scope, filepath.Dir(t.absolute))
-			if err != nil {
-				return err
-			}
-			if err := visit(parent); err != nil {
-				return err
-			}
-		}
-		if len(dirs) >= 64 {
-			return faults.Errorf(diagcatalog.LocalDirectoryOperationExceedsTargetsIncludingParents)
-		}
-		seen[t.absolute] = true
 		dirs = append(dirs, directoryTarget{t, info})
-		return nil
+		if info != nil {
+			if !info.IsDir() {
+				return nil, faults.Errorf(diagcatalog.LocalDirectoryPathIsAFile, t.absolute)
+			}
+			slices.Reverse(dirs)
+			return dirs, nil
+		}
+		path = filepath.Dir(t.absolute)
 	}
-	for _, path := range paths {
-		if strings.TrimSpace(path) == "" || strings.ContainsAny(path, "\r\n") {
-			return nil, nil, faults.Errorf(diagcatalog.LocalEachDirectoryPathMustBeOneNonempty)
-		}
-		t, err := e.resolveTarget(scope, path)
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := visit(t); err != nil {
-			return nil, nil, err
-		}
-		requested = append(requested, t)
-	}
-	return dirs, requested, nil
+	return nil, faults.Errorf(diagcatalog.LocalDirectoryOperationExceedsTargetsIncludingParents)
 }
 
 func (op *directoryOperation) prepareDirectories() error {
-	dirs, requested, err := op.executor.planDirectories(op.scope, op.input.Paths)
+	dirs, err := op.executor.directoryTargets(op.scope, op.input.Path)
 	if err != nil {
 		return err
 	}
 	op.directories = dirs
-	for _, target := range requested {
-		op.directoryPaths = append(op.directoryPaths, target.absolute)
-	}
-	var names []string
-	for _, dir := range dirs {
-		if dir.info != nil {
-			continue
+	op.preparation.Target = op.input.Path
+	op.preparation.Preview = "Directory already exists."
+	if len(dirs) > 1 {
+		names := make([]string, 0, len(dirs)-1)
+		for _, dir := range dirs[1:] {
+			names = append(names, dir.target.absolute)
 		}
-		names = append(names, dir.target.absolute)
+		op.preparation.Paths = names
+		op.preparation.Preview = "Create directory and missing parents:\n" + strings.Join(names, "\n")
 	}
-	op.preparation.Target = strings.Join(op.input.Paths, ", ")
-	op.preparation.Preview = "Create directories (including missing parents):\n" + strings.Join(names, "\n")
-	if len(names) == 0 {
-		op.preparation.Preview = "All requested directories already exist."
-	}
-	op.preparation.Paths = names
 	return nil
 }

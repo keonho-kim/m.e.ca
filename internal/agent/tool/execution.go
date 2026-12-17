@@ -34,6 +34,8 @@ type FileChange struct {
 	BeforeDigest, AfterDigest string
 }
 type Result struct {
+	// Await resumes a pending observation after the script VM and leases close.
+	Await func(context.Context) (json.RawMessage, error) `json:"-"`
 	// Skill is the already-read instruction result, retained only for this request.
 	SkillFile *instruction.ReferenceRead `json:"-"`
 	Skill     *instruction.Document      `json:"-"`

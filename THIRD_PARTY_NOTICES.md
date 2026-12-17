@@ -6372,64 +6372,6 @@ SOFTWARE.
 The optional `meca install --ext browser` command installs the pinned [agent-browser](https://github.com/vercel-labs/agent-browser) native helper. The managed installation includes its Apache-2.0 LICENSE. The setup uses an installed Chrome or Chromium when available. If it downloads Chrome for Testing, it retains the notices from that distribution. Browser runtime files are provisioned separately from MECA release archives.
 
 
-## github.com/evanw/esbuild v0.28.2
-
-Source: https://pkg.go.dev/github.com/evanw/esbuild@v0.28.2
-
-### LICENSE.md
-
-````text
-MIT License
-
-Copyright (c) 2020 Evan Wallace
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
-### internal/xxhash/LICENSE.txt
-
-````text
-Copyright (c) 2016 Caleb Spare
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-````
-
-
 ## modernc.org/libquickjs v0.16.0
 
 Source: https://pkg.go.dev/modernc.org/libquickjs@v0.16.0
@@ -6556,3 +6498,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
+
+## Microsoft TypeScript 7
+
+All distributions bundle a private compiler built from [Microsoft TypeScript](https://github.com/microsoft/TypeScript/tree/1272125ba92e818b48e0e8c1c6ee7f5aa597b929/tsc) (release-7.0 commit `1272125ba92e`, compiler version `7.0.3`) with MECA's own process entry point and an in-memory filesystem. Microsoft compiler sources and library declarations are unmodified. The compiler uses the versions of `golang.org/x/text` and `golang.org/x/sync` listed in this document.
+
+The distribution includes the [Apache 2.0 license](internal/tools/codemode/tscompiler/LICENSE) as `TYPESCRIPT_LICENSE` and [upstream notices](internal/tools/codemode/tscompiler/NOTICE.txt) as `TYPESCRIPT_NOTICE.txt`. The embedded compiler installation also contains both files.

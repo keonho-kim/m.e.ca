@@ -20,6 +20,7 @@ type Calls struct{ values map[int]*Draft }
 
 type Draft struct {
 	ID, Name  string
+	Freeform  bool
 	Arguments strings.Builder
 }
 
@@ -131,7 +132,18 @@ func (s *Calls) Complete() ([]toolapi.Call, error) {
 	var calls []toolapi.Call
 	for _, index := range indices {
 		draft := s.values[index]
-		call := toolapi.Call{ID: draft.ID, Name: draft.Name, Arguments: json.RawMessage(draft.Arguments.String())}
+		call := toolapi.Call{ID: draft.ID, Name: draft.Name}
+		if draft.Freeform {
+			encoded, err := json.Marshal(struct {
+				Code string `json:"code"`
+			}{draft.Arguments.String()})
+			if err != nil {
+				return nil, err
+			}
+			call.Arguments = encoded
+		} else {
+			call.Arguments = json.RawMessage(draft.Arguments.String())
+		}
 		if err := call.Check(); err != nil {
 			return nil, &modelapi.ToolCallError{Detail: err.Error()}
 		}

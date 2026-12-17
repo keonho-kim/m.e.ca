@@ -55,7 +55,6 @@ const (
 	RunReadExplicitlyRequestedSkill                          Message = "read explicitly requested skill %s: %w"
 	RunRejectedCallRequiresItsCause                          Message = "rejected call requires its cause"
 	RunRetryInvalidToolCall                                  Message = "Retrying after an invalid tool call"
-	RunToolArgumentCorrectionExhausted                       Message = "tool argument validation still failed after %d corrections: %s"
 	RunRunFinished                                           Message = "run_finished"
 	RunRunStarted                                            Message = "run_started"
 	RunRuntimeObservationCouldNotBeCommittedOr               Message = "runtime observation could not be committed or delivered"

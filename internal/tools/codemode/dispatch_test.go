@@ -34,13 +34,13 @@ func replyScript(reply func(context.Context, []Call) ([]Reply, error)) Dispatch 
 }
 
 func TestFastResultStartsContinuationBeforeSlowSibling(t *testing.T) {
-	result, err := Run(t.Context(), `
+	result, err := (Program{Code: `
 		const slow = tools.read({id: 1});
 		const fast = tools.read({id: 2});
 		const value = await fast;
 		await tools.read({id: value});
 		return await slow;
-	`, []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
+	`}).Run(t.Context(), []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
 		if len(calls) != 2 {
 			t.Fatalf("initial calls=%+v", calls)
 		}
@@ -60,12 +60,12 @@ func TestFastResultStartsContinuationBeforeSlowSibling(t *testing.T) {
 }
 
 func TestPendingLimitIncludesAlreadyDispatchedCalls(t *testing.T) {
-	_, err := Run(t.Context(), `
+	_, err := (Program{Code: `
 		const pending = Array.from({length: 32}, () => tools.read({}));
 		await pending[0];
 		pending.push(tools.read({}), tools.read({}));
 		return await Promise.all(pending);
-	`, []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
+	`}).Run(t.Context(), []toolapi.Definition{{Name: "read"}}, func(_ context.Context, calls []Call, deliver Deliver) error {
 		_, err := deliver(calls[0].ID, Reply{Value: json.RawMessage(`true`)})
 		return err
 	})

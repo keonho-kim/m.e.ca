@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "Übersprungen",
   "routingStandard": "Standard (ausgewogen)",
   "routingNitro": "Am schnellsten (Nitro)",
   "routingFloor": "Am günstigsten (Floor)",
@@ -292,6 +293,11 @@
   "swarmDependency": "Warten auf Vorarbeit",
   "swarmProgress": "Fortschritt",
   "swarmReviewing": "Ergebnisse prüfen",
+  "averageRate": "Mittel",
+  "totalThroughput": "Durchsatz",
+  "sessionTPS": "Sitzungs-TPS",
+  "activeCalls": "Aktive Aufrufe",
+  "pendingUsage": "Zählung ausstehend",
   "swarmReady": "Bereit",
   "swarmAssigning": "Aufgaben werden verteilt",
   "swarmSettled": "Beendet",

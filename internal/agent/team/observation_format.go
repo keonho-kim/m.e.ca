@@ -17,7 +17,11 @@ import (
 func operationObservation(member, projectRoot string, event runrecord.Event) channel.Message {
 	op := event.Operation
 	var text strings.Builder
-	text.WriteString(op.Name + " " + op.Status)
+	text.WriteString(op.Name)
+	// Report the actual process exit below. Starting the command can succeed even if it fails.
+	if op.Process == nil || op.Status != "tool_succeeded" {
+		text.WriteString(" " + op.Status)
+	}
 	var paths []string
 	for _, change := range op.Changes {
 		for _, path := range []string{change.Path, change.Destination} {

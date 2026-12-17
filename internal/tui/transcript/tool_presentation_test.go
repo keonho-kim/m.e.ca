@@ -62,8 +62,8 @@ func TestToolPresentationMalformedAndFailedResults(t *testing.T) {
 
 func TestToolPresentationDirectoryPartialResult(t *testing.T) {
 	f := Formatter{Redact: func(s string) string { return s }}
-	shown := f.Tool(runrecord.Event{Kind: "tool_failed", Text: "creation interrupted", Call: &tool.Call{Name: "create_directory", Arguments: []byte(`{"paths":["src/app","tests"]}`)}, Output: []byte(`{"changed":true,"created":["src"]}`)})
-	for _, want := range []string{"경로: src/app", "경로: tests", "creation interrupted", "중단 전 생성한 폴더", "src"} {
+	shown := f.Tool(runrecord.Event{Kind: "tool_failed", Text: "creation interrupted", Call: &tool.Call{Name: "create_directory", Arguments: []byte(`{"path":"src/app"}`)}, Output: []byte(`{"changed":true,"created":["src"]}`)})
+	for _, want := range []string{"경로: src/app", "creation interrupted", "중단 전 생성한 폴더", "src"} {
 		if !strings.Contains(shown, want) {
 			t.Fatalf("missing %q: %s", want, shown)
 		}

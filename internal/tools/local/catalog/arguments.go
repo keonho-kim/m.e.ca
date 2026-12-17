@@ -7,43 +7,45 @@ package catalog
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/tools/local/textedit"
 )
 
 type Arguments struct {
-	Server       string          `json:"server"`
-	Params       json.RawMessage `json:"params"`
-	Action       string          `json:"action"`
-	URL          string          `json:"url"`
-	Target       string          `json:"target"`
-	Value        string          `json:"value"`
-	Direction    string          `json:"direction"`
-	View         string          `json:"view"`
-	Selector     string          `json:"selector"`
-	ResultID     string          `json:"result_id"`
-	Width        int             `json:"width"`
-	Height       int             `json:"height"`
-	Pixels       int             `json:"pixels"`
-	Depth        int             `json:"depth"`
-	Revision     string          `json:"revision"`
-	SkillID      string          `json:"id"`
-	Topic        string          `json:"topic"`
-	Cursor       string          `json:"cursor"`
-	Offset       *int            `json:"offset,omitempty"`
-	Limit        *int            `json:"limit,omitempty"`
-	CommandID    string          `json:"command_id"`
-	WaitSeconds  *int            `json:"wait_seconds,omitempty"`
-	Paths        []string        `json:"paths"`
-	FormatPolicy string          `json:"format_policy,omitempty"`
-	Reason       string          `json:"reason"`
-	Path         string          `json:"path"`
-	Content      string          `json:"content"`
-	Edits        []textedit.Edit `json:"edits"`
-	Command      string          `json:"command"`
+	StartLine, EndLine int
+	Server             string          `json:"server"`
+	Params             json.RawMessage `json:"params"`
+	Action             string          `json:"action"`
+	URL                string          `json:"url"`
+	Target             string          `json:"target"`
+	Value              string          `json:"value"`
+	Direction          string          `json:"direction"`
+	View               string          `json:"view"`
+	Selector           string          `json:"selector"`
+	ResultID           string          `json:"result_id"`
+	Width              int             `json:"width"`
+	Height             int             `json:"height"`
+	Pixels             int             `json:"pixels"`
+	Depth              int             `json:"depth"`
+	Revision           string          `json:"revision"`
+	SkillID            string          `json:"id"`
+	Topic              string          `json:"topic"`
+	Cursor             string          `json:"cursor"`
+	Offset             *int            `json:"offset,omitempty"`
+	Limit              *int            `json:"limit,omitempty"`
+	CommandID          string          `json:"command_id"`
+	WaitSeconds        *int            `json:"wait_seconds,omitempty"`
+	FormatPolicy       string          `json:"format_policy,omitempty"`
+	Reason             string          `json:"reason"`
+	Path               string          `json:"path"`
+	Content            string          `json:"content"`
+	OldText            string          `json:"old_text"`
+	NewText            string          `json:"new_text"`
+	Command            string          `json:"command"`
+	Stdin              string          `json:"stdin"`
 }
 
 func specification(name string) Specification {
@@ -76,6 +78,10 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 	var input Arguments
 	for name, value := range values {
 		switch name {
+		case "start_line":
+			input.StartLine = value.(int)
+		case "end_line":
+			input.EndLine = value.(int)
 		case "server":
 			input.Server = value.(string)
 		case "params":
@@ -106,6 +112,13 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 			input.Depth = value.(int)
 		case "revision":
 			input.Revision = value.(string)
+		case "skill":
+			selector := value.(string)
+			if strings.Contains(selector, "/") || selector == "SKILL.md" || selector == "." || selector == ".." || selector == "~" {
+				input.Path = selector
+			} else {
+				input.SkillID = selector
+			}
 		case "id":
 			input.SkillID = value.(string)
 		case "topic":
@@ -123,8 +136,6 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 		case "wait_seconds":
 			n := value.(int)
 			input.WaitSeconds = &n
-		case "paths":
-			input.Paths = value.([]string)
 		case "format_policy":
 			input.FormatPolicy = value.(string)
 		case "reason":
@@ -133,20 +144,39 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 			input.Path = value.(string)
 		case "content":
 			input.Content = value.(string)
-		case "edits":
-			edits := value.([]toolapi.Values)
-			input.Edits = make([]textedit.Edit, len(edits))
-			for i, e := range edits {
-				input.Edits[i] = textedit.Edit{OldText: e["old_text"].(string), NewText: e["new_text"].(string)}
-			}
+		case "old_text":
+			input.OldText = value.(string)
+		case "new_text":
+			input.NewText = value.(string)
+		case "stdin":
+			input.Stdin = value.(string)
 		case "command":
 			input.Command = value.(string)
 		default:
 			return spec, Arguments{}, faults.Errorf(diagcatalog.ToolUnexpectedArgument, spec.Name, name)
 		}
 	}
+	switch spec.Name {
+	case "read_file":
+		if values["start_line"] == 0 || values["end_line"] == 0 ||
+			input.Offset != nil && input.StartLine != 0 || input.EndLine > 0 && input.EndLine < input.StartLine {
+			return spec, input, faults.Errorf(diagcatalog.InvalidFileSelection)
+		}
+	case toolapi.BrowserAction:
+		if (input.Action == "fill" || input.Action == "select") && values["value"] == nil {
+			return spec, input, faults.Errorf(diagcatalog.ToolMissingArgument, "value")
+		}
+	}
 	if input.Topic != "" && input.SkillID == "" {
 		return spec, input, faults.Errorf(diagcatalog.CatalogTopicRequiresID)
+	}
+	if input.Reason == "" {
+		switch call.Name {
+		case "write_file", "edit_file":
+			input.Reason = spec.Name + " " + input.Path
+		case "execute_command":
+			input.Reason = "Run project command"
+		}
 	}
 	return spec, input, nil
 }

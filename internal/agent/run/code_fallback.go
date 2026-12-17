@@ -1,6 +1,6 @@
 // Purpose: Retain complete committed outputs or the longest fitting UTF-8 excerpts for missing returns.
 // Pattern: Request-owned projection on the serial execution loop.
-// Usage: acceptCodeResult collects successful outputs; finishCode exposes them only for undefined.
+// Usage: acceptCodeResult collects successful outputs; finishCode includes them for undefined returns and model input.
 // Related: internal/agent/run/code_result.go, internal/tools/codemode/contract.go.
 package run
 

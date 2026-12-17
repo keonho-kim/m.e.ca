@@ -183,25 +183,7 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 	if height < 2 {
 		return
 	}
-	footer := "MECA"
-	if len(h.rows) > 0 {
-		hint := "F2 " + lang("Activity")
-		if b.focused {
-			hint = "↑↓ · Enter · Tab · End · Esc"
-			if width >= 72 {
-				if b.roster > 0 {
-					hint = "↑↓ · Enter ↗ · Tab " + lang("Activity") + " · Esc " + lang("Back")
-				} else {
-					hint = "↑↓ · Enter ↗ · Tab " + lang("Assignments") + " · End " + lang("Follow") + " · Esc " + lang("Back")
-				}
-			}
-		}
-		if b.detail != nil {
-			hint = "↑ ↓ · PgUp PgDn · Esc " + lang("Swarm collapse")
-		}
-		footer += "  ·  " + hint
-	}
-	section(screen, height, width, footer, swarmMuted)
+	section(screen, height, width, "MECA", swarmMuted)
 	if len(h.rows) == 0 || height < 3 {
 		return
 	}
@@ -263,13 +245,13 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 }
 
 func (h SwarmHUD) BoardShortcuts() []Shortcut {
-	keys := []Shortcut{{Key: "Esc", Label: "Back"}, {Key: "↑/↓", Label: "Scroll"}, {Key: "PgUp/PgDn", Label: "Page"}, {Key: "Ctrl+C", Label: "Exit"}}
+	keys := []Shortcut{{Key: "F2", Label: "Input"}, {Key: "↑/↓", Label: "Scroll"}, {Key: "PgUp/PgDn", Label: "Page"}, {Key: "Ctrl+C", Label: "Exit"}}
 	if h.board.detail != nil {
-		return append(keys, Shortcut{Key: "Enter", Label: "Swarm collapse"}, Shortcut{Key: "Home/End", Label: "Start/end"})
+		return append(keys, Shortcut{Key: "Esc/Enter", Label: "Swarm collapse"}, Shortcut{Key: "Home/End", Label: "Start/end"})
 	}
-	keys = append(keys, Shortcut{Key: "F2", Label: "Input"}, Shortcut{Key: "Enter", Label: "Open"}, Shortcut{Key: "Tab/Shift+Tab", Label: "Board"})
+	keys = append(keys, Shortcut{Key: "Esc", Label: "Input"}, Shortcut{Key: "Enter", Label: "Open"})
 	if h.board.roster > 0 {
-		return append(keys, Shortcut{Key: "Home/End", Label: "Start/end"})
+		return append(keys, Shortcut{Key: "Tab", Label: "Activity"}, Shortcut{Key: "Home/End", Label: "Start/end"})
 	}
-	return append(keys, Shortcut{Key: "End", Label: "Follow"})
+	return append(keys, Shortcut{Key: "Tab", Label: "Assignments"}, Shortcut{Key: "End", Label: "Follow"})
 }

@@ -32,13 +32,14 @@ function nonnegative(value: unknown) {
 export function usage(value: unknown) {
   if (value === undefined) return;
   object(value);
-  only(value, ['input', 'output', 'cost', 'costPartial', 'cacheRead', 'cacheWrite']);
+  only(value, ['input', 'output', 'cost', 'costPartial', 'sessionTps', 'cacheRead', 'cacheWrite']);
   integer(value.input);
   integer(value.output);
   integer(value.cacheRead);
   integer(value.cacheWrite);
   boolean(value.costPartial);
   nonnegative(value.cost);
+  nonnegative(value.sessionTps);
 }
 export function statistics(value: unknown) {
   if (value === undefined) return;
@@ -49,6 +50,10 @@ export function statistics(value: unknown) {
     'generationMillis',
     'activeMillis',
     'tps',
+    'throughputTps',
+    'averageTps',
+    'activeCalls',
+    'pendingUsage',
     'firstOutputMillis',
     'sessionUsage',
     'usage',
@@ -63,6 +68,14 @@ export function statistics(value: unknown) {
   integer(value.activeMillis);
   integer(value.firstOutputMillis);
   nonnegative(value.tps);
+  nonnegative(value.throughputTps);
+  nonnegative(value.averageTps);
+  for (const field of [value.activeCalls, value.pendingUsage]) {
+    if (field !== undefined && (!Number.isSafeInteger(field) || Number(field) < 0))
+      throw failure('invalid_response');
+  }
+  if (Number(value.pendingUsage ?? 0) > Number(value.activeCalls ?? 0))
+    throw failure('invalid_response');
   usage(value.usage);
   usage(value.sessionUsage);
 }

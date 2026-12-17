@@ -18,7 +18,11 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func (p *Peer) SetWork(summary string, paths []string, contract string, replyTo int64, domains ...source.WorkDomain) (result contribution.Scope, resultErr error) {
+func (p *Peer) SetWork(summary string, paths []string, contract string, replyTo int64, plans ...WorkPlan) (result contribution.Scope, resultErr error) {
+	var plan WorkPlan
+	if len(plans) > 0 {
+		plan = plans[0]
+	}
 	r := p.room
 	if err := r.admitUser(); err != nil {
 		return contribution.Scope{}, err
@@ -30,7 +34,10 @@ func (p *Peer) SetWork(summary string, paths []string, contract string, replyTo 
 	if r.options.Redact != nil {
 		summary, contract = r.options.Redact(summary), r.options.Redact(contract)
 	}
-	domains, err = r.parseWorkDomains(domains)
+	if plan.Finish != "" {
+		plan.Domains = []source.WorkDomain{}
+	}
+	domains, err := r.parseWorkDomains(plan.Domains)
 	if err != nil {
 		return contribution.Scope{}, err
 	}
@@ -50,23 +57,36 @@ func (p *Peer) SetWork(summary string, paths []string, contract string, replyTo 
 		r.mu.Unlock()
 		return contribution.Scope{}, err
 	}
+	if plan.Finish != "" && live.workID == 0 && len(paths) == 0 {
+		previous := r.work.Scope(p.ID)
+		if done := r.tasks[previous.Sequence]; done != nil && done.status == plan.Finish {
+			r.mu.Unlock()
+			return previous, nil
+		}
+	}
+	if err := r.validatePlanLocked(p.ID, paths, plan); err != nil {
+		r.mu.Unlock()
+		return contribution.Scope{}, err
+	}
 	candidate, err := r.work.Prepare(requested)
 	if err == nil {
 		for _, domain := range candidate.Domains {
 			if owner := r.domainOwnerLocked(domain, p.ID); owner != "" {
+				candidate = r.work.Scope(owner)
+				candidate.Member = owner
 				err = faults.Errorf(diagcatalog.TeamWorkDomainAlreadyHeld, owner, domain)
 				break
 			}
 		}
 	}
-	if err == nil && r.work.Matches(candidate) {
+	if err == nil && r.work.Matches(candidate) && r.samePlanLocked(live, plan) {
 		value := r.work.Scope(p.ID)
 		r.mu.Unlock()
 		return value, nil
 	}
 	if err != nil {
 		r.mu.Unlock()
-		return contribution.Scope{}, &faults.Failure{Code: diagcatalog.TeamWorkConflict, Detail: err.Error(), Next: diagcatalog.Text(diagcatalog.TeamReadTheNamedTeammateSWorkAgree)}
+		return candidate, &faults.Failure{Code: diagcatalog.TeamWorkConflict, Detail: err.Error(), Next: diagcatalog.Text(diagcatalog.TeamReadTheNamedTeammateSWorkAgree)}
 	}
 	r.mu.Unlock()
 	note.Work = &runrecord.TeamWork{Paths: candidate.Paths, Contract: contract, Revision: candidate.Revision, Domains: candidate.Domains}
@@ -74,7 +94,7 @@ func (p *Peer) SetWork(summary string, paths []string, contract string, replyTo 
 	if err != nil {
 		return contribution.Scope{}, err
 	}
-	if _, err := r.acceptPublic(value, publicEffect{work: &candidate}); err != nil {
+	if _, err := r.acceptPublic(value, publicEffect{work: &candidate, plan: &plan}); err != nil {
 		return contribution.Scope{}, err
 	}
 	r.mu.Lock()
@@ -147,6 +167,14 @@ func (r *Room) pruneChangesLocked() {
 func (p *Peer) CheckWork(paths []string) error {
 	r := p.room
 	r.mu.Lock()
+	if live := r.active[p.ID]; live != nil {
+		if item := r.tasks[live.workID]; item != nil {
+			if ref, state := r.blockedLocked(item.depends); ref != 0 {
+				r.mu.Unlock()
+				return faults.New(diagcatalog.FailedPrecondition, diagcatalog.TeamDependencyPending, ref, state)
+			}
+		}
+	}
 	err := r.work.Check(p.ID, paths, p.DecisionCursor)
 	r.mu.Unlock()
 	if err == nil {
@@ -168,4 +196,25 @@ func (p *Peer) WorkPaths() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return slices.Clone(r.work.Scope(p.ID).Paths)
+}
+
+func (p *Peer) WorkSequence() int64 {
+	r := p.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if live := r.active[p.ID]; live != nil {
+		return live.workID
+	}
+	return 0
+}
+
+func (p *Peer) PendingFile(path string) (string, int64) {
+	r := p.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	member, seq := r.work.Owner(path)
+	if member == p.ID {
+		return "", 0
+	}
+	return member, seq
 }

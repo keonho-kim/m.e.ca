@@ -39,6 +39,9 @@ jobs:
             go.sum
             devtools/go.sum
 
+      - name: Build embedded TypeScript compiler
+        run: go -C devtools run ./cmd/tsbundle
+
       - name: Check shared documentation and verification scripts
         run: sh scripts/test/check.sh scripts
 

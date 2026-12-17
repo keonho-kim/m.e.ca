@@ -22,6 +22,9 @@ func (s *Service) emit(r *request, value record.Event) {
 		return
 	}
 	if value.Kind == "model_activity" {
+		if value.Activity != nil && value.Activity.FirstOutput.IsZero() {
+			s.progress(r, eventKind("usage_progress"), true)
+		}
 		return
 	}
 	r.outputMu.Lock()

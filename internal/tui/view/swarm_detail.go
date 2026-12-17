@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
 
@@ -33,6 +34,14 @@ func childMode(mode string) string {
 func previewMarkdown(source string) []markdown.Span {
 	if source == "" {
 		return nil
+	}
+	// Bound only the single-row preview. The expanded reader uses the original.
+	if len(source) > 1024 {
+		end := 1024
+		for !utf8.RuneStart(source[end]) {
+			end--
+		}
+		source = source[:end]
 	}
 	first, _, _ := strings.Cut(strings.TrimSpace(source), "\n")
 	// Only the first line is shown. Parse once, independent of the live viewport width.
@@ -95,7 +104,11 @@ func (d *boardDetail) move(delta int) {
 func (h *SwarmHUD) detailKey(key tcell.Key) bool {
 	d := h.board.detail
 	switch key {
-	case tcell.KeyEscape, tcell.KeyEnter, tcell.KeyF2:
+	case tcell.KeyF2:
+		h.board.detail = nil
+		h.board.focused = false
+		h.board.roster = 0
+	case tcell.KeyEscape, tcell.KeyEnter:
 		h.board.detail = nil
 	case tcell.KeyUp:
 		d.move(-1)

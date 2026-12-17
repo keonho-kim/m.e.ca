@@ -179,3 +179,53 @@ func TestFunctionArgumentsCannotChangeOutputIndex(t *testing.T) {
 		t.Fatalf("mismatched call index: %v", err)
 	}
 }
+
+func TestNativeFreeformStreamsOnceAndReplaysAsCode(t *testing.T) {
+	const source = "return await tools.shell(\"printf '안녕'\")\n"
+	quote, _ := json.Marshal(source)
+	item := `{"type":"custom_tool_call","id":"ct_1","name":"codemode","call_id":"call_1","input":` + string(quote) + `}`
+	frames := []string{
+		`{"type":"response.output_item.added","output_index":0,"item":{"type":"custom_tool_call","id":"ct_1","name":"codemode","call_id":"call_1","input":""}}`,
+		`{"type":"response.custom_tool_call_input.delta","item_id":"ct_1","delta":` + string(quote) + `}`,
+		`{"type":"response.custom_tool_call_input.done","item_id":"ct_1","input":` + string(quote) + `}`,
+		`{"type":"response.output_item.done","output_index":0,"item":` + item + `}`,
+		`{"type":"response.completed","response":{"status":"completed","output":[` + item + `]}}`,
+	}
+	feed := func(t *testing.T) (modelapi.Event, error) {
+		response := &http.Response{Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader("data: " + strings.Join(frames, "\n\ndata: ") + "\n\n"))}
+		var done modelapi.Event
+		err := ReadResponse(t.Context(), response, connection.OpenAI, func(e modelapi.Event) error {
+			if e.Done {
+				done = e
+			}
+			return nil
+		})
+		return done, err
+	}
+	done, err := feed(t)
+	if err != nil || len(done.Calls) != 1 || len(done.ReasoningState) == 0 {
+		t.Fatalf("incomplete call: %+v %v", done, err)
+	}
+	request := modelapi.Request{ModelID: "gpt-6-luna", MaxOutput: 500, Tools: []toolapi.Definition{{Name: "codemode"}}}
+	enc := NewEncoder(1 << 20)
+	for _, continuation := range []json.RawMessage{done.ReasoningState, nil} {
+		history := []modelapi.Message{{Role: "assistant", Calls: done.Calls, ReasoningState: continuation}, {Role: "tool", ToolCallID: "call_1", ToolName: "codemode", Content: "ok"}}
+		messages, err := enc.Messages(connection.OpenAI, request.ModelID, history)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, body, err := enc.Encode(connection.OpenAI, "https://example.invalid", nil, request, messages, Controls{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wire, err := io.ReadAll(body.Reader())
+		var out struct{ Tools, Input []map[string]any }
+		if err != nil || json.Unmarshal(wire, &out) != nil || len(out.Tools) != 1 || out.Tools[0]["type"] != "custom" || len(out.Input) != 2 || out.Input[0]["input"] != source || out.Input[1]["type"] != "custom_tool_call_output" || out.Input[1]["call_id"] != "call_1" {
+			t.Fatalf("replay: %s %v", wire, err)
+		}
+	}
+	frames[1] = strings.Replace(frames[1], "printf", "echo", 1)
+	if e, err := feed(t); err == nil || len(e.Calls) > 0 {
+		t.Fatal("accepted a different program at completion")
+	}
+}

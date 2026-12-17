@@ -21,8 +21,16 @@ func Base(request modelapi.Request, system string, thinking any, effort string, 
 		body.OutputConfig = map[string]string{"effort": effort}
 	}
 	body.System, body.Tools = system, tools
-	if request.RequireTool && (request.Thinking == nil || !*request.Thinking) && len(tools) > 0 {
-		body.ToolChoice = map[string]string{"type": "any"}
+	if len(tools) > 0 {
+		if request.RequireTool && (request.Thinking == nil || !*request.Thinking) {
+			body.ToolChoice = map[string]any{"type": "any"}
+		}
+		if native.HasCodeMode(request.Tools) {
+			if body.ToolChoice == nil {
+				body.ToolChoice = map[string]any{"type": "auto"}
+			}
+			body.ToolChoice["disable_parallel_tool_use"] = true
+		}
 	}
 	return body, NewPrefix(system, tools)
 }
@@ -31,7 +39,22 @@ func Base(request modelapi.Request, system string, thinking any, effort string, 
 func Tools(definitions []toolapi.Definition) []Tool {
 	tools := make([]Tool, 0, len(definitions))
 	for _, d := range definitions {
-		tools = append(tools, Tool{Name: d.Name, Description: d.Description, Schema: d.JSONSchema()})
+		strict := native.Strict(d)
+		schema := d.JSONSchema()
+		if strict {
+			// Claude's strict input grammar supports primitive types but not
+			// numeric ranges or string lengths. The runtime checks those.
+			fields := make(map[string]any, len(d.Parameters))
+			for _, p := range d.Parameters {
+				kind := "string"
+				if p.Kind == toolapi.Integer {
+					kind = "integer"
+				}
+				fields[p.Name] = map[string]string{"type": kind, "description": p.Description}
+			}
+			schema["properties"] = fields
+		}
+		tools = append(tools, Tool{Strict: strict, Name: d.Name, Description: d.Description, Schema: schema})
 	}
 	return tools
 }

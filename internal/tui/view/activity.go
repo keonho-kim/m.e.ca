@@ -17,7 +17,8 @@ type Activity struct {
 	Language             locale.Language
 	MemoryUsage          string
 	Elapsed              time.Duration
-	TPS                  *float64
+	TPS, AverageTPS      *float64
+	PendingUsage         int
 	Measuring            bool
 	WaitingSince         time.Time
 	Running, Compressing bool
@@ -55,6 +56,12 @@ func (a Activity) indicatorLabel() string {
 func (a Activity) speedLabel() string {
 	if a.TPS != nil {
 		return a.Language.Format(" · TPS %.1f", *a.TPS)
+	}
+	if a.AverageTPS != nil {
+		return " · " + a.Language.Text("Average") + fmt.Sprintf(" TPS %.1f", *a.AverageTPS)
+	}
+	if a.PendingUsage > 0 && a.WaitingSince.IsZero() {
+		return " · " + a.Language.Text("Pending usage")
 	}
 	if !a.WaitingSince.IsZero() {
 		return " · " + a.Language.Format("%s %ds", a.Language.Text("Waiting for output"), max(0, int(time.Since(a.WaitingSince).Seconds())))

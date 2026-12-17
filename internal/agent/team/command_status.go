@@ -19,53 +19,46 @@ type commandStatus struct {
 }
 
 func writeCommandStatuses(out *overviewBuffer, statuses []commandStatus) {
-	heading := false
+	if len(statuses) == 0 {
+		return
+	}
+	out.WriteString("\nCurrent command observations:\n")
 	for _, status := range statuses {
 		if out.shortened {
 			break
 		}
-		if status.sequence == 0 {
-			continue
-		}
-		if !heading {
-			out.WriteString("\nCurrent command observations:\n")
-			heading = true
-		}
-		text := status.text
-		fmt.Fprintf(out, "%s (#%d):\n%s\n", status.from, status.sequence, text)
+		fmt.Fprintf(out, "%s (#%d):\n%s\n", status.from, status.sequence, status.text)
 	}
 }
 
 // Called at the same room-state boundary as the durable public cursor.
 func (r *Room) updateCommandStatus(value channel.Message, process *toolapi.ProcessOutcome) {
 	live := r.active[value.From]
-	if live == nil {
+	if live == nil || !value.Observation || process == nil && live.status.sequence == 0 {
 		return
 	}
-	if process != nil {
-		if toolapi.CommandActive(process.Status) {
-			if live.statuses == nil {
-				live.statuses = make(map[string]commandStatus)
-			}
-			live.statuses[process.CommandID] = commandStatus{from: value.From, text: compactCommandText(value.Text), status: process.Status, sequence: value.Sequence}
-		} else {
-			delete(live.statuses, process.CommandID)
-			if len(live.statuses) == 0 {
-				live.statuses = nil
-			}
-		}
-		r.latestStatus = value.Sequence
+	r.latestStatus = value.Sequence
+	live.status = commandStatus{}
+	if process == nil {
+		return
 	}
-	if process != nil && toolapi.CommandActive(process.Status) {
-		live.status = commandStatus{}
-	} else if value.Passive {
+	if toolapi.CommandActive(process.Status) {
+		if live.statuses == nil {
+			live.statuses = make(map[string]commandStatus)
+		}
+		live.statuses[process.CommandID] = commandStatus{from: value.From, text: compactCommandText(value.Text), status: process.Status, sequence: value.Sequence}
+		return
+	}
+	delete(live.statuses, process.CommandID)
+	if len(live.statuses) == 0 {
+		live.statuses = nil
+	}
+	// Other outcomes are already delivered through the public inbox.
+	if value.Passive {
 		live.status = commandStatus{from: value.From, text: compactCommandText(value.Text), sequence: value.Sequence}
-		r.latestStatus = value.Sequence
-	} else if value.Observation && live.status.sequence != 0 {
-		live.status = commandStatus{}
-		r.latestStatus = value.Sequence
 	}
 }
+
 func compactCommandText(text string) string {
 	if len(text) <= 2048 {
 		return text

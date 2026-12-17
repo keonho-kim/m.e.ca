@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "已跳过",
   "routingStandard": "标准（均衡）",
   "routingNitro": "最快（Nitro）",
   "routingFloor": "最低价（Floor）",
@@ -303,6 +304,11 @@
   "swarmDependency": "等待前置任务",
   "swarmProgress": "进度",
   "swarmReviewing": "正在检查结果",
+  "averageRate": "平均",
+  "totalThroughput": "总吞吐量",
+  "sessionTPS": "会话平均 TPS",
+  "activeCalls": "活跃调用",
+  "pendingUsage": "等待用量",
   "swarmReady": "就绪",
   "swarmAssigning": "正在分配任务",
   "swarmSettled": "已结束",

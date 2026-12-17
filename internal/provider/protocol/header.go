@@ -26,12 +26,11 @@ func (e *Encoder) header(kind connection.ProviderKind, baseURL string, info *con
 	if err != nil {
 		return "", requestHeader{}, err
 	}
+	choice, parallel := toolPolicy(kind, request)
 	request.Tools = nil
 	if connection.UsesResponses(kind) {
 		base := responseHeader(kind, request, controls)
-		if len(tools) > 0 {
-			base.ToolChoice, base.Parallel = toolPolicy(kind, request.RequireTool)
-		}
+		base.ToolChoice, base.Parallel = choice, parallel
 		body, err := wireJSON.Marshal(base)
 		return baseURL + "/responses", requestHeader{controls: body, tools: tools}, err
 	}
@@ -41,9 +40,7 @@ func (e *Encoder) header(kind connection.ProviderKind, baseURL string, info *con
 		return baseURL + "/chat", requestHeader{controls: body, tools: tools}, err
 	}
 	endpoint, base := chatPayload(kind, baseURL, request, controls)
-	if len(tools) > 0 && kind != connection.Ollama {
-		base.ToolChoice, base.ParallelCalls = toolPolicy(kind, request.RequireTool)
-	}
+	base.ToolChoice, base.ParallelCalls = choice, parallel
 	body, err := wireJSON.Marshal(base)
 	return endpoint, requestHeader{controls: body, tools: tools}, err
 }
@@ -58,7 +55,7 @@ func (e *Encoder) encodeWhole(kind connection.ProviderKind, baseURL string, info
 	field := `,"messages":`
 	if connection.UsesResponses(kind) {
 		field = `,"input":`
-		values, convertErr := responseInput(messages)
+		values, convertErr := responseInput(messages, freeform(kind, request.ModelID))
 		if convertErr != nil {
 			e.Clear()
 			return "", Body{}, convertErr

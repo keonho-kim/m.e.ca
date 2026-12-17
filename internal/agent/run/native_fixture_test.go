@@ -47,7 +47,7 @@ func codeOutput(body, tool string) json.RawMessage {
 func innerOutcomes(j *journal) []runrecord.Event {
 	var outcomes []runrecord.Event
 	for _, event := range j.events {
-		if event.Call != nil && event.Call.ParentExecutionID != "" && (event.Kind == "tool_succeeded" || event.Kind == "tool_failed") {
+		if event.Call != nil && event.Call.ParentExecutionID != "" && (event.Kind == "tool_succeeded" || event.Kind == "tool_failed" || event.Kind == "tool_skipped") {
 			outcomes = append(outcomes, event)
 		}
 	}

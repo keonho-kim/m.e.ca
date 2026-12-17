@@ -84,13 +84,17 @@ func (r Request) validateView() error {
 }
 
 func (r Request) validateAction() error {
-	allowed := Request{Action: r.Action, URL: r.URL, Target: r.Target}
+	allowed := Request{Action: r.Action, URL: r.URL}
 	switch r.Action {
+	case "click", "hover", "check", "uncheck", "wait":
+		allowed.Target = r.Target
+	case "fill", "select":
+		allowed.Target, allowed.Value = r.Target, r.Value
 	case "viewport":
 		allowed.Width, allowed.Height = r.Width, r.Height
 	case "scroll":
 		allowed.Direction, allowed.Pixels = r.Direction, r.Pixels
-	case "fill", "select", "press":
+	case "press":
 		allowed.Value = r.Value
 	}
 	if r != allowed {

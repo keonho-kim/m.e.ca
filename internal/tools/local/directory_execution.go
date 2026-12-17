@@ -18,7 +18,7 @@ import (
 )
 
 func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Result, error) {
-	current, err := op.executor.directoryTargets(op.scope, op.input.Paths)
+	current, err := op.executor.directoryTargets(op.scope, op.input.Path)
 	if err != nil {
 		return toolapi.Result{}, err
 	}
@@ -34,22 +34,19 @@ func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Re
 	}
 	var created []string
 	var changes []toolapi.FileChange
-	identities := map[string]os.FileInfo{}
+	requested := current[len(current)-1].target.absolute
+	var parentIdentity os.FileInfo
 	finish := func(cause error) (toolapi.Result, error) {
 		result, encodeErr := resultfmt.Encode(struct {
 			Action  string   `json:"action"`
 			Changed bool     `json:"changed"`
 			Created []string `json:"created"`
-			Paths   []string `json:"paths"`
-		}{"create_directory", len(created) > 0, created, op.directoryPaths},
-			fmt.Sprintf("Created directories: %d; requested paths: %d", len(created), len(op.input.Paths)))
+			Path    string   `json:"path"`
+		}{"create_directory", len(created) > 0, created, requested}, fmt.Sprintf("Created directories: %d", len(created)))
 		result.Changes = changes
 		result.Failed = cause != nil
 		if cause == nil {
-			result.Versions = map[string]string{}
-			for _, path := range op.directoryPaths {
-				result.Versions[path] = "directory"
-			}
+			result.Versions = map[string]string{requested: "directory"}
 		}
 		return result, errors.Join(cause, encodeErr)
 	}
@@ -58,7 +55,7 @@ func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Re
 			return finish(err)
 		}
 		if dir.info != nil {
-			identities[dir.target.absolute] = dir.info
+			parentIdentity = dir.info
 			continue
 		}
 		// Open the parent itself so a concurrent path substitution cannot redirect
@@ -76,7 +73,7 @@ func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Re
 			return finish(err)
 		}
 		info, statErr := parent.Stat(".")
-		if statErr != nil || identities[parentPath] == nil || !os.SameFile(info, identities[parentPath]) {
+		if statErr != nil || parentIdentity == nil || !os.SameFile(info, parentIdentity) {
 			return finish(errors.Join(faults.Errorf(diagcatalog.LocalDirectoryParentIdentityChanged, parentPath), statErr, parent.Close()))
 		}
 		name := filepath.Base(dir.target.absolute)
@@ -84,7 +81,7 @@ func (op *directoryOperation) createDirectories(ctx context.Context) (toolapi.Re
 		if err == nil {
 			created = append(created, dir.target.absolute)
 			changes = append(changes, toolapi.FileChange{Action: "create_directory", Path: dir.target.absolute, BeforeDigest: "missing", AfterDigest: "directory"})
-			identities[dir.target.absolute], err = parent.Stat(name)
+			parentIdentity, err = parent.Stat(name)
 		}
 		closeErr := parent.Close()
 		if err != nil || closeErr != nil {

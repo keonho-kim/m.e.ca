@@ -68,6 +68,12 @@ func ProjectEvent(value Event) Event {
 		if stats.TPS != nil {
 			stats.TPS = new(*stats.TPS)
 		}
+		if stats.AverageTPS != nil {
+			stats.AverageTPS = new(*stats.AverageTPS)
+		}
+		if stats.ThroughputTPS != nil {
+			stats.ThroughputTPS = new(*stats.ThroughputTPS)
+		}
 		if stats.Usage != nil {
 			u := stats.Usage.Clone()
 			stats.Usage = &u

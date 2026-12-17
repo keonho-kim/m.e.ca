@@ -51,15 +51,18 @@ func (e *Executor) Definitions() []toolapi.Definition {
 		switch definitions[i].Name {
 		case "write_file", "edit_file", "create_directory":
 			definitions[i].Description += " Declare the target files or subdirectories with tools.set_work before changing them. Respect the named teammate's ownership and inspect newer relevant changes before retrying a conflict."
-		}
-		if definitions[i].Name == "execute_command" {
-			definitions[i].Description = localcatalog.CommandDescription("Read-only inspection may start immediately. Declare file changes with tools.set_work first. Commands reserve declared paths while running. Coordinate shared environments and generated outputs. Command controls manage only your own commands.")
+		case "execute_command":
+			definitions[i].Description = localcatalog.CommandDescription("Claim changes with tools.set_work. Release ready work with tools.finish_work before waiting on a peer. Each call starts a new process. Reuse shared checks until inputs change.")
 		}
 	}
 	return append(definitions, catalog.Definitions()...)
 }
 
 func (e *Executor) ValidateCallArguments(call toolapi.Call, definition toolapi.Definition) error {
+	if call.Name == "wait" {
+		_, err := catalog.Parse(call)
+		return err
+	}
 	if !catalog.IsTool(call.Name) {
 		if validator, ok := e.Local.(toolapi.CallArgumentValidator); ok {
 			return validator.ValidateCallArguments(call, definition)
@@ -79,6 +82,13 @@ func (e *Executor) Prepare(ctx context.Context, scope policy.Scope, call toolapi
 	}
 	if routed, ok := e.Local.(interface{ ExternalTool(string) bool }); ok && routed.ExternalTool(call.Name) {
 		return e.prepareExternal(ctx, scope, call)
+	}
+	if call.Name == "read_file" || call.Name == "list_directory" {
+		read, err := e.Local.Prepare(ctx, scope, call)
+		if err != nil {
+			return nil, err
+		}
+		return &localOperation{executor: e, call: call, operation: read}, nil
 	}
 	held, paths, err := e.reserve(ctx, call)
 	if err != nil {

@@ -39,6 +39,7 @@ meca_install_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
     fi
 
     mkdir -p bin
+    PATH="$(dirname "$meca_go_binary"):$PATH" "$meca_go_binary" -C devtools run ./cmd/tsbundle
     CGO_ENABLED=0 "$meca_go_binary" build -tags="$meca_go_tags" -trimpath -o bin/meca ./cmd/meca
 )
 

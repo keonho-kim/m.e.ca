@@ -1,13 +1,15 @@
-// Purpose: Keep submitted images in user context and reject unsupported models before journal writes.
+// Purpose: Check image admission for user submissions and grouped tool results.
 // Pattern: Request boundary regression tests.
 // Usage: go test ./internal/agent/run -run TestSubmittedImages.
 // Related: internal/agent/run/start.go, internal/agent/run/conversation.go.
 package run
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
+	"github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func TestSubmittedImagesReachModelAndRejectTextModel(t *testing.T) {
@@ -40,4 +42,29 @@ func TestSubmittedImagesReachModelAndRejectTextModel(t *testing.T) {
 			t.Fatal("user image was not persisted")
 		}
 	}
+}
+
+func TestToolImagesShareOneCollectionLimit(t *testing.T) {
+	image, err := media.New("page.png", "image/png", "png", 1, 1, []byte("snapshot"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &executor{}
+	for range media.MaxImages + 1 {
+		e.outcomes = append(e.outcomes, tool.Result{Images: []media.Image{image}})
+	}
+	code := fmt.Sprintf(`return await Promise.all(Array.from({length:%d}, (_,i)=>tools.inspect_fixture({path:String(i)})));`, media.MaxImages+1)
+	g := &generator{replies: []string{codeCall(code), "Review the admitted images"}}
+	r := fixture(g, e, &journal{})
+	r.ImageInput = true
+	result, err := r.Run(t.Context(), "inspect pages", emit)
+	if err != nil || !result.HadToolFailure || len(g.requests) != 2 {
+		t.Fatalf("overflow: %+v %v", result, err)
+	}
+	for _, m := range g.requests[1].Messages {
+		if m.Role == "tool" && len(m.Images) == media.MaxImages {
+			return
+		}
+	}
+	t.Fatal("earlier images were lost or the collection exceeded the limit")
 }

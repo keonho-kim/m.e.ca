@@ -107,20 +107,25 @@ func TestCommandCandidateEnterExecutesEveryCommand(t *testing.T) {
 	}
 }
 
-func TestShortcutHelpPreservesActiveDraft(t *testing.T) {
+func TestSessionKeysStayInFooterAndInfoScrolls(t *testing.T) {
 	a := screenFixture(t)
-	a.screen.SetSize(46, 10)
-	a.work.state = workerAgent
-	a.compose.editor.Set("keep this draft")
 	key := func(k tcell.Key) { a.keyEvent(tcell.NewEventKey(k, "", 0)); a.render() }
-	key(tcell.KeyF1)
-	key(tcell.KeyEnd)
-	if !strings.Contains(strings.Join(screenRows(a, 10), " "), "Ctrl+W") {
-		t.Fatal("missing editor keys")
-	}
+	a.screen.SetSize(72, 18)
+	typeInput(a, "!mode")
 	key(tcell.KeyEnter)
+	if !strings.Contains(footerKeyText(a), "Enter") || strings.Contains(footerKeyText(a), "F1") {
+		t.Fatal(footerKeyText(a))
+	}
 	key(tcell.KeyEscape)
-	if a.keyHelp || a.compose.editor.String() != "keep this draft" || a.work.state.stopping() {
-		t.Fatal("help stole input or stopped the task")
+	a.screen.SetSize(44, 8)
+	a.showConfig()
+	a.render()
+	key(tcell.KeyEnd)
+	if !strings.Contains(strings.Join(screenRows(a, 8), " "), "MCP") {
+		t.Fatal(screenRows(a, 8))
+	}
+	key(tcell.KeyHome)
+	if !strings.Contains(screenLine(a.screen, 0, 44), "Session") {
+		t.Fatal(screenRows(a, 8))
 	}
 }

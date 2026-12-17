@@ -21,6 +21,7 @@ import (
 type publicEffect struct {
 	command  *toolapi.ProcessOutcome
 	work     *contribution.Scope
+	plan     *WorkPlan
 	evidence *[32]byte
 }
 
@@ -90,13 +91,16 @@ func (r *Room) acceptPublic(value channel.Message, effect publicEffect) (channel
 		notifyEvidence = fresh || len(value.ChangedPaths) > 0
 	}
 	for id, live := range r.active {
-		if notifyEvidence && !live.closed && !live.leaving && r.needsAttentionLocked(value, id, work) {
+		if notifyEvidence && !live.closed && !live.leaving && r.needsAttentionLocked(value, id, effect) {
 			live.attention = value.Sequence
 			wake(live)
 		}
 	}
 	if work != nil {
 		work.Paths = value.Note.Work.Paths
+		if effect.plan != nil {
+			r.commitPlanLocked(*work, value.Sequence, *effect.plan)
+		}
 		r.work.Commit(*work, value.Sequence)
 		r.workView = nil
 	}
@@ -110,6 +114,12 @@ func (r *Room) acceptPublic(value channel.Message, effect publicEffect) (channel
 
 	if value.Observation {
 		r.work.Record(value.From, value.ChangedPaths, value.Sequence)
+		if live := r.active[value.From]; live != nil {
+			if item := r.tasks[live.workID]; item != nil && item.status == "claimed" {
+				item.status = "in_progress"
+				r.invalidateWorkLocked()
+			}
+		}
 	}
 	r.latestPublic = value.Sequence
 	if value.From == "user" {

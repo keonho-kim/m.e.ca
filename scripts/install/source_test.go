@@ -81,7 +81,7 @@ func TestSourceInstaller(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			goScript := []byte("#!/bin/sh\nprintf '%s\\n' \"$PWD|$*|${GOROOT-unset}\" > \"$MECA_TEST_GO_CALL\"\nif [ -n \"${MECA_TEST_GO_EXIT:-}\" ]; then\n echo 'fixture build failed' >&2\n exit \"$MECA_TEST_GO_EXIT\"\nfi\ncp \"$MECA_TEST_INSTALLER\" bin/meca\n")
+			goScript := []byte("#!/bin/sh\nprintf '%s\\n' \"$PWD|$*|${GOROOT-unset}\" >> \"$MECA_TEST_GO_CALL\"\nif [ \"$1\" = -C ]; then exit 0; fi\nif [ -n \"${MECA_TEST_GO_EXIT:-}\" ]; then\n echo 'fixture build failed' >&2\n exit \"$MECA_TEST_GO_EXIT\"\nfi\ncp \"$MECA_TEST_INSTALLER\" bin/meca\n")
 			installer := filepath.Join(root, "fixture-installer")
 			writeScriptFixture(t, installer, []byte(`#!/bin/sh
 set -eu
@@ -157,7 +157,8 @@ done
 				if tc.variant == "tui" || tc.variant == "server" {
 					tags += "," + tc.variant
 				}
-				if readErr != nil || string(invocation) != source+"|build -tags="+tags+" -trimpath -o bin/meca ./cmd/meca|"+goroot+"\n" {
+				expected := source + "|-C devtools run ./cmd/tsbundle|" + goroot + "\n" + source + "|build -tags=" + tags + " -trimpath -o bin/meca ./cmd/meca|" + goroot + "\n"
+				if readErr != nil || string(invocation) != expected {
 					t.Fatalf("Go invocation = %q, %v", invocation, readErr)
 				}
 			} else if !os.IsNotExist(readErr) {

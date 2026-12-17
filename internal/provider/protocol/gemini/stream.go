@@ -111,6 +111,9 @@ func (d *Decoder) Consume(content []byte, _ bool, state *native.State, emit func
 		}
 		switch candidate.Finish {
 		case "":
+			if frame.Usage != nil && state.Usage != nil {
+				return emit(modelapi.Event{Usage: state.Usage, Streaming: state.Streaming})
+			}
 			return nil
 		case "STOP":
 			if len(d.body) > 0 {

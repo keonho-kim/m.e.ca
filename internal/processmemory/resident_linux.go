@@ -1,18 +1,22 @@
-// Purpose: Read the current process's resident memory from Linux procfs without spawning a process.
+// Purpose: Read current resident memory by PID from Linux procfs.
 // Pattern: Native OS adapter.
-// Usage: Terminal status sampling calls ResidentBytes at the current UI cadence on Linux and WSL.
-// Related: internal/processmemory/statm.go, internal/tui/session/memory_usage.go.
+// Usage: ResidentBytes samples MECA and its active compiler on Linux and WSL.
+// Related: internal/processmemory/statm.go, internal/processmemory/resident.go.
 package processmemory
 
 import (
 	"errors"
 	"io"
 	"os"
+	"strconv"
 )
 
-// ResidentBytes returns the kernel's current RSS counter, excluding child processes.
-func ResidentBytes() (uint64, error) {
-	file, err := os.Open("/proc/self/statm")
+func residentBytes(pid int) (uint64, error) {
+	path := "/proc/self/statm"
+	if pid != os.Getpid() {
+		path = "/proc/" + strconv.Itoa(pid) + "/statm"
+	}
+	file, err := os.Open(path)
 	if err != nil {
 		return 0, err
 	}

@@ -5,3 +5,5 @@
 internal/serverapi/gen/** linguist-generated=true
 webui/src/shared/api/gen/** linguist-generated=true whitespace=-blank-at-eof
 webui/patches/**/*.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof
+internal/tools/codemode/tscompiler/LICENSE -text whitespace=-blank-at-eol,-blank-at-eof
+internal/tools/codemode/tscompiler/NOTICE.txt -text whitespace=-blank-at-eol,-blank-at-eof

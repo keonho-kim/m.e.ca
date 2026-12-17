@@ -19,7 +19,7 @@ func (e *Executor) reserve(ctx context.Context, call toolapi.Call) (*workspace.L
 		return nil, nil, err
 	}
 	switch call.Name {
-	case "wait_command", "cancel_command", "list_command_runs", "list_skills", "load_skill", "read_skill_file":
+	case "read_file", "list_directory", "wait_command", "cancel_command", "list_command_runs", "list_skills", "load_skill", "read_skill_file":
 		return nil, nil, nil
 	}
 	if call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
@@ -66,12 +66,8 @@ func (e *Executor) paths(call toolapi.Call) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	paths := input.Paths
-	if input.Path != "" {
-		paths = append(paths, input.Path)
-	}
-	if len(paths) == 0 {
+	if input.Path == "" {
 		return nil, faults.Errorf(diagcatalog.TeamFileOperationHasNoTarget)
 	}
-	return e.canonicalPaths(paths, false)
+	return e.canonicalPaths([]string{input.Path}, false)
 }

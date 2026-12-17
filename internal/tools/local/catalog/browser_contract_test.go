@@ -12,6 +12,17 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/browser"
 )
 
+func TestBrowserFillRequiresExplicitValue(t *testing.T) {
+	call := tool.Call{ID: "fill", Name: tool.BrowserAction, Arguments: json.RawMessage(`{"action":"fill","target":"#name"}`)}
+	if _, _, err := Parse(call); err == nil {
+		t.Fatal("missing value would clear the field")
+	}
+	call.Arguments = json.RawMessage(`{"action":"fill","target":"#name","value":""}`)
+	if _, _, err := Parse(call); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBrowserScrollDirectionsReachRequestValidation(t *testing.T) {
 	for _, direction := range []string{"up", "down", "left", "right"} {
 		t.Run(direction, func(t *testing.T) {

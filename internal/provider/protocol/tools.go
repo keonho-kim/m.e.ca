@@ -65,7 +65,7 @@ func Messages(kind connection.ProviderKind, source []modelapi.Message) ([]Messag
 			if m.ToolCallID == "" || m.ToolName == "" {
 				return nil, faults.Errorf(diagcatalog.ProtocolToolResultLacksItsCallIdentity)
 			}
-			if kind == connection.Ollama || kind == connection.Gemini {
+			if kind == connection.Ollama || kind == connection.Gemini || kind == connection.OpenAI {
 				message.ToolName = m.ToolName
 			}
 			if kind != connection.Ollama {

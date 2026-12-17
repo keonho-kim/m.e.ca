@@ -18,15 +18,15 @@ import (
 	"github.com/keonho-kim/meca/internal/policy"
 )
 
-func TestCommandFailurePreservesOutput(t *testing.T) {
+func TestCommandExitPreservesOutput(t *testing.T) {
 	executor, _ := testExecutor(t)
 	op, err := executor.Prepare(context.Background(), policy.System, call("execute_command", `{"command":"printf output; exit 3"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	result, err := op.Execute(context.Background())
-	if err != nil || !result.Failed {
-		t.Fatalf("failure state: %+v %v", result, err)
+	if err != nil || result.Failed || result.Failure != nil {
+		t.Fatalf("unexpected failure state: %+v %v", result, err)
 	}
 	var output struct {
 		Stdout   string

@@ -1,20 +1,21 @@
-// Purpose: Collect bounded handoff and failure evidence for the parent without copying child transcripts.
+// Purpose: Collect redacted handoff and failure evidence for the parent without copying child transcripts.
 // Pattern: Per-child event reduction.
 // Usage: The scheduler attaches evidence to reports before releasing the child.
 // Related: internal/commands/teamrequest/assignments.go, internal/commands/teamrequest/schedule.go.
 package teamrequest
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 )
 
 type failure struct {
 	Code            string `json:"code"`
 	Message         string `json:"message"`
 	Tool            string `json:"last_failed_tool,omitempty"`
+	ToolCode        string `json:"last_tool_code,omitempty"`
 	LastIssue       string `json:"last_tool_error,omitempty"`
 	Failures        int    `json:"tool_failures,omitempty"`
 	ExitCode        *int   `json:"last_exit_code,omitempty"`
@@ -25,30 +26,38 @@ func (r *report) observe(e record.Event, c *coordinator) {
 	f := &r.evidence
 	if op := e.Operation; op != nil {
 		for _, change := range op.Changes {
-			if len(r.paths) >= 8 {
-				break
-			}
 			for _, path := range []string{change.Path, change.Destination} {
-				if path == "" || len(r.paths) >= 8 {
+				if path == "" {
 					continue
 				}
-				path = c.caption(path, 180)
-				if !slices.Contains(r.paths, path) {
-					r.paths = append(r.paths, path)
+				path = c.base.Vault.Redact(path)
+				if r.seenPaths[path] {
+					continue
 				}
+				if r.seenPaths == nil {
+					r.seenPaths = make(map[string]bool)
+				}
+				r.seenPaths[path] = true
+				r.paths = append(r.paths, path)
 			}
+		}
+		if process := op.Process; process != nil && process.Status == "exited" {
+			f.ExitCode = new(process.ExitCode)
 		}
 		if op.Started || len(op.Changes) > 0 {
 			f.EffectsPossible = true
 		}
-		if op.Process != nil && op.Process.Status == "exited" && op.Process.ExitCode != 0 {
-			f.ExitCode = new(op.Process.ExitCode)
-		}
 	}
-	if e.Kind == "tool_failed" && e.Call != nil {
-		f.Tool = c.caption(e.Call.Name, 48)
-		f.LastIssue = c.caption(e.Text, 256)
-		f.Failures++
+	if e.Call == nil || e.ToolPhase() != record.ToolFailed || e.ErrorCode == diag.BatchNotExecuted {
+		return
+	}
+	f.Failures++
+	f.Tool = c.base.Vault.Redact(e.Call.Name)
+	f.ToolCode = e.ErrorCode
+	f.LastIssue = c.base.Vault.Redact(e.Text)
+	if op := e.Operation; op != nil && op.Failure != nil && e.Kind == "command_finished" {
+		f.ToolCode = op.Failure.Code
+		f.LastIssue = c.base.Vault.Redact(op.Failure.Error())
 	}
 }
 
@@ -57,6 +66,7 @@ func (r *report) includeChanges() {
 	if len(r.paths) == 0 {
 		return
 	}
-	r.Report = brief(r.Report, 6500) + "\nObserved file changes (partial): " + strings.Join(r.paths, ", ")
+	r.Report = r.Report + "\nObserved file changes (partial): " + strings.Join(r.paths, ", ")
 	r.paths = nil
+	r.seenPaths = nil
 }

@@ -51,6 +51,7 @@ func (r *Room) worker(live *participant, firstItem int) {
 		r.memberMu.Lock()
 		r.mu.Lock()
 		live.closed = true
+		r.settleLocked(live, "failed")
 		r.releaseFirstCallLocked(live)
 		r.work.Release(peer.ID)
 		r.invalidateWorkLocked()

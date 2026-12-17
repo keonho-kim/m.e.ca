@@ -9,7 +9,6 @@ require (
 	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
 	github.com/ebitengine/purego v0.11.3
-	github.com/evanw/esbuild v0.28.2
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gdamore/tcell/v3 v3.6.0
 	github.com/goccy/go-json v0.12.0

@@ -1,24 +1,17 @@
-// Purpose: Exercise scripted skill discovery, path loading and versioned reference pagination through native calls.
+// Purpose: Exercise typed skill discovery, path loading and versioned reference pagination.
 // Pattern: Runtime integration test using real local tools and scripted model decisions.
 // Usage: go test ./internal/agent/run -run TestSkillDiscoveryAndReferencePaging.
 // Related: internal/tools/local/catalog/skills.go, internal/tools/local/skills.go, internal/skills/resources.go.
 package run
 
 import (
-	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
-	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	"github.com/keonho-kim/meca/internal/skills"
-	"github.com/keonho-kim/meca/internal/skills/instruction"
 	"github.com/keonho-kim/meca/internal/tools/local"
 )
 
@@ -37,20 +30,6 @@ func skillDeliveryTools(t *testing.T) (*local.Executor, string) {
 	return tools, project
 }
 
-func lastSkillToolOutput(t *testing.T, request modelapi.Request, name string, output any) {
-	t.Helper()
-	for i := len(request.Messages) - 1; i >= 0; i-- {
-		message := request.Messages[i]
-		if message.Role == "tool" && message.ToolName == "codemode" {
-			if err := json.Unmarshal(codeOutput(message.Content, name), output); err != nil {
-				t.Fatal(err)
-			}
-			return
-		}
-	}
-	t.Fatalf("missing %s result", name)
-}
-
 func TestSkillDiscoveryAndReferencePaging(t *testing.T) {
 	tools, project := skillDeliveryTools(t)
 	dir := filepath.Join(project, ".agents", "skills", "guide")
@@ -64,65 +43,21 @@ func TestSkillDiscoveryAndReferencePaging(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "references", "guide.txt"), []byte(original), 0600); err != nil {
 		t.Fatal(err)
 	}
-	r := fixture(&generator{}, &executor{}, &journal{})
+	g := &generator{replies: []string{codeCall(`
+		const page = await tools.list_skills();
+		if (page.items[0].name !== "guide") throw Error("missing skill");
+		const [doc, files] = await Promise.all([
+			tools.load_skill(` + strconv.Quote(dir) + `), tools.list(),
+			tools.write("note","saved"), tools.shell("printf checked")
+		]);
+		const path = "references/guide.txt";
+		const first = await tools.read_skill_file(doc.id, path, {limit:8});
+		const next = await tools.read_skill_file(doc.id, path, {offset:first.next_offset, revision:first.revision});
+		if (first.next_offset !== 8 || next.next_offset || first.revision !== next.revision) throw Error("invalid page");
+		return {doc, text:first.text! + next.text!, status:files.status};
+	`), "done"}}
+	r := fixture(g, &executor{}, &journal{})
 	r.Tools, r.ProjectRoot = tools, project
-	step, id, first := 0, "", skills.Resource{}
-	r.Generator = statisticsModel(func(_ context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
-		step++
-		name, args := "", map[string]any{}
-		switch step {
-		case 1:
-			name = "list_skills"
-		case 2:
-			var page skills.Page
-			lastSkillToolOutput(t, request, "list_skills", &page)
-			if len(page.Items) != 1 || page.Items[0].Name != "guide" {
-				t.Fatal(page)
-			}
-			// Use the catalog result as a key without evaluating generated source.
-			code := `const [path] = catalog.search("load_skill"); return await tools[path]({path: ` + strconv.Quote(dir) + `});`
-			body, err := json.Marshal(map[string]string{"code": code})
-			if err != nil {
-				return err
-			}
-			return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{ID: "skill_step_2", Name: "codemode", Arguments: body}}})
-		case 3:
-			var doc instruction.Document
-			lastSkillToolOutput(t, request, "load_skill", &doc)
-			id = doc.ID
-			if id == "" || !strings.Contains(doc.Body, "references/guide.txt") {
-				t.Fatal("skill load omitted its ID or instructions")
-			}
-			copies := 0
-			for _, m := range request.Messages {
-				copies += strings.Count(m.Content, "Read references/guide.txt before work.")
-			}
-			if copies != 1 {
-				t.Fatalf("instruction copies=%d", copies)
-			}
-			name, args = "read_skill_file", map[string]any{"id": id, "path": "references/guide.txt", "limit": 8}
-		case 4:
-			lastSkillToolOutput(t, request, "read_skill_file", &first)
-			if first.NextOffset != 8 || first.Revision == "" {
-				t.Fatal(first)
-			}
-			name, args = "read_skill_file", map[string]any{"id": id, "path": "references/guide.txt", "offset": first.NextOffset, "revision": first.Revision}
-		case 5:
-			var next skills.Resource
-			lastSkillToolOutput(t, request, "read_skill_file", &next)
-			if next.Revision != first.Revision || first.Text+next.Text != original || next.NextOffset != 0 {
-				t.Fatalf("reference continuation failed: %+v", next)
-			}
-			return emit(modelapi.Event{Delta: "done", Done: true})
-		default:
-			t.Fatal("skill workflow did not finish")
-		}
-		body, err := json.Marshal(args)
-		if err != nil {
-			return err
-		}
-		return emit(modelapi.Event{Done: true, Calls: modeltest.Calls([]toolapi.Call{{ID: "skill_step_" + strconv.Itoa(step), Name: name, Arguments: body}})})
-	})
 	var reported bool
 	result, err := r.Run(t.Context(), "Review the available reference guidance", func(e runrecord.Event) error {
 		if e.Skill != nil {
@@ -136,7 +71,14 @@ func TestSkillDiscoveryAndReferencePaging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reported || result.Status != runrecord.Answered {
-		t.Fatal("incomplete skill workflow", step)
+	if !reported || result.Status != runrecord.Answered || result.HadToolFailure || len(g.requests) != 2 {
+		t.Fatal("incomplete skill workflow", result.Status)
+	}
+	report := latestCodeOutput(g.requests[1])
+	if strings.Count(report, "Read references/guide.txt before work.") != 1 || !strings.Contains(report, original) {
+		t.Fatal("skill or reference omitted or duplicated", report)
+	}
+	if data, err := os.ReadFile(filepath.Join(project, "note")); err != nil || string(data) != "saved" {
+		t.Fatal("submitted write did not finish", err)
 	}
 }

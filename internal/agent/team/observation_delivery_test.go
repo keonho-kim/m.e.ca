@@ -90,6 +90,11 @@ func TestCommandFailureAndCancellationStillWakeTeammates(t *testing.T) {
 			if len(r.active["Ren"].wake) != 1 {
 				t.Fatal("a failure or cancellation was treated as passive status")
 			}
+			other := &Peer{ID: "Ren", room: r}
+			batch, err := other.Inbox(r.ctx)
+			if err != nil || len(batch.Messages) == 0 || strings.Contains(other.ContextObservations(nil), "Command one") {
+				t.Fatal("command failure should reach peers only through their inbox", err)
+			}
 		})
 	}
 }

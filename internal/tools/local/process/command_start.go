@@ -8,18 +8,21 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-
-	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 	"time"
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-
-	// Start reserves a job before launching its process outside the registry lock.
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
 
-func (r *Registry) Start(ctx context.Context, directory, command string, environment []string, identity CallIdentity) (string, error) {
-	id, j, err := r.register(ctx, directory, command, environment, identity, nil, true)
+// Command holds launch inputs. Only the command text and directory enter job state.
+type Command struct {
+	Directory, Text, Stdin string
+	Env                    []string
+}
+
+func (r *Registry) Start(ctx context.Context, command Command, identity CallIdentity) (string, error) {
+	id, j, err := r.register(ctx, command, identity, nil, true)
 	if err != nil {
 		return id, err
 	}
@@ -28,12 +31,12 @@ func (r *Registry) Start(ctx context.Context, directory, command string, environ
 }
 
 // StartAdmitted includes resource admission in the observable command lifetime.
-func (r *Registry) StartAdmitted(ctx context.Context, directory, command string, environment []string, identity CallIdentity, admit func(context.Context) (func(), error)) (string, error) {
-	id, _, err := r.register(ctx, directory, command, environment, identity, admit, false)
+func (r *Registry) StartAdmitted(ctx context.Context, command Command, identity CallIdentity, admit func(context.Context) (func(), error)) (string, error) {
+	id, _, err := r.register(ctx, command, identity, admit, false)
 	return id, err
 }
 
-func (r *Registry) register(ctx context.Context, directory, command string, environment []string, identity CallIdentity, admit func(context.Context) (func(), error), waitStart bool) (string, *job, error) {
+func (r *Registry) register(ctx context.Context, command Command, identity CallIdentity, admit func(context.Context) (func(), error), waitStart bool) (string, *job, error) {
 	if err := ctx.Err(); err != nil {
 		return "", nil, err
 	}
@@ -53,7 +56,7 @@ func (r *Registry) register(ctx context.Context, directory, command string, envi
 	child, cancelCause := context.WithCancelCause(owner)
 	cancel := func() { cancelCause(context.Cause(owner)) }
 	id := "cmd_" + rand.Text()
-	j := &job{state: State{ID: id, CallID: identity.CallID, ExecutionID: identity.ExecutionID, ParentExecutionID: identity.ParentExecutionID, BatchID: identity.BatchID, Reason: identity.Reason, Command: command, Directory: directory, Status: "waiting"}, started: time.Now(), done: make(chan struct{}), cancel: cancel}
+	j := &job{state: State{ID: id, CallID: identity.CallID, ExecutionID: identity.ExecutionID, ParentExecutionID: identity.ParentExecutionID, BatchID: identity.BatchID, Reason: identity.Reason, Command: command.Text, Directory: command.Directory, Status: "waiting"}, started: time.Now(), done: make(chan struct{}), cancel: cancel}
 	if waitStart {
 		j.launched = make(chan struct{})
 	}
@@ -64,11 +67,11 @@ func (r *Registry) register(ctx context.Context, directory, command string, envi
 	r.jobs[id] = j
 	save := r.Save
 	r.mu.Unlock()
-	go r.launch(child, id, j, environment, admit, save)
+	go r.launch(child, id, j, command, admit, save)
 	return id, j, nil
 }
 
-func (r *Registry) launch(ctx context.Context, id string, j *job, environment []string, admit func(context.Context) (func(), error), save func(string, string, Output, error) error) {
+func (r *Registry) launch(ctx context.Context, id string, j *job, command Command, admit func(context.Context) (func(), error), save func(string, string, Output, error) error) {
 	signaled := false
 	launched := func() {
 		if j.launched != nil && !signaled {
@@ -103,7 +106,7 @@ func (r *Registry) launch(ctx context.Context, id string, j *job, environment []
 	}
 	var pending startedCommand
 	if err == nil {
-		pending, err = start(ctx, j.state.Directory, j.state.Command, environment, &j.stdout, &j.stderr)
+		pending, err = start(ctx, command, &j.stdout, &j.stderr)
 	}
 	if err != nil {
 		output := Output{Status: diagcatalog.ExecutionFailed, ExitCode: -1}

@@ -1,7 +1,7 @@
-// Purpose: Execute isolated JavaScript and resume it after each committed host result.
+// Purpose: Execute compiled TypeScript in an isolated QuickJS VM and resume it after each committed host result.
 // Pattern: Serial interpreter driver with an explicit host I/O boundary.
 // Usage: Agent execution calls Run and owns every effect through Dispatch.
-// Related: internal/tools/codemode/runtime.go, internal/tools/codemode/transform.go.
+// Related: internal/tools/codemode/runtime.go, internal/tools/codemode/compile.go.
 package codemode
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 // Run executes an async function body. Only Dispatch can perform host effects.
-func Run(ctx context.Context, code string, definitions []toolapi.Definition, dispatch Dispatch) (result Result, err error) {
+func (p Program) Run(ctx context.Context, definitions []toolapi.Definition, dispatch Dispatch) (result Result, err error) {
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -29,9 +29,9 @@ func Run(ctx context.Context, code string, definitions []toolapi.Definition, dis
 		return result, err
 	}
 	defer release()
-	compiled, err := transform(code)
+	compiled, problem, err := compile(ctx, p.Code, definitions)
 	if err != nil {
-		return result, err
+		return Result{Problem: problem}, err
 	}
 	vm, err := quickjs.NewVM()
 	if err != nil {
@@ -100,7 +100,25 @@ func Run(ctx context.Context, code string, definitions []toolapi.Definition, dis
 		}
 	}, func(value quickjs.Value) {
 		settled = true
-		rejected = quickjs.ErrorFromValue(value)
+		if result.Calls > 0 {
+			propagated, err := r.isToolError.Call(quickjs.UndefinedValue, value)
+			if err != nil {
+				rejected = err
+				return
+			}
+			result.ToolRejected = propagated == true
+		}
+		ex := quickjs.ErrorFromValue(value)
+		if !result.ToolRejected {
+			kind := "Error"
+			switch ex.Name {
+			case "TypeError", "ReferenceError", "RangeError", "SyntaxError":
+				kind = ex.Name
+			}
+			result.Problem = &Problem{Phase: "javascript", Kind: kind}
+			result.Problem.frame(ex.Stack)
+		}
+		rejected = ex
 	})
 	if err != nil {
 		return result, runtimeError(err)
@@ -179,6 +197,9 @@ func (r *runtime) step(fn func() error) error {
 // Never rewrite a program or repeat an operation that might have taken effect.
 func (r *runtime) programError(err error) error {
 	ex, ok := err.(*quickjs.Error)
+	if ok && ex.Name == "TypeError" && ex.Message == "not a function" {
+		return faults.New(diag.ExecutionFailed, diag.CodeNotCallable, ex.Error())
+	}
 	if !ok || ex.Name != "ReferenceError" || len(ex.Error()) > MaxErrorBytes {
 		return runtimeError(err)
 	}
@@ -190,10 +211,12 @@ func (r *runtime) programError(err error) error {
 	if !ok {
 		return runtimeError(err)
 	}
-	if r.names[name] && isIdentifier(name) {
-		return faults.New(diag.ExecutionFailed, diag.CodeToolReference, ex.Error(), Reference(name))
+	if hint := CallHint(r.defs, name); hint != "" && isIdentifier(name) {
+		return faults.New(diag.ExecutionFailed, diag.CodeToolReference, ex.Error(), hint)
 	}
 	switch name {
+	case "setTimeout", "setInterval", "sleep", "clearTimeout", "clearInterval":
+		return faults.New(diag.ExecutionFailed, diag.CodeTimerReference, ex.Error())
 	case "search", "describe", "browse":
 		return faults.New(diag.ExecutionFailed, diag.CodeLookupReference, ex.Error(), name)
 	default:

@@ -51,6 +51,7 @@ type Options struct {
 	AdmitModel         func(context.Context, func()) (bool, error)
 	Host               *host.Context
 	SkillReads         []instruction.Document
+	Delegated          bool
 	Generator          modelapi.Generator
 	Runtime
 	PollSteering  func() []string
@@ -75,6 +76,7 @@ func New(options Options) agentsession.Request {
 	runner := run.Runner{Meter: options.Meter, EncodingBudget: options.EncodingBudget, AcquireModel: modelSlots.forConnection(selected.Connection, options.ModelWaiting), AdmitModel: options.AdmitModel,
 		Images:     options.Images,
 		SkillReads: options.SkillReads,
+		Delegated:  options.Delegated,
 		ImageInput: selected.Details != nil && selected.Details.ImageInput.Supported(),
 		Generator:  options.Generator, Tools: options.Tools, Journal: options.Store,
 		Session: options.Session.ID, ProjectRoot: options.Session.ProjectRoot,

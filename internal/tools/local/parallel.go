@@ -13,6 +13,7 @@ import (
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/tools/local/catalog"
 )
 
 // This bounds estimated prepared bodies, not accepted input sizes. Large calls
@@ -46,7 +47,7 @@ func (e *Executor) ParallelBatch(ctx context.Context, scope policy.Scope, active
 	commands := true
 	for _, call := range active {
 		commands = commands && call.Name == "execute_command"
-		if call.Name == "mcp" || toolapi.IsBrowserTool(call.Name) || commandControl(call.Name) || call.Name == "view_image" || call.Name == "load_skill" || call.Name == "read_skill_file" {
+		if call.Name == "mcp" || toolapi.IsBrowserTool(call.Name) || commandControl(call.Name) || call.Name == "view_image" {
 			return idle, nil
 		}
 	}
@@ -124,8 +125,9 @@ func (e *Executor) planBatch(ctx context.Context, scope policy.Scope, calls []to
 	}
 	defer func() { err = errors.Join(err, e.boundary.Check()) }()
 	end := min(len(calls), maximum)
+	reads := catalog.ParallelRead(calls[0].Name)
 	for i, call := range calls[:end] {
-		if call.Name == "mcp" || call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
+		if catalog.ParallelRead(call.Name) != reads || call.Name == "mcp" || call.Name == "view_image" || toolapi.IsBrowserTool(call.Name) {
 			return plan(max(1, i), nil)
 		}
 		if err := ctx.Err(); err != nil {
@@ -185,16 +187,20 @@ func (e *Executor) parallelPaths(scope policy.Scope, call toolapi.Call) (policy.
 	if commandControl(spec.Name) {
 		return policy.Command, nil, nil
 	}
-	if spec.Name == "list_skills" || spec.Name == "load_skill" || spec.Name == "read_skill_file" {
+	if catalog.ParallelRead(spec.Name) {
 		return policy.Read, nil, nil
 	}
 	if spec.Name == "create_directory" {
-		dirs, requested, err := e.collectDirectories(scope, input.Paths)
-		targets := requested
-		for _, dir := range dirs {
-			if dir.info == nil {
-				targets = append(targets, dir.target)
-			}
+		dirs, err := e.collectDirectories(scope, input.Path)
+		if err != nil {
+			return 0, nil, err
+		}
+		if len(dirs) > 1 {
+			dirs = dirs[1:]
+		}
+		targets := make([]target, len(dirs))
+		for i, dir := range dirs {
+			targets[i] = dir.target
 		}
 		return spec.Effect, targets, err
 	}

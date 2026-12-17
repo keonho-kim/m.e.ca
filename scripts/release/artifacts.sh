@@ -34,7 +34,7 @@ verify_release_artifacts() {
         release_system=${release_platform%_*}
         release_architecture=${release_platform##*_}
         if [[ "$release_system" == macos ]]; then release_system=darwin; fi
-        release_members=$(printf '%s\n' LICENSE NOTICE THIRD_PARTY_NOTICES.md meca)
+        release_members=$(printf '%s\n' LICENSE NOTICE THIRD_PARTY_NOTICES.md TYPESCRIPT_LICENSE TYPESCRIPT_NOTICE.txt meca)
         if [[ "$release_variant" == full ]]; then release_members+=$'\nWEBUI_THIRD_PARTY_NOTICES.txt'; fi
         release_members=$(LC_ALL=C sort <<< "$release_members")
         if [[ $(tar -tzf "dist/$release_archive" | LC_ALL=C sort) != "$release_members" ]]; then

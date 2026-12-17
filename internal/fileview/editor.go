@@ -88,7 +88,7 @@ func (e *Reader) Edit(ctx context.Context, scope policy.Scope, path string) (Doc
 	if err != nil {
 		return Document{}, err
 	}
-	doc := Document{Path: e.redact(t.Absolute), WatchRevision: directoryRevision(info)}
+	doc := Document{Path: e.redact(t.Absolute), WatchRevision: MetadataRevision(info)}
 	if body == nil || !utf8.Valid(body) || bytes.IndexByte(body, 0) >= 0 {
 		doc.Reason = diag.Text(diag.UIEditorReadOnly)
 		return doc, nil

@@ -31,7 +31,13 @@ func (op *localOperation) Execute(ctx context.Context) (toolapi.Result, error) {
 	defer op.Release()
 	e := op.executor
 	switch op.call.Name {
-	case "wait_command", "cancel_command", "list_command_runs", "list_skills", "load_skill", "view_image", "read_skill_file":
+	case "read_file":
+		out, err := op.operation.Execute(ctx)
+		if err == nil {
+			err = e.annotateRead(&out)
+		}
+		return out, err
+	case "list_directory", "wait_command", "cancel_command", "list_command_runs", "list_skills", "load_skill", "view_image", "read_skill_file":
 		return op.operation.Execute(ctx)
 	}
 

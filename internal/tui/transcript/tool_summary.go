@@ -44,11 +44,11 @@ func (f Formatter) toolSummaryWithArguments(event runrecord.Event, args tool.Dis
 	case runrecord.ToolInterrupted:
 		status = "Interrupted"
 	case runrecord.ToolSkipped:
-		status = "Interrupted"
+		status = "Skipped"
 	}
 
 	commandStatus, commandSummary := "", ""
-	if event.Call.Name == "execute_command" || event.Call.Name == "wait_command" || event.Call.Name == "cancel_command" {
+	if event.ToolPhase() != runrecord.ToolSkipped && (event.Call.Name == "execute_command" || event.Call.Name == "wait_command" || event.Call.Name == "cancel_command") {
 		var fields map[string]json.RawMessage
 		valid := false
 		if event.Operation != nil && event.Operation.Process != nil {

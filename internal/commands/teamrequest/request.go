@@ -77,7 +77,7 @@ func (s *Service) run(ctx context.Context, options agentrequest.Options, emit fu
 	if err != nil {
 		return team.Result{}, err
 	}
-	if source, ok := options.Tools.(interface{ Skills() *skills.Reader }); ok && source.Skills() != nil {
+	if source, ok := options.Tools.(interface{ Skills() *skills.Reader }); !options.Delegated && ok && source.Skills() != nil {
 		for _, name := range instruction.Mentions(options.Text) {
 			doc, err := source.Skills().Load(ctx, instruction.Selector{ID: name}, true)
 			if err != nil {

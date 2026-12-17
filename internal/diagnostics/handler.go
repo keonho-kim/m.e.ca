@@ -54,6 +54,8 @@ func allowed(key string) bool {
 		return true
 	case "role", "input_tokens", "input_source", "context_window", "output_budget", "before_compact_tokens", "before_compact_source", "first_output_ms", "rate_source", "timed_tokens", "timed_ns":
 		return true
+	case "outcome", "exit_code", "phase", "line", "column", "generated_line", "generated_column", "completed_calls":
+		return true
 	case "listen", "persistence", "limit", "workspace_id", "invitation_id":
 		return true
 	}

@@ -32,6 +32,7 @@ type Executor struct {
 	retained                artifactRetention
 	imageReads              chan struct{}
 	redactionVersion        func() int
+	redactRange             func(string, int, int) (string, error)
 	newChunkMask            func() func(string, bool) string
 	liveOutputs             liveCaptures
 	Files                   *fileview.Reader
@@ -78,6 +79,7 @@ func NewExecutor(project, home, private string, redact func(string) string, opti
 	}
 	executor.redactionVersion = options.RedactionVersion
 	executor.newChunkMask = options.NewChunkMask
+	executor.redactRange = options.RedactRange
 	executor.skills = options.Skills
 	if executor.skills == nil {
 		executor.skills = skills.New(project, home, skills.Options{Redact: redact, Check: boundary.SkillTarget, RedactRange: options.RedactRange, Version: options.RedactionVersion})

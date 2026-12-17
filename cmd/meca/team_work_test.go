@@ -1,4 +1,4 @@
-// Purpose: Recover from overlapping contributions and share real file outcomes through full team execution.
+// Purpose: Coordinate skill reads, conflicting claims and dependent file work between peers.
 // Pattern: Scripted two-member integration with real private databases and file tools.
 // Usage: Command tests exercise coordination without model or network dependencies.
 // Related: cmd/meca/team.go, internal/tools/team/work.go, internal/agent/team/observations.go.
@@ -25,11 +25,11 @@ import (
 )
 
 type workTeamModel struct {
-	mu                         sync.Mutex
-	names                      []string
-	steps                      map[string]int
-	claimed, conflict, changed chan struct{}
-	sawOwner, sawResult        bool
+	mu                  sync.Mutex
+	names               []string
+	steps               map[string]int
+	claimed, waiting    chan struct{}
+	sawReady, sawResult bool
 }
 
 func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, emit func(modelapi.Event) error) error {
@@ -42,11 +42,27 @@ func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, 
 	g.steps[id]++
 	if id == g.names[1] {
 		for _, message := range request.Messages {
-			g.sawOwner = g.sawOwner || strings.Contains(message.Content, "team_work_conflict") && strings.Contains(message.Content, g.names[0])
+			g.sawReady = g.sawReady || strings.Contains(message.Content, `"status":"ready"`)
 			g.sawResult = g.sawResult || strings.Contains(message.Content, "write_file tool_succeeded") && strings.Contains(message.Content, "shared.txt")
 		}
 	}
 	g.mu.Unlock()
+	if step == 1 {
+		status := "acquired"
+		if id == g.names[1] {
+			status = "ready"
+		}
+		found := false
+		for _, msg := range request.Messages {
+			if msg.Role == "tool" && msg.ToolName == "codemode" && strings.Contains(msg.Content, `"tool":"load_skill"`) &&
+				strings.Contains(msg.Content, `"tool":"set_work"`) && strings.Contains(msg.Content, `"status":"`+status+`"`) {
+				found = id == g.names[1] || (strings.Contains(msg.Content, `"tool":"list_directory"`) && strings.Contains(msg.Content, `"tool":"discuss"`))
+			}
+		}
+		if !found {
+			return fmt.Errorf("missing skill and %s work outcome for %s", status, id)
+		}
+	}
 	wait := func(signal <-chan struct{}) error {
 		select {
 		case <-signal:
@@ -60,14 +76,16 @@ func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, 
 	if id == g.names[0] {
 		switch step {
 		case 0:
-			name, args = "set_work", map[string]any{"summary": "I will implement shared.txt; " + g.names[1] + " can handle independent checks.", "paths": []string{"shared.txt"}}
+			code := `await Promise.all([tools.load_skill("meca:backend","files"), tools.set_work({summary:"Implement shared.txt", paths:["shared.txt"]}), tools.list("."), tools.discuss({message:"I will implement shared.txt."})])`
+			body, _ := json.Marshal(map[string]string{"code": code})
+			return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{Name: "codemode", ID: "setup", Arguments: body}}})
 		case 1:
-			if err := wait(g.conflict); err != nil {
+			if err := wait(g.waiting); err != nil {
 				return err
 			}
 			name, args = "write_file", map[string]string{"reason": "Record team contribution", "path": "shared.txt", "content": "one implementation\n"}
 		case 2:
-			name, args = "leave_team", map[string]string{"message": "shared.txt is ready; preserve it and finish the independent checks."}
+			name, args = "finish_work", map[string]string{"status": "ready", "summary": "shared.txt is ready"}
 		}
 	} else {
 		switch step {
@@ -75,22 +93,22 @@ func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, 
 			if err := wait(g.claimed); err != nil {
 				return err
 			}
-			name, args = "set_work", map[string]any{"summary": "Implement the same file", "paths": []string{"shared.txt"}}
+			// A conflict is a value. The same script can register independent
+			// work and wait for the owner's actual publication before resuming.
+			code := `const claim = await tools.set_work({summary:"Implement",paths:["shared.txt"]});
+            if (claim.status !== "conflict" || !claim.owner) throw Error("no owner");
+            return await Promise.all([tools.set_work({summary:"Verify",paths:["checks.txt"],depends_on:[claim.sequence]}),
+                tools.load_skill("meca:backend","testing")]);`
+			body, _ := json.Marshal(map[string]string{"code": code})
+			return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{Name: "codemode", ID: "claim", Arguments: body}}})
 		case 1:
-			name, args = "set_work", map[string]any{"summary": g.names[0] + " owns shared.txt; I will handle checks.txt.", "paths": []string{"checks.txt"}}
+			name, args = "write_file", map[string]string{"path": "checks.txt", "content": "independent checks\n"}
 		case 2:
-			if err := wait(g.changed); err != nil {
-				return err
-			}
-			name, args = "read_team_messages", map[string]any{}
-		case 3:
-			name, args = "write_file", map[string]string{"reason": "Record team contribution", "path": "checks.txt", "content": "independent checks\n"}
-		case 4:
-			name, args = "leave_team", map[string]string{"message": "checks.txt is complete; shared.txt was preserved."}
+			name, args = "execute_command", map[string]any{"command": "test -s shared.txt"}
 		}
 	}
 	if name == "" {
-		return emit(modelapi.Event{Done: true, Delta: "Both contributions are complete; no additional checks were run."})
+		return emit(modelapi.Event{Done: true, Delta: "Both files were checked."})
 	}
 	body, _ := json.Marshal(args)
 	return emit(modelapi.Event{Done: true, Delta: text, Calls: modeltest.Calls([]toolapi.Call{{ID: fmt.Sprintf("%s-%d", id, step), Name: name, Arguments: body}})})
@@ -98,7 +116,7 @@ func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, 
 
 func TestTeamRecoversFromDuplicateScopeAndSharesActualResult(t *testing.T) {
 	home, project := t.TempDir(), t.TempDir()
-	cfg, state, catalog := runtimeFixture(t, home, false)
+	cfg, state, catalog := runtimeFixture(t, home, true)
 	store, err := catalog.Create(context.Background(), project, project)
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +130,7 @@ func TestTeamRecoversFromDuplicateScopeAndSharesActualResult(t *testing.T) {
 		}
 		names = append(names, member.ID)
 	}
-	g := &workTeamModel{names: names, steps: map[string]int{}, claimed: make(chan struct{}), conflict: make(chan struct{}), changed: make(chan struct{})}
+	g := &workTeamModel{names: names, steps: map[string]int{}, claimed: make(chan struct{}), waiting: make(chan struct{})}
 	vault := &credentials.Vault{State: state}
 	service := teamService(store, home, state, vault, nil, nil, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -122,20 +140,19 @@ func TestTeamRecoversFromDuplicateScopeAndSharesActualResult(t *testing.T) {
 		if event.Agent == names[0] && event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "set_work" {
 			close(g.claimed)
 		}
-		if event.Agent == names[1] && event.Kind == "tool_failed" && event.Call != nil && event.Call.ParentExecutionID != "" && strings.Contains(event.Text, "team_work_conflict") {
+		if event.Agent == names[1] && event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "set_work" && strings.Contains(string(event.Output), `"status":"conflict"`) {
 			conflicts++
-			close(g.conflict)
 		}
-		if event.Agent == names[0] && event.Kind == "team_observation" && strings.Contains(event.Text, "shared.txt") {
-			close(g.changed)
+		if event.Agent == names[1] && event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "set_work" && strings.Contains(string(event.Output), `"status":"waiting"`) {
+			close(g.waiting)
 		}
 		if event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "write_file" {
 			writes++
 		}
 		return nil
 	})
-	if err != nil || result.Status != runrecord.Answered || conflicts != 1 || writes != 2 || !g.sawOwner || !g.sawResult {
-		t.Fatalf("result=%+v err=%v conflicts=%d writes=%d owner=%t facts=%t", result, err, conflicts, writes, g.sawOwner, g.sawResult)
+	if err != nil || result.Status != runrecord.Answered || conflicts != 1 || writes != 2 || !g.sawReady || !g.sawResult {
+		t.Fatalf("result=%+v err=%v conflicts=%d writes=%d ready=%t facts=%t", result, err, conflicts, writes, g.sawReady, g.sawResult)
 	}
 	body, err := os.ReadFile(filepath.Join(project, "shared.txt"))
 	if err != nil || string(body) != "one implementation\n" {

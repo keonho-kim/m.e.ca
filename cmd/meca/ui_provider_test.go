@@ -140,7 +140,7 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			for _, message := range request.Messages {
 				completed = completed || message.Role == "tool"
 			}
-			uiParallelReply(w, completed)
+			uiParallelReply(w, completed, strings.Contains(text, "SKIP_PARALLEL_FIXTURE"))
 			return
 		}
 		if strings.Contains(text, "REPEATED_TOOL_FIXTURE") {
@@ -158,8 +158,7 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			return
 		}
 		if writeFixture {
-			arguments, _ := json.Marshal(map[string]string{"reason": "Save automatic fixture", "path": filepath.Join(home, "automatic-written.txt"), "content": "automatic fixture\n"})
-			arguments, _ = json.Marshal(map[string]string{"code": "return await tools.write_file(" + string(arguments) + ");"})
+			arguments, _ := json.Marshal(map[string]string{"code": fmt.Sprintf(`return await tools.write(%q,"automatic fixture\n")`, filepath.Join(home, "automatic-written.txt"))})
 			body, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"tool_calls": []any{map[string]any{"index": 0, "id": "fixture-write", "type": "function", "function": map[string]any{"name": "codemode", "arguments": string(arguments)}}}}, "finish_reason": "tool_calls"}}})
 			fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", body)
 			_ = http.NewResponseController(w).Flush()
@@ -185,7 +184,7 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 				case <-r.Context().Done():
 					return
 				}
-				arguments, _ := json.Marshal(map[string]string{"code": `return await tools.execute_command({reason:"Inspect fixture",command:"cat sample.go"});`})
+				arguments, _ := json.Marshal(map[string]string{"code": `return await tools.shell("cat sample.go");`})
 				body, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"tool_calls": []any{map[string]any{"index": 0, "id": "fixture-read", "type": "function", "function": map[string]string{"name": "codemode", "arguments": string(arguments)}}}}, "finish_reason": "tool_calls"}}})
 				fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", body)
 				_ = http.NewResponseController(w).Flush()

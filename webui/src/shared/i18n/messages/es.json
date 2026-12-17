@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "Omitido",
   "routingStandard": "Estándar (equilibrado)",
   "routingNitro": "Más rápido (Nitro)",
   "routingFloor": "Más barato (Floor)",
@@ -289,6 +290,11 @@
   "swarmDependency": "Esperando tarea previa",
   "swarmProgress": "Progreso",
   "swarmReviewing": "Revisando resultados",
+  "averageRate": "Media",
+  "totalThroughput": "Rendimiento total",
+  "sessionTPS": "TPS de la sesión",
+  "activeCalls": "Llamadas activas",
+  "pendingUsage": "Uso pendiente",
   "swarmReady": "Listo",
   "swarmAssigning": "Asignando tareas",
   "swarmSettled": "Finalizadas",

@@ -20,7 +20,7 @@ func inlineHelp(d tool.Definition) bool {
 		return len(d.Description) <= 256 && len(d.Parameters) <= 4
 	}
 	switch d.Name {
-	case "delegate", "execute_command", "write_file", "edit_file", "list_skills", "load_skill", "read_skill_file", "mcp":
+	case "delegate", "list_skills", "mcp":
 		return true
 	}
 	return false
@@ -41,13 +41,10 @@ func summary(d tool.Definition) string {
 	return strings.ReplaceAll(text, "*/", "* /")
 }
 
-func writeHelp(out catalogWriter, d tool.Definition) {
-	if d.Native && strings.Contains(d.ResultType, "ModelInput<") {
-		out.WriteString(modelInputDeclaration)
-	}
+func writeHelp(out catalogWriter, d tool.Definition, f binding) {
 	out.WriteString(d.ResultDeclaration)
 	out.WriteString("declare const tools: {\n")
-	writeEntry(out, d, true)
+	writeEntry(out, d, f, true)
 	out.WriteString("};")
 }
 
@@ -79,16 +76,18 @@ func lookup(defs []tool.Definition) func([]any) (any, error) {
 		remaining--
 		q = lookupName(q)
 		if args[0] == "describe" {
-			for _, d := range defs {
-				if d.Name == q {
+			for i := range defs {
+				f := primary(&defs[i])
+				if f.name == q {
+					d := defs[i]
 					var count catalogCount
-					writeHelp(&count, d)
+					writeHelp(&count, d, f)
 					if count > MaxResultBytes {
 						return nil, fault.New(diag.ResourceExhausted, diag.CodeResourceLimit, "tool description")
 					}
 					var b strings.Builder
 					b.Grow(int(count))
-					writeHelp(&b, d)
+					writeHelp(&b, d, f)
 					return b.String(), nil
 				}
 			}
@@ -110,8 +109,9 @@ func lookup(defs []tool.Definition) func([]any) (any, error) {
 			}
 		}
 		query := searchmatch.NewToolQuery[string](q, len(defs))
-		for i, d := range defs {
-			query.Consider(d.Name, d.Name, searchText[i], params[i])
+		for i := range defs {
+			f := primary(&defs[i])
+			query.Consider(f.name, f.name, searchText[i], params[i])
 		}
 		for i, name := range query.Matches {
 			query.Matches[i] = Reference(name)

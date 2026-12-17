@@ -4,6 +4,8 @@ Download a [release](https://github.com/keonho-kim/m.e.ca/releases/latest) for y
 
 ## Release archives
 
+Every archive contains the platform compiler inside `meca` and includes `TYPESCRIPT_LICENSE` and `TYPESCRIPT_NOTICE.txt` alongside MECA’s notices.
+
 [GoReleaser](../.goreleaser.yaml) produces `meca_<version>_<variant>_<platform>.tar.gz` for each distribution and platform. Download the matching archive and `checksums.txt`. Signed releases also include `checksums.txt.minisig`.
 
 | Variant | Features |
@@ -45,6 +47,7 @@ Tags use `v<major>.<minor>.<YYYYMMDD>`. The [version file](../.release-version) 
 
 ```sh
 go tool -modfile=devtools/go.mod goreleaser check
+go -C devtools run ./cmd/tsbundle -all
 sh scripts/build-ui.sh
 go tool -modfile=devtools/go.mod goreleaser release --snapshot --clean
 ```

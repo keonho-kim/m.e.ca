@@ -66,7 +66,12 @@ export function ExecutionStatus({
     const timeout = setTimeout(() => setExpired(stats), 2000);
     return () => clearTimeout(timeout);
   }, [stats, task]);
-  const speed = task && expired === stats ? '' : throughput(stats);
+  const stale = !!task && expired === stats;
+  const speed = stale ? '' : throughput(stats);
+  const rate = (tps: unknown) => (typeof tps === 'number' ? throughput({ tps }) : '');
+  const average = rate(stats?.averageTps);
+  const combined = stale ? '' : rate(stats?.throughputTps);
+  const sessionRate = rate(totals?.sessionTps);
   const resident = Number(resources.data?.residentBytes ?? 0);
   const mode = { single: 'Single', team: 'Team', swarm: 'Swarm' }[executionMode(data)];
   const summary = [
@@ -76,7 +81,11 @@ export function ExecutionStatus({
     ...tokenSummary(totals, t),
     totals?.cacheRead ? `Cache ↓ ${totals.cacheRead}` : '',
     totals?.cacheWrite ? `Cache ↑ ${totals.cacheWrite}` : '',
-    speed || (task ? '— tok/s' : ''),
+    speed || (average ? `${t('averageRate')} ${average}` : task ? '— tok/s' : ''),
+    task && stats?.pendingUsage ? `${t('pendingUsage')} ${stats.pendingUsage}` : '',
+    details && combined ? `${t('totalThroughput')} ${combined}` : '',
+    details && sessionRate ? `${t('sessionTPS')} ${sessionRate}` : '',
+    details && task ? `${t('activeCalls')} ${stats?.activeCalls ?? 0}` : '',
     details && stats?.firstOutputMillis != null ? `TTFT ${stats.firstOutputMillis} ms` : '',
   ].filter(Boolean);
   return (

@@ -28,7 +28,7 @@ func TestThroughputAcrossNestedAssignments(t *testing.T) {
 	}
 	a.screen.SetSize(80, 24)
 	a.render()
-	if got := screenLine(a.screen, 0, 80); !strings.Contains(got, "TPS 30.0") || !strings.Contains(got, "$0.002") {
+	if got := screenLine(a.screen, 0, 80); !strings.Contains(got, "TPS 15.0") || !strings.Contains(got, "$0.002") {
 		t.Fatal(got)
 	}
 	a.showConfig()

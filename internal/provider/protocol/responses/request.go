@@ -28,10 +28,6 @@ func Header(model string, maxOutput int, effort string, temperature *float64, de
 	for _, tool := range native.Tools(definitions) {
 		body.Tools = append(body.Tools, map[string]any{"type": "function", "name": tool.Function.Name, "description": tool.Function.Description, "parameters": tool.Function.Parameters})
 	}
-	if len(body.Tools) > 0 {
-		parallel := true
-		body.Parallel, body.ToolChoice = &parallel, "auto"
-	}
 	if effort != "" {
 		body.Reasoning = map[string]string{"effort": effort}
 	}

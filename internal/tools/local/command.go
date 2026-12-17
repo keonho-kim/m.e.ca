@@ -15,14 +15,15 @@ import (
 func (op *commandOperation) command(ctx context.Context) (toolapi.Result, error) {
 	var id string
 	var err error
+	command := process.Command{Directory: op.executor.project, Text: op.input.Command, Stdin: op.input.Stdin, Env: op.environment}
 	identity := process.CallIdentity{CallID: op.callID, ExecutionID: op.executionID, ParentExecutionID: op.parentExecutionID, BatchID: op.batchID, Reason: op.input.Reason}
 	if op.admit == nil {
 		if _, err = op.admitCommand(ctx); err != nil {
 			return toolapi.Result{}, err
 		}
-		id, err = op.executor.commands.Start(ctx, op.executor.project, op.input.Command, op.environment, identity)
+		id, err = op.executor.commands.Start(ctx, command, identity)
 	} else {
-		id, err = op.executor.commands.StartAdmitted(ctx, op.executor.project, op.input.Command, op.environment, identity, op.admitCommand)
+		id, err = op.executor.commands.StartAdmitted(ctx, command, identity, op.admitCommand)
 	}
 	if err != nil {
 		if id != "" {

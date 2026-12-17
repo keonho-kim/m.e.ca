@@ -64,4 +64,7 @@ func Chat(screen tcell.Screen, display ChatDisplay, width int) {
 		Text(screen, 0, layout.InputY-1, width, display.Notice, tcell.StyleDefault.Dim(true))
 	}
 	Input(screen, display.Input, layout.InputY, width)
+	if display.Swarm != nil && display.Swarm.BoardFocused() {
+		screen.HideCursor()
+	}
 }

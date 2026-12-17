@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -17,7 +18,7 @@ func TestCommandPreservesDeadlineCancellationCause(t *testing.T) {
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
 	var stdout, stderr cappedOutput
-	pending, err := start(ctx, t.TempDir(), "sleep 60", os.Environ(), &stdout, &stderr)
+	pending, err := start(ctx, Command{Directory: t.TempDir(), Text: "sleep 60", Env: os.Environ(), Stdin: strings.Repeat("x", 1<<20)}, &stdout, &stderr)
 	if err != nil {
 		t.Fatal(err)
 	}

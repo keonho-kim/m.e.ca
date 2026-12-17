@@ -14,6 +14,6 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func start(context.Context, string, string, []string, *cappedOutput, *cappedOutput) (startedCommand, error) {
+func start(context.Context, Command, *cappedOutput, *cappedOutput) (startedCommand, error) {
 	return startedCommand{}, faults.Errorf(diagcatalog.ProcessCommandExecutionIsUnsupportedOnThisPlatform)
 }

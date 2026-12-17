@@ -45,7 +45,7 @@ func TestPlanningBoundaryRechecksSymlinksBeforePreparation(t *testing.T) {
 func TestPlanningBoundaryRechecksProjectBeforePreparation(t *testing.T) {
 	e, project := testExecutor(t)
 	settings := policy.System
-	candidate := call("create_directory", `{"paths":["new/a","new/b"]}`)
+	candidate := call("create_directory", `{"path":"new/a"}`)
 	if _, err := e.ParallelBatch(context.Background(), settings, nil, []toolapi.Call{candidate}, 16); err != nil {
 		t.Fatal(err)
 	}

@@ -70,7 +70,7 @@ func (s *State) Apply(event runrecord.Event, f transcript.Formatter, output *vie
 		s.peer(event.Agent).compressing = false
 	case "tool_started", "tool_waiting":
 		s.startTool(event, f, output)
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "tool_skipped", "command_finished":
 		s.finishTool(event, f, output)
 	}
 }

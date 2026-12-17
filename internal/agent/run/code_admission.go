@@ -44,7 +44,6 @@ func (d *codeDispatcher) admit(inputs []codemode.Call) error {
 		}
 		v, err := s.validateCall(call)
 		if err != nil {
-			s.code.invalidArguments = true
 			invalid = true
 			problems[i] = err
 			v.call = call
@@ -59,7 +58,8 @@ func (d *codeDispatcher) admit(inputs []codemode.Call) error {
 	for i, task := range tasks {
 		var err error
 		if problems[i] != nil {
-			err = s.recordRejected(d.ctx, task.call, toolapi.Result{}, problems[i], s.emit)
+			failure := &faults.Failure{Code: diag.InvalidArgument, Detail: problems[i].Error(), Cause: problems[i]}
+			err = s.recordRejected(d.ctx, task.call, toolapi.Result{Failure: failure}, problems[i], s.emit)
 		} else {
 			err = s.skipCalls(d.ctx, []validatedCall{task.call}, skipAfterFailure, "Another call in this wave has invalid arguments; no operation in this wave executed.")
 		}

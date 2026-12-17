@@ -11,6 +11,12 @@ import (
 	"github.com/keonho-kim/meca/internal/tools/browser/webfetch"
 )
 
+const (
+	nextPage       = "{result_id:string;revision:string;offset:number;limit?:number}"
+	browserViews   = `{view:"snapshot";selector?:string;depth?:number;limit?:number}|{view:"text";selector?:string;limit?:number}|{view:"errors"|"screenshot";limit?:number}|` + nextPage
+	browserActions = `{action:"open";url:string}|{action:"click"|"hover"|"check"|"uncheck"|"wait";target:string}|{action:"fill"|"select";target:string;value:string}|{action:"press";value:string}|{action:"scroll";direction:"up"|"down"|"left"|"right";pixels?:number}|{action:"viewport";width:number;height:number}|{action:"back"|"forward"|"reload"|"close"}`
+)
+
 func browserSpecifications() []Specification {
 	text := func(name, description string, max int) tool.Parameter {
 		return tool.Parameter{Name: name, Description: description, Kind: tool.Text, MaxBytes: max, AllowEmpty: true}

@@ -157,7 +157,7 @@ func (e *Reader) checkMutationDirectory(ctx context.Context, scope policy.Scope,
 	if err != nil {
 		return err
 	}
-	if current.Absolute != target.Absolute || !os.SameFile(actual, pinned) || revision != "" && directoryRevision(actual) != revision {
+	if current.Absolute != target.Absolute || !os.SameFile(actual, pinned) || revision != "" && MetadataRevision(actual) != revision {
 		return fault.New(diag.Conflict, diag.UIFileMutationChanged)
 	}
 	return ctx.Err()

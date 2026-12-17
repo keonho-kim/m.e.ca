@@ -13,6 +13,13 @@ print_check_usage() {
 
 profile=${1:-unit}
 if [ "$#" -gt 1 ] && [ "$profile" != browser ]; then print_check_usage; fi
+if [ "$profile" != scripts ]; then
+    worker="internal/tools/codemode/tscompiler/ts7_$(go env GOOS)_$(go env GOARCH)"
+    if [ ! -f "$worker.go" ] || [ ! -f "$worker.gz" ] || [ go.mod -nt "$worker.go" ] ||
+        [ devtools/cmd/tsbundle/worker.go -nt "$worker.go" ] || [ devtools/cmd/tsbundle/main.go -nt "$worker.go" ]; then
+        go -C devtools run ./cmd/tsbundle
+    fi
+fi
 case "$profile" in
     unit) exec go test -short -tags=godbus_no_tcp,server ./... ;;
     agent)

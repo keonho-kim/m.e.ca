@@ -54,10 +54,10 @@ func (op *pipelineOperation) Execute(ctx context.Context) (toolapi.Result, error
 func TestCodePipelinesFastResultBeforeEarlierSlowCall(t *testing.T) {
 	r, native, _, journal, _ := realBatchRunner(t, nil)
 	g := &generator{replies: []string{codeCall(`
-		const slow=tools.execute_command({reason:"Observe slow operation",command:"printf slow"});
-		const fast=await tools.execute_command({reason:"Observe fast operation",command:"printf fast"});
-		if(fast.Stdout!=="fast") throw new Error("unexpected fast result");
-		await tools.execute_command({reason:"Continue after fast result",command:"printf continuation"});
+		const slow=tools.shell("printf slow");
+		const fast=await tools.shell("printf fast");
+		if(fast.stdout!=="fast") throw new Error("unexpected fast result");
+		await tools.shell("printf continuation");
 		await slow;
 	`), "Done"}}
 	r.Generator = g

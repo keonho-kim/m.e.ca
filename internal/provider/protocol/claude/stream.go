@@ -59,7 +59,13 @@ func (d *Decoder) Consume(content []byte, single bool, state *native.State, emit
 	switch frame.Type {
 	case "message_start":
 		state.Received = true
-		return d.setUsage(frame.Message.Usage, state)
+		if err := d.setUsage(frame.Message.Usage, state); err != nil {
+			return err
+		}
+		if state.Usage != nil {
+			return emit(modelapi.Event{Usage: state.Usage, Streaming: state.Streaming})
+		}
+		return nil
 	case "content_block_start":
 		if frame.Index != len(d.blocks) || frame.Index >= 1024 {
 			return faults.Errorf(diagcatalog.ClaudeInvalidClaudeBlockIndex)
@@ -163,6 +169,9 @@ func (d *Decoder) Consume(content []byte, single bool, state *native.State, emit
 		d.reason = frame.Delta.Reason
 		if err := d.setUsage(frame.Usage, state); err != nil {
 			return err
+		}
+		if frame.Usage != nil && state.Usage != nil {
+			return emit(modelapi.Event{Usage: state.Usage, Streaming: state.Streaming})
 		}
 	case "message_stop":
 		return d.finish(state, emit)

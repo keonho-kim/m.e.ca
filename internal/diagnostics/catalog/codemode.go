@@ -5,10 +5,15 @@
 package catalog
 
 const (
+	CompilerInstall      Message = "Cannot install the embedded TypeScript compiler: %w"
+	CompilerExecution    Message = "TypeScript compiler failed: %w"
+	CompilerIntegrity    Message = "The installed TypeScript compiler failed integrity checks."
+	CodePreflight        Message = "No operations ran. %s"
+	CodeNotCallable      Message = "code execution failed: %s. Check the receiver type and exact callable path with catalog.search or catalog.describe. Inspect completed calls before retrying."
 	CodeInvalidInput     Message = "code must be nonempty UTF-8 and no larger than %d bytes"
-	CodeTransform        Message = "TypeScript conversion failed: %s"
-	CodeToolReference    Message = "code execution failed: %s. Use return await %s(args) with an argument object inside codemode. Do not repeat completed calls."
+	CodeToolReference    Message = "code execution failed: %s. Use return await %s inside codemode. Do not repeat completed calls."
 	CodeLookupReference  Message = "code execution failed: %s. Use catalog.%s inside codemode."
+	CodeTimerReference   Message = "code execution failed: %s. No timers or sleep. Use tools.wait_command for your own pending command. Peer updates arrive automatically. Continue independent work and preserve completed effects."
 	CodeRuntime          Message = "code execution failed: %s"
 	CodeResourceLimit    Message = "code execution exceeded its %s limit"
 	CodeInvalidBridge    Message = "invalid code tool bridge request"
@@ -18,6 +23,7 @@ const (
 	CodeInvalidResult    Message = "code must return a JSON-serializable value: %s"
 	CodeDispatchMismatch Message = "code tool dispatcher returned an unknown or missing result"
 	CodeModelBoundary    Message = "new model input is available; inspect it before generating the next code"
-	CodeNestedTool       Message = "Call codemode with a code string containing return await %s(args). Replace args with the argument object."
-	CodeOnlyTool         Message = "Call only codemode. Inside its code use return await tools.<name>({...})."
+	CodeNestedTool       Message = "Inside codemode use return await %s."
+	CodeSingleCall       Message = "Nothing ran. Send one codemode call per response. Group independent operations with Promise.all inside it. Review new instructions before dependent work."
+	CodeOnlyTool         Message = "Call only codemode. Use declared functions inside the script."
 )

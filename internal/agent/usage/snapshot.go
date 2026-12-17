@@ -1,4 +1,4 @@
-// Purpose: Freeze reported usage and calculate live or final aggregate throughput.
+// Purpose: Freeze reported usage and separate per-call speed from combined throughput.
 // Pattern: Bounded reduction over active attempts.
 // Usage: Terminal and server read live snapshots, journals persist final measurements.
 // Related: internal/agent/usage/request.go, internal/agent/record/statistics.go.
@@ -33,17 +33,24 @@ func (r *Request) Snapshot(final bool) record.Statistics {
 	s.ActiveMillis = active.Milliseconds()
 	t := r.done
 	var speed float64
-	measured := false
+	samples := 0
+	s.ActiveCalls = len(r.active)
+	s.SettledOutput = r.done.tokens.Output
+	if !final && r.done.received && r.measured > 0 {
+		s.AverageTPS = new(float64(s.SettledOutput) / r.measured.Seconds())
+	}
 	for a := range r.active {
 		if len(r.active) == 1 && !a.produced && !a.reported {
 			s.WaitingSince = a.started
 		}
 		if a.reported {
 			t.add(&a.current)
+		} else {
+			s.PendingUsage++
 		}
 		if now.Sub(a.sample) <= 2*time.Second && a.speed.Duration > 0 {
 			speed += float64(a.speed.Output) / a.speed.Duration.Seconds()
-			measured = true
+			samples++
 		}
 	}
 	if t.received {
@@ -53,10 +60,16 @@ func (r *Request) Snapshot(final bool) record.Statistics {
 			u.CostPartial = t.missing
 		}
 		s.Usage = &u
-		if final && active > 0 {
-			s.TPS = new(float64(u.Output) / active.Seconds())
-		} else if measured {
-			s.TPS = new(speed)
+		if final {
+			if r.measured > 0 {
+				s.TPS = new(float64(u.Output) / r.measured.Seconds())
+			}
+			if active > 0 {
+				s.ThroughputTPS = new(float64(u.Output) / active.Seconds())
+			}
+		} else if samples > 0 {
+			s.TPS = new(speed / float64(samples))
+			s.ThroughputTPS = new(speed)
 		}
 	}
 	return s

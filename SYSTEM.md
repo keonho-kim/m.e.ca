@@ -9,7 +9,7 @@ The terminal, one-shot CLI and server share an execution engine. A project defin
 1. Admit the request and select its project, instructions, skills, model and available tools.
 2. Reserve context and catalog work, then restore the committed compaction boundary and selected history.
 3. Build the model request and receive ordered text, Thinking and complete tool calls.
-4. Prepare native effects and recheck current targets/instructions before execution.
+4. For Code Mode, type-check the single `code` argument with the bundled TypeScript 7 worker and run successful output in QuickJS. Before each native effect, recheck current targets and instructions.
 5. Commit related outcomes and checkpoints before resolving host-call Promises or acknowledging completion.
 6. Deliver selected results, compact when required and continue within the request's budgets.
 7. If a model answers while a command is active, wait for completion, new instructions, cancellation or the deadline. Commit command results before accepting the final answer. Join owned workers and release resources.
@@ -17,6 +17,8 @@ The terminal, one-shot CLI and server share an execution engine. A project defin
 ## Team execution
 
 A Team request starts two equal peers with private contexts and a shared request budget. Peers can inspect immediately. For independent items without assigned owners, the two starting peers are prompted to split the list by alternating positions. Invitations and explicit assignments take precedence. Peers coordinate shared changes through public discussion and declared paths. File reservations coordinate overlapping changes. MECA checks detected literal output redirects on simple commands against declared paths. Arbitrary shell effects can extend beyond those paths.
+
+The room owns [work dependencies](docs/codemode.md#team-coordination) for one request. Pending work suspends a peer after releasing the JavaScript VM and generation slot. Peers share command outcomes and coordinate test runs. Team children in Swarm use the same room rules.
 
 A plain answer completes a contribution. The room serializes departures, delivers handoffs and checks for unread feedback or user input. The last active peer gives the combined answer. The room joins all workers before completing the request.
 
@@ -34,7 +36,7 @@ The parent runs outside Team mode and coordinates private Single and Team sessio
 
 ## Request measurements
 
-The [request meter](internal/agent/usage/) owns model timing and usage for one execution tree. Each attempt replaces its current sample and settles once, including retries. Child scopes update their ancestors under the same short lock. No storage, network or presentation work runs under that lock. The UI reads bounded snapshots and the journal stores the final request measurement.
+The [request meter](internal/agent/usage/) owns model timing and usage for one execution tree. Each attempt replaces its current sample and settles once, including retries. Child scopes update their ancestors under the same short lock. No storage, network or presentation work runs under that lock. The UI reads bounded snapshots and the journal stores the final request measurement. Per-call speed and combined throughput use separate denominators. Session speed derives from timed root summaries so child generation intervals count once. See [counter semantics](docs/usage.md#reading-the-counters).
 
 ## Resource ownership
 

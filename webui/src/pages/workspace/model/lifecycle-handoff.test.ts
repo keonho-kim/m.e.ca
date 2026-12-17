@@ -29,7 +29,9 @@ test('a returned observation remains running while its process is active', () =>
     'running'
   );
   expect(toolStatus({ kind: 'tool_succeeded' })).toBe('pending');
-  expect(toolStatus({ kind: 'tool_skipped', tool: { phase: 'TOOL_PHASE_SKIPPED' } })).toBe('error');
+  expect(toolStatus({ kind: 'tool_skipped', tool: { phase: 'TOOL_PHASE_SKIPPED' } })).toBe(
+    'skipped'
+  );
 });
 test('a failed request without a draft releases activity after durable history catches up', () => {
   useWorkspaceStore.setState({ selection: target });

@@ -23,21 +23,6 @@ func (d *codeDispatcher) start() (bool, error) {
 	if err := d.checkInstructions(); err != nil {
 		return false, err
 	}
-	// Instructions and images are delivered to the model before further effects.
-	for i := 0; i < plan.Count; i++ {
-		if codeInputTool(calls[i].call.Name) {
-			if i == 0 {
-				if len(active) > 0 {
-					return false, nil
-				}
-				plan.Count = 1
-			} else {
-				plan.Count = i
-			}
-			break
-		}
-	}
-	plan.PreparationConcurrency = min(plan.PreparationConcurrency, plan.Count)
 	tasks := d.pending[:plan.Count:plan.Count]
 	defer clear(tasks)
 	d.pending = d.pending[plan.Count:]
@@ -73,7 +58,7 @@ func (d *codeDispatcher) start() (bool, error) {
 		reason := skipAfterFailure
 		if s.result.Departed {
 			reason = skipForClosure
-		} else if s.code.boundary {
+		} else if s.code.steered {
 			reason = skipForInstruction
 		}
 		err = errors.Join(err, s.skipCalls(d.ctx, calls, reason, "An earlier operation or new instruction stopped this prepared group before execution."))
@@ -101,8 +86,4 @@ func (d *codeDispatcher) start() (bool, error) {
 		})
 	}
 	return true, nil
-}
-
-func codeInputTool(name string) bool {
-	return name == "load_skill" || name == "read_skill_file" || name == "view_image"
 }

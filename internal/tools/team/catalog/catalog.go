@@ -41,16 +41,26 @@ func buildDefinitions() []toolapi.Definition {
 		{Name: "read_team_messages", Description: "Page older public notes by sequence. Current updates arrive automatically. Continue from the last sequence.", Parameters: []toolapi.Parameter{{Name: "after", Description: "Last known public sequence; omit or use zero for the beginning.", Kind: toolapi.Integer, Max: 1<<53 - 1}}},
 		{
 			Name: "set_work",
-			Description: "Record your agreed contribution before changing files. Use the same domain and work_ref as the shared proposal or invitation. Coordinate acceptance with affected peers through tools.discuss. " +
-				"A conflict identifies the owner and preserves your prior scope. Coordinate a handoff or choose independent work. Settle active commands before changing paths. Submit before dependent edits.",
+			Description: "Claim only your paths, omit work_ref without a discuss proposal, and on conflict keep your scope or agree a handoff with the owner. " +
+				"Unfinished dependencies pause this decision.",
 			Parameters: []toolapi.Parameter{
 				text("summary", "Your agreed responsibility or current result in the user's language, related to peers' actual work.", true),
 				{Name: "paths", Description: "Exact file or directory paths. Use project-relative or absolute paths. Empty releases paths. No globs or whole project root.", Kind: toolapi.TextList, Required: true, AllowEmpty: true, Max: 64, MaxBytes: 4096},
 				{Name: "domains", Description: "All work domains you currently own, including read-only work. Omit to retain current domains. An empty list releases them. Report completion separately.", Kind: toolapi.ObjectList, AllowEmpty: true, Max: source.MaxWorkDomains, Fields: []toolapi.Parameter{domain, workRef}},
 				text("contract", "Optional shared interfaces, behavior and relevant agreed Spec reference.", false),
+				{Name: "depends_on", Kind: toolapi.IntegerList, AllowEmpty: true, Max: 16, Description: "Other peers' current work sequence numbers required before starting."},
 				reply,
 			},
 		},
+		{Name: "finish_work", Description: "Release early to continue other work, or signal a blocked handoff. When done, give a plain answer instead.", Parameters: []toolapi.Parameter{
+			{Name: "status", Kind: toolapi.Text, Required: true, MaxBytes: 6, Values: []string{"ready", "failed"}, Description: "Use ready after producing the required input or failed if blocked."},
+			text("summary", "Optional handoff details.", false),
+		}},
+		{Name: "wait", Description: "Wait alone on a peer input by path, member or work number. Pick exactly one. Pending work ends the script and resumes the model on readiness, failure or user input.", ArgumentType: `{path:string;member?:never;work_ref?:never}|{member:string;path?:never;work_ref?:never}|{work_ref:number;member?:never;path?:never}`, Parameters: []toolapi.Parameter{
+			{Name: "work_ref", Kind: toolapi.Integer, Max: source.MaxWorkRef, Description: "Work sequence from the overview."},
+			{Name: "path", Kind: toolapi.LiteralPath, MaxBytes: 4096, Description: "Path owned by a teammate."},
+			text("member", "Name of the producer.", false),
+		}},
 		{Name: "discuss", Description: "Share a decision, question, objection or evidence. Address peers with mentions or reply_to. The message is public and does not assign work or wait for replies.", Parameters: []toolapi.Parameter{text("message", "Your concise role/Spec proposal, acceptance, feedback, question or evidence in the user's language.", true), reply, {Name: "mentions", Description: "Optional exact names of other teammates whose attention is useful. Never include your own name. Omit unless particular other teammates need attention. The message remains public; inactive teammates are not restarted.", Kind: toolapi.TextList, AllowEmpty: true, Max: team.MaxMentions, MaxBytes: 4096}}},
 	}
 }

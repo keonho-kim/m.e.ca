@@ -18,7 +18,7 @@ func TestDirectories(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
 	settings := policy.Directory
-	c := call("create_directory", `{"paths":["a/b/c","a/d","a/b/c"]}`)
+	c := call("create_directory", `{"path":"a/b/c"}`)
 	for round := 0; round < 2; round++ {
 		op, err := e.Prepare(ctx, settings, c)
 		if err != nil {
@@ -28,7 +28,7 @@ func TestDirectories(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := 4
+		want := 3
 		if round == 1 {
 			want = 0
 		}
@@ -36,22 +36,19 @@ func TestDirectories(t *testing.T) {
 			t.Fatalf("changes: %+v", result)
 		}
 	}
-	for _, p := range []string{"a/b/c", "a/d"} {
-		info, err := os.Stat(filepath.Join(root, p))
-		if err != nil || !info.IsDir() {
-			t.Fatalf("%s: %v", p, err)
-		}
+	if info, err := os.Stat(filepath.Join(root, "a/b/c")); err != nil || !info.IsDir() {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "file"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.Prepare(ctx, settings, call("create_directory", `{"paths":["uncreated","file/child"]}`)); err == nil {
+	if _, err := e.Prepare(ctx, settings, call("create_directory", `{"path":"file/child"}`)); err == nil {
 		t.Fatal("accepted file parent")
 	}
 	if _, err := os.Stat(filepath.Join(root, "uncreated")); !os.IsNotExist(err) {
 		t.Fatal("preflight mutated filesystem")
 	}
-	plan, err := e.ParallelBatch(ctx, settings, nil, []toolapi.Call{call("create_directory", `{"paths":["shared/a"]}`), call("create_directory", `{"paths":["shared/b"]}`)}, 16)
+	plan, err := e.ParallelBatch(ctx, settings, nil, []toolapi.Call{call("create_directory", `{"path":"shared/a"}`), call("create_directory", `{"path":"shared/b"}`)}, 16)
 	if err != nil || plan.Count != 1 {
 		t.Fatalf("shared missing parent: %v %v", plan.Count, err)
 	}
@@ -61,7 +58,7 @@ func TestDirectoriesStaleParent(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
 	settings := policy.Directory
-	op, err := e.Prepare(ctx, settings, call("create_directory", `{"paths":["a/b"]}`))
+	op, err := e.Prepare(ctx, settings, call("create_directory", `{"path":"a/b"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,13 +76,13 @@ func TestDirectoriesStaleParent(t *testing.T) {
 	}
 }
 
-func TestDirectoriesRejectWholeInvalidRequest(t *testing.T) {
+func TestDirectoriesRejectInvalidPath(t *testing.T) {
 	e, root := testExecutor(t)
 	ctx := context.Background()
 	settings := policy.Directory
 	for _, args := range []string{
-		`{"paths":["valid","../outside"]}`,
-		`{"paths":["valid","bad\npath"]}`,
+		`{"path":"../outside"}`,
+		`{"path":"bad\npath"}`,
 		`{"paths":[]}`,
 	} {
 		if _, err := e.Prepare(ctx, settings, call("create_directory", args)); err == nil {

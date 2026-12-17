@@ -31,9 +31,19 @@ func openAIHistory(message Message) ([]map[string]any, error) {
 	for _, item := range items {
 		switch item["type"] {
 		case "reasoning":
-		case "function_call":
+		case "function_call", "custom_tool_call":
 			if at >= len(calls) || item["call_id"] != calls[at].ID || item["name"] != calls[at].Name {
 				return nil, faults.Errorf(diagcatalog.ProtocolOpenAIContinuationDiffersFromToolHistory)
+			}
+			if item["type"] == "custom_tool_call" {
+				var arg struct {
+					Code string `json:"code"`
+				}
+				if calls[at].Name != "codemode" || json.Unmarshal(calls[at].Arguments, &arg) != nil || arg.Code != item["input"] {
+					return nil, faults.Errorf(diagcatalog.ProtocolOpenAIContinuationArgumentsDifferFromToolHistory)
+				}
+				at++
+				continue
 			}
 			arguments, ok := item["arguments"].(string)
 			if !ok || !native.SameArguments(arguments, string(calls[at].Arguments)) {

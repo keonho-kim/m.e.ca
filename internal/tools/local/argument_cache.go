@@ -6,7 +6,6 @@ package local
 
 import (
 	"crypto/sha256"
-	"slices"
 	"sync"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -41,15 +40,9 @@ func (c *argumentCache) clear() {
 	c.generation++
 }
 
-func cloneArguments(input toolcatalog.Arguments) toolcatalog.Arguments {
-	input.Paths = slices.Clone(input.Paths)
-	input.Edits = slices.Clone(input.Edits)
-	return input
-}
-
 func (e *Executor) parsedCall(call toolapi.Call) (toolcatalog.Specification, toolcatalog.Arguments, error) {
 	parsed, err := e.cachedArguments(call)
-	return parsed.spec, cloneArguments(parsed.input), err
+	return parsed.spec, parsed.input, err
 }
 
 // ValidateCallArguments shares local parsing with planning and preparation.

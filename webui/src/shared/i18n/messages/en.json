@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "Skipped",
   "routingStandard": "Standard (Balanced)",
   "routingNitro": "Fastest (Nitro)",
   "routingFloor": "Cheapest (Floor)",
@@ -283,6 +284,11 @@
   "swarmDependency": "Waiting for prerequisite",
   "swarmProgress": "Progress",
   "swarmReviewing": "Reviewing reports",
+  "averageRate": "Average",
+  "totalThroughput": "Throughput",
+  "sessionTPS": "Session TPS",
+  "activeCalls": "Active calls",
+  "pendingUsage": "Pending usage",
   "swarmReady": "Ready",
   "swarmAssigning": "Assigning work",
   "swarmSettled": "Finished",

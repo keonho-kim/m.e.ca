@@ -90,23 +90,3 @@ func TestParsedArgumentsReleasedWhenRequestStops(t *testing.T) {
 		t.Fatal("finished request retained parsed source")
 	}
 }
-func TestParsedArgumentsOwnPreparationSlices(t *testing.T) {
-	e := &Executor{}
-	call := toolapi.Call{ID: "call_one", Name: "create_directory", Arguments: json.RawMessage(`{"paths":["a","b"]}`)}
-	_, first, err := e.parsedCall(call)
-	if err != nil {
-		t.Fatal(err)
-	}
-	first.Paths[0] = "changed"
-	_, again, err := e.parsedCall(call)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.Paths[0] != "a" {
-		t.Fatal("preparation mutated the retained argument value")
-	}
-	e.arguments.clear()
-	if e.arguments.bytes != 0 || len(e.arguments.values) != 0 {
-		t.Fatal("request retained parsed arguments")
-	}
-}

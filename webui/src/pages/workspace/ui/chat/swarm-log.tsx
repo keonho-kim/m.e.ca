@@ -25,8 +25,8 @@ function stateLabel(row: Job, t: (key: CopyKey) => string) {
 }
 
 // Keep list labels small. The expanded reader gets the complete original.
-export function preview(job: Job) {
-  const text = job.title ?? '';
+export function preview(job: Job, activity = false) {
+  const text = (activity ? job.progress : job.title) ?? '';
   return text.trimStart().slice(0, 192).split(/\r?\n/, 1)[0] ?? '';
 }
 
@@ -95,7 +95,7 @@ export function BoardRow({
       {!narrow && (
         <VStack data-slot="swarm-value">
           <Text type={roster ? 'body' : 'supporting'} color="primary" maxLines={1}>
-            <BoardPreview text={roster ? preview(row) : (row.progress ?? '')} />
+            <BoardPreview text={preview(row, !roster)} />
           </Text>
         </VStack>
       )}
@@ -197,7 +197,7 @@ export function SwarmLog({
                   isSelected={selected?.row.id === row.id}
                   label={<BoardRow entry={entry} narrow={narrow} />}
                   description={
-                    narrow ? <BoardPreview text={entry.row.progress ?? ''} /> : undefined
+                    narrow ? <BoardPreview text={preview(entry.row, true)} /> : undefined
                   }
                   onClick={() => onSelect(entry)}
                 />

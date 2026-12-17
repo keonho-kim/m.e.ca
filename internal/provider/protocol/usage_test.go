@@ -39,6 +39,33 @@ func TestTokenUsageAccompaniesTextAndDoesNotBecomeStale(t *testing.T) {
 	}
 }
 
+func TestTokenUsageAcrossDelegateFragments(t *testing.T) {
+	state := streamState{provider: connection.OpenRouter, State: native.State{Streaming: true}}
+	var updates []modelapi.TokenUsage
+	emit := func(e modelapi.Event) error {
+		if e.Usage != nil {
+			updates = append(updates, *e.Usage)
+		}
+		return nil
+	}
+	for _, frame := range []string{
+		`{"choices":[],"usage":{"prompt_tokens":40}}`,
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"task","function":{"name":"delegate","arguments":"{}"}}]}}],"usage":{"completion_tokens":3}}`,
+		`{"choices":[{"delta":{},"finish_reason":"tool_calls"}],"usage":{"completion_tokens":5}}`,
+		`{"choices":[],"usage":{"cost":0.01}}`,
+	} {
+		if err := state.consume([]byte(frame), false, emit); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := state.complete(emit); err != nil {
+		t.Fatal(err)
+	}
+	if len(updates) == 0 || updates[0].Output != 3 || !updates[len(updates)-1].Equal(modelapi.TokenUsage{Input: 40, Output: 5, Cost: new(0.01)}) {
+		t.Fatal(updates)
+	}
+}
+
 func TestTokenUsageZeroIsReported(t *testing.T) {
 	state := streamState{provider: connection.VLLM, State: native.State{Streaming: true}}
 	var usage *modelapi.TokenUsage

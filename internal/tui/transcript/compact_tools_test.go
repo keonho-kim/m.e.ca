@@ -30,6 +30,10 @@ func TestCompactToolWrite(t *testing.T) {
 
 func TestToolSummaryFailures(t *testing.T) {
 	f := Formatter{Redact: func(s string) string { return strings.ReplaceAll(s, "secret-value", "[redacted]") }}
+	skipped := runrecord.Event{Kind: "tool_skipped", Call: &tool.Call{Name: "execute_command", Arguments: []byte(`{"command":"pwd"}`)}, Output: []byte(`{"executed":false,"status":"skipped"}`)}
+	if summary := f.Event(skipped)[0].Summary; !strings.Contains(summary, "건너뜀") {
+		t.Fatal(summary)
+	}
 	for _, kind := range []string{"tool_failed", "tool_interrupted"} {
 		event := runrecord.Event{Kind: kind, Text: "target changed: secret-value", Call: &tool.Call{Name: "edit_file", Arguments: []byte(`{"path":"a.txt"}`)}, Output: []byte(`{"changed":false}`)}
 		block := f.Event(event)[0]

@@ -8,7 +8,6 @@ package main
 
 import (
 	"encoding/json"
-	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -24,7 +23,7 @@ import (
 )
 
 func TestExternalHostTeam(t *testing.T) {
-	scripted := &teamModel{steps: map[string]int{}}
+	scripted := &teamModel{steps: map[string]int{}, appTool: "canvas_render"}
 	preparations := map[string]models.PrepareRequest{}
 	peers := map[string]string{}
 	var effects atomic.Int32
@@ -53,17 +52,6 @@ func TestExternalHostTeam(t *testing.T) {
 				return err
 			}
 			return scripted.Generate(t.Context(), preparations[input.Ref].Request.Native(), func(event model.Event) error {
-				for i, call := range event.Calls {
-					var args struct {
-						Code string `json:"code"`
-					}
-					if err := json.Unmarshal(call.Arguments, &args); err != nil {
-						return err
-					}
-					args.Code = strings.ReplaceAll(args.Code, `tools["write_file"]`, `tools["canvas_render"]`)
-					args.Code = strings.ReplaceAll(args.Code, `tools["execute_command"]`, `tools["canvas_render"]`)
-					event.Calls[i].Arguments, _ = json.Marshal(args)
-				}
 				kind := "event"
 				if event.Done {
 					kind = "done"

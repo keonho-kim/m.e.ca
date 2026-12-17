@@ -27,7 +27,7 @@ func textField(name, description string, empty bool) toolapi.Parameter {
 
 func actionReason() toolapi.Parameter {
 	return toolapi.Parameter{
-		Name: "reason", Kind: toolapi.SingleLineText, Required: true, Max: 64,
+		Name: "reason", Kind: toolapi.SingleLineText, Max: 64,
 		Description: "Short purpose first. On retry, explain what changed.",
 	}
 }
@@ -40,23 +40,18 @@ var (
 
 func buildSpecifications() []Specification {
 	specs := []Specification{
-		{"view_image", "Viewing image", "View the pixels of a local raster image with the current vision model. Supports PNG/APNG, JPEG/JPG, WebP, GIF, BMP and TIFF by file content. Animated images and multipage TIFF use a representative first frame/page, not the complete animation. Returns dimensions, format and an immutable image snapshot. Paths are absolute or relative to project_root; shell cd does not change the base. This tool does not modify files.", []toolapi.Parameter{filePath()}, policy.Read},
+		{"view_image", "Viewing image", "View the pixels of a local raster image with the current vision model. Supports PNG/APNG, JPEG/JPG, WebP, GIF, BMP and TIFF by file content. Animated images and multipage TIFF use a representative first frame/page, not the complete animation. Sends the snapshot to the next turn. Paths are absolute or relative to project_root; shell cd does not change the base. This tool does not modify files.", []toolapi.Parameter{filePath()}, policy.Read},
 
-		{"create_directory", "Creating", "Create one or more directories and missing parents (mkdir -p). Existing directories succeed without changes. File collisions are rejected. Returns created paths and preserves partial results if interrupted.", []toolapi.Parameter{{Name: "paths", Description: "Absolute directory paths or paths relative to project_root. One or more paths; shared parents are created once.", Kind: toolapi.TextList, Required: true, Max: 64, MaxBytes: 4096}}, policy.Change},
-		{"write_file", "Writing", "Create a UTF-8 file or replace its entire content; missing parents are created. Inspect an existing file before replacing it. Empty content creates or empties the file. Returns the applied change and file size. Use tools.edit_file for partial changes.", []toolapi.Parameter{actionReason(), filePath(), textField("content", "Complete file content. Preserve whitespace; do not add wrapping code fences.", true)}, policy.Change},
+		{"create_directory", "Creating", "Create one directory and missing parents. An existing directory succeeds without changes.", []toolapi.Parameter{filePath()}, policy.Change},
+		{"write_file", "Writing", "Create a UTF-8 file or replace its entire content; missing parents are created. Inspect an existing file before replacing it. Empty content creates or empties the file. Returns the applied change and file size. Use tools.edit for one replacement.", []toolapi.Parameter{actionReason(), filePath(), textField("content", "Complete UTF-8 file text.", true), fileRevision(), toolapi.Parameter{Name: "format_policy", Description: "Default preserve: retain existing EOF/newline format, adding a missing final terminator. literal permits intentional format changes and preserves supplied bytes. Empty/new files use supplied content.", Kind: toolapi.Text, MaxBytes: 8, Values: []string{"preserve", "literal"}}}, policy.Change},
 		editSpecification(),
-		{"execute_command", "Running", CommandDescription("Independent commands in the same tool batch may run together."), []toolapi.Parameter{actionReason(), textField("command", "Complete POSIX shell command. Quote literal paths. This call starts in project_root; a previous call's cd has no effect.", false)}, policy.Command},
+		{"execute_command", "Running", CommandDescription("Independent commands in the same tool batch may run together."), []toolapi.Parameter{actionReason(), textField("command", "Complete POSIX shell command. Quote literal paths. This call starts in project_root; a previous call's cd has no effect.", false), {Name: "stdin", Kind: toolapi.Text, AllowEmpty: true, MaxBytes: toolapi.MaxArgumentsBytes, Description: "Text to send to standard input."}}, policy.Command},
 	}
+	specs = append(specs, inspectionSpecifications()...)
 	specs = append(specs, commandSpecifications()...)
 	specs = append(specs, skillSpecifications()...)
 	specs = append(specs, mcpSpecification())
 	specs = append(specs, browserSpecifications()...)
-	for index := range specs {
-		if specs[index].Name == "edit_file" || specs[index].Name == "write_file" {
-			specs[index].fields = append(specs[index].fields, toolapi.Parameter{Name: "format_policy", Description: "Default preserve: retain existing EOF/newline format, adding a missing final terminator. literal permits intentional format changes and preserves supplied bytes. Empty/new files use supplied content.", Kind: toolapi.Text, MaxBytes: 8, Values: []string{"preserve", "literal"}})
-		}
-
-	}
 	return specs
 }
 
@@ -74,7 +69,14 @@ func AvailableDefinitions(browser, webFetch bool, servers string) []toolapi.Defi
 			continue
 		}
 		d := toolapi.Definition{Native: true, Name: spec.Name, Description: spec.description, Parameters: spec.fields, Effect: spec.Effect, ResultType: resultType(spec.Name)}
-		if spec.Name == "mcp" {
+		switch spec.Name {
+		case toolapi.BrowserAction:
+			d.ArgumentType = browserActions
+		case toolapi.BrowserInspect:
+			d.ArgumentType = browserViews
+		case toolapi.WebFetch:
+			d.ArgumentType = "{url:string;limit?:number}|" + nextPage
+		case "mcp":
 			d.ArgumentType = modelArguments
 
 			d.Description = "Enabled MCP servers: " + servers + ". " + d.Description
@@ -89,11 +91,11 @@ func AvailableDefinitions(browser, webFetch bool, servers string) []toolapi.Defi
 
 // CommandDescription keeps the common shell contract separate from mode scheduling.
 func CommandDescription(scheduling string) string {
-	return "Run a POSIX shell command in project_root with the inherited host environment. Use for reading files, builds, tests, package management and host operations such as mv. Supports &&, ||, pipelines, command substitutions and multiple statements. cd applies only to this call. " +
-		"Keep outputs and scratch files in project_root unless the user explicitly requests another destination. Prefer inline tests via stdin or -e. For scratch files use dir=$(mktemp -d ./check.XXXXXXXX) || exit 1. Clean up only files you created and use rmdir on the empty directory. Avoid fixed scratch names, /tmp, /var/tmp and $TMPDIR. " +
+	return "Run a POSIX shell command in project_root with the inherited host environment. Prefer tools.read and tools.list for inspection. Use this for builds, tests and other host operations. cd applies to this call only. " +
+		"Keep outputs and scratch files in project_root unless the user explicitly requests another destination. Pass scripts via stdin. For scratch files use dir=$(mktemp -d ./check.XXXXXXXX) || exit 1. Clean up only files you created and use rmdir on the empty directory. Avoid fixed scratch names, /tmp, /var/tmp and $TMPDIR. " +
 		"All commands execute directly without user approval or a command-policy filter. The host operating system supplies filesystem access and privileges. Prefer file tools for precise edits and diff previews. " +
-		"Use && when later steps depend on earlier success, or cd path || exit before subsequent statements. Use the supplied project_root or an observed path for directory changes. A POSIX pipeline reports its last command's exit code. Preserve failures; grep/rg exit 1 means no matches. " +
-		"Waits up to 30 seconds, returning early on completion. Pending work returns command_id, waiting/running/finalizing Status and guidance for tools.wait_command, tools.list_command_runs or tools.cancel_command; observation expiry does not stop it. Live output can report output_pending while being prepared. " +
+		"Guard optional reads with if [ -f file ]; then cat file; fi. Redirecting stderr leaves the exit code unchanged. Chain required steps with &&. A pipeline reports its last command, so run tests directly. grep/rg exit 1 means no matches. " +
+		"Waits up to 30 seconds, returning early on completion. Pending work returns command_id, waiting/running/finalizing status and guidance for tools.wait_command, tools.list_command_runs or tools.cancel_command; observation expiry does not stop it. Live output can report output_pending while being prepared. " +
 		commandCapacityDescription + scheduling + " Await prerequisites and avoid overlapping effects. " + commandResultDescription +
 		"Failures or cancellation can leave partial effects; inspect current state before retrying."
 }

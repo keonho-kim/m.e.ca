@@ -70,7 +70,7 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 		allowed := definitions[:0]
 		for _, def := range definitions {
 			switch def.Name {
-			case "execute_command", "list_command_runs", "wait_command", "cancel_command", "write_file", "edit_file", "create_directory", "view_image":
+			case "read_file", "list_directory", "execute_command", "list_command_runs", "wait_command", "cancel_command", "write_file", "edit_file", "create_directory", "view_image":
 				allowed = append(allowed, def)
 			}
 		}

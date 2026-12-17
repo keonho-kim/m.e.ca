@@ -62,11 +62,8 @@ func TestCodeUndefinedResultDeliversOutputsWithoutRepeatingEffects(t *testing.T)
 		var code string
 		switch step {
 		case 1:
-			code = `await tools.write_file({reason:"Create the requested file",path:"prelude.txt",content:"done"});
-				const result = await tools.execute_command({
-				reason:"Perform the requested effect",
-				command:"printf 'once\\n' >> counter.txt; cat source.txt"
-			});`
+			code = `await tools.write("prelude.txt","done");
+				const result = await tools.shell("printf 'once\\n' >> counter.txt; cat source.txt");`
 		case 2:
 			body := latestCodeOutput(request)
 			var response struct {
@@ -161,9 +158,7 @@ func TestCodeUncertainCommitStopsBeforeFallbackDelivery(t *testing.T) {
 	r, project := recoveryRunner(t)
 	db := r.Journal.(*sqlite.Store)
 	r.Journal = uncertainResultCommit{db}
-	g := &generator{replies: []string{codeCall(`await tools.execute_command({
-		reason:"Perform the requested effect",command:"printf 'once\\n' >> counter.txt"
-	});`)}}
+	g := &generator{replies: []string{codeCall(`await tools.shell("printf 'once\\n' >> counter.txt");`)}}
 	r.Generator = g
 	_, err := r.Run(t.Context(), "Run the effect once.", emit)
 	if !errors.Is(err, errRuntimeRecord) || len(g.requests) != 1 {

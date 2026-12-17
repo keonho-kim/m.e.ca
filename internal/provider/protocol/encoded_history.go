@@ -47,7 +47,7 @@ func (e *Encoder) appendHistory(parts [][]byte, messages []Message) ([][]byte, i
 		if i < unchanged {
 			entry = previous[i]
 		} else {
-			content, err := encodeMessage(e.kind, message)
+			content, err := e.encodeMessage(message)
 			if err != nil {
 				return nil, 0, err
 			}
@@ -85,14 +85,15 @@ func (e *Encoder) appendHistory(parts [][]byte, messages []Message) ([][]byte, i
 	return parts, bytes, nil
 }
 
-func encodeMessage(kind connection.ProviderKind, message Message) ([]byte, error) {
+func (e *Encoder) encodeMessage(message Message) ([]byte, error) {
+	kind := e.kind
 	if message.encoded != nil {
 		return message.encoded, nil
 	}
 	if !connection.UsesResponses(kind) {
 		return wireJSON.Marshal(message)
 	}
-	input, err := responseInput([]Message{message})
+	input, err := responseInput([]Message{message}, freeform(kind, e.model))
 	if err != nil || len(input) == 0 {
 		return nil, err
 	}

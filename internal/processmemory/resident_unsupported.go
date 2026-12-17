@@ -11,6 +11,6 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-func ResidentBytes() (uint64, error) {
+func residentBytes(int) (uint64, error) {
 	return 0, faults.Errorf(diagcatalog.ProcessmemoryResidentMemoryMeasurementIsUnavailableOnThis)
 }

@@ -8,7 +8,7 @@ import "context"
 
 func Run(ctx context.Context, directory, command string, environment []string) (Output, error) {
 	var stdout, stderr cappedOutput
-	pending, err := start(ctx, directory, command, environment, &stdout, &stderr)
+	pending, err := start(ctx, Command{Directory: directory, Text: command, Env: environment}, &stdout, &stderr)
 	if err != nil {
 		return Output{Status: "execution_failed", ExitCode: -1}, err
 	}

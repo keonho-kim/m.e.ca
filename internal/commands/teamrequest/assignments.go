@@ -1,4 +1,4 @@
-// Purpose: Own child lifetimes, resource leases and bounded reports.
+// Purpose: Own child lifetimes, resource leases and reports.
 // Pattern: Request-scoped execution with ordered results.
 // Usage: Only the Swarm parent exposes batch.Execute.
 // Related: internal/commands/teamrequest/schedule.go, cmd/meca/team.go.
@@ -6,9 +6,7 @@ package teamrequest
 
 import (
 	"context"
-	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
 	session "github.com/keonho-kim/meca/internal/agent/session"
@@ -29,25 +27,16 @@ type Worker struct {
 }
 
 type report struct {
-	Task     int      `json:"task"`
-	Session  string   `json:"session"`
-	Mode     string   `json:"mode"`
-	Status   string   `json:"status"`
-	Report   string   `json:"report"`
-	Failure  *failure `json:"failure,omitempty"`
-	Warning  string   `json:"warning,omitempty"`
-	evidence failure
-	paths    []string
-}
-
-func brief(text string, n int) string {
-	if len(text) <= n {
-		return text
-	}
-	for !utf8.RuneStart(text[n]) {
-		n--
-	}
-	return strings.Clone(text[:n]) + "…"
+	Task      int      `json:"task"`
+	Session   string   `json:"session"`
+	Mode      string   `json:"mode"`
+	Status    string   `json:"status"`
+	Report    string   `json:"report"`
+	Failure   *failure `json:"failure,omitempty"`
+	Warning   string   `json:"warning,omitempty"`
+	evidence  failure
+	paths     []string
+	seenPaths map[string]bool
 }
 
 func (b *batch) Execute(ctx context.Context) (tool.Result, error) {
@@ -74,8 +63,7 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 	}
 	ctx, release := workspacegate.Fork(ctx, &c.gate)
 	defer release()
-	// A Team may append skills named in its own objective.
-	o.SkillReads = slices.Clip(o.SkillReads)
+	o.Delegated = true
 	w, err := c.service.Spawn(ctx, t.Session, t.Mode)
 	if err != nil {
 		return err
@@ -87,7 +75,7 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 			out.Status = "failed"
 		}
 		if finishErr := w.Finish(out.Status); finishErr != nil {
-			out.Warning = strings.TrimSpace(out.Warning + " Session finalization: " + c.caption(fault.PublicMessage(finishErr, o.Vault.Redact), 200))
+			out.Warning = strings.TrimSpace(out.Warning + " Session finalization: " + fault.PublicMessage(finishErr, o.Vault.Redact))
 		}
 	}()
 	o.Meter = c.base.Meter.Child()
@@ -115,7 +103,7 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 		}
 		defer func() {
 			if closeErr := local.Close(); closeErr != nil {
-				out.Warning = "Tool cleanup: " + c.caption(fault.PublicMessage(closeErr, o.Vault.Redact), 200)
+				out.Warning = "Tool cleanup: " + fault.PublicMessage(closeErr, o.Vault.Redact)
 			}
 		}()
 		c.service.track(w.Session.ID, local)
@@ -127,6 +115,6 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 	if status == record.Answered && err == nil {
 		out.Status = "completed"
 	}
-	out.Report = brief(o.Vault.Redact(text), 8192)
+	out.Report = o.Vault.Redact(text)
 	return err
 }

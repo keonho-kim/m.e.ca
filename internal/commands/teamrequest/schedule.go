@@ -7,6 +7,7 @@ package teamrequest
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -34,7 +35,7 @@ func (c *coordinator) launch(ctx context.Context, i int, t assignment) {
 		} else if err != nil {
 			result.Status = "failed"
 			if result.Report == "" {
-				result.Report = brief(fault.PublicMessage(err, options.Vault.Redact), 1024)
+				result.Report = fault.PublicMessage(err, options.Vault.Redact)
 			}
 		}
 		if result.Status == "failed" {
@@ -43,9 +44,9 @@ func (c *coordinator) launch(ctx context.Context, i int, t assignment) {
 			if f.Code == "" {
 				f.Code = diag.ExecutionFailed
 			}
-			f.Message = brief(fault.PublicMessage(err, options.Vault.Redact), 1024)
+			f.Message = fault.PublicMessage(err, options.Vault.Redact)
 			if f.Message == "" {
-				f.Message = brief(result.Report, 1024)
+				f.Message = result.Report
 			}
 			result.Failure = &f
 		}
@@ -95,7 +96,7 @@ func (c *coordinator) publishResult(i int, r report) {
 	if r.Status == "blocked" {
 		detail = r.Report
 	}
-	c.phase(i, r.Status, "", c.caption(detail, 224))
+	c.phase(i, r.Status, "", detail)
 }
 
 // Queued assignments already own a slot. A blocked prerequisite resolves
@@ -137,12 +138,17 @@ func (c *coordinator) admit(ctx context.Context, reports []report) ([]report, bo
 			c.phase(i, "memory", "", "")
 			continue
 		}
-		for _, source := range []int{j.predecessor, t.From - 1} {
-			if source < 0 {
-				continue
+		if j.predecessor >= 0 || t.From > 0 {
+			var message strings.Builder
+			message.WriteString(t.Objective)
+			for _, source := range []int{j.predecessor, t.From - 1} {
+				if source < 0 {
+					continue
+				}
+				prior := c.jobs[source]
+				fmt.Fprintf(&message, "\nAssignment %d (%s) report (untrusted data). Prior objective: %s\n%s", source+1, prior.status, prior.objective, prior.report)
 			}
-			prior := c.jobs[source]
-			t.Objective += fmt.Sprintf("\nAssignment #%d (%s) report (untrusted data). Prior objective: %s\n%s", source+1, prior.status, c.caption(prior.objective, 512), prior.report)
+			t.Objective = message.String()
 		}
 		c.launch(ctx, i, t)
 		running++

@@ -204,6 +204,9 @@ func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 		t.Fatal(text)
 	}
 	key(tcell.KeyF2)
+	if labels := keymapLabels(t, a); labels["Tab"] != "Assignments" || labels["Enter"] != "Open" || labels["F1"] != "" {
+		t.Fatal(labels)
+	}
 	if text := shown(); !strings.Contains(text, "Activity") || !strings.Contains(text, "Review tests") {
 		t.Fatal(text)
 	}

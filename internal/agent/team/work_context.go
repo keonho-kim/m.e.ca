@@ -23,6 +23,7 @@ type workContextKey struct {
 type workMember struct {
 	name    string
 	invited source.WorkDomain
+	status  string
 }
 type workBase struct {
 	key     workContextKey
@@ -84,7 +85,14 @@ func (r *Room) workSnapshot() decisionSnapshot {
 		members := make([]workMember, 0, len(r.active))
 		for name, live := range r.active {
 			if !live.closed && !live.leaving {
-				members = append(members, workMember{name, live.invited})
+				member := workMember{name: name, invited: live.invited}
+				if task := r.tasks[live.workID]; task != nil {
+					member.status = task.status
+				}
+				if len(live.waiting) > 0 {
+					member.status = "waiting"
+				}
+				members = append(members, member)
 			}
 		}
 		slices.SortFunc(members, func(a, b workMember) int { return cmp.Compare(a.name, b.name) })
@@ -151,9 +159,15 @@ func (b *workBase) renderRoster() overviewPart {
 		if out.shortened {
 			break
 		}
+		if member.status != "" {
+			fmt.Fprintf(&out, "%s: %s\n", member.name, member.status)
+		}
 		if member.invited.Domain != "" {
 			fmt.Fprintf(&out, "%s joined for domain %s\n", member.name, member.invited)
 		}
+	}
+	if len(b.members) == 1 {
+		out.WriteString("You are the remaining peer. Use shared command results and give the final answer once outstanding work is settled.\n")
 	}
 	if len(b.scopes) > 0 {
 		out.WriteString("Current work references:\n")

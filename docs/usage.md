@@ -31,7 +31,9 @@ Each conversation has one mode. In the terminal, open `!mode` and select with Up
 
 ### Team mode
 
-Switching between Single and Team during a task affects the next request. Peers can inspect the project immediately. To specify a division of work, describe it in the request. For unassigned independent items, the starting peers are prompted to split the list in alternating order. They declare their work before edits and coordinate access to shared files. Conflicting changes can wait until another agent releases the target. Each peer can finish with a plain answer. The last peer reports the combined result. [Team execution](../SYSTEM.md#team-execution)
+Switching between Single and Team during a task affects the next request. Both peers have equal authority. Describe any desired split in your request. Otherwise peers alternate independent items or divide implementation and tests.
+
+A peer can continue independent work or wait for another contribution. If both claim the same path, the current owner keeps it. Peers coordinate tests using shared command outcomes. The last peer reports the combined result and takes over unfinished checks. See [Team coordination](codemode.md#team-coordination).
 
 ### Swarm mode
 
@@ -58,14 +60,17 @@ In the WebUI, `!config` opens execution settings. Select Swarm to enable the min
 
 The terminal header and the WebUI composer show conversation totals. The completion line covers one request, including Team peers, Swarm children, retries and context compaction. Resuming a child counts only its new calls toward the current request.
 
-- Live **TPS** or **tok/s** sums recent measured output rates. A dash means no fresh measurement is available. Some providers report usage only at completion.
-- The final rate divides reported output tokens by the time at least one model call was active. Overlapping calls share the same time. Waiting for a model slot, retry backoff and tool-only work do not count. Elapsed time includes all three.
+- **Memory** shows the current RSS of the MECA process plus its TypeScript compiler when active at sampling time. Short compilations can finish between samples. Model servers, browsers and shell commands are excluded.
+- Live **TPS** is the arithmetic mean of fresh per-call rates. **Throughput** sums those rates. A call with no recent reading is excluded from both.
+- Final TPS divides the request’s reported output tokens by the sum of the individual measured generation intervals. Final throughput divides them by the time at least one model call was active. Overlapping calls count once for throughput. Tool-only work, waiting for slots and retry backoff are excluded.
+- **Average** during an active request shows the measured rate of finished calls when there is no fresh sample. **Pending usage** means a provider has not yet sent complete counters. Some providers report token usage only at the end of a response. MECA does not substitute estimates or count tool results as generated tokens.
+- **Session TPS** uses total output and generation time from timed request summaries. A dash indicates that no measurement is available. Open `!config` for throughput, active calls and conversation totals. Use Up, Down, Page Up, Page Down, Home or End to scroll in the terminal.
 - Cost uses reported charges. A trailing `+` marks a partial amount. A reported zero is free. Missing prices are never estimated. OpenRouter, LiteLLM and external hosts can report costs.
 - Narrow terminals shorten counts and may hide fields. Open `!config` to inspect exact totals, cache usage and request timing.
 
 ## During a task
 
-Press F1 in the active session to see the shortcuts available at the current focus. Scroll with the arrows or Page Up and Page Down. F1 or Esc closes help and preserves your draft.
+The bottom shortcut bar follows keyboard focus. With the Swarm board focused, Tab switches lists and Enter opens a detail. Esc closes the detail or returns from the list. F2 returns to the input from either view.
 
 In the terminal, press Enter to send or Shift+Enter for a new line. During execution, Enter steers the current request at the next safe point. Tab queues a follow-up. Messages with images join the queue.
 

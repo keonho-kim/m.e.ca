@@ -5,10 +5,12 @@
 package run
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/media"
@@ -31,6 +33,12 @@ type codeObservation struct {
 }
 
 type codeExecution struct {
+	completed           int
+	problem             *codemode.Problem
+	awaitIndex          int
+	notExecuted         []string
+	await               func(context.Context) (json.RawMessage, error)
+	toolRejected        bool
 	observed            int
 	signature           [32]byte
 	repeated            int
@@ -38,12 +46,12 @@ type codeExecution struct {
 	messageID           string
 	replies             map[string]codemode.Reply
 	observations        []codeObservation
+	skillBytes          int
 	images              []media.Image
-	boundary            bool
+	steered             bool
 	terminal            error
 	calls               int
 	instructionRevision uint64
-	invalidArguments    bool
 	transient           bool
 	stable              bool
 	observedThrough     int
@@ -52,11 +60,8 @@ type codeExecution struct {
 	fallback            codeFallback
 }
 
-func (s *execution) executeModelCalls(ctx context.Context, reply modelapi.Response, calls []validatedCall, observedThrough int) error {
-	reply.Calls = make([]toolapi.Call, len(calls))
-	for i := range calls {
-		reply.Calls[i] = calls[i].call
-	}
+func (s *execution) executeModelCall(ctx context.Context, reply modelapi.Response, call validatedCall, observedThrough int) error {
+	reply.Calls = []toolapi.Call{call.call}
 	if err := s.save(ctx, modelapi.Message{Role: "assistant", Content: reply.Text, Reasoning: reply.Reasoning, ReasoningState: reply.ReasoningState, Calls: reply.Calls, PreserveObservations: true}); err != nil {
 		return err
 	}
@@ -65,28 +70,12 @@ func (s *execution) executeModelCalls(ctx context.Context, reply modelapi.Respon
 			return err
 		}
 	}
-	if len(calls) == 1 && s.runner.Delegation != nil && calls[0].definition.Native {
+	if s.runner.Delegation != nil && call.definition.Native {
 		s.acknowledgeObservations(observedThrough)
-		return s.delegate(ctx, calls)
+		s.repetition = repetition{}
+		return s.delegate(ctx, []validatedCall{call})
 	}
-	for i, call := range calls {
-		err := s.executeCode(ctx, call.call, observedThrough)
-		if err != nil || s.result.Departed {
-			skippedCause := err
-			if skippedCause == nil {
-				skippedCause = errCodeBoundary
-			}
-			if errors.Is(err, errCodeBoundary) {
-				err = nil
-			}
-			for _, remaining := range calls[i+1:] {
-				state := &codeExecution{call: remaining.call, messageID: "code_" + rand.Text()}
-				err = errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", skippedCause))
-			}
-			return err
-		}
-	}
-	return nil
+	return s.executeCode(ctx, call.call, observedThrough)
 }
 
 func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observedThrough int) error {
@@ -102,19 +91,32 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 		return errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", err))
 	}
 	s.statistics.CountTools(1, 0)
-	var input struct {
-		Code string `json:"code"`
-	}
+	var input codemode.Program
 	if err := json.Unmarshal(call.Arguments, &input); err != nil {
 		return errors.Join(err, s.finishCode(ctx, state, nil, "not_executed", err))
 	}
 	codeCtx, cancel := context.WithDeadline(ctx, s.usage.deadline)
 	defer cancel()
-	result, err := codemode.Run(codeCtx, input.Code, s.context.definitions, func(ctx context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
+	result, err := input.Run(codeCtx, s.context.definitions, func(ctx context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
 		return s.dispatchCode(ctx, calls, deliver)
 	})
+	if state.await != nil && errors.Is(err, errCodeBoundary) && state.terminal == nil {
+		resumed, waitErr := state.await(codeCtx)
+		if waitErr != nil {
+			err = waitErr
+		} else {
+			state.observations[state.awaitIndex].Value = resumed
+		}
+	}
 	state.calls = result.Calls
-	state.repeated = s.repeated(state)
+	state.problem = result.Problem
+	state.toolRejected = result.ToolRejected
+	if state.observed == 0 && err != nil && !errors.Is(err, errCodeBoundary) && state.terminal == nil {
+		state.signature = callSignature(call.Name, call.Arguments, []byte(err.Error()))
+	} else if state.observed != 1 {
+		state.signature = [32]byte{}
+	}
+	state.repeated = s.repeated(state.signature)
 	status := "completed"
 	if err != nil {
 		status = "error"
@@ -125,7 +127,7 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	if s.result.Departed && err == nil {
 		status = "completed"
 	}
-	if status == "completed" && !state.boundary {
+	if status == "completed" && !s.result.Departed {
 		state.returnStatus = "undefined"
 		if result.Defined {
 			state.returnStatus = "value"
@@ -137,22 +139,14 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	if state.terminal != nil {
 		return errors.Join(state.terminal, fatalBatchError(ctx, err), ctx.Err())
 	}
-	if state.repeated >= 6 {
+	if state.repeated >= repeatLimit {
+		if err != nil {
+			return faults.New(diag.FailedPrecondition, diag.RunRepeatedInvalidCall, s.runner.Redact(err.Error()))
+		}
 		return faults.Errorf(diag.RunRepeatedTool)
 	}
-	if state.invalidArguments && err != nil {
-		s.codeArgumentCorrections++
-		if s.codeArgumentCorrections > maxArgumentCorrections {
-			return faults.New(diag.FailedPrecondition, diag.RunToolArgumentCorrectionExhausted, maxArgumentCorrections, s.runner.Redact(err.Error()))
-		}
-	} else {
-		s.codeArgumentCorrections = 0
-	}
-	if state.boundary {
-		if err != nil {
-			return err
-		}
-		return errCodeBoundary
+	if state.steered || state.await != nil {
+		return err
 	}
 	return errors.Join(fatalBatchError(ctx, err), state.terminal, ctx.Err())
 }
@@ -165,13 +159,22 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 	if err != nil {
 		return errors.Join(errRuntimeRecord, err)
 	}
+	// A returned skill document already reaches the model, including inside Promise.all.
+	if state.skillBytes > 0 && state.returnStatus == "value" {
+		// Compare objects using the same escaping as the JSON tool envelopes.
+		var encoded bytes.Buffer
+		json.HTMLEscape(&encoded, value)
+		state.observations = slices.DeleteFunc(state.observations, func(o codeObservation) bool {
+			return bytes.Contains(encoded.Bytes(), o.Value)
+		})
+	}
 	var failure string
 	if cause != nil {
 		failure = excerpt(s.runner.Redact(cause.Error()), codemode.MaxErrorBytes)
 		s.result.HadToolFailure = true
 	}
 	var fallback *codeFallback
-	if state.returnStatus == "undefined" && (len(state.fallback.Outputs) != 0 || state.fallback.Truncated) {
+	if (state.returnStatus == "undefined" || status == "needs_model") && (len(state.fallback.Outputs) != 0 || state.fallback.Truncated) {
 		fallback = &state.fallback
 	}
 	advice := ""
@@ -179,27 +182,29 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 		advice = "The same operation returned the same result. Use the available result or change strategy."
 	}
 	body, err := json.Marshal(struct {
+		Completed       int               `json:"completed_calls,omitempty"`
+		Problem         *codemode.Problem `json:"problem,omitempty"`
 		Advice          string            `json:"advice,omitempty"`
 		Status          string            `json:"status"`
 		ReturnStatus    string            `json:"return_status,omitempty"`
 		Result          json.RawMessage   `json:"result"`
 		Error           string            `json:"error,omitempty"`
 		Calls           int               `json:"tool_calls"`
+		NotExecuted     []string          `json:"not_executed,omitempty"`
 		Observations    []codeObservation `json:"observations,omitempty"`
 		LastToolFailure *codeObservation  `json:"last_tool_failure,omitempty"`
 		Fallback        *codeFallback     `json:"fallback,omitempty"`
-	}{advice, status, state.returnStatus, value, failure, state.calls, state.observations, state.lastFailure, fallback})
+	}{state.completed, state.problem, advice, status, state.returnStatus, value, failure, state.calls, state.notExecuted, state.observations, state.lastFailure, fallback})
 	if err != nil {
 		return errors.Join(errRuntimeRecord, err)
 	}
-	kind := "tool_succeeded"
-	if cause != nil {
-		kind = "tool_failed"
-	}
-	event := runrecord.Event{Kind: kind, Call: &state.call, CallID: state.call.ID, Output: body, Text: "Code " + status}
-	if cause != nil {
+	event := runrecord.Event{Kind: "tool_succeeded", Call: &state.call, CallID: state.call.ID, Output: body, Text: "Code " + status}
+	if state.toolRejected {
+		// The inner call owns the failure. Its rejection stopped this script.
+		event.Kind, event.Text = "tool_interrupted", "Code stopped by a failed tool call"
+	} else if cause != nil {
+		event.Kind, event.Text = "tool_failed", failure
 		event.ErrorCode = faults.Code(cause)
-		event.Text = failure
 	}
 	checkpoint, err := s.checkpointEvent()
 	if err != nil {

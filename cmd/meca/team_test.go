@@ -29,6 +29,7 @@ import (
 )
 
 type teamModel struct {
+	appTool       string
 	mu            sync.Mutex
 	steps         map[string]int
 	names         []string
@@ -142,6 +143,9 @@ func (g *teamModel) Generate(ctx context.Context, request modelapi.Request, emit
 			if id == names[1] {
 				name = "execute_command"
 				arguments = map[string]string{"reason": "Record local contribution", "command": "printf 'A verified local contribution\\n' > " + id + ".txt"}
+			}
+			if g.appTool != "" {
+				name = g.appTool
 			}
 		case 3:
 			name = "leave_team"

@@ -57,7 +57,12 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 		value := r.templates
 		value.System += "\n\nYour peer name is " + member.ID + ".\n"
 		if i := peer.FirstItem; i > 0 {
-			value.System += fmt.Sprintf("For an unassigned list of independent items, take only items %d, %d, ... in request order. Your peer covers the others. Keep this split after handoffs unless work is missing. Skip roster and message lookups for this split.\n", i, i+2)
+			value.System += fmt.Sprintf("Follow user assignments and agreed handoffs. For an unassigned list of independent items, take only items %d, %d, ... in request order. Your peer covers the others.\n", i, i+2)
+			if i == 1 {
+				value.System += "Implementation plus tests: implement only. Hand off in plain text once ready. Leave all checks, including inline probes, to the test author unless asked to investigate.\n"
+			} else {
+				value.System += "Implementation plus tests: write tests only. Wait for the implementation handoff, then run the requested checks once. Take over fixes if the owner has finished.\n"
+			}
 		}
 		return value, nil
 	}

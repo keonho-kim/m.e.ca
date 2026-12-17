@@ -78,7 +78,11 @@ func TestTeamCommandsOverlapAcrossPeersAndNativeBatch(t *testing.T) {
 			Selection:   connection.Selection{Model: "fixture"},
 			LoadPrompts: func() (prompt.Templates, error) { return prompt.DefaultsFor(prompt.Team), nil }}, Text: "Inspect sixteen independent commands", Generator: model})
 		var ordered []string
+		var firstFailure string
 		result, err := agentsession.Execute(ctx, action, func(event runrecord.Event) error {
+			if event.Kind == "tool_failed" && firstFailure == "" {
+				firstFailure = event.Text
+			}
 			if event.Kind == "tool_succeeded" && event.Call != nil && event.Call.Name == "execute_command" {
 				var result struct{ Stdout string }
 				if err := json.Unmarshal(event.Output, &result); err != nil {
@@ -107,7 +111,7 @@ func TestTeamCommandsOverlapAcrossPeersAndNativeBatch(t *testing.T) {
 				}
 			}
 			if err == nil && !slices.Equal(saved, expected) {
-				err = fmt.Errorf("%s: private SQLite command results=%v", member.ID, saved)
+				err = fmt.Errorf("%s: saved command results=%v completed=%d first failure=%.180s", member.ID, saved, len(ordered), firstFailure)
 			}
 		}
 		slices.Sort(ordered)

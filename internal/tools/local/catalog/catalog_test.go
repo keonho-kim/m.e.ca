@@ -34,7 +34,7 @@ func TestCatalogDefinitionsDoNotExposePrivateSchema(t *testing.T) {
 	if err != nil || string(before) != string(after) {
 		t.Fatal("returned definitions exposed shared mutable schemas")
 	}
-	if _, _, err := Parse(toolapi.Call{ID: "call_catalog", Name: "edit_file", Arguments: json.RawMessage(`{"reason":"Replace stale text","path":"a","edits":[{"old_text":"old","new_text":"new"}],"format_policy":"preserve"}`)}); err != nil {
+	if _, _, err := Parse(toolapi.Call{ID: "call_catalog", Name: "edit_file", Arguments: json.RawMessage(`{"path":"a","old_text":"old","new_text":"new"}`)}); err != nil {
 		t.Fatal("a caller changed private argument validation:", err)
 	}
 }
@@ -45,7 +45,6 @@ func TestActionReasonContract(t *testing.T) {
 	}{
 		{"execute_command", `"command":"pwd"`},
 		{"write_file", `"path":"note.txt","content":"ready"`},
-		{"edit_file", `"path":"note.txt","edits":[{"old_text":"ready","new_text":"done"}]`},
 	} {
 		var definition toolapi.Definition
 		for _, candidate := range AvailableDefinitions(false, false, "") {

@@ -28,7 +28,7 @@ func visibleEvent(event *runrecord.Event) bool {
 	}
 	switch event.Kind {
 	case "thinking", "progress", "skill_loaded", "compaction_finished", "tool_succeeded", "tool_failed",
-		"tool_interrupted", "command_finished", "run_checkpoint", "team_message", "team_progress",
+		"tool_interrupted", "tool_skipped", "command_finished", "run_checkpoint", "team_message", "team_progress",
 		"team_work", "team_discussion", "team_notice", "team_reference":
 		return true
 	}

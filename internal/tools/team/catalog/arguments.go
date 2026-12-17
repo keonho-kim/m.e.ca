@@ -14,6 +14,10 @@ import (
 )
 
 type Arguments struct {
+	WaitMember  string              `json:"member"`
+	Path        string              `json:"path"`
+	DependsOn   []int64             `json:"depends_on"`
+	Finish      string              `json:"status"`
 	Message     string              `json:"message"`
 	Member      string              `json:"member_name"`
 	Domain      string              `json:"domain"`
@@ -33,10 +37,16 @@ func Parse(call toolapi.Call) (Arguments, error) {
 	if !ok {
 		return Arguments{}, faults.Errorf(diagcatalog.CatalogUnknownCooperativeTool)
 	}
-	if _, err := toolapi.ValidateArguments(spec, call.Arguments); err != nil {
+	values, err := toolapi.ValidateArguments(spec, call.Arguments)
+	if err != nil {
 		return Arguments{}, err
 	}
 	var input Arguments
-	err := json.Unmarshal(call.Arguments, &input)
+	err = json.Unmarshal(call.Arguments, &input)
+	if err == nil && call.Name == "wait" {
+		if len(values) != 1 || (input.WorkRef <= 0 && input.WaitMember == "" && input.Path == "") {
+			return Arguments{}, faults.Errorf(diagcatalog.InvalidWaitSelector)
+		}
+	}
 	return input, err
 }

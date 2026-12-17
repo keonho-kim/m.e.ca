@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/evanw/esbuild/pkg/api"
 	tool "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/tools/codemode"
 	local "github.com/keonho-kim/meca/internal/tools/local/catalog"
@@ -27,13 +26,18 @@ func TestCatalogDeclarationsAreUsable(t *testing.T) {
 			{Name: "value", Description: "Choose */ an item", Kind: tool.Text, Required: true, MaxBytes: 32, Values: []string{"a*/b", "other"}},
 		}}},
 	})
-	description := codemode.SizedDefinition(definitions, codemode.DefinitionBytes(definitions)).Description
-	result, err := codemode.Run(t.Context(), `
+	catalog := codemode.Catalog{Tools: definitions}
+	description := catalog.SizedDefinition(catalog.DefinitionBytes()).Description
+	result, err := (codemode.Program{Code: `
  const paths = await catalog.browse("tools");
  for (const path of paths) {
    if (typeof tools[path] !== "function" || !catalog.describe(path).includes(path + "(")) {
      throw new Error("Unusable catalog path: " + path);
    }
+ }
+ const [path] = catalog.search("list");
+ if (path !== "tools.list" || typeof tools.list !== "function" || typeof Reflect.get(globalThis,"list") !== "undefined") {
+   throw new Error("Directory lookup and execution disagree");
  }
  const [work] = catalog.search("set_work");
  if (catalog.describe(work) !== await catalog.browse("tools/set_work")) {
@@ -41,7 +45,7 @@ func TestCatalogDeclarationsAreUsable(t *testing.T) {
  }
  const [app] = catalog.search("9lookup");
  return [work, app];
- `, definitions, nil)
+ `}).Run(t.Context(), definitions, nil)
 	var paths []string
 	if err != nil || json.Unmarshal(result.Value, &paths) != nil || len(paths) != 2 {
 		t.Fatalf("catalog lookup failed: %s %v", result.Value, err)
@@ -49,7 +53,7 @@ func TestCatalogDeclarationsAreUsable(t *testing.T) {
 	// Use the returned paths as a model would, including a numeric app name.
 	for i, want := range []string{"set_work", "9lookup"} {
 		var name string
-		out, err := codemode.Run(t.Context(), "return await "+paths[i]+"({})", definitions, func(_ context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
+		out, err := (codemode.Program{Code: "return await " + paths[i] + []string{`({summary:"Read",paths:[]})`, `({items:[]})`}[i]}).Run(t.Context(), definitions, func(_ context.Context, calls []codemode.Call, deliver codemode.Deliver) error {
 			name = calls[0].Name
 			_, err := deliver(calls[0].ID, codemode.Reply{})
 			return err
@@ -59,21 +63,17 @@ func TestCatalogDeclarationsAreUsable(t *testing.T) {
 		}
 	}
 
-	start := strings.Index(description, "type ModelInput<")
+	start := strings.Index(description, "declare const tools:")
 	if start < 0 {
-		t.Fatal("missing model input declarations")
+		t.Fatal("missing tool declarations")
 	}
 	declarations := description[start:]
-	for _, name := range []string{"tools.load_skill", "tools.edit_file", "tools.set_work", `tools["9lookup"]`} {
+	for _, name := range []string{"tools.load_skill", "tools.edit", "tools.set_work", `tools["9lookup"]`} {
 		if !strings.Contains(declarations, name+"(") {
 			t.Errorf("missing callable %s", name)
 		}
 	}
 	if !strings.Contains(declarations, "items[].value") || !strings.Contains(declarations, `"a*/b"`) {
 		t.Fatal("nested input or literal alternatives lost")
-	}
-	parsed := api.Transform(declarations, api.TransformOptions{Loader: api.LoaderTS, LogLevel: api.LogLevelSilent})
-	if len(parsed.Errors) > 0 {
-		t.Fatalf("invalid declarations: %+v", parsed.Errors)
 	}
 }

@@ -16,20 +16,22 @@ import (
 )
 
 type runtime struct {
-	ctx       context.Context
-	vm        *quickjs.VM
-	tools     *quickjs.Value
-	deliver   *quickjs.Value
-	serialize *quickjs.Value
-	pending   []Call
-	active    map[int]bool
-	calls     int
-	names     map[string]bool
-	remaining time.Duration
+	ctx         context.Context
+	vm          *quickjs.VM
+	tools       *quickjs.Value
+	deliver     *quickjs.Value
+	isToolError *quickjs.Value
+	serialize   *quickjs.Value
+	pending     []Call
+	active      map[int]bool
+	calls       int
+	names       map[string]bool
+	defs        []toolapi.Definition
+	remaining   time.Duration
 }
 
 func (r *runtime) close() {
-	for _, value := range []*quickjs.Value{r.serialize, r.deliver, r.tools} {
+	for _, value := range []*quickjs.Value{r.serialize, r.deliver, r.isToolError, r.tools} {
 		if value != nil {
 			value.Free()
 		}
@@ -37,12 +39,20 @@ func (r *runtime) close() {
 }
 
 func (r *runtime) install(definitions []toolapi.Definition) error {
-	bindings := make([][2]string, len(definitions))
+	type entry struct {
+		Host, Name, Path string
+		Options          bool     `json:",omitempty"`
+		Keys             []string `json:",omitempty"`
+	}
+	exposed := make([]entry, 0, len(definitions))
 	var skills, mcp bool
 	r.names = make(map[string]bool, len(definitions))
+	r.defs = definitions
 	r.active = make(map[int]bool)
-	for i, d := range definitions {
-		bindings[i] = [2]string{d.Name, Reference(d.Name)}
+	for i := range definitions {
+		f := primary(&definitions[i])
+		d := &definitions[i]
+		exposed = append(exposed, entry{d.Name, f.name, Reference(f.name), f.allowsOptions(), f.keys})
 		if d.Native {
 			skills = skills || d.Name == "list_skills"
 			mcp = mcp || d.Name == "mcp"
@@ -55,7 +65,7 @@ func (r *runtime) install(definitions []toolapi.Definition) error {
 	if err := r.vm.RegisterHostFunc("__mecaCall", r.enqueue); err != nil {
 		return runtimeError(err)
 	}
-	encoded, err := json.Marshal(bindings)
+	encoded, err := json.Marshal(exposed)
 	if err != nil {
 		return runtimeError(err)
 	}
@@ -73,7 +83,7 @@ func (r *runtime) install(definitions []toolapi.Definition) error {
 		for _, binding := range []struct {
 			name   string
 			target **quickjs.Value
-		}{{"tools", &r.tools}, {"deliver", &r.deliver}, {"serialize", &r.serialize}} {
+		}{{"tools", &r.tools}, {"deliver", &r.deliver}, {"isToolError", &r.isToolError}, {"serialize", &r.serialize}} {
 			atom, err := r.vm.NewAtom(binding.name)
 			if err != nil {
 				return err

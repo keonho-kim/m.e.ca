@@ -4,6 +4,7 @@
 // Related: internal/tools/team/catalog/catalog.go, internal/tools/codemode/catalog.go.
 package catalog
 
+// Pending dependencies and departures end the script. Only immediate results are accessible here.
 func resultType(name string) string {
 	const domains = "{domain:string; work_ref?:number}[]"
 	switch name {
@@ -14,11 +15,15 @@ func resultType(name string) string {
 	case "read_team_messages":
 		return "{sequence:number; from:string; text:string; presentation?:string; passive?:boolean; observation?:boolean; final?:boolean; images?:unknown[]; note?:{reply_to?:number; reply_author?:string; mentions?:string[]; based_on?:number; work?:{paths:string[]|null; contract?:string; revision:number; domains?:" + domains + "}}}[]"
 	case "set_work":
-		return "{member_name:string; paths:string[]|null; sequence:number; work_revision:number; domains?:" + domains + "}"
+		return `{status:"acquired";member_name:string; paths:string[]|null; sequence:number; work_revision:number; domains?:` + domains + `} | {status:"conflict";next:string;owner:string;paths:string[]|null;sequence:number;work_revision:number} | {status:"failed";sequence:number}`
+	case "finish_work":
+		return `{status:"ready"|"failed";changed:boolean;sequence:number}`
+	case "wait":
+		return `{status:"ready"|"failed";sequence:number} | {status:"unassigned"|"ambiguous"|"blocked";sequence?:number;candidates?:number[];next:string}`
 	case "discuss":
 		return "{sequence:number}"
 	case "leave_team":
-		return `{status:"report_required"; next:string} | ModelInput<{status:"closed"; next:string}>`
+		return `{status:"report_required"; next:string}`
 	}
 	return "unknown"
 }

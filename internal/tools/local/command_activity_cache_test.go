@@ -17,7 +17,7 @@ func TestCommandActivityMaskTracksVaultRevision(t *testing.T) {
 	e, _ := testExecutor(t)
 	e.BeginCommands(t.Context(), time.Now().Add(time.Minute))
 	defer e.StopCommands()
-	id, err := e.commands.Start(t.Context(), e.project, "sleep 60 # private", os.Environ(), process.CallIdentity{CallID: "call"})
+	id, err := e.commands.Start(t.Context(), process.Command{Directory: e.project, Text: "sleep 60 # private", Env: os.Environ()}, process.CallIdentity{CallID: "call"})
 	if err != nil {
 		t.Fatal(err)
 	}

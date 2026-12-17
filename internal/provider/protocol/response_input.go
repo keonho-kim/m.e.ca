@@ -4,7 +4,9 @@
 // Related: internal/provider/protocol/input.go, internal/provider/protocol/responses/request.go.
 package protocol
 
-func responseInput(messages []Message) ([]map[string]any, error) {
+import "encoding/json"
+
+func responseInput(messages []Message, custom bool) ([]map[string]any, error) {
 	var input []map[string]any
 	for _, message := range messages {
 		if len(message.continuation) > 0 {
@@ -16,7 +18,11 @@ func responseInput(messages []Message) ([]map[string]any, error) {
 			continue
 		}
 		if message.Role == "tool" {
-			input = append(input, map[string]any{"type": "function_call_output", "call_id": message.ToolCallID, "output": message.Content})
+			kind := "function_call_output"
+			if custom && message.ToolName == "codemode" {
+				kind = "custom_tool_call_output"
+			}
+			input = append(input, map[string]any{"type": kind, "call_id": message.ToolCallID, "output": message.Content})
 			continue
 		}
 		calls, err := message.functionCalls()
@@ -27,6 +33,16 @@ func responseInput(messages []Message) ([]map[string]any, error) {
 			input = append(input, map[string]any{"role": message.Role, "content": responseContent(message)})
 		}
 		for _, call := range calls {
+			if custom && call.Name == "codemode" {
+				var inputCode struct {
+					Code string `json:"code"`
+				}
+				if err := json.Unmarshal(call.Arguments, &inputCode); err != nil {
+					return nil, err
+				}
+				input = append(input, map[string]any{"type": "custom_tool_call", "name": call.Name, "call_id": call.ID, "input": inputCode.Code})
+				continue
+			}
 			input = append(input, map[string]any{"type": "function_call", "call_id": call.ID, "name": call.Name, "arguments": string(call.Arguments)})
 		}
 	}

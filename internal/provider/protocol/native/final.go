@@ -13,7 +13,7 @@ func (d *Draft) Final(value string) error {
 	if d.Arguments.Len() == 0 {
 		return d.Append(value)
 	}
-	if d.Arguments.String() != value && !SameArguments(d.Arguments.String(), value) {
+	if d.Arguments.String() != value && (d.Freeform || !SameArguments(d.Arguments.String(), value)) {
 		return &modelapi.ToolCallError{Detail: diagcatalog.Text(diagcatalog.NativeFinalFunctionArgumentsDifferFromStreamedArguments)}
 	}
 	return nil

@@ -46,6 +46,18 @@ jobs:
         id: version
         run: bash scripts/release/prepare.sh >> "$GITHUB_OUTPUT"
 
+      - name: Build embedded TypeScript compiler
+        run: go -C devtools run ./cmd/tsbundle -all
+
+      - name: Check embedded compiler dependencies
+        run: |
+          worker=$(mktemp)
+          trap 'rm -f "$worker"' EXIT
+          for asset in internal/tools/codemode/tscompiler/ts7_*.gz; do
+            gzip -dc "$asset" > "$worker"
+            go tool -modfile=devtools/go.mod govulncheck -mode=binary "$worker"
+          done
+
       - name: Verify tui and server without frontend assets
         run: |
           for variant in tui server; do

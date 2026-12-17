@@ -27,7 +27,7 @@ func codeCall(code string) string {
 }
 
 func TestCodeComposesToolsAndRetainsOriginalsOutsideModelContext(t *testing.T) {
-	g := &generator{replies: []string{codeCall(`const r = await tools.inspect_fixture({path:"a"}); await tools.write_file({path:"b",content:r.selected}); return {written:"b"};`), "Done"}}
+	g := &generator{replies: []string{codeCall(`const r = await tools.inspect_fixture({path:"a"}); await tools.write("b",(r as {selected:string}).selected); return {written:"b"};`), "Done"}}
 	e := &executor{outcomes: []toolapi.Result{{Content: json.RawMessage(`{"selected":"chosen","unneeded":"private-large-intermediate"}`)}}}
 	j := &journal{}
 	r := fixture(g, e, j)
@@ -60,7 +60,7 @@ func TestCodeComposesToolsAndRetainsOriginalsOutsideModelContext(t *testing.T) {
 }
 
 func TestCodeStopsAfterUncertainResultCommit(t *testing.T) {
-	g := &generator{replies: []string{codeCall(`await tools.write_file({path:"a",content:"x"}); await tools.write_file({path:"b",content:"y"});`)}}
+	g := &generator{replies: []string{codeCall(`await tools.write("a","x"); await tools.write("b","y");`)}}
 	e, j := &executor{}, &journal{failKind: "tool_succeeded"}
 	r := fixture(g, e, j)
 	_, err := r.Run(t.Context(), "write", emit)
@@ -81,8 +81,8 @@ func TestCodeSyntaxFailureCanBeCorrectedWithoutEffects(t *testing.T) {
 
 func TestCodeMissingToolPrefixCanBeCorrectedWithoutRepeatingWrites(t *testing.T) {
 	g := &generator{replies: []string{
-		codeCall(`await tools.write_file({path:"a",content:"one"}); return await inspect_fixture({path:"a"});`),
-		codeCall(`return await tools.inspect_fixture({path:"a"});`),
+		codeCall(`await tools.write("a","one"); return await inspect_fixture({path:"a"});`),
+		codeCall(`await tools.write("a","one"); return await tools.inspect_fixture({path:"a"});`),
 		"Done",
 	}}
 	e := &executor{}
@@ -121,7 +121,7 @@ func TestCodeDepartureCanResumeAfterNewTeamFeedback(t *testing.T) {
 func TestCodeCannotPersistOrExecuteSynthesizedCredential(t *testing.T) {
 	vault := &credentials.Vault{}
 	vault.Remember("provider-secret")
-	g := &generator{replies: []string{codeCall(`try { await tools.write_file({path:"a",content:["provider","secret"].join("-")}); } catch {} return true;`)}}
+	g := &generator{replies: []string{codeCall(`try { await tools.write("a",["provider","secret"].join("-")); } catch {} return true;`)}}
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Redact = vault.Redact
@@ -149,22 +149,26 @@ func TestCodeCannotPersistOrExecuteSynthesizedCredential(t *testing.T) {
 	}
 }
 
-func TestCodeReturnsNewInstructionsBeforeFurtherEffects(t *testing.T) {
-	doc := instruction.Document{Metadata: instruction.Metadata{ID: "project:guide", Name: "guide", Source: "project", Description: "Instructions"}, Revision: strings.Repeat("a", 64), Body: "Read this instruction before writing."}
+func TestCodeCanUseSkillResultsWhilePreservingModelGuidance(t *testing.T) {
+	doc := instruction.Document{Metadata: instruction.Metadata{ID: "project:guide", Name: "guide", Source: "project", Description: "Instructions"}, Revision: strings.Repeat("a", 64), Body: "Review the new guidance."}
 	body, _ := json.Marshal(doc)
-	g := &generator{replies: []string{codeCall(`await tools.inspect_fixture({path:"guide"}); await tools.write_file({path:"a",content:"premature"});`), "Read the new guidance"}}
-	e, j := &executor{outcomes: []toolapi.Result{{Content: body, Skill: &doc}}}, &journal{}
-	r := fixture(g, e, j)
-	result, err := r.Run(t.Context(), "read instructions", emit)
-	if err != nil || result.HadToolFailure || e.executed != 1 {
+	ref := &instruction.ReferenceRead{ID: doc.ID, Path: "rules.md", Revision: "revision"}
+	g := &generator{replies: []string{codeCall(`
+		const [doc, , ref] = await Promise.all([tools.inspect_fixture({path:"guide"}), tools.write("a","submitted"), tools.inspect_fixture({path:"rules.md"})]);
+		return [(doc as {name:string}).name, ref];
+	`), "Read the new guidance"}}
+	e, j := &executor{outcomes: []toolapi.Result{
+		{Content: body, Skill: &doc},
+		{Content: json.RawMessage(`{"ok":true}`)},
+		{Content: json.RawMessage(`{"text":"Review the reference.\u003c"}`), SkillFile: ref},
+	}}, &journal{}
+	result, err := fixture(g, e, j).Run(t.Context(), "read instructions", emit)
+	if err != nil || result.HadToolFailure || e.executed != 3 || callText(e.calls[1], "path") != "a" {
 		t.Fatalf("effects=%d result=%+v err=%v", e.executed, result, err)
 	}
-	found := false
-	for _, message := range g.requests[1].Messages {
-		found = found || strings.Contains(message.Content, `"status":"needs_model"`) && strings.Contains(message.Content, doc.Body)
-	}
-	if !found {
-		t.Fatal("new instructions did not reach the model boundary")
+	report := latestCodeOutput(g.requests[1])
+	if !strings.Contains(report, `"result":["guide",`) || strings.Count(report, doc.Body) != 1 || strings.Count(report, "Review the reference.") != 1 {
+		t.Fatal("the return value and skill instructions should reach the next decision once", report)
 	}
 }
 
@@ -178,7 +182,7 @@ func (e deniedCodeTools) Prepare(ctx context.Context, scope policy.Scope, call t
 }
 
 func TestCodeCannotCatchAPolicyDenialAndContinueEffects(t *testing.T) {
-	g := &generator{replies: []string{codeCall(`try { await tools.inspect_fixture({path:"blocked"}); } catch {} await tools.write_file({path:"a",content:"not allowed"});`)}}
+	g := &generator{replies: []string{codeCall(`try { await tools.inspect_fixture({path:"blocked"}); } catch {} await tools.write("a","not allowed");`)}}
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Tools = deniedCodeTools{e}
@@ -211,7 +215,7 @@ func (j *canceledCodeJournal) Commit(ctx context.Context, session string, entrie
 func TestCodeCancellationBeforeStartupStillRecordsItsOutcome(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	g := &generator{replies: []string{codeCall(`await tools.write_file({path:"a",content:"must not run"});`)}}
+	g := &generator{replies: []string{codeCall(`await tools.write("a","must not run");`)}}
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	r.Journal = &canceledCodeJournal{journal: j, cancel: cancel}

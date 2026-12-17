@@ -17,21 +17,15 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-const maxArgumentCorrections = 2
-
-func (s *execution) rejectInvalidCalls(ctx context.Context, reply modelapi.Response, problems []error, corrections int) error {
-	var first string
-	for i, problem := range problems {
-		if problem != nil {
-			first = fmt.Sprintf("%s (%s): %v", reply.Calls[i].Name, reply.Calls[i].ID, problem)
-			break
-		}
-	}
-	if err := s.returnToolFeedback(ctx, reply, first, problems); err != nil {
+func (s *execution) rejectInvalidCall(ctx context.Context, reply modelapi.Response, problem error) error {
+	call := reply.Calls[0]
+	detail := fmt.Sprintf("%s: %v", call.Name, problem)
+	if err := s.returnToolFeedback(ctx, reply, detail, problem); err != nil {
 		return err
 	}
-	if corrections >= maxArgumentCorrections {
-		return faults.New(diagcatalog.FailedPrecondition, diagcatalog.RunToolArgumentCorrectionExhausted, maxArgumentCorrections, s.runner.Redact(first))
+	signature := callSignature(call.Name, call.Arguments, []byte(problem.Error()))
+	if s.repeated(signature) >= repeatLimit {
+		return faults.New(diagcatalog.FailedPrecondition, diagcatalog.RunRepeatedInvalidCall, s.runner.Redact(detail))
 	}
 	if s.usage.ModelCalls >= s.limits.MaxModelCalls {
 		// The decision loop owns budget termination. There is no retry to announce.
@@ -40,7 +34,7 @@ func (s *execution) rejectInvalidCalls(ctx context.Context, reply modelapi.Respo
 	return s.emit(runrecord.Event{Kind: "retry", Text: diagcatalog.Text(diagcatalog.RunRetryInvalidToolCall)})
 }
 
-func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Response, detail string, problems []error) error {
+func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Response, detail string, problem error) error {
 	calls := append([]toolapi.Call(nil), reply.Calls...)
 	if len(calls) == 0 || len(calls) > toolapi.MaxCalls {
 		return faults.Errorf(diagcatalog.RunInvalidNativeCallCount)
@@ -58,16 +52,16 @@ func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Respo
 	receipts := make([]runrecord.EventReference, len(calls))
 	for i, call := range calls {
 		feedback := detail
-		var field string
-		if problems != nil {
-			if problem := problems[i]; problem != nil {
-				feedback = problem.Error()
-				var invalid *toolapi.ArgumentError
-				if errors.As(problem, &invalid) {
-					field = invalid.Name
-				}
-			} else {
-				feedback = "Skipped because another call in this batch had invalid arguments. Nothing in this batch executed."
+		kind := "tool_skipped"
+		var field, expected, actual string
+		// Report one rejected decision and pair every unexecuted call with its reason.
+		if problem != nil && i == 0 {
+			kind = "tool_failed"
+			s.result.HadToolFailure = true
+			feedback = problem.Error()
+			var invalid *toolapi.ArgumentError
+			if errors.As(problem, &invalid) {
+				field, expected, actual = invalid.Name, invalid.Expected, invalid.Actual
 			}
 		}
 		feedback = s.runner.Redact(feedback)
@@ -75,17 +69,21 @@ func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Respo
 			CallID   string `json:"call_id"`
 			Tool     string `json:"tool"`
 			Field    string `json:"field,omitempty"`
+			Expected string `json:"expected,omitempty"`
+			Actual   string `json:"actual,omitempty"`
 			Feedback string `json:"feedback"`
 			Executed bool   `json:"executed"`
-		}{CallID: call.ID, Tool: call.Name, Field: field, Feedback: feedback})
+		}{CallID: call.ID, Tool: call.Name, Field: s.runner.Redact(field), Expected: s.runner.Redact(expected), Actual: actual, Feedback: feedback})
 		if err != nil {
 			return err
 		}
 		message := modelapi.Message{Role: "tool", Content: string(body), ToolCallID: call.ID, ToolName: call.Name}
-		events[i] = runrecord.Event{Kind: "tool_failed", Text: "Not executed: " + feedback, CallID: call.ID, Call: &calls[i], Output: body}
+		events[i] = runrecord.Event{Kind: kind, Text: "Not executed: " + feedback, CallID: call.ID, Call: &calls[i], Output: body}
+		if kind == "tool_failed" {
+			events[i].ErrorCode = diagcatalog.InvalidArgument
+		}
 		records = append(records, runrecord.Entry{Message: &message}, runrecord.Entry{Event: &events[i], Receipt: &receipts[i]})
 	}
-	s.result.HadToolFailure = true
 	s.checkpoint.Observation = s.runner.Redact(detail)
 	checkpoint, err := s.checkpointEvent()
 	if err != nil {

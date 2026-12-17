@@ -1,6 +1,6 @@
 //go:build !tui && !server
 
-// Purpose: Exercise two real parallel command executions through the embedded UI's full event and history path.
+// Purpose: Exercise completed and skipped parallel calls through the embedded UI and history.
 // Pattern: Deterministic native-call provider fixture.
 // Usage: uiProvider routes PARALLEL_FIXTURE generations here.
 // Related: cmd/meca/ui_provider_test.go, webui/e2e/tools/tool-batches.spec.ts.
@@ -13,16 +13,15 @@ import (
 	"strings"
 )
 
-func uiParallelReply(w http.ResponseWriter, completed bool) {
+func uiParallelReply(w http.ResponseWriter, completed, skip bool) {
 	delta, finish := map[string]any{}, "stop"
 	if completed {
 		delta["content"] = "Parallel fixtures inspected."
 	} else {
 		finish = "tool_calls"
-		calls := []string{}
-		for _, command := range []string{"printf parallel-first", "printf parallel-second"} {
-			arguments, _ := json.Marshal(map[string]string{"reason": "Run fixture check", "command": command})
-			calls = append(calls, "tools.execute_command("+string(arguments)+")")
+		calls := []string{`tools.shell("printf parallel-first; exit 7")`, `tools.shell("printf parallel-second")`}
+		if skip {
+			calls = []string{`tools.edit("missing","a","b")`, `tools.write("other","blocked")`}
 		}
 		code, _ := json.Marshal(map[string]string{"code": "return await Promise.all([" + strings.Join(calls, ",") + "]);"})
 		delta["tool_calls"] = []any{map[string]any{"index": 0, "id": "parallel-code", "type": "function", "function": map[string]string{"name": "codemode", "arguments": string(code)}}}

@@ -13,11 +13,16 @@ import (
 )
 
 func TestNativeArgumentCorrectionReturnsPairedFailure(t *testing.T) {
-	g := &generator{replies: []string{nativeCall("inspect_fixture", map[string]any{"path": 12}), nativeCall("inspect_fixture", map[string]any{"path": "file.txt"}), "Inspected"}}
+	g := &generator{replies: []string{codeCall(`return await tools.inspect_fixture(JSON.parse('{"path":12}'))`), nativeCall("inspect_fixture", nil), nativeCall("inspect_fixture", map[string]any{"path": false}), nativeCall("inspect_fixture", map[string]any{"path": "file.txt"}), "Inspected"}}
 	e, j := &executor{}, &journal{}
 	result, err := fixture(g, e, j).Run(context.Background(), "Read file.txt", emit)
-	if err != nil || result.Status != runrecord.Answered || e.prepared != 1 || len(g.requests) != 3 {
+	if err != nil || result.Status != runrecord.Answered || e.prepared != 1 || len(g.requests) != 5 {
 		t.Fatalf("result=%+v prepared=%d err=%v", result, e.prepared, err)
+	}
+	for _, event := range j.events {
+		if event.Kind == "tool_failed" && event.ErrorCode != "invalid_argument" {
+			t.Fatalf("rejected arguments reported as %q", event.ErrorCode)
+		}
 	}
 	found := false
 	for _, message := range g.requests[1].Messages {

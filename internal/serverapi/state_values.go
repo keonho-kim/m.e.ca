@@ -23,11 +23,11 @@ func wireUsage(u *model.TokenUsage) *v1.Usage {
 	if u == nil {
 		return nil
 	}
-	return &v1.Usage{CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, Input: u.Input, Output: u.Output, Cost: u.Cost, CostPartial: u.CostPartial}
+	return &v1.Usage{SessionTps: u.SessionTPS(), CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, Input: u.Input, Output: u.Output, Cost: u.Cost, CostPartial: u.CostPartial}
 }
 
 func wireStatistics(s record.Statistics) *v1.Statistics {
 	return &v1.Statistics{Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis,
 		CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions, ActiveMillis: s.ActiveMillis,
-		Tps: s.TPS, FirstOutputMillis: s.FirstOutputMillis, Usage: wireUsage(s.Usage), SessionUsage: wireUsage(s.SessionUsage)}
+		Tps: s.TPS, ThroughputTps: s.ThroughputTPS, AverageTps: s.AverageTPS, ActiveCalls: int32(s.ActiveCalls), PendingUsage: int32(s.PendingUsage), FirstOutputMillis: s.FirstOutputMillis, Usage: wireUsage(s.Usage), SessionUsage: wireUsage(s.SessionUsage)}
 }

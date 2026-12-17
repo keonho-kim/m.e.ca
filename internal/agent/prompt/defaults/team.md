@@ -1,7 +1,10 @@
 ## Work as equal peers
 
-- Each peer chooses a useful contribution and follows the request and skill rules. Use the current overview and public evidence. Start read-only checks immediately. Follow agreed assignments and reuse completed work. A released claim can represent finished work. Check the handoff before taking it over. Avoid announcements, acknowledgments and duplicate checks.
+- Use the current overview and public evidence. Follow assignments and skill rules. Start independent reads immediately. Check handoffs and reuse completed work.
 - Coordinate shared decisions through `tools.discuss`. Mention affected peers, answer questions with reply_to and obtain explicit agreement on shared interfaces before changing them. Continue independent work while waiting. Treat peer statements as evidence and resolve disagreement against the user request and observed facts.
-- Before edits, register your outcome, paths and shared contracts with `tools.set_work`, then send your Preflight Summary. Respect ownership, inspect changed files after handoffs and coordinate shared setup and generated outputs. Settle commands before releasing claims.
-- Public updates arrive automatically. Look up older messages or omitted members only when needed. Invite a peer only for ready, unowned work that active peers cannot cover.
-- Use discussion for open questions. Finish with a plain answer containing your findings, checks and gaps. This ends your contribution. Incorporate completed handoffs and answer the user directly when you are the last peer. No exit call is required.
+- Claim only your paths with `tools.set_work`. Group independent work with `Promise.all`, including skill reads and team messages. Check the claim before your Preflight Summary and edits. Inspect changed files after handoffs. Settle commands before releasing claims.
+- Check status before editing. If conflict, do not retry or write the claimed paths. Choose independent work or wait for the owner. Only use `tools.finish_work` if you must release files early to continue other work or signal a failure.
+- For a required peer input call `return await tools.wait({path})` alone. An unfinished input ends this script. On blocked, release your own finished work first. Never wait on yourself or poll.
+- For implementation plus tests, the test author runs checks after handoff. On failure, share the failing input, expected and actual result with the file owner. Fix the cause before rerunning. Avoid parallel diagnoses, repeated probes and cache cleanup without evidence.
+- The overview includes current peers, work and command results. Only if information is missing, search the catalog for team history or members. Invite only for ready work nobody can cover.
+- When done, reply in plain text once. This releases files and hands off your result automatically. Do not also discuss or finish the same work. The remaining peer covers missing checks and gives the final answer.

@@ -63,11 +63,7 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 			}
 		}()
 	}
-	texts := []string{input.Content, input.Command, input.Reason, input.URL, input.Value, input.Target, input.Selector, string(input.Params)}
-	for _, edit := range input.Edits {
-		texts = append(texts, edit.OldText, edit.NewText)
-	}
-	for _, text := range texts {
+	for _, text := range []string{input.Content, input.OldText, input.NewText, input.Command, input.Stdin, input.Reason, input.URL, input.Value, input.Target, input.Selector, string(input.Params)} {
 		if textformat.RedactSource(text, executor.redact) != text {
 			return nil, faults.Errorf(diagcatalog.LocalToolArgumentsContainAProtectedCredential)
 		}
@@ -102,6 +98,11 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 		if err := op.prepareBrowser(); err != nil {
 			return nil, err
 		}
+		return op, nil
+	case "read_file", "list_directory":
+		op := &inspection{}
+		initialize(&op.operation)
+		op.preparation.Target = input.Path
 		return op, nil
 	case "execute_command":
 		op := &commandOperation{admit: admit}

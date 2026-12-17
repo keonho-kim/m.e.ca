@@ -129,3 +129,32 @@ func TestWorkAnswerStillNotifiesItsQuestionerWithoutChangingContract(t *testing.
 		t.Fatal("unchanged contract suppressed a direct answer", err)
 	}
 }
+
+func TestReleaseAndAnswerShareOneHandoff(t *testing.T) {
+	for _, status := range []string{"ready", "failed"} {
+		r := testRoom(t)
+		a, b := &Peer{ID: "Hana", room: r}, &Peer{ID: "Ren", room: r}
+		if _, err := a.SetWork("Build", []string{"/project/api"}, "", 0); err != nil {
+			t.Fatal(err)
+		}
+		b.Inbox(r.ctx)
+		b.BeginDecision()
+		if _, err := a.SetWork("Result", nil, "", 0, WorkPlan{Finish: status}); err != nil {
+			t.Fatal(err)
+		}
+		batch, err := b.Inbox(r.ctx)
+		if err != nil || len(batch.Messages) == 0 || batch.Reconsider != (status == "failed") {
+			t.Fatalf("%s release: %+v %v", status, batch, err)
+		}
+		if status == "failed" {
+			continue
+		}
+		b.BeginDecision()
+		if again, err := a.AfterAnswer(r.ctx, "Result"); again || err != nil {
+			t.Fatal(again, err)
+		}
+		if again, err := b.AfterAnswer(r.ctx, "Reviewed"); again || err != nil {
+			t.Fatal("reviewed release prompted again", again, err)
+		}
+	}
+}

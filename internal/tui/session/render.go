@@ -53,13 +53,18 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
-	if a.keyHelp {
-		a.renderHelp(w, h)
-		a.screen.Show()
-		return
-	}
 	if a.configPanel != nil {
-		a.renderConfig(w, h)
+		// Always leave three rows for the mode choices, even at 12x4.
+		if a.configPanel.details == nil && h == 4 {
+			a.renderConfig(w, 3)
+			view.LayoutKeymap(a.shortcuts(), w, 1).Draw(a.screen, 3)
+			a.footerRows = 1
+		} else {
+			footer := view.LayoutFooter(a.shortcuts(), w, h-1)
+			a.footerRows = footer.Rows()
+			a.renderConfig(w, h-a.footerRows)
+			footer.Draw(a.screen, view.Status{Language: a.language, Model: a.footerModel()}, h-a.footerRows)
+		}
 		a.screen.Show()
 		return
 	}

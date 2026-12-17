@@ -28,6 +28,9 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 	s.observeRepetition(v, content, outcome.Failure)
 	state := s.code
 	if state != nil {
+		if !outcome.Failed && cause == nil {
+			state.completed++
+		}
 		if toolapi.IsPagedObservation(v.call.Name) {
 			state.transient = true
 		} else {
@@ -74,7 +77,7 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 			}
 		}
 		if outcome.Failure != nil && outcome.Failure.Code == diag.InstructionChanged {
-			state.boundary = true
+			state.steered = true
 		}
 	}
 	if cause != nil || outcome.Failed {
@@ -116,8 +119,14 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 			}
 		}
 	}
-	if state != nil && (outcome.Skill != nil || outcome.SkillFile != nil || len(outcome.Images) != 0 || outcome.Depart) {
-		state.boundary = true
+	if state != nil && (outcome.Await != nil || outcome.Skill != nil || outcome.SkillFile != nil || len(outcome.Images) != 0 || outcome.Depart) {
+		if outcome.Await != nil {
+			state.await = outcome.Await
+			state.awaitIndex = len(state.observations)
+		}
+		if outcome.Skill != nil || outcome.SkillFile != nil {
+			state.skillBytes += len(content)
+		}
 		state.observations = append(state.observations, codeObservation{Tool: v.call.Name, Value: content, Source: outcome.Source})
 		state.images = append(state.images, outcome.Images...)
 	} else if state != nil {

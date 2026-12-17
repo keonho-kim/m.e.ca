@@ -59,7 +59,7 @@ func TestSkillPathHonorsDirectoryScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, scope := range []policy.Scope{policy.Directory, policy.System} {
-		body, err := json.Marshal(map[string]string{"path": dir})
+		body, err := json.Marshal(map[string]string{"skill": dir})
 		if err != nil {
 			t.Fatal(err)
 		}

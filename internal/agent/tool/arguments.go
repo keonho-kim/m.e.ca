@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -21,12 +23,44 @@ import (
 
 // ArgumentError identifies a declared field that needs correction.
 type ArgumentError struct {
-	Name  string
-	cause error
+	Name, Expected, Actual string
+	cause                  error
 }
 
 func (e *ArgumentError) Error() string { return e.cause.Error() }
 func (e *ArgumentError) Unwrap() error { return e.cause }
+
+// Describe rejected data without returning field values or echoing credentials.
+func invalidField(p Parameter, raw []byte, cause error) *ArgumentError {
+	var inner *ArgumentError
+	if errors.As(cause, &inner) {
+		return &ArgumentError{Name: p.Name + "." + inner.Name, Expected: inner.Expected, Actual: inner.Actual, cause: cause}
+	}
+	e := &ArgumentError{Name: p.Name, Expected: string(p.Kind), Actual: "missing", cause: cause}
+	switch p.Kind {
+	case Text, LiteralPath, SingleLineText:
+		e.Expected = "string"
+		if !p.AllowEmpty {
+			e.Expected = "nonblank string"
+		}
+		if p.Kind == SingleLineText {
+			e.Expected += fmt.Sprintf(", single line, max %d characters", p.Max)
+		} else if p.MaxBytes < MaxArgumentsBytes {
+			e.Expected += fmt.Sprintf(", max %d UTF-8 bytes", p.MaxBytes)
+		}
+	case ObjectList, TextList, IntegerList:
+		e.Expected = fmt.Sprintf("%s, %d..%d items", p.Kind, p.MinimumItems(), p.Max)
+	case Integer:
+		e.Expected = fmt.Sprintf("integer, 0..%d", p.Max)
+	}
+	if len(p.Values) > 0 {
+		e.Expected = strings.Join(p.Values, " | ")
+	}
+	if len(raw) > 0 {
+		e.Actual = jsontext.Value(raw).Kind().String()
+	}
+	return e
+}
 
 // Values contains only declared fields, decoded once and owned by the caller.
 type Values map[string]any
@@ -67,7 +101,7 @@ func decodeObject(definition *Definition, body json.RawMessage) (Values, error) 
 		}
 		i := slices.IndexFunc(definition.Parameters, func(p Parameter) bool { return p.Name == key })
 		if i < 0 {
-			return nil, faults.Errorf(diagcatalog.ToolUnexpectedArgument, definition.Name, key)
+			return nil, &ArgumentError{Name: key, Expected: "omit undeclared field", Actual: "present", cause: faults.Errorf(diagcatalog.ToolUnexpectedArgument, definition.Name, key)}
 		}
 		raw, err := decoder.ReadValue()
 		if err != nil {
@@ -75,7 +109,7 @@ func decodeObject(definition *Definition, body json.RawMessage) (Values, error) 
 		}
 		value, err := validateValue(definition.Parameters[i], json.RawMessage(raw))
 		if err != nil {
-			return nil, &ArgumentError{Name: key, cause: err}
+			return nil, invalidField(definition.Parameters[i], raw, err)
 		}
 		fields[key] = value
 	}
@@ -90,7 +124,7 @@ func decodeObject(definition *Definition, body json.RawMessage) (Values, error) 
 	}
 	for _, p := range definition.Parameters {
 		if _, ok := fields[p.Name]; !ok && p.Required {
-			return nil, &ArgumentError{Name: p.Name, cause: faults.Errorf(diagcatalog.ToolMissingArgument, p.Name)}
+			return nil, invalidField(p, nil, faults.Errorf(diagcatalog.ToolMissingArgument, p.Name))
 		}
 	}
 	return fields, nil
@@ -112,6 +146,18 @@ func validateValue(p Parameter, value json.RawMessage) (any, error) {
 			return nil, faults.Errorf(diagcatalog.ToolRequiresAnIntegerFromTo, p.Name, p.Max)
 		}
 		return number, nil
+	}
+	if p.Kind == IntegerList {
+		var list []int64
+		if err := json.Unmarshal(value, &list); err != nil || len(list) < p.MinimumItems() || len(list) > p.Max {
+			return nil, faults.Errorf(diagcatalog.ToolInvalidReferences, p.Name, p.Max)
+		}
+		for _, n := range list {
+			if n < 1 || n > 1<<53-1 {
+				return nil, faults.Errorf(diagcatalog.ToolInvalidReferences, p.Name, p.Max)
+			}
+		}
+		return list, nil
 	}
 	if p.Kind == ObjectList {
 		decoder := jsontext.NewDecoder(bytes.NewBuffer(value), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))

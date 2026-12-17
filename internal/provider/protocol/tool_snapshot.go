@@ -12,8 +12,8 @@ import (
 	"github.com/keonho-kim/meca/internal/provider/protocol/claude"
 	"github.com/keonho-kim/meca/internal/provider/protocol/gemini"
 	"github.com/keonho-kim/meca/internal/provider/protocol/native"
-	"github.com/keonho-kim/meca/internal/provider/protocol/responses"
 
+	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/provider/connection"
 )
@@ -50,13 +50,13 @@ func (e *Encoder) EncodedTools(kind connection.ProviderKind, definitions []toola
 	case kind == connection.Gemini:
 		value = gemini.Tools(definitions)
 	case connection.UsesResponses(kind):
-		body := responses.Header("", 0, "", nil, definitions)
-		if kind == connection.OpenAI {
-			for _, tool := range body.Tools {
-				tool["strict"] = false
-			}
+		var model string
+		if e != nil {
+			model = e.model
 		}
-		value = body.Tools
+		value = responseHeader(kind, modelapi.Request{ModelID: model, Tools: definitions}, Controls{OmitThinkingSummary: true}).Tools
+	case kind == connection.OpenRouter:
+		value = native.RouterTools(definitions)
 	default:
 		value = native.Tools(definitions)
 	}

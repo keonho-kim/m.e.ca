@@ -1,7 +1,5 @@
 {
-  "Clear after cursor": {"other": "カーソル以降を削除"},
-  "Delete word": {"other": "単語を削除"},
-  "Shortcuts": {"other": "キー操作"},
+  "Skipped": {"other": "スキップ"},
   "Cancel lookup": {"other": "検索を取消"},
   "Edit queue": {"other": "予約を編集"},
   "Browse queue": {"other": "予約を選択"},

@@ -89,8 +89,11 @@ function assignments(rows: unknown, replace = true) {
         Number(row.sourceTask) > 48)
     )
       throw failure('invalid_response');
-    text(row.title, 8192);
-    for (const key of ['id', 'time', 'updated', 'tool', 'progress', 'phase', 'status', 'mode'])
+    // The stream and snapshot transports bound the payload. Preserve the original text.
+    for (const field of [row.title, row.progress]) {
+      if (field !== undefined && typeof field !== 'string') throw failure('invalid_response');
+    }
+    for (const key of ['id', 'time', 'updated', 'tool', 'phase', 'status', 'mode'])
       text(row[key], 256);
   }
 }

@@ -150,7 +150,7 @@ func (s *Store) timeline(ctx context.Context, session string, before int64, limi
 
 func terminalTool(kind string) bool {
 	switch kind {
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "tool_skipped", "command_finished":
 		return true
 	}
 	return false

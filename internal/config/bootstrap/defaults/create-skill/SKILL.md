@@ -37,6 +37,6 @@ Report actionable defects with file locations, observed consequences and support
 ## Verify through MECA
 
 - Use supplied IDs with `tools.load_skill`. Discover missing or changed skills with `tools.list_skills`. Metadata alone does not supply instructions.
-- Load the completed skill through `codemode` with `await tools.load_skill({path: "<skill-directory>"})`. Use its returned ID with `tools.read_skill_file({id, path})` for skill-root-relative resources. Resolve links from the containing document. Instruction reads return `needs_model`; inspect them before dependent work.
+- Load the completed skill through `codemode` with `await tools.load_skill("./<skill-directory>")`. Use its returned ID with `tools.read_skill_file(id, path)` for skill-root-relative resources. Resolve links from the containing document. Review the returned instructions before dependent work.
 - Check metadata, description, source and needed links through the existing readers. If `skills-ref` is installed, its validator is optional. Exercise a representative request to confirm the guidance helps produce the intended result.
-- `!skills` previews skills; `#<name>` explicitly invokes one. These are MECA conventions. Run scripts only when the task needs their effects, using `tools.execute_command`. Report paths, actual checks and remaining limitations.
+- `!skills` previews skills; `#<name>` explicitly invokes one. These are MECA conventions. Run scripts only when the task needs their effects, using `tools.shell(command)`. Report paths, actual checks and remaining limitations.

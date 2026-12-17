@@ -6,7 +6,7 @@ package team
 
 import (
 	"context"
-
+	"encoding/json"
 	"sync/atomic"
 
 	agentteam "github.com/keonho-kim/meca/internal/agent/team"
@@ -64,27 +64,69 @@ func (op *coordinationOperation) Execute(ctx context.Context) (toolapi.Result, e
 		result, err := resultfmt.Encode(map[string]int64{"sequence": sequence}, "Published to the team")
 		result.Source = &source.Public{Sequence: sequence, Author: e.Peer.ID, Kind: "team_discussion"}
 		return result, err
+	case "finish_work":
+		if e.Local.ActiveCommand() != "" {
+			return toolapi.Result{}, faults.Errorf(diagcatalog.TeamWaitRunning)
+		}
+		summary := op.input.Summary
+		if summary == "" {
+			summary = "Work " + op.input.Finish
+		}
+		before := e.Peer.WorkSequence()
+		work, err := e.Peer.SetWork(summary, nil, "", 0, agentteam.WorkPlan{Finish: op.input.Finish})
+		if err != nil {
+			return toolapi.Result{}, err
+		}
+		return resultfmt.Encode(map[string]any{"status": op.input.Finish, "changed": before != 0, "sequence": work.Sequence}, summary)
+	case "wait":
+		if e.Local.ActiveCommand() != "" {
+			return toolapi.Result{}, faults.Errorf(diagcatalog.TeamWaitRunning)
+		}
+		path := op.input.Path
+		if path != "" {
+			paths, err := e.canonicalPaths([]string{path}, false)
+			if err != nil {
+				return toolapi.Result{}, err
+			}
+			path = paths[0]
+		}
+		target := e.Peer.WaitTarget(op.input.WorkRef, op.input.WaitMember, path)
+		if target.Status != "" {
+			return resultfmt.Encode(target, target.Status)
+		}
+		return op.wait([]int64{target.Sequence}, target.Sequence)
 	case "set_work":
 		paths, err := e.canonicalPaths(op.input.Paths, true)
 		if err != nil {
 			return toolapi.Result{}, err
 		}
-		if !e.Peer.HasWorkPaths(paths) {
+		if len(op.input.DependsOn) > 0 || !e.Peer.HasWorkPaths(paths) {
 			if e.Local.ActiveCommand() != "" {
 				return toolapi.Result{}, faults.Errorf(diagcatalog.TeamSettleYourActiveCommandsBeforeChangingOr)
 			}
 		}
-		work, err := e.Peer.SetWork(op.input.Summary, paths, op.input.Contract, op.input.ReplyTo, op.input.Domains...)
+		plan := agentteam.WorkPlan{Domains: op.input.Domains, DependsOn: op.input.DependsOn}
+		work, err := e.Peer.SetWork(op.input.Summary, paths, op.input.Contract, op.input.ReplyTo, plan)
 		if err != nil {
+			if work.Member != "" {
+				return resultfmt.Encode(map[string]any{"status": "conflict", "next": "Do not write or retry these paths. Work on independent files or wait for the owner.", "owner": work.Member, "paths": work.Paths, "sequence": work.Sequence, "work_revision": work.Revision}, "Work already claimed by "+work.Member)
+			}
 			return toolapi.Result{}, err
 		}
 		result, err := resultfmt.Encode(struct {
+			Status   string              `json:"status"`
 			Member   string              `json:"member_name"`
 			Paths    []string            `json:"paths"`
 			Sequence int64               `json:"sequence"`
 			Revision uint64              `json:"work_revision"`
 			Domains  []source.WorkDomain `json:"domains,omitzero"`
-		}{work.Member, work.Paths, work.Sequence, work.Revision, work.Domains}, "Team contribution updated")
+		}{"acquired", work.Member, work.Paths, work.Sequence, work.Revision, work.Domains}, "Team contribution updated")
+		if err == nil && len(plan.DependsOn) > 0 {
+			wait, waitErr := op.wait(plan.DependsOn, work.Sequence)
+			if waitErr != nil || wait.Await != nil || wait.Summary != "ready" {
+				return wait, waitErr
+			}
+		}
 		result.Source = &source.Public{Sequence: work.Sequence, Author: e.Peer.ID, Kind: "team_work"}
 		return result, err
 	case "leave_team":
@@ -105,4 +147,27 @@ func (op *coordinationOperation) Execute(ctx context.Context) (toolapi.Result, e
 		return result, err
 	}
 	return toolapi.Result{}, faults.Errorf(diagcatalog.CatalogUnknownCooperativeTool)
+}
+
+func (op *coordinationOperation) wait(refs []int64, sequence int64) (toolapi.Result, error) {
+	state, resume, err := op.executor.Peer.WaitFor(refs)
+	if err != nil {
+		return toolapi.Result{}, err
+	}
+	response := struct {
+		Status   string `json:"status"`
+		Sequence int64  `json:"sequence"`
+	}{state, sequence}
+	result, err := resultfmt.Encode(response, state)
+	if resume != nil {
+		result.Await = func(ctx context.Context) (json.RawMessage, error) {
+			status, err := resume(ctx)
+			if err != nil {
+				return nil, err
+			}
+			response.Status = status
+			return json.Marshal(response)
+		}
+	}
+	return result, err
 }

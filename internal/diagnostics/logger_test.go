@@ -22,7 +22,7 @@ func TestSafeStructuredFieldsAndContextRedaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := WithRedactor(withLogger(context.Background(), sink.logger()), func(s string) string { return strings.ReplaceAll(s, "canary-credential", "[redacted]") })
-	logger(ctx).InfoContext(ctx, "request_finished", "task_id", "canary-credential", "authorization", "never-store-this", "status", "answered")
+	logger(ctx).InfoContext(ctx, "request_finished", "task_id", "canary-credential", "authorization", "never-store-this", "status", "answered", "outcome", "process_nonzero", "exit_code", 1, "stderr", "never-store-this")
 	if err := sink.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestSafeStructuredFieldsAndContextRedaction(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(output.Bytes()), &record); err != nil {
 		t.Fatal(err)
 	}
-	if record["task_id"] != "[redacted]" || record["status"] != "answered" {
+	if record["task_id"] != "[redacted]" || record["status"] != "answered" || record["outcome"] != "process_nonzero" || record["exit_code"] != float64(1) {
 		t.Fatal(record)
 	}
 }

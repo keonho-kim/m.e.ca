@@ -26,7 +26,7 @@ func (a *app) pasteBoundary(start bool) {
 		a.paste = true
 		a.pasted = pasteInput{}
 		switch {
-		case a.keyHelp || a.configPanel != nil || a.page == "chat" && a.team.hud.BoardFocused():
+		case a.configPanel != nil || a.page == "chat" && a.team.hud.BoardFocused():
 			return
 		case a.question != nil:
 			a.pasted.editor, a.pasted.singleLine = &a.question.editor, true

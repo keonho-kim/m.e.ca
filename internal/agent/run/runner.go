@@ -43,6 +43,7 @@ type Runner struct {
 	DiscoverSkills           func(context.Context) string
 	SharedCatalog            *SharedCatalog
 	SkillReads               []instruction.Document
+	Delegated                bool
 	HideThinking             bool
 	ImageInput               bool
 	Resume                   bool

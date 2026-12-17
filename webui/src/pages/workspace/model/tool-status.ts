@@ -16,15 +16,11 @@ export function terminalTool(event: EventJson) {
     'TOOL_PHASE_SKIPPED',
   ].includes(toolPhase(event));
 }
-export function toolStatus(event: EventJson): ChatToolCallStatus {
+export function toolStatus(event: EventJson): ChatToolCallStatus | 'skipped' {
   const phase = toolPhase(event);
   if (phase === 'TOOL_PHASE_RUNNING') return 'running';
-  if (
-    phase === 'TOOL_PHASE_FAILED' ||
-    phase === 'TOOL_PHASE_INTERRUPTED' ||
-    phase === 'TOOL_PHASE_SKIPPED'
-  )
-    return 'error';
+  if (phase === 'TOOL_PHASE_SKIPPED') return 'skipped';
+  if (phase === 'TOOL_PHASE_FAILED' || phase === 'TOOL_PHASE_INTERRUPTED') return 'error';
   if (phase === 'TOOL_PHASE_SUCCEEDED') return 'complete';
   return 'pending';
 }

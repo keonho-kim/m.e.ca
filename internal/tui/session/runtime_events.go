@@ -55,7 +55,7 @@ func (a *app) receiveRuntime(e *runrecord.Event) {
 		a.startToolActivity(e)
 		a.status = ""
 		return
-	case "tool_succeeded", "tool_failed", "tool_interrupted", "command_finished":
+	case "tool_succeeded", "tool_failed", "tool_interrupted", "tool_skipped", "command_finished":
 		a.finishToolActivity(e)
 		a.status = ""
 		for _, block := range (transcript.Formatter{Language: a.language, Redact: a.opts.Vault.Redact}).Event(*e) {

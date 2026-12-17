@@ -6,10 +6,9 @@ package team
 
 import (
 	"github.com/keonho-kim/meca/internal/agent/team/channel"
-	"github.com/keonho-kim/meca/internal/agent/team/contribution"
 )
 
-func (r *Room) needsAttentionLocked(value channel.Message, member string, work *contribution.Scope) bool {
+func (r *Room) needsAttentionLocked(value channel.Message, member string, effect publicEffect) bool {
 	if !value.Attention(member) {
 		return false
 	}
@@ -17,7 +16,12 @@ func (r *Room) needsAttentionLocked(value channel.Message, member string, work *
 		return true
 	}
 	if value.Declaration && value.Note != nil && value.Note.Work != nil {
-		if work != nil {
+		// Releasing ready files wakes waiters via settleLocked. A final answer
+		// still carries the handoff. Never defer an explicit failure or reply.
+		if effect.plan != nil && effect.plan.Finish != "" {
+			return effect.plan.Finish == "failed"
+		}
+		if work := effect.work; work != nil {
 			if r.work.SameCoordination(*work) {
 				return false
 			}

@@ -23,6 +23,8 @@ import (
 )
 
 type participant struct {
+	waiting           []int64
+	workID            int64
 	member            identity.Member
 	invited           source.WorkDomain
 	invitationID      uint64
@@ -37,6 +39,8 @@ type participant struct {
 	statuses          map[string]commandStatus
 }
 type Room struct {
+	workChanged                         chan struct{}
+	tasks                               map[int64]*assignment
 	mu                                  sync.Mutex
 	workViewMu                          sync.Mutex
 	memberMu                            sync.Mutex

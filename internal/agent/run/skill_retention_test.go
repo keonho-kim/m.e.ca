@@ -102,7 +102,7 @@ func TestBundledReferenceRetiresOnlyTheSupersededGuide(t *testing.T) {
 	if err := s.acceptCodeResult(validatedCall{call: call}, result, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.checkSkillResult(call, &result); err != nil || result.SkillFile != nil {
+	if err := s.checkModelInput(call, &result); err != nil || result.SkillFile != nil {
 		t.Fatalf("repeated identical attachment: %v", err)
 	}
 	meta.Revision = "two"

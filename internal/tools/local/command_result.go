@@ -45,8 +45,8 @@ func (e *Executor) encodeCommand(id string, output process.Output, runErr error,
 	}
 	result.Started = output.Started
 	result.Process = &toolapi.ProcessOutcome{Status: output.Status, ExitCode: output.ExitCode, Truncated: output.Truncated}
-	result.Failed = runErr != nil || output.ExitCode != 0 || output.Status != "exited"
-	if result.Failed {
+	result.Failed = runErr != nil || output.Status != "exited" || output.ExitCode < 0
+	if result.Failed || output.ExitCode != 0 {
 		result.Process.Diagnostic = commandDiagnostic(output.Stdout, output.Stderr)
 	}
 	if runErr != nil {

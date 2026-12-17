@@ -1,7 +1,7 @@
 // Purpose: Verify shell inspection followed by exact-text editing preserves frozen targets and line positions.
 // Pattern: Agent and filesystem integration test.
 // Usage: go test ./internal/agent/run -run TestExactEditDialogue.
-// Related: internal/tools/local/textedit/ranges.go, internal/agent/run/codemode.go.
+// Related: internal/tools/local/textedit/edit.go, internal/agent/run/codemode.go.
 package run
 
 import (
@@ -21,7 +21,7 @@ func TestExactEditDialogue(t *testing.T) {
 	}
 	script := &generator{replies: []string{
 		nativeCall("execute_command", map[string]any{"reason": "Inspect or update selected range", "command": "cat a"}),
-		nativeCall("edit_file", map[string]any{"reason": "Inspect or update selected range", "path": "a", "edits": []map[string]any{{"old_text": "second\n", "new_text": "second changed\n"}}}),
+		nativeCall("edit_file", map[string]any{"path": "a", "old_text": "second\n", "new_text": "second changed\n"}),
 		nativeCall("execute_command", map[string]any{"reason": "Inspect or update selected range", "command": "test -f a"}), "Updated a at line 2 and checked it",
 	}}
 	r.Generator = script

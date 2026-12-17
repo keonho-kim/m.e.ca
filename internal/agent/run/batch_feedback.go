@@ -5,8 +5,6 @@
 package run
 
 import (
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +13,8 @@ import (
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
+	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/tools/codemode"
 )
 
 type skipReason uint8
@@ -23,6 +23,7 @@ const (
 	skipAfterFailure skipReason = iota
 	skipForInstruction
 	skipForClosure
+	skipForObservation
 	skipForContext
 	skipForInterruption
 )
@@ -51,6 +52,10 @@ func (s *execution) skipCalls(ctx context.Context, calls []validatedCall, reason
 	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	var result error
+	detail = s.runner.Redact(detail)
+	if reason == skipForObservation {
+		detail = diagcatalog.Text(diagcatalog.CodeModelBoundary)
+	}
 	for _, v := range calls {
 		failure := skippedFailure(reason, detail)
 		body, err := json.Marshal(map[string]any{"executed": false, "call_id": v.call.ID, "tool": v.call.Name, "status": "skipped", "cause": detail})
@@ -58,8 +63,11 @@ func (s *execution) skipCalls(ctx context.Context, calls []validatedCall, reason
 			return err
 		}
 		outcome := toolapi.Result{Failed: true, Failure: failure, Content: body}
-		event := runrecord.Event{Kind: "tool_failed", CallID: v.call.ID, Call: &v.call, Text: failure.Error(), Output: outcome.Content}
-		if err := s.acceptResult(recordCtx, v, outcome, failure, event); err != nil {
+		event := runrecord.Event{Kind: "tool_skipped", ErrorCode: failure.Code, CallID: v.call.ID, Call: &v.call, Text: failure.Error(), Output: outcome.Content}
+		if reason == skipForObservation {
+			event.Text, event.ErrorCode = detail, ""
+		}
+		if err := s.recordSkip(recordCtx, v, outcome, event, reason); err != nil {
 			return errors.Join(result, errRuntimeRecord, err)
 		}
 		if err := s.emit(event); err != nil {
@@ -67,4 +75,23 @@ func (s *execution) skipCalls(ctx context.Context, calls []validatedCall, reason
 		}
 	}
 	return result
+}
+
+// A delegate needs a paired native reply. Inside Code Mode, only new user
+// instructions supersede the original failure that stopped the batch.
+func (s *execution) recordSkip(ctx context.Context, v validatedCall, outcome toolapi.Result, event runrecord.Event, reason skipReason) error {
+	if s.code == nil {
+		return s.saveReport(ctx, v.call, outcome, []runrecord.Event{event})
+	}
+	if err := s.recordEvents(ctx, []runrecord.Event{event}); err != nil {
+		return err
+	}
+	if reason == skipForObservation {
+		s.code.notExecuted = append(s.code.notExecuted, v.call.Name)
+	}
+	if reason == skipForInstruction {
+		return s.acceptCodeResult(v, outcome, outcome.Failure)
+	}
+	s.code.replies[v.call.ExecutionKey()] = codemode.Reply{Value: outcome.Content, Error: event.Text}
+	return nil
 }

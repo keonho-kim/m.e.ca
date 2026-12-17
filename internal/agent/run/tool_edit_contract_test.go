@@ -15,8 +15,6 @@ import (
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
 func TestToolReadThenEditIsAutomatic(t *testing.T) {
@@ -25,18 +23,18 @@ func TestToolReadThenEditIsAutomatic(t *testing.T) {
 	if err := os.WriteFile(path, []byte("name: demo\nstatus: pending\ncount: 3\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	g := &generator{replies: []string{nativeCall("execute_command", map[string]any{"reason": "Read or update known source", "command": "cat note.txt"}), "missing read result", "Updated the requested second line."}}
+	g := &generator{replies: []string{nativeCall("read_file", map[string]any{"path": "note.txt"}), "missing read result", "Updated the requested second line."}}
 	r.Generator = g
 	result, err := r.Run(context.Background(), "Read note.txt and change only status: pending to status: done.",
 
 		func(e runrecord.Event) error {
-			if e.Kind == "tool_succeeded" && e.Call != nil && e.Call.Name == "execute_command" {
-				var read struct{ Stdout string }
+			if e.Kind == "tool_succeeded" && e.Call != nil && e.Call.Name == "read_file" {
+				var read struct{ Content string }
 				if err := json.Unmarshal(e.Output, &read); err != nil {
 					return err
 				}
-				old := strings.SplitAfter(read.Stdout, "\n")[1]
-				g.replies[1] = nativeCall("edit_file", map[string]any{"reason": "Read or update known source", "path": "note.txt", "edits": []map[string]any{{"old_text": old, "new_text": "status: done"}}})
+				old := strings.SplitAfter(read.Content, "\n")[1]
+				g.replies[1] = nativeCall("edit_file", map[string]any{"path": "note.txt", "old_text": old, "new_text": "status: done"})
 			}
 			return nil
 		})
@@ -50,7 +48,7 @@ func TestToolReadThenEditIsAutomatic(t *testing.T) {
 
 }
 
-func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
+func TestInvalidEditReturnsPairedFeedback(t *testing.T) {
 	r, _, root, journal, _ := realBatchRunner(t, nil)
 	const observed = "inspection evidence for the edit"
 	read := toolapi.Call{ID: "inspect", Name: toolapi.BrowserInspect, Arguments: json.RawMessage(`{"view":"text"}`)}
@@ -62,10 +60,9 @@ func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
 	if err := os.WriteFile(path, []byte("status: pending\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	args := map[string]any{"path": "note.txt", "edits": []map[string]string{{"old_text": "status: pending", "new_text": "status: done"}}}
-	missing := nativeCall("edit_file", args)
-	args["reason"] = "Record completed status"
-	g := &generator{replies: []string{missing, nativeCall("edit_file", args), "Status updated."}}
+	args := map[string]any{"path": "note.txt", "old_text": "status: pending", "new_text": "status: done"}
+	invalid := codeCall(`return await tools.edit("note.txt","status: pending",JSON.parse("false"))`)
+	g := &generator{replies: []string{invalid, nativeCall("edit_file", args), "Status updated."}}
 	r.Generator = g
 	result, err := r.Run(t.Context(), "Update the status.", emit)
 	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 3 {
@@ -76,8 +73,8 @@ func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
 	}
 	for _, message := range g.requests[1].Messages {
 		if message.Role == "tool" && message.ToolCallID == "call_1" {
-			if !strings.Contains(message.Content, "reason") || strings.Contains(message.Content, "old_text") {
-				t.Fatalf("unexpected reason correction: %s", message.Content)
+			if !strings.Contains(message.Content, "tools.edit(") {
+				t.Fatalf("unexpected edit correction: %s", message.Content)
 			}
 			if got, err := os.ReadFile(path); err != nil || string(got) != "status: done\n" {
 				t.Fatalf("corrected edit produced %q: %v", got, err)
@@ -88,13 +85,13 @@ func TestMissingEditReasonReturnsPairedFeedback(t *testing.T) {
 	t.Fatal("missing paired tool result")
 }
 
-func TestRepeatedMissingReasonStopsBeforeEffects(t *testing.T) {
+func TestRepeatedMissingContentStopsBeforeEffects(t *testing.T) {
 	r, _, root, journal, _ := realBatchRunner(t, nil)
-	invalid := nativeCall("write_file", map[string]any{"path": "unexpected", "content": "x"})
-	g := &generator{replies: []string{invalid, invalid, invalid, "script continued past correction budget"}}
+	invalid := nativeCall("write_file", map[string]any{"path": "unexpected"})
+	g := &generator{replies: []string{invalid, invalid, invalid, invalid, invalid, invalid, "unproductive loop"}}
 	r.Generator = g
 	result, err := r.Run(t.Context(), "Create a file.", emit)
-	if faults.Code(err) != diag.FailedPrecondition || len(g.requests) != 3 || result.Status != runrecord.Stopped {
+	if err == nil || len(g.requests) != repeatLimit || result.Status != runrecord.Stopped {
 		t.Fatalf("result=%+v requests=%d err=%v", result, len(g.requests), err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "unexpected")); !os.IsNotExist(err) {
@@ -106,7 +103,7 @@ func TestRepeatedMissingReasonStopsBeforeEffects(t *testing.T) {
 			count++
 		}
 	}
-	if count != 3 {
+	if count != repeatLimit {
 		t.Fatalf("rejected decisions=%d", count)
 	}
 }

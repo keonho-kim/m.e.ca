@@ -216,6 +216,7 @@ test('Swarm preserves parent progress and pending assignments across reload', as
   await expect(progress).toBeVisible();
   await roster.getByRole('button').first().click();
   await expect(roster).toContainText('Verify routes');
+  await expect(roster).toContainText('End of assignment');
   await board.getByRole('button', { name: '접기', exact: true }).click();
   await expect(roster.getByRole('button')).toHaveCount(1);
   const stop = page.getByRole('button', { name: '작업 중지', exact: true });

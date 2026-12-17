@@ -81,6 +81,6 @@ Stop MECA, [back up your state](docs/configuration.md#api-key-encryption-and-rec
 
 [All guides](docs/README.md) · [Architecture](SYSTEM.md) · [Build and verify](docs/development.md) · [Releases](docs/releases.md)
 
-Source builds require Go 1.27.5 or later. Building the embedded UI also requires Bun 1.4.4 or later.
+All distributions include TypeScript 7 and QuickJS for [Code Mode](docs/codemode.md). Source builds require Go 1.27.5 or later and the [compiler generation step](docs/development.md#source-builds). Building the embedded UI also requires Bun 1.4.4 or later.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache License 2.0](LICENSE) · [Copyright notice](NOTICE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

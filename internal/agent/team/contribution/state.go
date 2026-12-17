@@ -46,7 +46,19 @@ type State struct {
 func contains(parent, path string) bool {
 	return parent == path || strings.HasPrefix(path, parent+string(filepath.Separator))
 }
-func overlap(a, b string) bool { return contains(a, b) || contains(b, a) }
+func Overlaps(a, b string) bool { return contains(a, b) || contains(b, a) }
+
+// Owner returns the current writer for a canonical file or parent directory.
+func (s *State) Owner(path string) (string, int64) {
+	for member, scope := range s.scopes {
+		for _, held := range scope.Paths {
+			if contains(held, path) {
+				return member, scope.Sequence
+			}
+		}
+	}
+	return "", 0
+}
 
 // Prepare validates a described candidate before publication freezes its paths.
 func (s *State) Prepare(value Scope) (Scope, error) {
@@ -56,8 +68,8 @@ func (s *State) Prepare(value Scope) (Scope, error) {
 		}
 		for _, held := range scope.Paths {
 			for _, path := range value.Paths {
-				if overlap(held, path) {
-					return Scope{}, faults.Errorf(diagcatalog.ContributionIsWorkingOnCoordinateAHandoffOr, other, held)
+				if Overlaps(held, path) {
+					return s.Scope(other), faults.Errorf(diagcatalog.ContributionIsWorkingOnCoordinateAHandoffOr, other, held)
 				}
 			}
 		}
@@ -87,7 +99,7 @@ func (s *State) Check(member string, paths []string, seen int64) error {
 	for _, path := range paths {
 		for owner, scope := range s.scopes {
 			for _, held := range scope.Paths {
-				if owner != member && overlap(held, path) {
+				if owner != member && Overlaps(held, path) {
 					return faults.Errorf(diagcatalog.ContributionOwnsAgreeOnAHandoffBeforeChanging, owner, held)
 				}
 			}
@@ -109,7 +121,7 @@ func (s *State) Check(member string, paths []string, seen int64) error {
 			return faults.Errorf(diagcatalog.ContributionPathFactsNeedNewDecision)
 		}
 		for changed, fact := range s.changes {
-			if fact.Member != member && fact.Sequence > seen && overlap(changed, path) {
+			if fact.Member != member && fact.Sequence > seen && Overlaps(changed, path) {
 				return faults.Errorf(diagcatalog.ContributionChangedOrMayHaveAffectedAfterYour, fact.Member, changed)
 			}
 		}
@@ -199,12 +211,12 @@ func (s *State) Related(member, source string, paths []string) bool {
 	}
 	for _, held := range own {
 		for _, path := range paths {
-			if overlap(held, path) {
+			if Overlaps(held, path) {
 				return true
 			}
 		}
 		for _, path := range old {
-			if overlap(held, path) {
+			if Overlaps(held, path) {
 				return true
 			}
 		}

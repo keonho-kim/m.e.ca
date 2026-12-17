@@ -1,4 +1,5 @@
 {
+  "toolSkipped": "スキップ",
   "routingStandard": "標準（バランス）",
   "routingNitro": "最速（Nitro）",
   "routingFloor": "最安（Floor）",
@@ -297,6 +298,11 @@
   "swarmDependency": "先行タスク待ち",
   "swarmProgress": "進捗",
   "swarmReviewing": "結果を確認中",
+  "averageRate": "平均",
+  "totalThroughput": "総スループット",
+  "sessionTPS": "セッション平均 TPS",
+  "activeCalls": "実行中の呼び出し",
+  "pendingUsage": "使用量待ち",
   "swarmReady": "準備完了",
   "swarmAssigning": "割り当て中",
   "swarmSettled": "終了",

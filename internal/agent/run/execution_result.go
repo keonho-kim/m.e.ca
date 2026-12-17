@@ -23,9 +23,8 @@ func (s *execution) recordExecution(ctx context.Context, v validatedCall, ready 
 	defer cancel()
 	r, call, proposal := s.runner, ready.call, ready.proposal
 	if runErr == nil && !outcome.Failed {
-		if err := s.checkSkillResult(call, &outcome); err != nil {
-			// The file read had no side effect. Return an ordinary bounded tool
-			// failure before committing an instruction we cannot retain.
+		if err := s.checkModelInput(call, &outcome); err != nil {
+			// Reject inputs that cannot fit before publishing them to the model.
 			outcome = toolapi.Result{Failed: true, Content: json.RawMessage(`{}`), Failure: faults.FailureOf(err)}
 			runErr = err
 		}

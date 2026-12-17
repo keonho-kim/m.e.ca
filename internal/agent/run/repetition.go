@@ -12,6 +12,8 @@ import (
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
+const repeatLimit = 6
+
 type repetition struct {
 	previous [32]byte
 	repeats  int
@@ -50,23 +52,30 @@ func (s *execution) observeRepetition(v validatedCall, content []byte, failure *
 	if len(content) > 1<<20 {
 		return
 	}
+	state.signature = callSignature(name, v.call.Arguments, content)
+}
+
+// IDs vary on every attempt. Only compare the operation and its outcome.
+func callSignature(name string, args, outcome []byte) [32]byte {
+	var sum [32]byte
 	h := sha256.New()
 	h.Write([]byte(name))
 	h.Write([]byte{0})
-	h.Write(v.call.Arguments)
+	h.Write(args)
 	h.Write([]byte{0})
-	h.Write(content)
-	h.Sum(state.signature[:0])
+	h.Write(outcome)
+	h.Sum(sum[:0])
+	return sum
 }
 
-func (s *execution) repeated(state *codeExecution) int {
+func (s *execution) repeated(signature [32]byte) int {
 	r := &s.repetition
-	if state.observed != 1 || state.signature == [32]byte{} {
+	if signature == [32]byte{} {
 		*r = repetition{}
 		return 0
 	}
-	if state.signature != r.previous || r.revision != s.instructionRevision {
-		*r = repetition{previous: state.signature, revision: s.instructionRevision}
+	if signature != r.previous || r.revision != s.instructionRevision {
+		*r = repetition{previous: signature, revision: s.instructionRevision}
 	}
 	r.repeats++
 	return r.repeats

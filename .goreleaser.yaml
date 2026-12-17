@@ -74,6 +74,10 @@ archives:
       - LICENSE
       - NOTICE
       - THIRD_PARTY_NOTICES.md
+      - src: internal/tools/codemode/tscompiler/LICENSE
+        dst: TYPESCRIPT_LICENSE
+      - src: internal/tools/codemode/tscompiler/NOTICE.txt
+        dst: TYPESCRIPT_NOTICE.txt
   - id: server
     ids:
       - server
@@ -84,6 +88,10 @@ archives:
       - LICENSE
       - NOTICE
       - THIRD_PARTY_NOTICES.md
+      - src: internal/tools/codemode/tscompiler/LICENSE
+        dst: TYPESCRIPT_LICENSE
+      - src: internal/tools/codemode/tscompiler/NOTICE.txt
+        dst: TYPESCRIPT_NOTICE.txt
   - id: full
     ids:
       - full
@@ -94,6 +102,10 @@ archives:
       - LICENSE
       - NOTICE
       - THIRD_PARTY_NOTICES.md
+      - src: internal/tools/codemode/tscompiler/LICENSE
+        dst: TYPESCRIPT_LICENSE
+      - src: internal/tools/codemode/tscompiler/NOTICE.txt
+        dst: TYPESCRIPT_NOTICE.txt
       - src: webui/dist/THIRD_PARTY_NOTICES.txt
         dst: WEBUI_THIRD_PARTY_NOTICES.txt
 

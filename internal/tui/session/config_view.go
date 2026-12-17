@@ -34,16 +34,23 @@ func (a *app) showConfig() {
 }
 
 type configDetails struct {
-	storage, servers string
-	browser          bool
+	storage, servers    string
+	browser             bool
+	offset, page, total int
 }
 
 func (a *app) configLines(info *configDetails) []string {
 	tokens := a.chat.displayTokens()
 	stats := a.chat.measurements
-	rate := "TPS      —"
-	if stats.TPS != nil {
-		rate = a.language.Format("TPS      %.1f", *stats.TPS)
+	showRate := func(v *float64) string {
+		if v == nil {
+			return "—"
+		}
+		return fmt.Sprintf("%.1f", *v)
+	}
+	rate := "TPS      " + showRate(stats.TPS)
+	if stats.TPS == nil && stats.AverageTPS != nil {
+		rate += " · " + a.language.Text("Average") + " " + showRate(stats.AverageTPS)
 	}
 	if stats.FirstOutputMillis != nil {
 		rate += fmt.Sprintf("  ·  TTFT %d ms", *stats.FirstOutputMillis)
@@ -54,7 +61,11 @@ func (a *app) configLines(info *configDetails) []string {
 		"Model    " + a.connection.selection.Model + "  ·  " + a.connection.selection.Connection.ID,
 		fmt.Sprintf("Tokens   %d  ·  %d in  ·  %d out", tokens.Input+tokens.Output, tokens.Input, tokens.Output),
 		fmt.Sprintf("Cache    %d read  ·  %d written", tokens.CacheRead, tokens.CacheWrite),
-		rate, a.language.Charge(tokens),
+		rate,
+		a.language.Text("Throughput") + "  " + showRate(stats.ThroughputTPS) + " tok/s",
+		a.language.Text("Session TPS") + "  " + showRate(tokens.SessionTPS()),
+		fmt.Sprintf("%s  %d  ·  %s %d", a.language.Text("Active calls"), stats.ActiveCalls, a.language.Text("Pending usage"), stats.PendingUsage),
+		a.language.Charge(tokens),
 		fmt.Sprintf("Memory   %s  ·  reserved %d / %d MiB", a.memory.label, used>>20, limit>>20),
 		"Session DB    " + info.storage,
 		fmt.Sprintf("Browser  %t", info.browser),
@@ -82,15 +93,25 @@ func (a *app) renderConfig(width, height int) {
 	normal := tcell.StyleDefault
 	if panel.details != nil {
 		lines := a.configLines(panel.details)
-		for i, line := range lines[:min(height-1, len(lines))] {
+		info := panel.details
+		info.total, info.page = len(lines), height
+		info.offset = max(0, min(info.offset, len(lines)-height))
+		for i, line := range lines[info.offset:min(info.offset+height, len(lines))] {
 			view.Text(a.screen, 0, i, width, line, normal)
 		}
-		view.Text(a.screen, 0, min(height-1, len(lines)+1), width, "Esc · "+lang("Close"), normal.Dim(true))
 		return
 	}
 	row := 0
-	if height >= 5 {
-		view.Text(a.screen, 0, row, width, lang("Mode"), normal.Bold(true))
+	if height >= 4 {
+		title := lang("Mode")
+		if panel.saving {
+			title = lang("Saving settings")
+		} else if panel.failed {
+			title = lang("Swarm save failed")
+		} else if panel.message != "" {
+			title = panel.message
+		}
+		view.Text(a.screen, 0, row, width, title, normal.Bold(true))
 		row++
 	}
 	for mode := work.Single; mode <= work.Swarm; mode++ {
@@ -98,7 +119,7 @@ func (a *app) renderConfig(width, height int) {
 		view.Text(a.screen, 0, row, width, mode.String(), normal.Reverse(selected && !panel.limit).Bold(selected))
 		row++
 	}
-	hint := "↑↓ " + lang("Mode")
+
 	if panel.mode == work.Swarm {
 		limit := lang("Swarm limit")
 		label := fmt.Sprintf("↕ %d", panel.value)
@@ -106,26 +127,26 @@ func (a *app) renderConfig(width, height int) {
 			label = limit + "  " + label
 		}
 		view.Text(a.screen, 7, row-1, width-7, label, normal.Reverse(panel.limit))
-		if panel.limit {
-			hint = "↑↓ " + limit + " · Tab/← " + lang("Mode")
+	}
+}
+
+func (p *configPanel) shortcuts() []view.Shortcut {
+	if p.details != nil {
+		return []view.Shortcut{{Key: "Esc/Enter", Label: "Close"}, {Key: "↑/↓", Label: "Scroll"}, {Key: "PgUp/PgDn", Label: "Page"}, {Key: "Home/End", Label: "Start/end"}}
+	}
+	if p.saving {
+		return nil
+	}
+	keys := []view.Shortcut{{Key: "↑/↓", Label: "Mode"}, {Key: "Enter", Label: "Save"}, {Key: "Esc", Label: "Cancel"}}
+	if p.mode == work.Swarm {
+		if p.limit {
+			keys[0].Label = "Swarm limit"
+			keys = append(keys, view.Shortcut{Key: "Tab/←", Label: "Mode"})
 		} else {
-			hint += " · Tab/→ " + limit
-		}
-		if width < textlayout.Width(hint) {
-			hint = "↑↓ · Tab"
+			keys = append(keys, view.Shortcut{Key: "Tab/→", Label: "Swarm limit"})
 		}
 	}
-	hint += " · " + lang("Mode save keys")
-	if panel.saving {
-		hint = lang("Saving settings")
-	}
-	if panel.failed {
-		hint = lang("Swarm save failed")
-	}
-	if panel.message != "" {
-		hint = panel.message
-	}
-	view.Text(a.screen, 0, min(height-1, row+1), width, hint, normal)
+	return keys
 }
 
 func (a *app) configKey(key tcell.Key) {
@@ -133,10 +154,24 @@ func (a *app) configKey(key tcell.Key) {
 	if panel.saving {
 		return
 	}
-	if panel.details != nil {
-		if key == tcell.KeyEscape || key == tcell.KeyEnter {
+	if info := panel.details; info != nil {
+		switch key {
+		case tcell.KeyEscape, tcell.KeyEnter:
 			a.configPanel = nil
+		case tcell.KeyUp:
+			info.offset--
+		case tcell.KeyDown:
+			info.offset++
+		case tcell.KeyPgUp:
+			info.offset -= info.page
+		case tcell.KeyPgDn:
+			info.offset += info.page
+		case tcell.KeyHome:
+			info.offset = 0
+		case tcell.KeyEnd:
+			info.offset = info.total
 		}
+		info.offset = max(0, min(info.offset, info.total-info.page))
 		return
 	}
 	panel.failed = false

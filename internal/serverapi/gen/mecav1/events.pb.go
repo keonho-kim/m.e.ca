@@ -323,6 +323,7 @@ type Usage struct {
 	CacheRead     int64                  `protobuf:"varint,4,opt,name=cache_read,json=cacheRead,proto3" json:"cache_read,omitempty"`
 	CacheWrite    int64                  `protobuf:"varint,5,opt,name=cache_write,json=cacheWrite,proto3" json:"cache_write,omitempty"`
 	CostPartial   bool                   `protobuf:"varint,6,opt,name=cost_partial,json=costPartial,proto3" json:"cost_partial,omitempty"`
+	SessionTps    *float64               `protobuf:"fixed64,7,opt,name=session_tps,json=sessionTps,proto3,oneof" json:"session_tps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -399,6 +400,13 @@ func (x *Usage) GetCostPartial() bool {
 	return false
 }
 
+func (x *Usage) GetSessionTps() float64 {
+	if x != nil && x.SessionTps != nil {
+		return *x.SessionTps
+	}
+	return 0
+}
+
 type Statistics struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	CodeExecutions   int64                  `protobuf:"varint,5,opt,name=code_executions,json=codeExecutions,proto3" json:"code_executions,omitempty"`
@@ -412,6 +420,10 @@ type Statistics struct {
 	Tps               *float64 `protobuf:"fixed64,8,opt,name=tps,proto3,oneof" json:"tps,omitempty"`
 	FirstOutputMillis *int64   `protobuf:"varint,9,opt,name=first_output_millis,json=firstOutputMillis,proto3,oneof" json:"first_output_millis,omitempty"`
 	SessionUsage      *Usage   `protobuf:"bytes,10,opt,name=session_usage,json=sessionUsage,proto3" json:"session_usage,omitempty"`
+	ThroughputTps     *float64 `protobuf:"fixed64,11,opt,name=throughput_tps,json=throughputTps,proto3,oneof" json:"throughput_tps,omitempty"`
+	AverageTps        *float64 `protobuf:"fixed64,12,opt,name=average_tps,json=averageTps,proto3,oneof" json:"average_tps,omitempty"`
+	ActiveCalls       int32    `protobuf:"varint,13,opt,name=active_calls,json=activeCalls,proto3" json:"active_calls,omitempty"`
+	PendingUsage      int32    `protobuf:"varint,14,opt,name=pending_usage,json=pendingUsage,proto3" json:"pending_usage,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -514,6 +526,34 @@ func (x *Statistics) GetSessionUsage() *Usage {
 		return x.SessionUsage
 	}
 	return nil
+}
+
+func (x *Statistics) GetThroughputTps() float64 {
+	if x != nil && x.ThroughputTps != nil {
+		return *x.ThroughputTps
+	}
+	return 0
+}
+
+func (x *Statistics) GetAverageTps() float64 {
+	if x != nil && x.AverageTps != nil {
+		return *x.AverageTps
+	}
+	return 0
+}
+
+func (x *Statistics) GetActiveCalls() int32 {
+	if x != nil {
+		return x.ActiveCalls
+	}
+	return 0
+}
+
+func (x *Statistics) GetPendingUsage() int32 {
+	if x != nil {
+		return x.PendingUsage
+	}
+	return 0
 }
 
 type GenerationMeasurement struct {
@@ -1543,7 +1583,7 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
 	"\x0earguments_json\x18\x03 \x01(\fR\rargumentsJson\x125\n" +
-	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"\xba\x01\n" +
+	"\treference\x18\x04 \x01(\v2\x17.meca.v1.EventReferenceR\treference\"\xf0\x01\n" +
 	"\x05Usage\x12\x14\n" +
 	"\x05input\x18\x01 \x01(\x03R\x05input\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\x03R\x06output\x12\x17\n" +
@@ -1552,8 +1592,11 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"cache_read\x18\x04 \x01(\x03R\tcacheRead\x12\x1f\n" +
 	"\vcache_write\x18\x05 \x01(\x03R\n" +
 	"cacheWrite\x12!\n" +
-	"\fcost_partial\x18\x06 \x01(\bR\vcostPartialB\a\n" +
-	"\x05_cost\"\xbe\x03\n" +
+	"\fcost_partial\x18\x06 \x01(\bR\vcostPartial\x12$\n" +
+	"\vsession_tps\x18\a \x01(\x01H\x01R\n" +
+	"sessionTps\x88\x01\x01B\a\n" +
+	"\x05_costB\x0e\n" +
+	"\f_session_tps\"\xfb\x04\n" +
 	"\n" +
 	"Statistics\x12'\n" +
 	"\x0fcode_executions\x18\x05 \x01(\x03R\x0ecodeExecutions\x12'\n" +
@@ -1568,9 +1611,16 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\x03tps\x18\b \x01(\x01H\x00R\x03tps\x88\x01\x01\x123\n" +
 	"\x13first_output_millis\x18\t \x01(\x03H\x01R\x11firstOutputMillis\x88\x01\x01\x123\n" +
 	"\rsession_usage\x18\n" +
-	" \x01(\v2\x0e.meca.v1.UsageR\fsessionUsageB\x06\n" +
+	" \x01(\v2\x0e.meca.v1.UsageR\fsessionUsage\x12*\n" +
+	"\x0ethroughput_tps\x18\v \x01(\x01H\x02R\rthroughputTps\x88\x01\x01\x12$\n" +
+	"\vaverage_tps\x18\f \x01(\x01H\x03R\n" +
+	"averageTps\x88\x01\x01\x12!\n" +
+	"\factive_calls\x18\r \x01(\x05R\vactiveCalls\x12#\n" +
+	"\rpending_usage\x18\x0e \x01(\x05R\fpendingUsageB\x06\n" +
 	"\x04_tpsB\x16\n" +
-	"\x14_first_output_millis\"\xa5\x01\n" +
+	"\x14_first_output_millisB\x11\n" +
+	"\x0f_throughput_tpsB\x0e\n" +
+	"\f_average_tps\"\xa5\x01\n" +
 	"\x15GenerationMeasurement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x18\n" +

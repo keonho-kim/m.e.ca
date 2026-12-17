@@ -1,6 +1,6 @@
 // Purpose: Keep work release, exact teammate names and native schemas aligned.
 // Pattern: Public argument contract tests.
-// Usage: Catalog tests cover empty scope release without weakening directory creation.
+// Usage: Team scope release and named invitations.
 // Related: internal/tools/team/catalog/catalog.go, internal/agent/tool/json_schema.go.
 package catalog
 
@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
 
 func TestWorkReleaseAndNamedRestorationArguments(t *testing.T) {
@@ -22,10 +21,6 @@ func TestWorkReleaseAndNamedRestorationArguments(t *testing.T) {
 	}
 	if _, err := Parse(toolapi.Call{Name: "add_team_member", Arguments: []byte(`{"message":"Review","member_name":"Hana"}`)}); err == nil {
 		t.Fatal("missing invitation domain accepted")
-	}
-	definitions := catalogtest.Only("create_directory")
-	if _, err := toolapi.ValidateArguments(definitions[0], []byte(`{"paths":[]}`)); err == nil {
-		t.Fatal("work release weakened directory arguments")
 	}
 	definition, _ := definition("set_work")
 	body, err := json.Marshal(definition.JSONSchema())
@@ -40,6 +35,20 @@ func TestWorkReleaseAndNamedRestorationArguments(t *testing.T) {
 	}
 	if minItems := schema.Properties["paths"].MinItems; minItems == nil || *minItems != 0 {
 		t.Fatal("provider schema rejects scope release")
+	}
+}
+
+func TestAssignmentDependencies(t *testing.T) {
+	for _, tc := range []struct {
+		refs  string
+		valid bool
+	}{
+		{`[]`, true}, {`[2,4]`, true}, {`[0]`, false}, {`["2"]`, false},
+	} {
+		_, err := Parse(toolapi.Call{Name: "set_work", Arguments: json.RawMessage(`{"summary":"Check","paths":[],"depends_on":` + tc.refs + `}`)})
+		if (err == nil) != tc.valid {
+			t.Fatalf("dependencies %s: %v", tc.refs, err)
+		}
 	}
 }
 

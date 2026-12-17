@@ -90,13 +90,22 @@ func (p *Peer) complete(ctx context.Context, text string, answer bool) (again bo
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	var reviewedThrough int64
+	if answer && live.workID == 0 {
+		scope := r.work.Scope(p.ID)
+		if done := r.tasks[scope.Sequence]; done != nil && done.status == "ready" && scope.Summary == text {
+			reviewedThrough = scope.Sequence
+		}
+	}
+	r.work.Release(p.ID)
+	r.settleLocked(live, "ready")
 	live.leaving = true
 	r.invalidateWorkLocked()
 	// Streamed progress normally needs no reply. The remaining peer must
 	// have seen the handoff before publishing a final answer.
 	if answer && r.remainingLocked() == 1 {
 		for _, other := range r.active {
-			if !other.closed && !other.leaving {
+			if !other.closed && !other.leaving && (reviewedThrough == 0 || other.reviewed < reviewedThrough) {
 				other.attention = saved.Sequence
 			}
 		}

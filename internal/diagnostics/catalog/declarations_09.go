@@ -62,8 +62,6 @@ const (
 	TeamUseWaitCommandOrCancelCommandWith                          Message = "Use tools.wait_command or tools.cancel_command with this command_id before changing files. Independent commands remain available within your command capacity; use tools.list_command_runs to inspect them."
 	TeamWrappedCause                                               Message = "%s: %w"
 	TeamrequestTeamIOFactoriesAndCallbacksAre                      Message = "team I/O factories and callbacks are required"
-	TexteditEditsOverlapsEditsNothingWasApplied                    Message = "%s edits[%d] overlaps edits[%d]; nothing was applied"
-	TexteditEditsRequiresToReplacements                            Message = "edits requires 1 to 64 replacements"
 	TexteditIncludeEnoughUnchangedSurroundingSourceToIdentify      Message = "Include enough unchanged surrounding source to identify one occurrence. Nothing was applied."
 	TexteditOldTextDoesNotOccurInThe                               Message = "old_text does not occur in the current source"
 	TexteditOldTextMustBeNonemptyAndBoth                           Message = "old_text must be nonempty and both texts must be UTF-8"

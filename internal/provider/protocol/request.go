@@ -5,6 +5,8 @@
 package protocol
 
 import (
+	"strings"
+
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	modelconn "github.com/keonho-kim/meca/internal/provider/connection"
 	"github.com/keonho-kim/meca/internal/provider/protocol/chat"
@@ -23,7 +25,7 @@ func Encode(kind modelconn.ProviderKind, baseURL string, info *modelconn.ModelIn
 		return uncached.geminiRequest(baseURL, request, messages, controls)
 	}
 	if modelconn.UsesResponses(kind) {
-		input, err := responseInput(messages)
+		input, err := responseInput(messages, freeform(kind, request.ModelID))
 		if err != nil {
 			return "", nil, err
 		}
@@ -45,18 +47,24 @@ func Encode(kind modelconn.ProviderKind, baseURL string, info *modelconn.ModelIn
 }
 
 // Use required selection only for known dialects. The engine also checks the response.
-func toolPolicy(kind modelconn.ProviderKind, required bool) (string, *bool) {
-	if required && (kind == modelconn.OpenAI || kind == modelconn.OpenRouter) {
+func toolPolicy(kind modelconn.ProviderKind, request modelapi.Request) (string, *bool) {
+	if len(request.Tools) == 0 {
+		return "", nil
+	}
+	if request.RequireTool && (kind == modelconn.OpenAI || kind == modelconn.OpenRouter) {
 		return "required", new(false)
 	}
-	return "auto", new(true)
+	return "auto", new(!native.HasCodeMode(request.Tools))
 }
 
 func chatPayload(kind modelconn.ProviderKind, baseURL string, request modelapi.Request, controls Controls) (string, chat.Request[Message]) {
-	body := chat.Request[Message]{Model: request.ModelID, Stream: true, Think: controls.Think, ChatTemplate: controls.Template, ReasoningEffort: controls.ReasoningEffort, Reasoning: controls.Reasoning, MaxTokens: request.MaxOutput, Temperature: request.Temperature, Tools: native.Tools(request.Tools)}
-	if len(body.Tools) > 0 {
-		body.ToolChoice, body.ParallelCalls = toolPolicy(kind, request.RequireTool)
+	body := chat.Request[Message]{Model: request.ModelID, Stream: true, Think: controls.Think, ChatTemplate: controls.Template, ReasoningEffort: controls.ReasoningEffort, Reasoning: controls.Reasoning, MaxTokens: request.MaxOutput, Temperature: request.Temperature}
+	if kind == modelconn.OpenRouter {
+		body.Tools = native.RouterTools(request.Tools)
+	} else {
+		body.Tools = native.Tools(request.Tools)
 	}
+	body.ToolChoice, body.ParallelCalls = toolPolicy(kind, request)
 	body.StreamOptions = &chat.StreamOptions{IncludeUsage: true, ContinuousUsage: kind == modelconn.VLLM || kind == modelconn.SGLang}
 	return baseURL + "/chat/completions", body
 }
@@ -71,24 +79,38 @@ func ollamaPayload(info *modelconn.ModelInfo, request modelapi.Request, controls
 	return body
 }
 
+// Only OpenAI models that accept custom Responses tools get raw code.
+// Keep other model families and compatible servers on JSON functions.
+func freeform(kind modelconn.ProviderKind, model string) bool {
+	if kind != modelconn.OpenAI {
+		return false
+	}
+	family, _, _ := strings.Cut(model, ".")
+	return family == "gpt-5" || family == "gpt-6" || strings.HasPrefix(family, "gpt-5-") || strings.HasPrefix(family, "gpt-6-")
+}
+
 func responseHeader(kind modelconn.ProviderKind, request modelapi.Request, controls Controls) responses.Request {
 	temperature := request.Temperature
 	if kind == modelconn.OpenAI {
 		temperature = nil
 	}
 	body := responses.Header(request.ModelID, request.MaxOutput, controls.ReasoningEffort, temperature, request.Tools)
+	body.ToolChoice, body.Parallel = toolPolicy(kind, request)
 	if kind == modelconn.OpenAI {
-		if len(body.Tools) > 0 {
-			body.ToolChoice, body.Parallel = toolPolicy(kind, request.RequireTool)
-		}
 		if !controls.OmitThinkingSummary {
 			if body.Reasoning == nil {
 				body.Reasoning = map[string]string{}
 			}
 			body.Reasoning["summary"] = "auto"
 		}
-		for _, tool := range body.Tools {
-			tool["strict"] = false
+		for i, tool := range body.Tools {
+			if request.Tools[i].Name == "codemode" && freeform(kind, request.ModelID) {
+				tool["type"] = "custom"
+				tool["description"] = "Send raw TypeScript as input. No JSON wrapper or code fence.\n" + request.Tools[i].Description
+				delete(tool, "parameters")
+				continue
+			}
+			tool["strict"] = native.Strict(request.Tools[i])
 		}
 	}
 	return body

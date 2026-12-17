@@ -41,7 +41,7 @@ func (e *Reader) Save(ctx context.Context, scope policy.Scope, path, text, revis
 		return doc, fault.New(diag.PermissionDenied, diag.UIEditorReadOnly)
 	}
 	if text == original {
-		return Document{Path: e.redact(t.Absolute), Revision: revision, WatchRevision: directoryRevision(info), Editable: true}, nil
+		return Document{Path: e.redact(t.Absolute), Revision: revision, WatchRevision: MetadataRevision(info), Editable: true}, nil
 	}
 	tmp := filepath.Join(filepath.Dir(t.Relative), ".meca-edit-"+rand.Text())
 	f, err := t.Root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
@@ -85,7 +85,7 @@ func (e *Reader) Save(ctx context.Context, scope policy.Scope, path, text, revis
 	// temporary inode's pre-rename metadata. Concurrent external replacement
 	// leaves no metadata shortcut; the next probe verifies the actual contents.
 	if published, err := t.Root.Stat(t.Relative); err == nil && os.SameFile(written, published) && written.Size() == published.Size() && written.ModTime().Equal(published.ModTime()) {
-		watchRevision = directoryRevision(published)
+		watchRevision = MetadataRevision(published)
 	}
 	return Document{Path: e.redact(t.Absolute), Text: text, Revision: documentRevision([]byte(text)), WatchRevision: watchRevision, Editable: true}, nil
 }

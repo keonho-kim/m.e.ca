@@ -28,7 +28,7 @@ func observedEdit(t *testing.T, e *Executor, path string, first, last int, repla
 		t.Fatal("missing source range")
 	}
 	old := strings.Join(lines[first-1:last], "")
-	args, err := json.Marshal(map[string]any{"path": path, "edits": []map[string]string{{"old_text": old, "new_text": replacement}}})
+	args, err := json.Marshal(map[string]any{"path": path, "old_text": old, "new_text": replacement})
 	if err != nil {
 		t.Fatal(err)
 	}

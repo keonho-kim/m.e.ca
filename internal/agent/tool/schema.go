@@ -21,6 +21,7 @@ const (
 	LiteralPath    ParameterKind = "literal_path"
 	JSONObject     ParameterKind = "json_object"
 	ObjectList     ParameterKind = "object_list"
+	IntegerList    ParameterKind = "integer_list"
 	Integer        ParameterKind = "integer"
 )
 

@@ -16,23 +16,16 @@ import (
 
 func TestBatchFailureHasOneEventPerCall(t *testing.T) {
 	calls := []toolapi.Call{
-		batchCall("missing", "edit_file", map[string]any{"reason": "Exercise batch outcome handling", "path": "missing", "edits": []map[string]any{{"old_text": "before", "new_text": "after"}}}),
+		batchCall("missing", "edit_file", map[string]any{"path": "missing", "old_text": "before", "new_text": "after"}),
 		batchCall("other", "write_file", map[string]any{"reason": "Exercise batch outcome handling", "path": "other", "content": "new"}),
 	}
 	r, _, _, j, _ := realBatchRunner(t, calls)
 	if _, err := r.Run(context.Background(), "inspect files", emit); err != nil {
 		t.Fatal(err)
 	}
-	counts := map[string]int{}
-	for _, e := range innerOutcomes(j) {
-		if e.Kind == "tool_failed" {
-			counts[callText(*e.Call, "path")]++
-		}
-	}
-	for _, call := range calls {
-		if counts[call.ID] != 1 {
-			t.Fatalf("terminal events = %+v", counts)
-		}
+	outcomes := innerOutcomes(j)
+	if len(outcomes) != 2 || outcomes[0].Kind != "tool_failed" || outcomes[1].Kind != "tool_skipped" {
+		t.Fatalf("terminal events = %+v", outcomes)
 	}
 }
 
@@ -69,7 +62,7 @@ type uncertainSkipJournal struct {
 
 func (j *uncertainSkipJournal) Commit(ctx context.Context, session string, entries []runrecord.Entry) error {
 	for _, entry := range entries {
-		if event := entry.Event; event != nil && event.Kind == "tool_failed" && event.Call != nil && event.Call.Name == "write_file" {
+		if event := entry.Event; event != nil && event.Kind == "tool_skipped" && event.Call != nil && event.Call.Name == "write_file" {
 			j.attempts++
 			return errors.New("uncertain skipped-result commit")
 		}
@@ -79,7 +72,7 @@ func (j *uncertainSkipJournal) Commit(ctx context.Context, session string, entri
 
 func TestCodeDoesNotRetryUncertainSkippedResult(t *testing.T) {
 	g := &generator{replies: []string{codeCall(`return await Promise.all([
-		tools.inspect_fixture({path:"a"}), tools.write_file({path:"b",content:"must not run"})
+		tools.inspect_fixture({path:"a"}), tools.write("b","must not run")
 	]);`)}}
 	e := &executor{outcomes: []toolapi.Result{{Failed: true, Content: []byte(`{}`)}}}
 	j := &uncertainSkipJournal{journal: &journal{}}

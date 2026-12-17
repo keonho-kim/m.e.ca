@@ -14,12 +14,22 @@ import (
 const MaxCallTokens int64 = 1 << 40
 
 type TokenUsage struct {
+	// Session-only timing comes from settled root checkpoints, never from wire counts.
+	TimedOutput int64    `json:"-"`
+	TimedMillis int64    `json:"-"`
 	CacheRead   int64    `json:"cache_read,omitempty"`
 	CacheWrite  int64    `json:"cache_write,omitempty"`
 	Input       int64    `json:"input"`
 	Output      int64    `json:"output"`
 	CostPartial bool     `json:"cost_partial,omitempty"`
 	Cost        *float64 `json:"cost,omitempty"`
+}
+
+func (u TokenUsage) SessionTPS() *float64 {
+	if u.TimedMillis <= 0 {
+		return nil
+	}
+	return new(float64(u.TimedOutput) * 1000 / float64(u.TimedMillis))
 }
 
 // Equal compares received values, preserving absent cost versus reported zero.
@@ -64,6 +74,8 @@ func (u TokenUsage) Add(other TokenUsage) TokenUsage {
 		(other.Cost != nil && u.Cost == nil && (u.Input > 0 || u.Output > 0))
 	u.CacheRead += other.CacheRead
 	u.CacheWrite += other.CacheWrite
+	u.TimedOutput += other.TimedOutput
+	u.TimedMillis += other.TimedMillis
 	u.Input += other.Input
 	u.Output += other.Output
 	if other.Cost != nil {

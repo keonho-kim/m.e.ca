@@ -155,11 +155,7 @@ function Activity({ jobs, narrow }: { jobs: Job[]; narrow: boolean }) {
         >
           <VStack data-slot="swarm-detail" paddingInline={2} gap={1}>
             <MarkdownText text={detail.row.title ?? ''} />
-            {detail.row.progress && (
-              <Text type="supporting" color="secondary">
-                <BoardPreview text={detail.row.progress} />
-              </Text>
-            )}
+            {detail.row.progress && <MarkdownText text={detail.row.progress} />}
           </VStack>
         </ScrollableArea>
       ) : (

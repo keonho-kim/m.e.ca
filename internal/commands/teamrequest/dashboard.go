@@ -1,4 +1,4 @@
-// Purpose: Project bounded, redacted child activity for the Swarm dashboard.
+// Purpose: Project the latest redacted child activity for the Swarm dashboard.
 // Pattern: Latest snapshot per assignment with change notifications.
 // Usage: Single and Team children share the same public event projection.
 // Related: internal/commands/teamrequest/assignments.go, internal/serverapi/projection.go.
@@ -6,11 +6,11 @@ package teamrequest
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
@@ -31,10 +31,17 @@ func (s *Service) Assignments() []work.Assignment {
 	return slices.Clone(s.assignments)
 }
 
-func (c *coordinator) caption(value string, limit int) string {
-	text := brief(c.base.Vault.Redact(value), limit)
-	text = strings.Join(strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
-	return brief(text, limit)
+// Compare whitespace-insensitive objectives without keeping a second
+// normalized copy of each assignment or changing its Markdown.
+func objectiveKey(value string) [32]byte {
+	h := sha256.New()
+	for word := range strings.FieldsSeq(value) {
+		h.Write([]byte(word))
+		h.Write([]byte{0})
+	}
+	var sum [32]byte
+	h.Sum(sum[:0])
+	return sum
 }
 
 func (b *batch) publishBatch() {
@@ -49,8 +56,9 @@ func (b *batch) publishBatch() {
 		t := &b.Tasks[i]
 		if t.slot < 0 {
 			t.slot = len(rows)
-			rows = append(rows, work.Assignment{ID: batchID + "-" + strconv.Itoa(t.slot+1), Time: at, Mode: t.Mode, Title: c.base.Vault.Redact(t.Objective)})
-			c.jobs = append(c.jobs, job{session: t.Session, objective: strings.Join(strings.Fields(t.Objective), " "), mode: t.Mode})
+			title := c.base.Vault.Redact(t.Objective)
+			rows = append(rows, work.Assignment{ID: batchID + "-" + strconv.Itoa(t.slot+1), Time: at, Mode: t.Mode, Title: title})
+			c.jobs = append(c.jobs, job{session: t.Session, objective: title, key: t.key, mode: t.Mode})
 		}
 		j := &c.jobs[t.slot]
 		j.attempts++
@@ -125,15 +133,18 @@ func (c *coordinator) observe(i int, e record.Event) {
 	case "model_activity":
 		if e.Activity != nil && !e.Activity.Finished && e.Activity.FirstOutput.IsZero() {
 			c.phase(i, "model", "", "")
+			if notify := c.base.ChildUsageChanged; notify != nil {
+				notify(true)
+			}
 		}
 	case "tool_started":
 		if e.Call != nil {
-			c.phase(i, "tool", c.caption(e.Call.Name, 48), "")
+			c.phase(i, "tool", c.base.Vault.Redact(e.Call.Name), "")
 		}
 	case "progress", "team_progress", "team_discussion", "team_message":
-		text := c.caption(e.Text, 160)
+		text := c.base.Vault.Redact(e.Text)
 		if text != "" && e.Agent != "" {
-			text = brief(c.caption(e.Agent, 32)+" · "+text, 160)
+			text = c.base.Vault.Redact(e.Agent) + " · " + text
 		}
 		if text != "" {
 			c.phase(i, "progress", "", text)

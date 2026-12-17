@@ -53,7 +53,7 @@ func Level(event Event) (slog.Level, bool) {
 		return slog.LevelInfo, true
 	case "tool_failed", "retry":
 		return slog.LevelWarn, true
-	case "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "compaction_started", "compaction_finished":
+	case "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "tool_skipped", "command_finished", "compaction_started", "compaction_finished":
 		return slog.LevelDebug, true
 	default:
 		return slog.LevelDebug, false
@@ -62,7 +62,7 @@ func Level(event Event) (slog.Level, bool) {
 
 func RuntimeEvent(kind string) (Event, bool) {
 	switch kind {
-	case "skill_loaded", "tool_failed", "retry", "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "compaction_started", "compaction_finished":
+	case "skill_loaded", "tool_failed", "retry", "generation_started", "generation_finished", "usage", "tool_started", "tool_succeeded", "tool_interrupted", "tool_skipped", "command_finished", "compaction_started", "compaction_finished":
 		return Event(kind), true
 	default:
 		return "", false

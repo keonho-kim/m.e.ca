@@ -33,7 +33,7 @@ type directorySnapshots struct {
 	bytes   int
 }
 
-func directoryRevision(info os.FileInfo) string {
+func MetadataRevision(info os.FileInfo) string {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%s/%d/%d/%d", directoryIdentity(info), info.Size(), info.ModTime().UnixNano(), info.Mode())))
 	return fmt.Sprintf("%x", sum)
 }
@@ -49,7 +49,7 @@ func (c *directorySnapshots) load(ctx context.Context, target Target, expected s
 		if !info.IsDir() {
 			return nil, "", fault.Errorf(diag.FileviewInvalidDirectoryPage)
 		}
-		revision := directoryRevision(info)
+		revision := MetadataRevision(info)
 		if expected != "" && expected != revision {
 			return nil, "", fault.New(diag.Conflict, diag.ServerReadRevision)
 		}
@@ -86,7 +86,7 @@ func (c *directorySnapshots) load(ctx context.Context, target Target, expected s
 		if err == nil {
 			var after os.FileInfo
 			after, err = target.Root.Stat(target.Relative)
-			if err == nil && directoryRevision(after) != revision {
+			if err == nil && MetadataRevision(after) != revision {
 				err = fault.New(diag.Conflict, diag.ServerReadRevision)
 			}
 		}

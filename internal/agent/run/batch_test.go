@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
-
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -24,10 +22,9 @@ func (g *batchGenerator) Generate(_ context.Context, request modelapi.Request, e
 	if len(g.requests) > 1 {
 		return emit(modelapi.Event{Delta: "Correct the invalid operation", Done: true})
 	}
-	return emit(modelapi.Event{Done: true, Calls: modeltest.Calls([]toolapi.Call{
-		{ID: "a", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"first"}`)},
-		{ID: "b", Name: "write_file", Arguments: json.RawMessage(`{"path":"b"}`)},
-	})})
+	// Exercise runtime validation on a value whose type is only known at execution.
+	args, _ := json.Marshal(map[string]string{"code": `const value=JSON.parse('{}'); return await Promise.all([tools.write("a","first"),tools.write("b",value.content)])`})
+	return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{ID: "pair", Name: "codemode", Arguments: args}}})
 }
 func TestNativeBatchRejectsInvalidArgumentsBeforeAnyPreparation(t *testing.T) {
 	g, e, j := &batchGenerator{}, &executor{}, &journal{}

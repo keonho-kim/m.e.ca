@@ -21,12 +21,12 @@ type SharedCatalog struct {
 }
 
 func (s *execution) refreshCodeDefinition() error {
-	tools := s.context.definitions
+	catalog := codemode.Catalog{Tools: s.context.definitions}
 	shared := s.runner.SharedCatalog
 	if shared != nil {
 		shared.mu.Lock()
 		defer shared.mu.Unlock()
-		if shared.code.Name != "" && reflect.DeepEqual(shared.tools, tools) {
+		if shared.code.Name != "" && reflect.DeepEqual(shared.tools, catalog.Tools) {
 			if err := s.reserveCatalog(int64(len(shared.code.Description))); err != nil {
 				return err
 			}
@@ -34,13 +34,13 @@ func (s *execution) refreshCodeDefinition() error {
 			return nil
 		}
 	}
-	size := codemode.DefinitionBytes(tools)
+	size := catalog.DefinitionBytes()
 	if err := s.reserveCatalog(size); err != nil {
 		return err
 	}
-	s.context.codeDefinition = codemode.SizedDefinition(tools, size)
+	s.context.codeDefinition = catalog.SizedDefinition(size)
 	if shared != nil && shared.code.Name == "" {
-		shared.tools = tools
+		shared.tools = catalog.Tools
 		shared.code = s.context.codeDefinition.Clone()
 	}
 	return nil

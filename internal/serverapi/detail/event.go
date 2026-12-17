@@ -55,6 +55,7 @@ type statistics struct {
 	ActiveMillis      int64    `json:"activeMillis,string,omitempty"`
 	FirstOutputMillis *int64   `json:"firstOutputMillis,string,omitempty"`
 	TPS               *float64 `json:"tps,omitempty"`
+	ThroughputTPS     *float64 `json:"throughputTps,omitempty"`
 	CodeExecutions    int64    `json:"codeExecutions,string"`
 	ToolExecutions    int64    `json:"toolExecutions,string"`
 	Concurrent        bool     `json:"concurrent"`
@@ -92,7 +93,7 @@ func publicEvent(value record.Event) *event {
 		e.Operation = publicOperation(*value.Operation)
 	}
 	if s := value.Statistics; s != nil {
-		e.Statistics = &statistics{TPS: s.TPS, ActiveMillis: s.ActiveMillis, FirstOutputMillis: s.FirstOutputMillis, CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions, Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis, Usage: publicUsage(s.Usage)}
+		e.Statistics = &statistics{TPS: s.TPS, ThroughputTPS: s.ThroughputTPS, ActiveMillis: s.ActiveMillis, FirstOutputMillis: s.FirstOutputMillis, CodeExecutions: s.CodeExecutions, ToolExecutions: s.ToolExecutions, Concurrent: s.Concurrent, ElapsedMillis: s.ElapsedMillis, GenerationMillis: s.GenerationMillis, Usage: publicUsage(s.Usage)}
 	}
 	if t := value.Team; t != nil {
 		e.Team = &team{ReplyTo: t.ReplyTo, ReplyAuthor: t.ReplyAuthor, Mentions: t.Mentions, BasedOn: t.BasedOn}

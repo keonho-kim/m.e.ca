@@ -66,7 +66,6 @@ func (s *execution) applyInstructions(ctx context.Context, messages []string) er
 			return err
 		}
 		s.instructionRevision++
-		s.codeArgumentCorrections = 0
 		if err := s.readMentions(ctx, text); err != nil {
 			return err
 		}

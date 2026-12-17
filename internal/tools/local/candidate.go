@@ -7,6 +7,7 @@ package local
 import (
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/fileview"
 	"github.com/keonho-kim/meca/internal/tools/local/textedit"
 	"github.com/keonho-kim/meca/internal/tools/local/textformat"
 )
@@ -18,6 +19,9 @@ func (op *fileOperation) prepareChange() error {
 	if err != nil {
 		return err
 	}
+	if rev := op.input.Revision; rev != "" && (!op.original.exists || rev != fileview.MetadataRevision(op.original.info)) {
+		return faults.New(diagcatalog.StaleTarget, diagcatalog.StaleReadRevision)
+	}
 	if op.spec.Name != "write_file" && !op.original.exists {
 		return faults.Errorf(diagcatalog.LocalPathNotFound)
 	}
@@ -27,7 +31,7 @@ func (op *fileOperation) prepareChange() error {
 	}
 	op.replacement = []byte(op.input.Content)
 	if op.spec.Name == "edit_file" {
-		replacement, spans, err := textedit.ReplaceMany(op.source.absolute, before, op.input.Edits, op.input.FormatPolicy)
+		replacement, spans, err := textedit.Replace(op.source.absolute, before, op.input.OldText, op.input.NewText)
 		if err != nil {
 			return err
 		}
@@ -44,6 +48,6 @@ func (op *fileOperation) prepareChange() error {
 		return err
 	}
 	// Execution owns the frozen bytes; decoded arguments are no longer needed.
-	op.input.Content, op.input.Edits = "", nil
+	op.input.Content, op.input.OldText, op.input.NewText = "", "", ""
 	return nil
 }

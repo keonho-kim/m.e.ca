@@ -58,8 +58,10 @@ func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, de
 			reason := skipAfterFailure
 			if s.result.Departed {
 				reason = skipForClosure
-			} else if s.code.boundary {
+			} else if s.code.steered {
 				reason = skipForInstruction
+			} else if s.code.await != nil {
+				reason = skipForObservation
 			} else if ctx.Err() != nil && errors.Is(err, ctx.Err()) {
 				reason = skipForInterruption
 			}
@@ -78,7 +80,14 @@ func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, de
 		if _, err = d.drain(); err != nil {
 			return err
 		}
-		if len(d.feedback) > 0 {
+		// Text is a normal tool result. Images and pending waits need a model turn.
+		if len(s.code.images) != 0 || s.code.await != nil {
+			clear(s.code.replies)
+			d.feedback = nil
+			if len(d.active) == 0 && (len(d.pending) == 0 || s.code.await != nil) {
+				return errCodeBoundary
+			}
+		} else if len(d.feedback) > 0 {
 			task := d.feedback[0]
 			d.feedback[0] = nil
 			d.feedback = d.feedback[1:]
@@ -96,7 +105,7 @@ func (s *execution) dispatchCode(ctx context.Context, inputs []codemode.Call, de
 			}
 			continue
 		}
-		if len(d.pending) > 0 && len(d.active) < maxParallelTools {
+		if s.code.await == nil && len(d.pending) > 0 && len(d.active) < maxParallelTools {
 			started, startErr := d.start()
 			if startErr != nil {
 				return startErr
@@ -155,7 +164,7 @@ func (d *codeDispatcher) check() error {
 	if s.code.terminal != nil {
 		return s.code.terminal
 	}
-	if s.code.boundary || s.result.Departed {
+	if s.code.steered || s.result.Departed {
 		return errCodeBoundary
 	}
 	if err := s.checkTimeBudget(d.ctx); err != nil {
@@ -168,7 +177,7 @@ func (d *codeDispatcher) checkInstructions() error {
 	s := d.execution
 	if err := s.checkSteering(d.ctx, s.code.instructionRevision); err != nil {
 		if failure := faults.FailureOf(err); failure != nil && failure.Code == diag.InstructionChanged {
-			s.code.boundary = true
+			s.code.steered = true
 			return errCodeBoundary
 		}
 		return err

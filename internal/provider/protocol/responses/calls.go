@@ -17,6 +17,7 @@ type functionItem struct {
 	CallID    string `json:"call_id"`
 	Name      string `json:"name"`
 	Arguments string `json:"arguments"`
+	Input     string `json:"input"`
 }
 
 type contentPart struct {
@@ -56,10 +57,17 @@ func (s *Decoder) call(state *native.State, index int, item functionItem, final 
 	if item.CallID == "" || len(item.CallID) > 128 || item.Name == "" || len(item.Name) > 128 || len(item.ID) > 256 {
 		return &modelapi.ToolCallError{Detail: diagcatalog.Text(diagcatalog.ResponsesIncompleteResponsesFunctionIdentity)}
 	}
-	if draft.ID != "" && (draft.ID != item.CallID || draft.Name != item.Name) {
+	custom := item.Type == "custom_tool_call"
+	if custom {
+		if item.Name != "codemode" || item.Arguments != "" {
+			return &modelapi.ToolCallError{Detail: diagcatalog.Text(diagcatalog.ResponsesUnsupportedResponsesOutputType)}
+		}
+		item.Arguments = item.Input
+	}
+	if draft.ID != "" && (draft.ID != item.CallID || draft.Name != item.Name || draft.Freeform != custom) {
 		return &modelapi.ToolCallError{Detail: diagcatalog.Text(diagcatalog.ResponsesResponsesFunctionIdentityChanged)}
 	}
-	draft.ID, draft.Name = item.CallID, item.Name
+	draft.ID, draft.Name, draft.Freeform = item.CallID, item.Name, custom
 	if item.ID != "" {
 		s.items[item.ID] = index
 	}

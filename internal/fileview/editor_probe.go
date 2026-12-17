@@ -48,7 +48,7 @@ func (e *Reader) Probe(ctx context.Context, scope policy.Scope, path, known stri
 	if !info.Mode().IsRegular() {
 		return DocumentVersion{}, fault.New(diag.InvalidArgument, diag.UIEditorReadOnly)
 	}
-	tag := directoryRevision(info)
+	tag := MetadataRevision(info)
 	if known != "" && known == tag {
 		return DocumentVersion{WatchRevision: tag, Unchanged: true}, ctx.Err()
 	}

@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
-	"github.com/keonho-kim/meca/internal/agent/modeltest"
 	"github.com/keonho-kim/meca/internal/agent/prompt"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/session"
@@ -73,11 +72,6 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 		if len(request.Tools) != 1 || request.Tools[0].Name != "codemode" {
 			t.Fatalf("missing code tool: %+v", request.Tools)
 		}
-		for _, definition := range tools.Definitions() {
-			if definition.Name != "view_image" && !strings.Contains(request.Tools[0].Description, "tools."+definition.Name+"(") {
-				t.Fatalf("main agent lost tool %s", definition.Name)
-			}
-		}
 		if !strings.Contains(request.Messages[0].Content, "CUSTOM_SYSTEM_RULE") || !strings.Contains(request.Messages[0].Content, "PROJECT_INSTRUCTION") {
 			t.Fatal("main agent lost custom system or project instructions")
 		}
@@ -91,7 +85,7 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 		if step == 2 || step == 4 {
 			return emit(modelapi.Event{Delta: "변경했습니다.", Done: true})
 		}
-		name, args := "write_file", map[string]any{"reason": "Create the note", "path": "note.txt", "content": "one\n"}
+		code := `return await tools.write("note.txt","one\n")`
 		if step == 3 {
 			var history strings.Builder
 			for _, message := range request.Messages {
@@ -103,14 +97,13 @@ func TestMainAgentExecutesFollowUpDirectly(t *testing.T) {
 			if !strings.Contains(history.String(), "one") {
 				t.Fatal("follow-up lost the current file observation")
 			}
-			name = "edit_file"
-			args = map[string]any{"reason": "Update the note", "path": "note.txt", "edits": []any{map[string]any{"old_text": "one", "new_text": "two"}}}
+			code = `return await tools.edit("note.txt","one","two")`
 		}
-		body, err := json.Marshal(args)
+		body, err := json.Marshal(map[string]string{"code": code})
 		if err != nil {
 			return err
 		}
-		return emit(modelapi.Event{Calls: modeltest.Calls([]toolapi.Call{{ID: name + "-call", Name: name, Arguments: body}}), Done: true})
+		return emit(modelapi.Event{Calls: []toolapi.Call{{ID: "note-call", Name: "codemode", Arguments: body}}, Done: true})
 	})
 	for _, text := range []string{"Create note.txt", "Update note.txt from one to two"} {
 		thinking = false

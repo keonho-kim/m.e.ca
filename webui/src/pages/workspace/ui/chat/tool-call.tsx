@@ -60,7 +60,8 @@ export const ToolCalls = memo(function ToolCalls({
 const ToolEntry = memo(function ToolEntry({ event, target }: ToolProps & { event: EventJson }) {
   const t = useLocale(),
     [open, setOpen] = useState(false);
-  const reference = event.tool?.reference,
+  const status = toolStatus(event),
+    reference = event.tool?.reference,
     name = event.tool?.name ?? t('toolResult');
   return (
     <VStack
@@ -77,10 +78,16 @@ const ToolEntry = memo(function ToolEntry({ event, target }: ToolProps & { event
         onOpenChange={setOpen}
         chevronPosition="start"
         trigger={
-          <ChatToolCalls
-            data-testid="tool-calls"
-            calls={[{ key: toolIdentity(event), name, status: toolStatus(event) }]}
-          />
+          status === 'skipped' ? (
+            <Text type="supporting" color="secondary">
+              {name} · {t('toolSkipped')}
+            </Text>
+          ) : (
+            <ChatToolCalls
+              data-testid="tool-calls"
+              calls={[{ key: toolIdentity(event), name, status }]}
+            />
+          )
         }
       >
         {open && (
@@ -94,7 +101,7 @@ const ToolEntry = memo(function ToolEntry({ event, target }: ToolProps & { event
               />
             ) : (
               <Text type="supporting" color="secondary">
-                {event.tool?.summary || t('running')}
+                {event.tool?.summary || t(status === 'skipped' ? 'toolSkipped' : 'running')}
               </Text>
             )}
           </VStack>

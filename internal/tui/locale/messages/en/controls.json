@@ -1,7 +1,5 @@
 {
-  "Clear after cursor": {"other": "Clear after cursor"},
-  "Delete word": {"other": "Delete word"},
-  "Shortcuts": {"other": "Shortcuts"},
+  "Skipped": {"other": "Skipped"},
   "Cancel lookup": {"other": "Cancel lookup"},
   "Edit queue": {"other": "Edit queue"},
   "Browse queue": {"other": "Browse queue"},

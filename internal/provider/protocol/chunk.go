@@ -21,8 +21,11 @@ import (
 )
 
 type streamState struct {
-	headerCost *float64
-	router     chat.ReasoningState
+	headerCost            *float64
+	chatInput, chatOutput *int64
+	chatCache             int64
+	chatCost              *float64
+	router                chat.ReasoningState
 	native.State
 	responses  responses.Decoder
 	provider   modelconn.ProviderKind
@@ -53,6 +56,22 @@ func (state *streamState) consume(content []byte, single bool, emit func(modelap
 	input, output := frame.Input, frame.Output
 	if input != nil && (*input < 0 || *input > modelapi.MaxCallTokens) || output != nil && (*output < 0 || *output > modelapi.MaxCallTokens) {
 		return faults.Errorf(diagcatalog.ProtocolInvalidProviderTokenUsage)
+	}
+	// Some chat servers send prompt counts once and completion counts
+	// or cost in subsequent frames. Merge only within this response.
+	if !isOllama && (input != nil || output != nil || frame.Cost != nil) {
+		if input != nil {
+			state.chatInput = input
+			state.chatCache = frame.CacheRead
+		}
+		if output != nil {
+			state.chatOutput = output
+		}
+		if frame.Cost != nil {
+			state.chatCost = frame.Cost
+		}
+		input, output = state.chatInput, state.chatOutput
+		frame.CacheRead, frame.Cost = state.chatCache, state.chatCost
 	}
 	var observed *modelapi.TokenUsage
 	if input != nil && output != nil {

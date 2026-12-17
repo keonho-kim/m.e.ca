@@ -1,4 +1,4 @@
-// Purpose: Define bounded code execution and its host call boundary.
+// Purpose: Define bounded TypeScript execution and its host call boundary.
 // Pattern: Adapter contracts.
 // Usage: The agent runtime supplies Dispatch; the embedded VM exchanges JSON values only.
 // Related: internal/tools/codemode/engine.go, internal/agent/run/codemode.go.
@@ -24,6 +24,11 @@ const (
 	MaxEvaluationTime  = 10 * time.Second
 )
 
+// Program is a single TypeScript async function body.
+type Program struct {
+	Code string `json:"code"`
+}
+
 type Call struct {
 	ID        int
 	Name      string
@@ -44,7 +49,9 @@ type Deliver func(int, Reply) ([]Call, error)
 type Dispatch func(context.Context, []Call, Deliver) error
 
 type Result struct {
-	Value   json.RawMessage
-	Calls   int
-	Defined bool // The fulfilled value was not JavaScript undefined; null is defined.
+	Problem      *Problem
+	Value        json.RawMessage
+	Calls        int
+	ToolRejected bool // A host rejection escaped the script without being handled.
+	Defined      bool // The fulfilled value was not JavaScript undefined; null is defined.
 }

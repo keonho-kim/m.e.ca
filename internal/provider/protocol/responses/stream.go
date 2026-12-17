@@ -48,6 +48,7 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 		OutputIndex  *int            `json:"output_index"`
 		ItemID       string          `json:"item_id"`
 		Arguments    string          `json:"arguments"`
+		Input        string          `json:"input"`
 	}
 	if err := json.Unmarshal(content, &frame); err != nil {
 		return faults.Errorf(diagcatalog.ResponsesInvalidResponsesEvent, err)
@@ -151,12 +152,13 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 		if err := json.Unmarshal(frame.Item, &item); err != nil {
 			return err
 		}
-		if item.Type != "function_call" && frame.OutputIndex != nil && item.ID != "" {
+		isCall := item.Type == "function_call" || item.Type == "custom_tool_call"
+		if !isCall && frame.OutputIndex != nil && item.ID != "" {
 			if err := s.bindItem(index, item.ID); err != nil {
 				return err
 			}
 		}
-		if item.Type == "function_call" {
+		if isCall {
 			if frame.OutputIndex == nil {
 				return faults.Errorf(diagcatalog.ResponsesFunctionOutputHasNoIndex)
 			}
@@ -180,7 +182,7 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 		if item.Type == "reasoning" && newContinuation {
 			return emit(modelapi.Event{Progress: true})
 		}
-	case "response.function_call_arguments.delta", "response.function_call_arguments.done":
+	case "response.function_call_arguments.delta", "response.function_call_arguments.done", "response.custom_tool_call_input.delta", "response.custom_tool_call_input.done":
 		index, ok := s.items[frame.ItemID]
 		if !ok {
 			return faults.Errorf(diagcatalog.ResponsesArgumentsReferToAnUnknownFunctionItem)
@@ -189,7 +191,11 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 		if err != nil {
 			return err
 		}
-		if frame.Type == "response.function_call_arguments.delta" {
+		custom := frame.Type == "response.custom_tool_call_input.delta" || frame.Type == "response.custom_tool_call_input.done"
+		if draft.Freeform != custom {
+			return &modelapi.ToolCallError{Detail: diagcatalog.Text(diagcatalog.ResponsesResponsesFunctionIdentityChanged)}
+		}
+		if frame.Type == "response.function_call_arguments.delta" || frame.Type == "response.custom_tool_call_input.delta" {
 			if err := draft.Append(frame.Delta); err != nil {
 				return err
 			}
@@ -197,6 +203,9 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 				return emit(modelapi.Event{Progress: true})
 			}
 			return nil
+		}
+		if custom {
+			frame.Arguments = frame.Input
 		}
 		before := draft.Arguments.Len()
 		if err := draft.Final(frame.Arguments); err != nil {

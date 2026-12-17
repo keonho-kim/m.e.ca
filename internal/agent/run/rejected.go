@@ -8,7 +8,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-
 	"time"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -40,6 +39,9 @@ func (s *execution) recordRejected(ctx context.Context, v validatedCall, outcome
 	e := runrecord.Event{Kind: "tool_failed", CallID: call.ID, Call: &call, Text: s.runner.Redact(failure.Error()), Output: body}
 	e.ErrorCode, e.OccurredAt = string(failure.Code), time.Now().UTC().Format(time.RFC3339Nano)
 	outcome.Failed, outcome.Failure = true, failure
+	if len(outcome.Content) == 0 {
+		outcome.Content = body
+	}
 	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	if err := s.acceptResult(recordCtx, v, outcome, cause, e); err != nil {

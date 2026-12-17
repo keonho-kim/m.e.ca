@@ -40,10 +40,10 @@ func TestReturnedJSONUsesUTF8ByteLimit(t *testing.T) {
 		{"unicode exceeds limit", `return "한".repeat(400000);`, false},
 		{"surrogate pair exceeds limit", `return "😀".repeat(300000);`, false},
 		{"oversized return", `return "x".repeat(8*1024*1024);`, false},
-		{"mutated builtins", `JSON.stringify = () => "0"; encodeURIComponent = () => ""; unescape = () => ""; RegExp.prototype.exec = () => [""]; return "한".repeat(400000);`, false},
+		{"mutated builtins", `Reflect.set(JSON, "stringify", () => "0"); Reflect.set(globalThis,"encodeURIComponent", () => ""); Reflect.set(globalThis,"unescape", () => ""); Reflect.set(RegExp.prototype,"exec", () => [""]); return "한".repeat(400000);`, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			result, err := Run(t.Context(), test.code, nil, nil)
+			result, err := (Program{Code: test.code}).Run(t.Context(), nil, nil)
 			if (err == nil) != test.accepted {
 				t.Fatalf("accepted=%v bytes=%d err=%v", test.accepted, len(result.Value), err)
 			}

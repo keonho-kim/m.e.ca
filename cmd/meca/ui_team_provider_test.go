@@ -28,7 +28,7 @@ func stringMustMessages(messages []uiFixtureMessage) string {
 
 // Let one child finish, then report progress while another survives reload.
 func uiSwarmReply(w http.ResponseWriter, first bool) {
-	args := `{"tasks":[{"mode":"single","objective":"**Inspect the API**\n- Verify routes HOLD_FIXTURE"},{"mode":"single","objective":"Review the tests"}]}`
+	args := `{"tasks":[{"mode":"single","objective":"Inspect the API. Verify routes HOLD_FIXTURE\n\n` + strings.Repeat("가", 3000) + `\n\nEnd of assignment"},{"mode":"single","objective":"Review the tests"}]}`
 	name := "delegate"
 	if !first {
 		name, args = "wait", "{}"

@@ -22,6 +22,10 @@ func skillReadMetadata(doc instruction.Document) *runrecord.SkillRead {
 }
 
 func (s *execution) readMentions(ctx context.Context, text string) error {
+	// Delegated input includes untrusted reports. User-selected skills arrive via SkillReads.
+	if s.runner.Delegated {
+		return nil
+	}
 	names := instruction.Mentions(text)
 	if len(names) == 0 {
 		return nil

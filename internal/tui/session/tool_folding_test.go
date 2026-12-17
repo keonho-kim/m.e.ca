@@ -19,8 +19,8 @@ func TestAllToolResultsStartCollapsedAndExpand(t *testing.T) {
 	for _, test := range []struct{ name, arguments, output, detail string }{
 		{"execute_command", `{"command":"printf detail"}`, `{"Stdout":"command-detail","ExitCode":0,"Status":"exited"}`, "command-detail"},
 		{"write_file", `{"path":"hello.txt","content":"file-detail"}`, `{"changed":true}`, "file-detail"},
-		{"edit_file", `{"path":"hello.txt","edits":[{"old_text":"old-detail","new_text":"edit-detail"}]}`, `{"changed":true}`, "edit-detail"},
-		{"create_directory", `{"paths":["src","tests"]}`, `{"changed":true,"created":["src","tests"]}`, "폴더 생성 완료"},
+		{"edit_file", `{"path":"hello.txt","old_text":"old-detail","new_text":"edit-detail"}`, `{"changed":true}`, "edit-detail"},
+		{"create_directory", `{"path":"src"}`, `{"changed":true,"created":["src"]}`, "폴더 생성 완료"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			a := screenFixture(t)

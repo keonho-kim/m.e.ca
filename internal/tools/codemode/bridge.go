@@ -38,13 +38,41 @@ const bridgeSource = `((encodedBindings, skills, mcp, limit) => {
 	const ToolError = Error;
 	const ToolPromise = Promise;
 	const pending = new Map();
+	// Only an uncaught rejection of this exact error propagates an existing failure.
+	const failures = new WeakSet();
+	const rememberFailure = failures.add.bind(failures);
 	const tools = Object.create(null);
-	for (const [name, path] of parse(encodedBindings)) {
-		tools[name] = (args = {}) => {
-			const id = call(name, stringify(args));
-			return new ToolPromise((resolve, reject) => pending.set(id, {resolve, reject}));
+	const commandResult = v => ({
+		command_id: v.command_id, status: v.Status, exit_code: v.ExitCode,
+		stdout: v.Stdout, stderr: v.Stderr, stdout_path: v.StdoutPath, stderr_path: v.StderrPath,
+		started: v.Started, truncated: v.Truncated, stdout_captured_bytes: v.StdoutCapturedBytes,
+		stderr_captured_bytes: v.StderrCapturedBytes, elapsed_millis: v.elapsed_millis,
+		last_output_millis: v.last_output_millis, next: v.next, output_pending: v.output_pending
+	});
+	for (const {Host: host, Name: name, Path: path, Keys: keys, Options: optionsAllowed} of parse(encodedBindings)) {
+		const command = name === "shell" || name === "wait_command" || name === "cancel_command";
+		const send = (args = {}) => {
+			const id = call(host, stringify(args));
+			const promise = new ToolPromise((resolve, reject) => pending.set(id, {resolve, reject}));
+			return command ? promise.then(commandResult) : promise;
 		};
-		// A search result is also a key for dynamic calls. List each tool only once.
+		tools[name] = send;
+		if (keys) {
+			const limit = keys.length + (optionsAllowed ? 1 : 0);
+			tools[name] = (...values) => {
+				const options = values[keys.length];
+				if (values.length > limit || (options !== undefined &&
+					(options === null || typeof options !== "object" || Array.isArray(options)))) {
+					throw new ToolError("Invalid arguments for tools." + name);
+				}
+				const args = {...options};
+				for (let i = 0; i < keys.length; i++) {
+					if (Object.hasOwn(args, keys[i])) throw new ToolError("Duplicate " + keys[i]);
+					args[keys[i]] = values[i];
+				}
+				return send(args);
+			};
+		}
 		Object.defineProperty(tools, path, {value: tools[name]});
 	}
 	const search = (query = "") => parse(lookup("search", query));
@@ -67,7 +95,7 @@ const bridgeSource = `((encodedBindings, skills, mcp, limit) => {
 		throw new ToolError("Unknown catalog path");
 	};
 	Object.defineProperty(globalThis, "catalog", {value:Object.freeze({search, describe, browse})});
-	return { tools: Object.freeze(tools), serialize(value) {
+	return { tools: Object.freeze(tools), isToolError: failures.has.bind(failures), serialize(value) {
 		const text = stringify(value);
 		if (typeof text !== "string") throw new ToolError("unsupported returned JSON value");
 		if (text.length > limit) throw new ToolError("returned JSON size exceeds " + limit + " UTF-8 bytes");
@@ -84,6 +112,7 @@ const bridgeSource = `((encodedBindings, skills, mcp, limit) => {
 		if (error) {
 			const failure = new ToolError(error);
 			failure.output = result;
+			rememberFailure(failure);
 			entry.reject(failure);
 		} else entry.resolve(result);
 	}};

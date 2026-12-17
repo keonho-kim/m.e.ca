@@ -1,7 +1,5 @@
 {
-  "Clear after cursor": {"other": "Limpar após o cursor"},
-  "Delete word": {"other": "Excluir palavra"},
-  "Shortcuts": {"other": "Atalhos"},
+  "Skipped": {"other": "Ignorado"},
   "Cancel lookup": {"other": "Cancelar busca"},
   "Edit queue": {"other": "Editar fila"},
   "Browse queue": {"other": "Navegar pela fila"},

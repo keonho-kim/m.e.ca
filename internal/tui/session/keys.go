@@ -25,9 +25,6 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		a.inputMCPKey(e)
 		return
 	}
-	if a.helpKey(e) {
-		return
-	}
 	if a.configPanel != nil {
 		a.configKey(e.Key())
 		return

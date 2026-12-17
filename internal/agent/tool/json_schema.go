@@ -53,6 +53,9 @@ func (p Parameter) jsonSchema() map[string]any {
 	case ObjectList:
 		value["type"], value["minItems"], value["maxItems"] = "array", p.MinimumItems(), p.Max
 		value["items"] = (Definition{Parameters: p.Fields}).JSONSchema()
+	case IntegerList:
+		value["type"], value["minItems"], value["maxItems"] = "array", p.MinimumItems(), p.Max
+		value["items"] = map[string]any{"type": "integer", "minimum": 1, "maximum": int64(1<<53 - 1)}
 	case TextList:
 		value["type"], value["minItems"], value["maxItems"] = "array", p.MinimumItems(), p.Max
 		value["items"] = map[string]any{"type": "string", "minLength": 1, "maxLength": p.MaxBytes}
@@ -61,7 +64,11 @@ func (p Parameter) jsonSchema() map[string]any {
 		if p.Kind == SingleLineText {
 			maxLength = p.Max
 		}
-		value["maxLength"] = maxLength
+		// A field governed only by the shared request envelope has no
+		// separate character limit.
+		if maxLength != MaxArgumentsBytes {
+			value["maxLength"] = maxLength
+		}
 		if !p.AllowEmpty {
 			value["minLength"] = 1
 		}

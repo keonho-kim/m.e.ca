@@ -4,8 +4,6 @@
 // Related: internal/tools/codemode/catalog.go, internal/agent/run/context_catalog.go.
 package codemode
 
-import toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-
 type catalogWriter interface {
 	Write([]byte) (int, error)
 	WriteString(string) (int, error)
@@ -23,8 +21,8 @@ func (c *catalogCount) WriteString(text string) (int, error) {
 }
 func (c *catalogCount) WriteByte(byte) error { *c += 1; return nil }
 
-func DefinitionBytes(tools []toolapi.Definition) int64 {
+func (c Catalog) DefinitionBytes() int64 {
 	var count catalogCount
-	writeDefinition(&count, tools)
+	c.writeDefinition(&count)
 	return int64(count)
 }

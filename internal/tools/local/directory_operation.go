@@ -12,8 +12,7 @@ import (
 
 type directoryOperation struct {
 	operation
-	directories    []directoryTarget
-	directoryPaths []string
+	directories []directoryTarget
 }
 
 func (op *directoryOperation) Execute(ctx context.Context) (toolapi.Result, error) {

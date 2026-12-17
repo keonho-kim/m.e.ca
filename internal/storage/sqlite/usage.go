@@ -57,10 +57,14 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 	 COALESCE(SUM(json_extract(body,'$.usage.input')),0),
 	 COALESCE(SUM(json_extract(body,'$.usage.output')),0),
 	 SUM(json_extract(body,'$.usage.cost')),
- COUNT(*) > COUNT(json_extract(body,'$.usage.cost')),
+ COUNT(*) FILTER (WHERE kind!='run_checkpoint') > COUNT(json_extract(body,'$.usage.cost')),
  COALESCE(SUM(json_extract(body,'$.usage.cache_read')),0),
  COALESCE(SUM(json_extract(body,'$.usage.cache_write')),0),
-	 COALESCE(SUM(CASE WHEN kind='generation_finished' THEN 0 WHEN
+	 COALESCE(SUM(CASE WHEN kind='run_checkpoint' AND json_extract(body,'$.statistics.generation_millis')>0
+      THEN json_extract(body,'$.statistics.usage.output') END),0),
+ COALESCE(SUM(CASE WHEN kind='run_checkpoint' AND json_extract(body,'$.statistics.generation_millis')>0
+      THEN json_extract(body,'$.statistics.generation_millis') END),0),
+ COALESCE(SUM(CASE WHEN kind!='usage' THEN 0 WHEN
 	  json_type(body,'$.usage.input') IS NOT 'integer' OR
 	  json_type(body,'$.usage.output') IS NOT 'integer' OR
 	  EXISTS (SELECT 1 FROM json_each(body,'$.usage') WHERE key NOT IN ('input','output','cost','cache_read','cache_write')
@@ -70,9 +74,9 @@ func (s *Store) TokenUsage(ctx context.Context, session string) (modelapi.TokenU
 	  json_extract(body,'$.usage.input') NOT BETWEEN 0 AND ? OR
 	  json_extract(body,'$.usage.output') NOT BETWEEN 0 AND ?
 	 THEN 1 ELSE 0 END),0)
-	 FROM tool_events WHERE kind IN ('usage','generation_finished') AND sequence>?`,
+	 FROM tool_events WHERE kind IN ('usage','generation_finished','run_checkpoint') AND sequence>?`,
 		projection.sequence, modelapi.MaxCallTokens, modelapi.MaxCallTokens, projection.sequence).
-		Scan(&sequence, &delta.Input, &delta.Output, &cost, &delta.CostPartial, &delta.CacheRead, &delta.CacheWrite, &invalid)
+		Scan(&sequence, &delta.Input, &delta.Output, &cost, &delta.CostPartial, &delta.CacheRead, &delta.CacheWrite, &delta.TimedOutput, &delta.TimedMillis, &invalid)
 	if err != nil {
 		return modelapi.TokenUsage{}, err
 	}

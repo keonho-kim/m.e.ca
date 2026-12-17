@@ -30,18 +30,19 @@ type Message struct {
 	Content []Block `json:"content"`
 }
 type Tool struct {
+	Strict      bool           `json:"strict,omitempty"`
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	Schema      map[string]any `json:"input_schema"`
 }
 type Request struct {
-	ToolChoice   map[string]string `json:"tool_choice,omitempty"`
-	Model        string            `json:"model"`
-	System       string            `json:"system,omitempty"`
-	Messages     []Message         `json:"messages"`
-	Tools        json.RawMessage   `json:"tools,omitempty"`
-	MaxTokens    int               `json:"max_tokens"`
-	Stream       bool              `json:"stream"`
-	Thinking     any               `json:"thinking,omitempty"`
-	OutputConfig any               `json:"output_config,omitempty"`
+	ToolChoice   map[string]any  `json:"tool_choice,omitempty"`
+	Model        string          `json:"model"`
+	System       string          `json:"system,omitempty"`
+	Messages     []Message       `json:"messages"`
+	Tools        json.RawMessage `json:"tools,omitempty"`
+	MaxTokens    int             `json:"max_tokens"`
+	Stream       bool            `json:"stream"`
+	Thinking     any             `json:"thinking,omitempty"`
+	OutputConfig any             `json:"output_config,omitempty"`
 }
