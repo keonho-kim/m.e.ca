@@ -84,26 +84,30 @@ export function ExecutionSettings({
     }
   };
   return (
-    <VStack hidden={!active} padding={6} gap={5}>
+    <VStack hidden={!active} padding={6} gap={8}>
       {error && <Banner status="error" title={describeError(error, t)} />}
-      <Text type="label" weight="semibold">
-        {state.data?.model?.model && `${state.data.model.model} · `}
-        {t('currentChat')}
-      </Text>
-      {active && <ExecutionStatus target={target} details />}
-      <Text type="label" weight="semibold">
-        {t('executionMode')}
-      </Text>
-      <ModeSelector
-        mode={mode}
-        active={running}
-        disabled={busy || !current || !target.workspace}
-        onChange={(mode) => {
-          setDraft({ mode });
-          setInvalid(false);
-          setEditing(false);
-        }}
-      />
+      <VStack gap={4}>
+        <Text type="label" weight="semibold">
+          {state.data?.model?.model && `${state.data.model.model} · `}
+          {t('currentChat')}
+        </Text>
+        {active && <ExecutionStatus target={target} details />}
+      </VStack>
+      <VStack gap={4}>
+        <Text type="label" weight="semibold">
+          {t('executionMode')}
+        </Text>
+        <ModeSelector
+          mode={mode}
+          active={running}
+          disabled={busy || !current || !target.workspace}
+          onChange={(mode) => {
+            setDraft({ mode });
+            setInvalid(false);
+            setEditing(false);
+          }}
+        />
+      </VStack>
       {limit !== undefined && (
         <SwarmConcurrency
           key={String(swarm)}

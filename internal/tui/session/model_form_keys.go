@@ -75,6 +75,9 @@ func (a *app) modelSettingsKey(e *tcell.EventKey) {
 			f.Hint = min(len(f.Hints)-1, f.Hint+1)
 			return
 		case tcell.KeyTab:
+			if e.Modifiers()&tcell.ModShift != 0 {
+				break
+			}
 			f.Name.Set(f.Hints[f.Hint])
 			f.Invalidate(false)
 			f.Editing, f.Hints = false, nil
@@ -90,9 +93,9 @@ func (a *app) modelSettingsKey(e *tcell.EventKey) {
 				f.DetailsOffset += 8
 			}
 		}
-	case tcell.KeyUp, tcell.KeyDown, tcell.KeyTab:
+	case tcell.KeyUp, tcell.KeyDown, tcell.KeyTab, tcell.KeyBacktab:
 		delta := 1
-		if e.Key() == tcell.KeyUp {
+		if e.Key() == tcell.KeyUp || e.Key() == tcell.KeyBacktab || (e.Key() == tcell.KeyTab && e.Modifiers()&tcell.ModShift != 0) {
 			delta = -1
 		}
 		wasModel := f.Row == modelsettings.Name && f.Editing

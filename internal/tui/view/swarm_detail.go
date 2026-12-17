@@ -44,6 +44,7 @@ func previewMarkdown(source string) []markdown.Span {
 }
 
 func (h *SwarmHUD) expand(slot int) {
+	h.board.paused = true
 	h.board.detail = &boardDetail{slot: slot}
 }
 
@@ -63,7 +64,7 @@ func (h *SwarmHUD) ClickRow(y int) bool {
 	default:
 		b := &h.board
 		if b.activityStart > 0 && y >= b.activityStart {
-			b.offset = len(b.entries) - 1 - (b.firstEntry + y - b.activityStart)
+			b.selected = target - 1
 			b.roster = 0
 		}
 		h.expand(target - 1)
@@ -118,7 +119,7 @@ func (h *SwarmHUD) drawDetail(screen tcell.Screen, width, height int, a Activity
 	if d.width != width {
 		d.width = width
 		d.lines = nil
-		for _, line := range markdown.Render(markdown.SafeText(job.Title), width-2) {
+		for _, line := range markdown.Render(markdown.SafeText(job.Title+"\n\n"+job.Progress), width-2) {
 			for part := range line.RowsFrom(width-2, 0, "") {
 				d.lines = append(d.lines, part)
 			}
@@ -128,6 +129,9 @@ func (h *SwarmHUD) drawDetail(screen tcell.Screen, width, height int, a Activity
 	d.move(0)
 	end := min(len(d.lines), d.scroll+d.page)
 	label := fmt.Sprintf("▾ %s  #%d · %s  %d/%d", a.Language.Text("Swarm collapse"), d.slot+1, childMode(job.Mode), end, len(d.lines))
+	if job.SourceTask > 0 {
+		label += fmt.Sprintf(" ← #%d", job.SourceTask)
+	}
 	section(screen, 2, width, label, swarmAccent)
 	h.board.targets[2] = closeDetail
 	for i, line := range d.lines[d.scroll:end] {

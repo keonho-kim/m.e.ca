@@ -110,7 +110,7 @@ func TestSwarmSettingsPartialSave(t *testing.T) {
 	}
 	failure := errors.New("write failed")
 	s.options.UpdateConfig = func(context.Context, func(*config.Config)) (config.Config, error) { return config.Config{}, failure }
-	patch := ExecutionSettings{Swarm: new(true), SwarmConcurrency: new(int32(7))}
+	patch := ExecutionSettings{Swarm: new(true), SwarmConcurrency: new(int32(16))}
 	if _, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestSwarmSettingsPartialSave(t *testing.T) {
 		apply(&cfg)
 		return cfg, nil
 	}
-	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); err != nil || !state.Swarm || state.SwarmConcurrency != 7 {
+	if state, err := s.Configure(t.Context(), c.Runtime.Session.ID, patch); err != nil || !state.Swarm || state.SwarmConcurrency != 16 {
 		t.Fatal(state.SwarmConcurrency, err)
 	}
 

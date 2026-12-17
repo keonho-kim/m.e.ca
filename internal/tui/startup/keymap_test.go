@@ -53,7 +53,7 @@ func TestPickerKeymapWrap(t *testing.T) {
 		}
 		choice := row(2)
 		screen.Fini()
-		if err != nil || !ok || !strings.Contains(choice, "New conversation") || !strings.Contains(keys, "Ctrl+C") {
+		if err != nil || !ok || !strings.Contains(choice, "New conversation") || !strings.Contains(keys, "Enter") {
 			t.Fatalf("%+v: choice=%q keys=%q ok=%v err=%v", test, choice, keys, ok, err)
 		}
 		if test.height > 6 {

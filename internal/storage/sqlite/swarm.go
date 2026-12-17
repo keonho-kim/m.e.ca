@@ -79,7 +79,7 @@ func (s *Store) FinishSwarmChild(ctx context.Context, id, generation, status str
 	var result sql.Result
 	var err error
 	if u == nil {
-		result, err = s.execWrite(ctx, "UPDATE swarm_jobs SET status='failed',cost_partial=1 WHERE child=? AND generation=? AND status='running'", id, generation)
+		result, err = s.execWrite(ctx, "UPDATE swarm_jobs SET status=?,cost_partial=1 WHERE child=? AND generation=? AND status='running'", status, id, generation)
 	} else {
 		if err := u.CheckTotals(); err != nil {
 			return err

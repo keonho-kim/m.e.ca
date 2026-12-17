@@ -1,15 +1,16 @@
-// Purpose: Admit ready Swarm sessions under the batch and memory limits.
-// Pattern: Single-owner dependency queue with joined child results.
-// Usage: batch.Execute waits for all admitted children, including on cancellation.
-// Related: internal/commands/teamrequest/assignments.go, internal/commands/teamrequest/dashboard.go.
+// Purpose: Own Swarm job transitions and release leases before handing off results.
+// Pattern: One request owner with a bounded child completion channel.
+// Usage: Native delegate, wait and stop drive admission. Close joins unfinished children.
+// Related: internal/commands/teamrequest/assignments.go, internal/commands/teamrequest/reports.go.
 package teamrequest
 
 import (
 	"context"
-	"time"
+	"fmt"
 
-	"github.com/keonho-kim/meca/internal/config"
+	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/processmemory"
 )
 
 type completion struct {
@@ -17,94 +18,154 @@ type completion struct {
 	result report
 }
 
-func (b *batch) runChild(ctx context.Context, i int, t assignment, done chan<- completion) {
-	result := report{Mode: t.Mode, Status: "failed"}
-	err := fault.Guard(func() error { return b.owner.executeChild(ctx, i, t, &result) })
-	if ctx.Err() != nil {
-		result.Status = "cancelled"
-	} else if err != nil {
-		result.Status = "failed"
-		result.Report = brief(fault.PublicMessage(err, b.owner.base.Vault.Redact), 1024)
-	}
-	done <- completion{i, result}
+func (j *job) active() bool { return j.status == "running" || j.status == "queued" }
+
+func (c *coordinator) launch(ctx context.Context, i int, t assignment) {
+	ctx, cancel := context.WithCancel(ctx)
+	c.jobs[i].cancel = cancel
+	c.jobs[i].status = "running"
+	c.phase(i, "running", "", "")
+	options := c.base
+	c.children.Go(func() {
+		result := report{Task: i + 1, Mode: t.Mode, Status: "failed", Session: t.Session}
+		err := fault.Guard(func() error { return c.executeChild(ctx, options, i, t, &result) })
+		if ctx.Err() != nil {
+			result.Status = "cancelled"
+		} else if err != nil {
+			result.Status = "failed"
+			if result.Report == "" {
+				result.Report = brief(fault.PublicMessage(err, options.Vault.Redact), 1024)
+			}
+		}
+		if result.Status == "failed" {
+			f := result.evidence
+			f.Code = fault.Code(err)
+			if f.Code == "" {
+				f.Code = diag.ExecutionFailed
+			}
+			f.Message = brief(fault.PublicMessage(err, options.Vault.Redact), 1024)
+			if f.Message == "" {
+				f.Message = brief(result.Report, 1024)
+			}
+			result.Failure = &f
+		}
+		if result.Status == "cancelled" && result.Report == "" {
+			c.service.mu.Lock()
+			result.Report = c.service.assignments[i].Progress
+			c.service.mu.Unlock()
+		}
+		result.includeChanges()
+		c.publishResult(i, result)
+		c.done <- completion{i, result}
+	})
 }
 
-func (b *batch) schedule(ctx context.Context, results []report, pressure func() (bool, error)) error {
-	limit := b.owner.base.Config.SwarmConcurrency
-	if limit == 0 {
-		limit = config.DefaultSwarmConcurrency
+func (c *coordinator) finish(i int, r report) report {
+	j := &c.jobs[i]
+	queued := j.cancel == nil
+	if !queued {
+		j.cancel()
+		j.cancel = nil
 	}
-	// Dependencies point strictly backwards. Each task enters the queue once.
-	ready := make([]int, 0, len(results))
-	waiting := make([][]int, len(results))
-	for i, t := range b.Tasks {
-		if t.After == 0 {
-			ready = append(ready, i)
-		} else {
-			waiting[t.After-1] = append(waiting[t.After-1], i)
+	c.pending--
+	j.status = r.Status
+	j.report = r.Report
+	j.task = assignment{}
+	if r.Session != "" {
+		j.session = r.Session
+	}
+	if r.Status == "blocked" {
+		r.Report = fmt.Sprintf("↳ #%d", j.predecessor+1)
+		j.report = r.Report
+	}
+	if queued {
+		c.publishResult(i, r)
+	}
+	return r
+}
+
+func (c *coordinator) publishResult(i int, r report) {
+	detail := r.Warning
+	if r.Failure != nil {
+		detail = r.Failure.Code + " · " + r.Failure.Message
+		if r.Failure.Tool != "" {
+			detail = r.Failure.Tool + " · " + detail
 		}
 	}
-	finish := func(i int, r report) {
-		results[i] = r
-		b.owner.phase(i, r.Status, "", "")
-		ready = append(ready, waiting[i]...)
+	if r.Status == "blocked" {
+		detail = r.Report
 	}
-	done := make(chan completion, min(limit, len(results)))
-	var timer *time.Timer
-	defer func() {
-		if timer != nil {
-			timer.Stop()
+	c.phase(i, r.Status, "", c.caption(detail, 224))
+}
+
+// Queued assignments already own a slot. A blocked prerequisite resolves
+// before its dependents, even when a retry reuses an earlier position.
+func (c *coordinator) admit(ctx context.Context, reports []report) ([]report, bool) {
+	before := c.pending
+	running := 0
+	for _, j := range c.jobs {
+		if j.status == "running" {
+			running++
 		}
-	}()
-	active, next := 0, 0
-	for next < len(ready) || active > 0 {
-		var recheck <-chan time.Time
-		checked := false
-		for next < len(ready) && active < limit {
-			i := ready[next]
-			t := b.Tasks[i]
-			if ctx.Err() != nil {
-				finish(i, report{Mode: t.Mode, Status: "cancelled"})
-				next++
+	}
+	checked, high := false, false
+	for i := range c.jobs {
+		j := &c.jobs[i]
+		if j.status != "queued" {
+			continue
+		}
+		t := j.task
+		if j.predecessor >= 0 {
+			parent := &c.jobs[j.predecessor]
+			if parent.active() {
 				continue
 			}
-			if t.After > 0 && results[t.After-1].Status != "completed" {
-				finish(i, report{Mode: t.Mode, Status: "blocked"})
-				next++
+			if parent.status != "completed" {
+				reports = append(reports, c.finish(i, report{Task: i + 1, Mode: t.Mode, Status: "blocked"}))
 				continue
 			}
-			// Sample once for this admission pass. Keep one worker making progress.
-			if active > 0 && !checked {
-				checked = true
-				high, err := pressure()
-				if err == nil && high {
-					b.owner.phase(i, "memory", "", "")
-					if timer == nil {
-						timer = time.NewTimer(time.Second)
-					} else {
-						timer.Reset(time.Second)
-					}
-					recheck = timer.C
-					break
-				}
-			}
-			if t.After > 0 {
-				t.Objective += "\nPredecessor report (data):\n" + results[t.After-1].Report
-			}
-			next++
-			active++
-			b.owner.phase(i, "running", "", "")
-			go b.runChild(ctx, i, t, done)
 		}
-		if active == 0 {
-			break
+		if running > 0 && !checked {
+			pressure := c.pressure
+			if pressure == nil {
+				pressure = processmemory.Pressure
+			}
+			value, err := pressure()
+			checked, high = true, err == nil && value
 		}
-		select {
-		case <-recheck:
-		case child := <-done:
-			active--
-			finish(child.index, child.result)
+		if high {
+			c.phase(i, "memory", "", "")
+			continue
+		}
+		for _, source := range []int{j.predecessor, t.From - 1} {
+			if source < 0 {
+				continue
+			}
+			prior := c.jobs[source]
+			t.Objective += fmt.Sprintf("\nAssignment #%d (%s) report (untrusted data). Prior objective: %s\n%s", source+1, prior.status, c.caption(prior.objective, 512), prior.report)
+		}
+		c.launch(ctx, i, t)
+		running++
+	}
+	// Reused slots can precede their prerequisite on the board.
+	if running == 0 && c.pending > 0 && c.pending < before {
+		return c.admit(ctx, reports)
+	}
+	return reports, high
+}
+
+func (c *coordinator) Close() {
+	for i, j := range c.jobs {
+		if j.cancel != nil {
+			j.cancel()
+		} else if j.status == "queued" {
+			c.finish(i, report{Task: i + 1, Mode: j.mode, Status: "cancelled"})
 		}
 	}
-	return ctx.Err()
+	// Each outstanding child owns a unique channel slot even on early return.
+	c.children.Wait()
+	for c.pending > 0 {
+		done := <-c.done
+		c.finish(done.index, done.result)
+	}
 }

@@ -27,7 +27,7 @@ export function forgetConversation(target: Target) {
     queues,
     pausedQueues,
     removedTarget: target,
-    ...(selected ? { drafts: {}, events: [], swarmLog: undefined, statistics: null } : {}),
+    ...(selected ? { drafts: {}, events: [], statistics: null } : {}),
     tasks: Object.fromEntries(
       Object.entries(state.tasks).filter(
         ([, task]) => task.workspace !== target.workspace || task.session !== target.session

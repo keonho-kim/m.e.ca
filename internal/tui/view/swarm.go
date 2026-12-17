@@ -25,7 +25,7 @@ var (
 	swarmMuted   = tcell.StyleDefault.Dim(true)
 )
 
-// Prioritize running and blocked assignments when space is limited.
+// State marks remain legible without color.
 type swarmState struct {
 	status, key, mark string
 	style             tcell.Style
@@ -58,21 +58,35 @@ type SwarmHUD struct {
 
 func NewSwarmHUD(rows []work.Assignment) SwarmHUD {
 	h := SwarmHUD{rows: rows, previews: make([][]markdown.Span, len(rows))}
+	h.board.progress = make([][]markdown.Span, len(rows))
 	for i, row := range rows {
 		h.previews[i] = previewMarkdown(row.Title)
-		h.board.record(i, row)
+		h.board.progress[i] = previewMarkdown(row.Progress)
+		h.board.latest = i
 		h.count(row, 1)
 	}
+	h.board.selected = h.board.latest
 	return h
 }
 
 func (h *SwarmHUD) Apply(update work.AssignmentUpdate) {
 	if update.Replace {
-		focused := h.board.focused
-		*h = NewSwarmHUD(update.Rows)
-		h.board.focused = focused
-		return
+		// Follow-up batches append new identities and keep existing positions.
+		if len(h.rows) == 0 || len(update.Rows) < len(h.rows) || update.Rows[0].ID != h.rows[0].ID {
+			focused := h.board.focused
+			*h = NewSwarmHUD(update.Rows)
+			h.board.focused = focused
+			return
+		}
+		for _, row := range update.Rows[len(h.rows):] {
+			h.rows = append(h.rows, row)
+			h.previews = append(h.previews, previewMarkdown(row.Title))
+			h.board.progress = append(h.board.progress, previewMarkdown(row.Progress))
+			h.board.latest = len(h.rows) - 1
+			h.count(row, 1)
+		}
 	}
+
 	for _, row := range update.Rows {
 		for i, old := range h.rows {
 			if old.ID != row.ID || old.Revision >= row.Revision {
@@ -82,7 +96,13 @@ func (h *SwarmHUD) Apply(update work.AssignmentUpdate) {
 			row.Title = old.Title
 			h.count(old, -1)
 			h.rows[i] = row
-			h.board.record(i, row)
+			if old.Progress != row.Progress {
+				h.board.progress[i] = previewMarkdown(row.Progress)
+				if d := h.board.detail; d != nil && d.slot == i {
+					d.width = 0
+				}
+			}
+			h.board.latest = i
 			h.count(row, 1)
 			break
 		}
@@ -104,6 +124,13 @@ func (h *SwarmHUD) count(row work.Assignment, delta int) {
 }
 
 func activityLabel(a Activity, row work.Assignment, fallback string) string {
+	label := phaseLabel(a, row, fallback)
+	if row.Attempt > 1 {
+		return fmt.Sprintf("↻%d %s", row.Attempt, label)
+	}
+	return label
+}
+func phaseLabel(a Activity, row work.Assignment, fallback string) string {
 	switch row.Phase {
 	case "model":
 		return a.Language.Text("Swarm model")
@@ -136,7 +163,7 @@ func (h SwarmHUD) Height(available int) int {
 	if h.board.detail != nil {
 		return min(limit, boardRows)
 	}
-	return min(limit, 5+min(swarmWindow, h.rosterCount())+min(swarmWindow, len(h.board.entries)))
+	return min(limit, 5+min(swarmWindow, h.rosterCount())+min(swarmWindow, len(h.rows)))
 }
 
 func swarmInset(width int) int {
@@ -165,6 +192,11 @@ func (h SwarmHUD) drawSummary(screen tcell.Screen, a Activity, width int) {
 		x += Text(screen, x, 1, width-x, strings.Repeat("■", done), swarmSuccess)
 		x += Text(screen, x, 1, width-x, strings.Repeat("×", h.failed), swarmError)
 		x += Text(screen, x, 1, width-x, strings.Repeat("□", total-h.finished), swarmMuted)
+	}
+	if a.Running && h.finished == total {
+		viewLabel := a.Language.Text("Reviewing reports")
+		Text(screen, x+2, 1, max(0, width-x-2), viewLabel, swarmAccent)
+		return
 	}
 	for _, stat := range []struct {
 		key   string
@@ -227,25 +259,20 @@ func (h *SwarmHUD) drawRoster(screen tcell.Screen, width, y, count int, a Activi
 		count--
 	}
 	skip := b.rosterOffset
-	for _, state := range swarmStates {
-		if state.status == "completed" && !h.board.showDone {
+	for i, row := range h.rows {
+		if row.Status == "completed" && !h.board.showDone {
 			continue
 		}
-		for i, row := range h.rows {
-			if row.Status != state.status {
-				continue
-			}
-			if count == 0 {
-				return y
-			}
-			if skip > 0 {
-				skip--
-				continue
-			}
-			h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, false)
-			y++
-			count--
+		if count == 0 {
+			break
 		}
+		if skip > 0 {
+			skip--
+			continue
+		}
+		h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, false)
+		y++
+		count--
 	}
 	return y
 }

@@ -82,7 +82,7 @@ export function ExecutionStatus({
   return (
     <Tooltip content={t('conversationUsage')}>
       <HStack
-        gap={3}
+        gap={details ? 5 : 3}
         align="center"
         wrap="wrap"
         role="group"

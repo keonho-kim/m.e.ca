@@ -1,4 +1,7 @@
 {
+  "Clear after cursor": {"other": "Nach Cursor löschen"},
+  "Delete word": {"other": "Wort löschen"},
+  "Shortcuts": {"other": "Tasten"},
   "Cancel lookup": {"other": "Suche abbrechen"},
   "Edit queue": {"other": "Warteschlange bearbeiten"},
   "Browse queue": {"other": "Warteschlange durchsuchen"},

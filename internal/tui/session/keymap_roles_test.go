@@ -44,7 +44,7 @@ func TestKeymapRolesFolderAndPreview(t *testing.T) {
 	a.page = "files"
 	a.files.browser.Open(".", []fileview.Entry{{Name: "sub", Directory: true}}, false)
 	labels := keymapLabels(t, a)
-	if labels["Tab"] != "" || labels["Enter"] != "" || labels["Shift+Tab"] == "" {
+	if labels["Tab"] != "" || labels["Enter/→"] == "" || labels["Shift+Tab"] == "" {
 		t.Fatal(labels)
 	}
 	a.files.filePreview = &preview.State{Full: false}

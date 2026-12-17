@@ -9,7 +9,7 @@ import (
 )
 
 func (a *app) mouse(e *tcell.EventMouse) {
-	if a.configPanel != nil || a.question != nil {
+	if a.keyHelp || a.configPanel != nil || a.question != nil {
 		return
 	}
 	_, y := e.Position()

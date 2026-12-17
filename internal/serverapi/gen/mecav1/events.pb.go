@@ -936,6 +936,9 @@ type SwarmAssignment struct {
 	Phase         string                 `protobuf:"bytes,7,opt,name=phase,proto3" json:"phase,omitempty"`
 	Tool          string                 `protobuf:"bytes,8,opt,name=tool,proto3" json:"tool,omitempty"`
 	Progress      string                 `protobuf:"bytes,9,opt,name=progress,proto3" json:"progress,omitempty"`
+	Updated       string                 `protobuf:"bytes,10,opt,name=updated,proto3" json:"updated,omitempty"`
+	Attempt       uint32                 `protobuf:"varint,11,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	SourceTask    uint32                 `protobuf:"varint,12,opt,name=source_task,json=sourceTask,proto3" json:"source_task,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1031,6 +1034,27 @@ func (x *SwarmAssignment) GetProgress() string {
 		return x.Progress
 	}
 	return ""
+}
+
+func (x *SwarmAssignment) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+func (x *SwarmAssignment) GetAttempt() uint32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
+func (x *SwarmAssignment) GetSourceTask() uint32 {
+	if x != nil {
+		return x.SourceTask
+	}
+	return 0
 }
 
 type AssignmentUpdate struct {
@@ -1594,7 +1618,7 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"\x06FAILED\x10\x02\x12\x0f\n" +
 	"\vINTERRUPTED\x10\x03\x12\r\n" +
-	"\tEXHAUSTED\x10\x05\"\x04\b\x04\x10\x04\"\xd9\x01\n" +
+	"\tEXHAUSTED\x10\x05\"\x04\b\x04\x10\x04\"\xae\x02\n" +
 	"\x0fSwarmAssignment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\rR\brevision\x12\x16\n" +
@@ -1604,7 +1628,12 @@ const file_meca_v1_events_proto_rawDesc = "" +
 	"\x05title\x18\x06 \x01(\tR\x05title\x12\x14\n" +
 	"\x05phase\x18\a \x01(\tR\x05phase\x12\x12\n" +
 	"\x04tool\x18\b \x01(\tR\x04tool\x12\x1a\n" +
-	"\bprogress\x18\t \x01(\tR\bprogress\"Z\n" +
+	"\bprogress\x18\t \x01(\tR\bprogress\x12\x18\n" +
+	"\aupdated\x18\n" +
+	" \x01(\tR\aupdated\x12\x18\n" +
+	"\aattempt\x18\v \x01(\rR\aattempt\x12\x1f\n" +
+	"\vsource_task\x18\f \x01(\rR\n" +
+	"sourceTask\"Z\n" +
 	"\x10AssignmentUpdate\x12\x18\n" +
 	"\areplace\x18\x01 \x01(\bR\areplace\x12,\n" +
 	"\x04rows\x18\x02 \x03(\v2\x18.meca.v1.SwarmAssignmentR\x04rows\"m\n" +

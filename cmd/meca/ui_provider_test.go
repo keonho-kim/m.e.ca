@@ -153,8 +153,8 @@ func uiProvider(t *testing.T, home string) *httptest.Server {
 			sequence.reply(w, r, tools)
 			return
 		}
-		if delegate {
-			uiSwarmReply(w)
+		if delegate || strings.Contains(stringMustMessages(request.Messages), "SWARM_DASHBOARD_FIXTURE") {
+			uiSwarmReply(w, delegate)
 			return
 		}
 		if writeFixture {

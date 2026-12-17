@@ -53,6 +53,11 @@ func (a *app) render() {
 		a.screen.Show()
 		return
 	}
+	if a.keyHelp {
+		a.renderHelp(w, h)
+		a.screen.Show()
+		return
+	}
 	if a.configPanel != nil {
 		a.renderConfig(w, h)
 		a.screen.Show()

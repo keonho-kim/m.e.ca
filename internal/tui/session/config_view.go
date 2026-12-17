@@ -1,4 +1,4 @@
-// Purpose: Display the mode selector and session settings with an editable Swarm limit.
+// Purpose: Show read-only session information or edit the execution mode and Swarm limit.
 // Pattern: Event-loop draft with a joined settings writer.
 // Usage: The command dispatcher opens this information with !config or !mode.
 // Related: internal/tui/session/commands.go, internal/tui/session/render.go.
@@ -15,11 +15,11 @@ import (
 	"github.com/keonho-kim/meca/internal/config"
 	"github.com/keonho-kim/meca/internal/processmemory"
 	"github.com/keonho-kim/meca/internal/tools/browser/runtime"
+	"github.com/keonho-kim/meca/internal/tui/textlayout"
 	"github.com/keonho-kim/meca/internal/tui/view"
 )
 
 func (a *app) showConfig() {
-
 	servers := "—"
 	if a.opts.MCP != nil {
 		servers = a.opts.MCP.EnabledNames()
@@ -30,8 +30,7 @@ func (a *app) showConfig() {
 			storage = fmt.Sprintf("%.1f / %d MiB", float64(size)/(1<<20), capacity>>20)
 		}
 	}
-	a.configPanel = &configPanel{mode: a.team.mode, value: a.opts.Config.SwarmConcurrency,
-		details: &configDetails{storage: storage, servers: servers, browser: runtime.Available(a.opts.State)}}
+	a.configPanel = &configPanel{details: &configDetails{storage: storage, servers: servers, browser: runtime.Available(a.opts.State)}}
 }
 
 type configDetails struct {
@@ -81,46 +80,42 @@ func (a *app) renderConfig(width, height int) {
 	panel := a.configPanel
 	lang := a.language.Text
 	normal := tcell.StyleDefault
-	selectMode := normal.Bold(!panel.limit)
-	row := 1
-	if height == 4 && width < 17 {
-		row = 0
-	} else {
-		view.Text(a.screen, 0, 0, width, lang("Mode"), selectMode)
-	}
-	x := 0
-	for mode := work.Single; mode <= work.Swarm; mode++ {
-		label := mode.String()
-		if width >= 23 {
-			label = " " + label + " "
-		}
-		if x+len(label) > width {
-			row++
-			x = 0
-		}
-		style := normal.Dim(true)
-		if mode == panel.mode {
-			style = selectMode.Reverse(true)
-		}
-		x += view.Text(a.screen, x, row, width-x, label, style) + 1
-	}
-	hint := lang("Mode keys")
-	y := 3
 	if panel.details != nil {
 		lines := a.configLines(panel.details)
-		label := fmt.Sprintf("swarm_concurrency   ← %d →", panel.value)
-		if width < 27 {
-			label = fmt.Sprintf("← %d →", panel.value)
+		for i, line := range lines[:min(height-1, len(lines))] {
+			view.Text(a.screen, 0, i, width, line, normal)
 		}
-		if panel.mode == work.Swarm {
-			hint = lang("Swarm edit keys")
-			view.Text(a.screen, 0, row+1, width, label, normal.Reverse(panel.limit))
+		view.Text(a.screen, 0, min(height-1, len(lines)+1), width, "Esc · "+lang("Close"), normal.Dim(true))
+		return
+	}
+	row := 0
+	if height >= 5 {
+		view.Text(a.screen, 0, row, width, lang("Mode"), normal.Bold(true))
+		row++
+	}
+	for mode := work.Single; mode <= work.Swarm; mode++ {
+		selected := panel.mode == mode
+		view.Text(a.screen, 0, row, width, mode.String(), normal.Reverse(selected && !panel.limit).Bold(selected))
+		row++
+	}
+	hint := "↑↓ " + lang("Mode")
+	if panel.mode == work.Swarm {
+		limit := lang("Swarm limit")
+		label := fmt.Sprintf("↕ %d", panel.value)
+		if width >= 7+textlayout.Width(limit)+2+4 {
+			label = limit + "  " + label
 		}
-		for i, line := range lines[:min(max(height-5, 0), len(lines))] {
-			view.Text(a.screen, 0, i+4, width, line, normal)
-			y = i + 5
+		view.Text(a.screen, 7, row-1, width-7, label, normal.Reverse(panel.limit))
+		if panel.limit {
+			hint = "↑↓ " + limit + " · Tab/← " + lang("Mode")
+		} else {
+			hint += " · Tab/→ " + limit
+		}
+		if width < textlayout.Width(hint) {
+			hint = "↑↓ · Tab"
 		}
 	}
+	hint += " · " + lang("Mode save keys")
 	if panel.saving {
 		hint = lang("Saving settings")
 	}
@@ -130,7 +125,7 @@ func (a *app) renderConfig(width, height int) {
 	if panel.message != "" {
 		hint = panel.message
 	}
-	view.Text(a.screen, 0, min(height-1, y+1), width, hint, normal)
+	view.Text(a.screen, 0, min(height-1, row+1), width, hint, normal)
 }
 
 func (a *app) configKey(key tcell.Key) {
@@ -138,30 +133,32 @@ func (a *app) configKey(key tcell.Key) {
 	if panel.saving {
 		return
 	}
+	if panel.details != nil {
+		if key == tcell.KeyEscape || key == tcell.KeyEnter {
+			a.configPanel = nil
+		}
+		return
+	}
 	panel.failed = false
 	panel.message = ""
 	switch key {
 	case tcell.KeyEscape:
 		a.configPanel = nil
-	case tcell.KeyTab, tcell.KeyUp, tcell.KeyDown:
-		if panel.details != nil {
-			if panel.mode == work.Swarm {
-				panel.limit = !panel.limit
-			}
-			return
+	case tcell.KeyTab:
+		if panel.mode == work.Swarm {
+			panel.limit = !panel.limit
 		}
-		if key == tcell.KeyUp {
-			panel.mode = (panel.mode + 2) % 3
-		} else {
-			panel.mode = (panel.mode + 1) % 3
-		}
-	case tcell.KeyLeft, tcell.KeyRight:
+	case tcell.KeyRight:
+		panel.limit = panel.mode == work.Swarm
+	case tcell.KeyLeft, tcell.KeyBacktab:
+		panel.limit = false
+	case tcell.KeyUp, tcell.KeyDown:
 		step := 1
-		if key == tcell.KeyLeft {
+		if key == tcell.KeyUp {
 			step = -1
 		}
 		if panel.limit {
-			panel.value = max(1, min(config.MaxSwarmConcurrency, panel.value+step))
+			panel.value = max(1, min(config.MaxSwarmConcurrency, panel.value-step))
 		} else {
 			panel.mode = work.Mode((int(panel.mode) + step + 3) % 3)
 		}

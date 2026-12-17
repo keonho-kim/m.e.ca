@@ -27,7 +27,7 @@ func (a *app) pendingEditShortcuts() []view.Shortcut {
 		{Key: "Ctrl+C", Label: "Exit"},
 		{Key: "Esc", Label: "Cancel edit"},
 		{Key: "Ctrl+Backspace", Label: "Cancel reservation"},
-		{Key: "Enter", Label: "Save edit"},
+		{Key: "Enter", Label: "Save edit"}, {Key: "Tab", Label: "Save edit"},
 		{Key: "Shift+Enter", Label: "Newline"},
 		{Key: "PgUp/PgDn", Label: "Scroll"},
 	}

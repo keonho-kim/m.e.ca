@@ -1,4 +1,7 @@
 {
+  "Clear after cursor": {"other": "커서 뒤 지우기"},
+  "Delete word": {"other": "단어 삭제"},
+  "Shortcuts": {"other": "단축키"},
   "Cancel lookup": {"other": "조회 취소"},
   "Edit queue": {"other": "예약 편집"},
   "Browse queue": {"other": "큐 이동"},

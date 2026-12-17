@@ -1,6 +1,6 @@
-// Purpose: Keep unassigned function keys from opening screens or changing the active task.
+// Purpose: Return from shortcut help without losing the focused screen or active task.
 // Pattern: Virtual terminal regression tests.
-// Usage: go test ./internal/tui/session -run TestUnassignedFunctionKey.
+// Usage: go test ./internal/tui/session -run TestShortcutHelpReturnsToFocus.
 // Related: internal/tui/session/keys.go, internal/tui/session/render.go, internal/tui/view/footer.go.
 package session
 
@@ -12,7 +12,7 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-func TestUnassignedFunctionKey(t *testing.T) {
+func TestShortcutHelpReturnsToFocus(t *testing.T) {
 	for _, width := range []int{32, 160} {
 		for _, page := range []string{"chat", "model"} {
 			t.Run(fmt.Sprintf("width=%d/page=%s", width, page), func(t *testing.T) {
@@ -31,21 +31,20 @@ func TestUnassignedFunctionKey(t *testing.T) {
 				a.work.cancel = func() { cancelled = true }
 				a.render()
 				before := strings.Join(screenRows(a, 24), "\n")
-				if strings.Contains(screenLine(a.screen, 23, width), "F1") {
-					t.Fatal("unassigned key advertised in the footer")
-				}
 				a.keyEvent(tcell.NewEventKey(tcell.KeyF1, "", 0))
 				a.render()
 				if a.page != page || a.compose.editor.String() != "keep draft" || a.menuInput.String() != "keep field" || cancelled || !a.work.state.active() {
-					t.Fatal("unassigned key changed focus, input or running task")
+					t.Fatal("help changed focus, input or running task")
 				}
+				a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
+				a.render()
 				if after := strings.Join(screenRows(a, 24), "\n"); after != before {
-					t.Fatal("unassigned key opened or changed a screen")
+					t.Fatal("help did not restore the screen")
 				}
 				if page == "chat" {
 					a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
 					if !cancelled {
-						t.Fatal("unassigned key intercepted normal task cancellation")
+						t.Fatal("help intercepted normal task cancellation")
 					}
 				}
 			})

@@ -17,6 +17,8 @@ import (
 
 type skillBrowserState struct {
 	page        skills.Page
+	listChoice  int
+	list        []string
 	document    *instruction.Document
 	preview     *view.Preview
 	busy        bool
@@ -61,6 +63,7 @@ func (a *app) closeSkills() {
 	}
 	a.skills.document, a.skills.preview = nil, nil
 	a.skills.page = skills.Page{}
+	a.skills.list = nil
 	a.skills.openPending = false
 	a.skills.width = 0
 }
@@ -106,12 +109,16 @@ func (a *app) loadSkillPage(cursor string) {
 }
 
 func (a *app) chooseSkill() {
-	if a.skills.busy {
+	if a.skills.document != nil {
+		if a.skills.cancel != nil {
+			a.skills.cancel()
+		}
+		a.skills.document, a.skills.preview = nil, nil
+		a.choice, a.choices, a.status, a.previewOffset = a.skills.listChoice, a.skills.list, "", 0
+		a.skills.list = nil
 		return
 	}
-	if a.skills.document != nil {
-		a.skills.document, a.skills.preview = nil, nil
-		a.openSkills()
+	if a.skills.busy {
 		return
 	}
 	if a.choice == len(a.skills.page.Items) && a.skills.page.NextCursor != "" {
@@ -125,6 +132,7 @@ func (a *app) chooseSkill() {
 	if reader == nil {
 		return
 	}
+	a.skills.listChoice, a.skills.list = a.choice, a.choices
 	id := a.skills.page.Items[a.choice].ID
 	width, _ := a.screen.Size()
 	ctx, job := a.beginSkillJob()
@@ -169,10 +177,13 @@ func (a *app) receiveSkills(n *skillNotice) {
 			return
 		}
 	}
-	if a.page != "skills" {
+	if a.page != "skills" || n.layoutOnly && a.skills.document == nil {
 		return
 	}
 	if n.err != nil {
+		if !n.layoutOnly {
+			a.skills.list = nil
+		}
 		a.fail(n.err)
 		return
 	}

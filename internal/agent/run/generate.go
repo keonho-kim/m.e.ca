@@ -68,6 +68,9 @@ func (s *execution) askResponse(ctx context.Context, request modelapi.Request, s
 	}
 	capture := func(output replyOutput, final bool) error {
 		previous, next := draft.output.visible(hideThinking), output.visible(hideThinking)
+		if d := s.runner.Delegation; d != nil && !d.Submitted() {
+			return nil
+		}
 		if output == (replyOutput{}) || !replay.accepts(previous, next) || !final && previous == next {
 			return nil
 		}

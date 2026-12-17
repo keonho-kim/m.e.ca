@@ -29,7 +29,11 @@ func (s *execution) freezeExecution(ctx context.Context, call toolapi.Call) (*re
 	var op toolapi.Execution
 	err := faults.Guard(func() error {
 		var err error
-		op, err = s.runner.Tools.Prepare(ctx, s.runner.Scope, call)
+		if d := s.runner.Delegation; d != nil && (call.Name == "delegate" || call.Name == "wait" || call.Name == "stop") {
+			op, err = d.Prepare(ctx, s.runner.Scope, call)
+		} else {
+			op, err = s.runner.Tools.Prepare(ctx, s.runner.Scope, call)
+		}
 		return err
 	})
 	if err != nil {

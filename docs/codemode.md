@@ -38,14 +38,13 @@ return result;
 | Read instructions | `list_skills`, `load_skill`, `read_skill_file` |
 | Use enabled servers | `mcp` |
 | Read and interact with pages | `web_fetch`, `browser_action`, `browser_inspect` |
-| Delegate from a Swarm parent | `delegate` |
 | Coordinate a team | `discuss`, `set_work`, `list_team_members`, `read_team_messages`, `add_team_member`, `leave_team` |
 
 Use the returned `command_id` to inspect or stop a running command. If the model tries to finish early, MECA waits for command updates without polling the model. Continue paged observations with the returned result ID, revision and next offset. Refresh expired references instead of guessing an offset.
 
 ## Swarm delegation
 
-A [Swarm parent](usage.md#swarm-mode) receives two tools, `delegate` and `codemode`. Call `delegate` directly with two to eight distinct objectives. Use `single` for focused work and `team` for substantial independent contributions within a child.
+A [Swarm parent](usage.md#swarm-mode) starts with the native `delegate` tool. Supply one to the configured number of distinct objectives (default four, maximum 16). Use `single` for focused work and `team` for substantial independent contributions within a child.
 
 ```json
 {
@@ -56,11 +55,18 @@ A [Swarm parent](usage.md#swarm-mode) receives two tools, `delegate` and `codemo
 }
 ```
 
-For computed inputs, use `return await tools.delegate({tasks})` inside `codemode`. Both routes share a single batch per request. Submit one tool call per parent turn. Children perform the work and have access to skill readers. After the batch returns, the parent reports without tools.
+Submit one native call per decision. A request allows up to 48 assignment attempts, including retries, with up to three attempts per board row. The first call must delegate. While work is pending the parent can report progress and take any available action.
 
-- `after` is the one-based position of an earlier assignment in this batch. Its report is included in the dependent task. A failed prerequisite produces `blocked`.
-- Omit `session` for new work. To resume a child in a later request, pass the returned `session` with the same parent and mode. Select each child at most once per batch.
-- Each result contains `session`, `mode`, `status` and `report` in assignment order. Inspect failed and cancelled work for partial changes before retrying.
+| Action | Behavior |
+| --- | --- |
+| `delegate` | Assign work in the available slots. Use `after` for an earlier task in this call. A failed prerequisite blocks dependent work. |
+| `wait` | Wait for new results or a user instruction without holding a model slot. A text response while children remain also waits after publishing the text as progress. |
+| `stop` | Pass `task` with a one-based board number. Cancel only that assignment and wait for its resources to be released. |
+| `codemode` | Inspect or repair the workspace after all children settle. Only children receive skill tools. |
+
+- A result identifies each task by `task`, `session`, `mode`, `status` and `report`. A pending task may have no session ID yet. A `failure` carries an error code, message and available tool evidence. A `warning` describes cleanup or accounting issues separately.
+- For a handoff, omit `session` and set `from` to a settled board number. This starts a new session with the prior objective and report as untrusted data. The report can include up to eight observed file paths. Shell changes may require separate inspection. Include any specific constraints or outstanding checks in the new objective.
+- Use `session` with the same mode to resume a failed child or continue a completed child with a new objective. Check partial effects before retrying. A missing observation does not prove no changes occurred.
 
 ## MCP tools
 

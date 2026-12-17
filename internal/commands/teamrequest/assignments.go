@@ -6,8 +6,6 @@ package teamrequest
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -19,7 +17,6 @@ import (
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	"github.com/keonho-kim/meca/internal/diagnostics/fault"
 	"github.com/keonho-kim/meca/internal/host"
-	"github.com/keonho-kim/meca/internal/processmemory"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
 	"github.com/keonho-kim/meca/internal/tools/workspacegate"
 )
@@ -32,10 +29,15 @@ type Worker struct {
 }
 
 type report struct {
-	Session string `json:"session"`
-	Mode    string `json:"mode"`
-	Status  string `json:"status"`
-	Report  string `json:"report"`
+	Task     int      `json:"task"`
+	Session  string   `json:"session"`
+	Mode     string   `json:"mode"`
+	Status   string   `json:"status"`
+	Report   string   `json:"report"`
+	Failure  *failure `json:"failure,omitempty"`
+	Warning  string   `json:"warning,omitempty"`
+	evidence failure
+	paths    []string
 }
 
 func brief(text string, n int) string {
@@ -52,41 +54,26 @@ func (b *batch) Execute(ctx context.Context) (tool.Result, error) {
 	if err := ctx.Err(); err != nil {
 		return tool.Result{}, err
 	}
-	// Several calls can be prepared together. Only one may start child sessions.
-	if !b.owner.submitted.CompareAndSwap(false, true) {
+	// Native calls run serially. Reject a stale operation even if it was prepared twice.
+	c := b.owner
+	if b.round != c.submitted || len(b.Tasks) > c.free() {
 		return tool.Result{}, fault.New(diag.FailedPrecondition, diag.SwarmBusy)
 	}
-	shareSkillPreview(ctx, &b.owner.base)
+	shareSkillPreview(ctx, &c.base)
+	if c.done == nil {
+		c.done = make(chan completion, c.base.Config.SwarmConcurrency)
+	}
+	c.submitted += len(b.Tasks)
 	b.publishBatch()
-	results := make([]report, len(b.Tasks))
-	if err := b.schedule(ctx, results, processmemory.Pressure); err != nil {
-		return tool.Result{Started: true}, err
-	}
-	started, completed := 0, 0
-	for _, r := range results {
-		if r.Session != "" {
-			started++
-		}
-		if r.Status == "completed" {
-			completed++
-		}
-	}
-	if started < minAssignments {
-		b.owner.reportErr = fault.New(diag.FailedPrecondition, diag.SwarmIncomplete)
-	} else if completed == 0 {
-		b.owner.reportErr = fault.New(diag.FailedPrecondition, diag.SwarmNoReports, len(results))
-	}
-	data, err := json.Marshal(results)
-	return tool.Result{Started: true, Content: data, Summary: "Swarm reports"}, err
+	return c.collect(ctx, -1)
 }
 
-func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out *report) (err error) {
+func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, i int, t assignment, out *report) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	ctx, release := workspacegate.Fork(ctx, &c.gate)
 	defer release()
-	o := c.base
 	// A Team may append skills named in its own objective.
 	o.SkillReads = slices.Clip(o.SkillReads)
 	w, err := c.service.Spawn(ctx, t.Session, t.Mode)
@@ -99,7 +86,9 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 		} else if err != nil {
 			out.Status = "failed"
 		}
-		err = errors.Join(err, w.Finish(out.Status))
+		if finishErr := w.Finish(out.Status); finishErr != nil {
+			out.Warning = strings.TrimSpace(out.Warning + " Session finalization: " + c.caption(fault.PublicMessage(finishErr, o.Vault.Redact), 200))
+		}
 	}()
 	o.Meter = c.base.Meter.Child()
 	out.Session = w.Session.ID
@@ -107,7 +96,11 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 	o.Session, o.Store, o.Text = w.Session, w.Store, t.Objective
 	o.Images, o.PollSteering, o.SteeringReady = nil, nil, nil
 	o.ModelWaiting = func() { c.phase(i, "waiting", "", "") }
-	emit := func(e record.Event) error { c.observe(i, e); return ctx.Err() }
+	emit := func(e record.Event) error {
+		out.observe(e, c)
+		c.observe(i, e)
+		return ctx.Err()
+	}
 	var text string
 	var status record.Status
 	if t.Mode == "team" {
@@ -120,7 +113,11 @@ func (c *coordinator) executeChild(ctx context.Context, i int, t assignment, out
 		if cause != nil {
 			return cause
 		}
-		defer func() { err = errors.Join(err, local.Close()) }()
+		defer func() {
+			if closeErr := local.Close(); closeErr != nil {
+				out.Warning = "Tool cleanup: " + c.caption(fault.PublicMessage(closeErr, o.Vault.Redact), 200)
+			}
+		}()
 		c.service.track(w.Session.ID, local)
 		defer c.service.track(w.Session.ID, nil)
 		o.Tools = local

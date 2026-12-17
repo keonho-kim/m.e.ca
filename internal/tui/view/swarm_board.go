@@ -1,4 +1,4 @@
-// Purpose: Inspect a bounded history of public Swarm updates without changing the chat draft.
+// Purpose: Inspect the latest activity per assignment without changing the chat draft.
 // Pattern: Event-loop-owned selection over immutable assignment snapshots.
 // Usage: Swarm keeps the board above chat. F2 moves keyboard focus between activity and the draft.
 // Related: internal/tui/view/swarm.go, internal/tui/session/render.go, internal/tui/session/keys.go.
@@ -15,8 +15,6 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/textlayout"
 )
 
-const activityLimit = 48
-
 type boardEntry struct {
 	slot     int
 	at       string
@@ -25,7 +23,7 @@ type boardEntry struct {
 }
 
 type swarmBoard struct {
-	entries                                 []boardEntry
+	progress                                [][]markdown.Span
 	focused                                 bool
 	showDone                                bool
 	targets                                 []int
@@ -33,22 +31,9 @@ type swarmBoard struct {
 	rosterOffset, rosterOverflow, rosterEnd int
 	roster                                  int // One-based assignment selected with Tab. Zero selects the activity list.
 	detail                                  *boardDetail
-	offset                                  int // Distance from the newest entry. Zero follows incoming notices.
-}
-
-func (b *swarmBoard) record(i int, row work.Assignment) {
-	if len(b.entries) == activityLimit {
-		copy(b.entries, b.entries[1:])
-		b.entries = b.entries[:activityLimit-1]
-	}
-	if b.offset > 0 || b.detail != nil {
-		b.offset = min(b.offset+1, len(b.entries))
-	}
-	at := row.Time
-	if row.Revision > 1 {
-		at = time.Now().Format("15:04:05")
-	}
-	b.entries = append(b.entries, boardEntry{slot: i, at: at, row: row, progress: previewMarkdown(row.Progress)})
+	lastFollow                              time.Duration
+	selected, latest                        int
+	paused                                  bool
 }
 
 func (h *SwarmHUD) Sync(rows []work.Assignment) {
@@ -59,7 +44,8 @@ func (h *SwarmHUD) Sync(rows []work.Assignment) {
 	h.Apply(work.AssignmentUpdate{Replace: replace, Rows: rows})
 }
 
-func (h SwarmHUD) BoardFocused() bool { return h.board.focused }
+func (h SwarmHUD) BoardFocused() bool   { return h.board.focused || h.board.detail != nil }
+func (h SwarmHUD) HasAssignments() bool { return len(h.rows) > 0 }
 
 // moveSelection keeps the current focus when scrolling with the pointer.
 func (h *SwarmHUD) moveSelection(delta int) {
@@ -71,12 +57,13 @@ func (h *SwarmHUD) moveSelection(delta int) {
 }
 
 func (b *swarmBoard) moveActivity(delta int) {
-	b.offset = max(0, min(b.offset-delta, len(b.entries)-1))
+	b.paused = true
+	b.selected = max(0, min(b.selected+delta, len(b.progress)-1))
 }
 
 func (h *SwarmHUD) BoardKey(key tcell.Key) bool {
 	b := &h.board
-	if key == tcell.KeyF2 && b.detail == nil && len(b.entries) > 0 {
+	if key == tcell.KeyF2 && b.detail == nil && len(h.rows) > 0 {
 		b.focused = !b.focused
 		b.roster = 0
 		return true
@@ -91,7 +78,7 @@ func (h *SwarmHUD) BoardKey(key tcell.Key) bool {
 	case tcell.KeyEscape:
 		b.focused = false
 		b.roster = 0
-	case tcell.KeyTab:
+	case tcell.KeyTab, tcell.KeyBacktab:
 		if b.roster == 0 {
 			b.roster = 1
 		} else {
@@ -100,17 +87,26 @@ func (h *SwarmHUD) BoardKey(key tcell.Key) bool {
 	case tcell.KeyEnter:
 		if b.roster > 0 {
 			h.expand(b.roster - 1)
-		} else if len(b.entries) > 0 {
-			h.expand(b.entries[len(b.entries)-1-b.offset].slot)
+		} else if len(h.rows) > 0 {
+			h.expand(b.selected)
 		}
 	case tcell.KeyUp:
 		h.moveSelection(-1)
 	case tcell.KeyDown:
 		h.moveSelection(1)
+	case tcell.KeyPgUp:
+		h.moveSelection(-swarmWindow)
+	case tcell.KeyPgDn:
+		h.moveSelection(swarmWindow)
 	case tcell.KeyHome:
-		h.moveSelection(-activityLimit)
+		h.moveSelection(-len(h.rows))
 	case tcell.KeyEnd:
-		h.moveSelection(activityLimit)
+		if b.roster > 0 {
+			b.roster = len(h.rows)
+		} else {
+			b.paused = false
+			b.selected = b.latest
+		}
 	}
 	return true
 }
@@ -144,8 +140,11 @@ func (h *SwarmHUD) drawSwarmRow(screen tcell.Screen, a Activity, y, width, colum
 	}
 	statusWidth := min(columns, max(8, width/4), 20)
 	field(statusWidth, label, state.style)
+	if roster && row.SourceTask > 0 {
+		field(5, fmt.Sprintf("←#%d", row.SourceTask), swarmMuted)
+	}
 	body := h.previews[item.slot]
-	if !roster && len(item.progress) > 0 {
+	if !roster {
 		body = item.progress
 	}
 	if x < width {
@@ -185,7 +184,7 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 		return
 	}
 	footer := "MECA"
-	if len(b.entries) > 0 {
+	if len(h.rows) > 0 {
 		hint := "F2 " + lang("Activity")
 		if b.focused {
 			hint = "↑↓ · Enter · Tab · End · Esc"
@@ -203,14 +202,19 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 		footer += "  ·  " + hint
 	}
 	section(screen, height, width, footer, swarmMuted)
-	if len(b.entries) == 0 || height < 3 {
+	if len(h.rows) == 0 || height < 3 {
 		return
 	}
 	if b.detail != nil {
 		h.drawDetail(screen, width, height, a)
 		return
 	}
-	selected := len(b.entries) - 1 - b.offset
+	// Use the existing activity clock so rapid updates cannot bounce the list on every frame.
+	if !b.paused && (!a.Running || b.lastFollow == 0 || a.Elapsed-b.lastFollow >= 250*time.Millisecond) {
+		b.selected = b.latest
+		b.lastFollow = a.Elapsed
+	}
+	selected := b.selected
 	rosterRows := min(swarmWindow, h.rosterCount(), max(1, height-4))
 	if b.roster == 0 && b.focused && height < rosterRows+5 {
 		rosterRows = 0
@@ -220,12 +224,12 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 	if y >= height {
 		return
 	}
-	if height-y >= min(swarmWindow, len(b.entries))+2 {
+	if height-y >= min(swarmWindow, len(h.rows))+2 {
 		y++
 	}
 	if height-y >= 2 {
-		title := fmt.Sprintf("%s  %d/%d", lang("Activity"), selected+1, len(b.entries))
-		if b.offset == 0 && width >= 36 {
+		title := fmt.Sprintf("%s  %d/%d", lang("Activity"), selected+1, len(h.rows))
+		if !b.paused && width >= 36 {
 			title += " · " + lang("Follow")
 		}
 		style := tcell.StyleDefault.Bold(true)
@@ -237,14 +241,35 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 	}
 	visible := min(swarmWindow, height-y)
 	first := max(0, selected-visible+1)
-	end := min(len(b.entries), first+visible)
+	if !b.paused && selected >= b.firstEntry && selected < b.firstEntry+visible {
+		first = b.firstEntry
+	}
+	first = min(first, max(0, len(h.rows)-visible))
+	end := min(len(h.rows), first+visible)
 	columns := 0
-	for _, entry := range b.entries[first:end] {
-		columns = max(columns, textlayout.Width(activityLabel(a, entry.row, statusFor(entry.row).key)))
+	for _, row := range h.rows[first:end] {
+		columns = max(columns, textlayout.Width(activityLabel(a, row, statusFor(row).key)))
 	}
 	b.activityStart, b.firstEntry = y, first
 	for i := first; i < end; i++ {
-		h.drawSwarmRow(screen, a, y, width, columns, b.entries[i], false, b.roster == 0 && i == selected)
+		row := h.rows[i]
+		at := row.Updated
+		if at == "" {
+			at = row.Time
+		}
+		h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: at, row: row, progress: b.progress[i]}, false, b.roster == 0 && i == selected)
 		y++
 	}
+}
+
+func (h SwarmHUD) BoardShortcuts() []Shortcut {
+	keys := []Shortcut{{Key: "Esc", Label: "Back"}, {Key: "↑/↓", Label: "Scroll"}, {Key: "PgUp/PgDn", Label: "Page"}, {Key: "Ctrl+C", Label: "Exit"}}
+	if h.board.detail != nil {
+		return append(keys, Shortcut{Key: "Enter", Label: "Swarm collapse"}, Shortcut{Key: "Home/End", Label: "Start/end"})
+	}
+	keys = append(keys, Shortcut{Key: "F2", Label: "Input"}, Shortcut{Key: "Enter", Label: "Open"}, Shortcut{Key: "Tab/Shift+Tab", Label: "Board"})
+	if h.board.roster > 0 {
+		return append(keys, Shortcut{Key: "Home/End", Label: "Start/end"})
+	}
+	return append(keys, Shortcut{Key: "End", Label: "Follow"})
 }

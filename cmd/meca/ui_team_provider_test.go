@@ -26,13 +26,15 @@ func stringMustMessages(messages []uiFixtureMessage) string {
 	return text.String()
 }
 
-// Hold both children through a page reload.
-func uiSwarmReply(w http.ResponseWriter) {
-	args, _ := json.Marshal(map[string]string{"code": `return await tools.delegate({tasks:[
-		{mode:"single",objective:"**Inspect the API**\n- Verify routes HOLD_FIXTURE"},
-		{mode:"single",objective:"Review the tests HOLD_FIXTURE"}
-	]})`})
-	call := map[string]any{"index": 0, "id": "fixture-swarm", "type": "function", "function": map[string]string{"name": "codemode", "arguments": string(args)}}
+// Let one child finish, then report progress while another survives reload.
+func uiSwarmReply(w http.ResponseWriter, first bool) {
+	args := `{"tasks":[{"mode":"single","objective":"**Inspect the API**\n- Verify routes HOLD_FIXTURE"},{"mode":"single","objective":"Review the tests"}]}`
+	name := "delegate"
+	if !first {
+		name, args = "wait", "{}"
+		fmt.Fprint(w, `data: {"choices":[{"delta":{"content":"Tests checked. Other checks are running."}}]}`+"\n\n")
+	}
+	call := map[string]any{"index": 0, "id": "fixture-swarm-" + name, "type": "function", "function": map[string]string{"name": name, "arguments": args}}
 	data, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"tool_calls": []any{call}}, "finish_reason": "tool_calls"}}})
 	fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", data)
 }

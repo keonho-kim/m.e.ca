@@ -5,8 +5,7 @@
 import { invalidate } from '@/pages/workspace/api/cache-refresh';
 import { stateOptions } from '@/pages/workspace/api/queries';
 import { olderCursor } from '@/pages/workspace/api/snapshots';
-import { type Target, useWorkspaceStore } from '@/pages/workspace/model/store';
-import { initialActivity, type Job } from '@/pages/workspace/model/swarm';
+import type { Target } from '@/pages/workspace/model/store';
 import { call, type EventJson, queries, type SnapshotJson } from '@/shared/api';
 
 type Preferences = NonNullable<EventJson['preferences']>;
@@ -67,7 +66,6 @@ export function applyAssignments(target: Target, event: EventJson) {
     return;
   }
   if (update?.replace) {
-    publishActivity(target, rows);
     queries.setQueryData(key, {
       ...old,
       cursor: event.cursor ?? old.cursor,
@@ -86,24 +84,5 @@ export function applyAssignments(target: Target, event: EventJson) {
   if (row.revision <= (previous.revision ?? 0)) return;
   const assignments = current.slice();
   assignments[index] = { ...row, title: previous.title };
-  publishActivity(target, current, index, assignments[index], event.occurredAt);
   queries.setQueryData(key, { ...old, cursor: event.cursor ?? old.cursor, assignments });
-}
-
-const activityLimit = 48;
-
-// Append each accepted revision before React can coalesce consecutive updates.
-function publishActivity(target: Target, rows: Job[], slot = 0, row?: Job, at?: string) {
-  const { selection, swarmLog, set } = useWorkspaceStore.getState();
-  const batch = rows[0]?.id;
-  if (!batch || target.workspace !== selection.workspace || target.session !== selection.session)
-    return;
-  const entries = row && swarmLog?.batch === batch ? swarmLog.entries : initialActivity(rows);
-  if (!row) {
-    set({ swarmLog: { batch, entries } });
-    return;
-  }
-  const stamp = at ? new Date(at) : new Date();
-  const time = stamp.toTimeString().slice(0, 8);
-  set({ swarmLog: { batch, entries: [...entries.slice(1 - activityLimit), { row, slot, time }] } });
 }

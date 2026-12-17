@@ -175,16 +175,16 @@ test('config only edits concurrency with Swarm enabled and saves the execution p
   await page.reload();
   await send(page, '!config');
   await expect(field).toHaveValue('5');
-  await field.fill('7');
+  await field.fill('16');
   await dialog.getByRole('button', { name: '저장', exact: true }).click();
-  await expect.poll(async () => (await rpc(page, { state: {} })).state?.swarmConcurrency).toBe(7);
+  await expect.poll(async () => (await rpc(page, { state: {} })).state?.swarmConcurrency).toBe(16);
   await dialog.getByRole('radio', { name: 'Single', exact: true }).click();
   await expect(field).toBeDisabled();
   await dialog.getByRole('button', { name: '저장', exact: true }).click();
   await expect.poll(async () => !!(await rpc(page, { state: {} })).state?.swarm).toBe(false);
 });
 
-test('Swarm shows two live assignments across reload and lets the parent stop them', async ({
+test('Swarm preserves parent progress and pending assignments across reload', async ({
   server: fixture,
   page,
 }) => {
@@ -198,10 +198,12 @@ test('Swarm shows two live assignments across reload and lets the parent stop th
   await expect.poll(async () => !!(await rpc(page, { state: {} })).state?.team).toBe(false);
   await send(page, 'SWARM_DASHBOARD_FIXTURE');
   await expect(mode).toContainText('Inspect the API');
-  await expect(mode).toContainText('Review the tests');
+  await expect(mode).toContainText('1/2');
   const board = page.getByRole('region', { name: 'Swarm 보드' });
   const log = board.getByRole('group', { name: '활동', exact: true });
-  await expect(log.getByText('Inspect the API', { exact: true }).first()).toBeVisible();
+  await expect(log.getByText('응답 생성 중', { exact: true })).toHaveCount(1);
+  const progress = page.getByText('Tests checked. Other checks are running.', { exact: true });
+  await expect(progress).toBeVisible();
   const follow = board.getByRole('button', { name: '최신 활동 따라가기' });
   await follow.click();
   await expect(follow).toHaveAttribute('aria-pressed', 'false');
@@ -209,11 +211,13 @@ test('Swarm shows two live assignments across reload and lets the parent stop th
   await expect(follow).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   const roster = mode.getByRole('group', { name: '업무 배정', exact: true });
-  await expect(roster.getByText('응답 생성 중', { exact: true })).toHaveCount(2);
+  await expect(roster.getByText('응답 생성 중', { exact: true })).toHaveCount(1);
+  await expect(log.getByRole('button')).toHaveCount(2);
+  await expect(progress).toBeVisible();
   await roster.getByRole('button').first().click();
   await expect(roster).toContainText('Verify routes');
   await board.getByRole('button', { name: '접기', exact: true }).click();
-  await expect(roster.getByRole('button')).toHaveCount(2);
+  await expect(roster.getByRole('button')).toHaveCount(1);
   const stop = page.getByRole('button', { name: '작업 중지', exact: true });
   await stop.click();
   await expect(stop).toBeHidden();

@@ -66,23 +66,28 @@ func TestModeSelectionPersistsWithoutStartingWork(t *testing.T) {
 	for _, width := range []int{80, 18, 12} {
 		a.screen.SetSize(width, 18)
 		a.render()
-		text := strings.Join(screenRows(a, 6), "\n")
-		for _, label := range []string{"Single", "Team", "Swarm"} {
-			if !strings.Contains(text, label) {
-				t.Fatalf("missing %s: %s", label, text)
+		rows := screenRows(a, 6)
+		for i, label := range []string{"Single", "Team", "Swarm"} {
+			if !strings.Contains(rows[i+1], label) {
+				t.Fatalf("missing %s: %q", label, rows)
 			}
 		}
 	}
-	key(tcell.KeyRight)
+	key(tcell.KeyDown)
 	key(tcell.KeyEnter)
 	selected, err := a.opts.Store.ExecutionMode(a.ctx)
 	if err != nil || selected != work.Team || a.team.mode != work.Team || a.work.state.active() {
 		t.Fatal(selected, err)
 	}
+	a.screen.SetSize(80, 18)
 	a.showConfig()
-	a.configKey(tcell.KeyLeft)
+	a.render()
+	if text := strings.Join(screenRows(a, 18), "\n"); strings.Contains(text, "Single") || !strings.Contains(text, "Tokens") {
+		t.Fatal(text)
+	}
+	a.configKey(tcell.KeyUp)
 	a.configKey(tcell.KeyEnter)
-	if mode, err := a.opts.Store.ExecutionMode(a.ctx); err != nil || mode != work.Single {
+	if mode, err := a.opts.Store.ExecutionMode(a.ctx); err != nil || mode != work.Team {
 		t.Fatal(mode, err)
 	}
 }
@@ -176,7 +181,7 @@ func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 		_, height := a.screen.Size()
 		return strings.Join(screenRows(a, height), "\n")
 	}
-	choose(tcell.KeyLeft)
+	choose(tcell.KeyUp)
 	if text := shown(); !strings.Contains(text, "SWARM") || !strings.Contains(text, "Ready") {
 		t.Fatal(text)
 	}
@@ -207,21 +212,21 @@ func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 	if a.team.hud.BoardFocused() || a.compose.editor.String() != "follow-up" || !a.work.state.active() {
 		t.Fatal("board changed running request or draft")
 	}
-	choose(tcell.KeyRight)
+	choose(tcell.KeyDown)
 	if a.team.mode != work.Swarm {
 		t.Fatal("mode changed during a task")
 	}
 	a.work.state = workerIdle
-	choose(tcell.KeyRight)
+	choose(tcell.KeyDown)
 	if text := shown(); strings.Contains(text, "SWARM") || strings.Contains(text, "Inspect API") {
 		t.Fatal(text)
 	}
 }
 
-func TestSwarmConfigKeys(t *testing.T) {
+func TestSwarmLimitInModePicker(t *testing.T) {
 	a := fixture(t)
 	key := func(k tcell.Key) { a.keyEvent(tcell.NewEventKey(k, "", 0)) }
-	open := func() { a.submitCommand(commands.Command{Kind: commands.Config}) }
+	open := func() { a.submitCommand(commands.Command{Kind: commands.Mode}) }
 	open()
 	key(tcell.KeyRight)
 	if a.configPanel.value != config.DefaultSwarmConcurrency {
@@ -230,29 +235,28 @@ func TestSwarmConfigKeys(t *testing.T) {
 	key(tcell.KeyEscape)
 	a.team.mode = work.Swarm
 	open()
-	key(tcell.KeyDown)
+	key(tcell.KeyRight)
 	for range 10 {
-		key(tcell.KeyLeft)
+		key(tcell.KeyDown)
 	}
 	key(tcell.KeyEscape)
 	if a.opts.Config.SwarmConcurrency != config.DefaultSwarmConcurrency {
 		t.Fatal("cancel committed the draft")
 	}
 	open()
-	key(tcell.KeyDown)
-	for range 10 {
-		key(tcell.KeyRight)
+	key(tcell.KeyTab)
+	for range 18 {
+		key(tcell.KeyUp)
 	}
-	key(tcell.KeyLeft)
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, "2", 0))
 	a.render()
-	if !strings.Contains(strings.Join(screenRows(a, 18), "\n"), "← 7 →") {
+	if !strings.Contains(strings.Join(screenRows(a, 18), "\n"), "↕ 16") {
 		t.Fatal("missing staged concurrency")
 	}
 	key(tcell.KeyEnter)
 	a.receive(<-a.events)
 	saved, err := config.Load(a.opts.State)
-	if err != nil || saved.SwarmConcurrency != 7 || a.opts.Config.SwarmConcurrency != 7 || a.configPanel != nil {
+	if err != nil || saved.SwarmConcurrency != 16 || a.opts.Config.SwarmConcurrency != 16 || a.configPanel != nil {
 		t.Fatal(saved.SwarmConcurrency, err)
 	}
 }
@@ -267,7 +271,7 @@ func TestSwarmInspectAssignmentAcrossCompletion(t *testing.T) {
 	}})
 	a.compose.editor.Set("next request")
 	a.render()
-	if text := strings.Join(screenRows(a, 9), "\n"); strings.Contains(text, "**") || strings.Count(text, "Review") < 2 {
+	if text := strings.Join(screenRows(a, 9), "\n"); strings.Contains(text, "**") || strings.Count(text, "Review") != 1 {
 		t.Fatal(text)
 	}
 	click := func(label string) {
@@ -294,6 +298,7 @@ func TestSwarmInspectAssignmentAcrossCompletion(t *testing.T) {
 	if text := strings.Join(screenRows(a, 9), "\n"); !strings.Contains(text, "Completed") || strings.Contains(text, "Collapse") {
 		t.Fatal(text)
 	}
+	click("Completed")
 	click("Review")
 	click("Check routes")
 	if !strings.Contains(strings.Join(screenRows(a, 9), "\n"), "Check routes") || a.compose.editor.String() != "next request" {
@@ -316,14 +321,20 @@ func TestSwarmScrollsAssignmentsAndActivityIndependently(t *testing.T) {
 		a.render()
 		return strings.Join(screenRows(a, 35), "\n")
 	}
+	for n := 2; n <= 60; n++ {
+		row := jobs[7]
+		row.Revision = uint32(n)
+		row.Progress = fmt.Sprintf("Step-8 **%d**", n)
+		a.team.hud.Apply(work.AssignmentUpdate{Rows: []work.Assignment{row}})
+	}
 	shown := render()
-	if strings.Count(shown, "Job-") != 5 || strings.Count(shown, "Step-") != 5 || !strings.Contains(shown, "Step-8") {
+	if strings.Count(shown, "Job-") != 5 || strings.Count(shown, "Step-") != 5 || !strings.Contains(shown, "Step-8 60") || strings.Count(shown, "Step-8") != 1 {
 		t.Fatal(shown)
 	}
 	for range 3 {
 		a.mouse(tcell.NewEventMouse(4, 3, tcell.WheelDown, 0))
 	}
-	if shown = render(); !strings.Contains(shown, "Job-8") || !strings.Contains(shown, "Step-8") {
+	if shown = render(); !strings.Contains(shown, "Job-8") || !strings.Contains(shown, "Step-8 60") || strings.Count(shown, "Step-8") != 1 {
 		t.Fatal(shown)
 	}
 	a.mouse(tcell.NewEventMouse(4, 10, tcell.WheelUp, 0))

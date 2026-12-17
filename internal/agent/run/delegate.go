@@ -1,4 +1,4 @@
-// Purpose: Run one direct Swarm batch and pair the reports with its native model call.
+// Purpose: Run a native Swarm decision and pair the reports with its native model call.
 // Pattern: Serial execution sharing host-tool admission and recording.
 // Usage: The decision loop dispatches a validated delegate call without a script.
 // Related: internal/agent/run/batch_wave.go, internal/agent/run/action_result.go.
@@ -16,8 +16,6 @@ import (
 )
 
 func (s *execution) delegate(ctx context.Context, calls []validatedCall) error {
-	ctx, cancel := context.WithDeadline(ctx, s.usage.deadline)
-	defer cancel()
 	s.usage.recordTools(1)
 	ready, err := s.prepareWave(ctx, nil, calls, 1)
 	if err != nil || len(ready) == 0 {
@@ -43,4 +41,13 @@ func (s *execution) saveReport(ctx context.Context, call tool.Call, outcome tool
 		return err
 	}
 	return s.save(ctx, model.Message{Role: "tool", ToolName: call.Name, ToolCallID: call.ID, Content: string(body)}, events...)
+}
+
+func (s *execution) awaitChildren(ctx context.Context) error {
+	body, err := s.runner.Delegation.Await(ctx)
+	if err != nil {
+		return err
+	}
+	// The context projection treats system observations as untrusted evidence.
+	return s.save(ctx, model.Message{Role: "system", ToolName: "wait", Content: body})
 }

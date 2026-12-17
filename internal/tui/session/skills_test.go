@@ -53,6 +53,10 @@ func TestSkillsBrowseAndPreview(t *testing.T) {
 	if a.work.state.active() || a.skills.document == nil || a.skills.document.Name != "review" {
 		t.Fatal("preview submitted work or lost selection")
 	}
+	a.keyEvent(tcell.NewEventKey(tcell.KeyEscape, "", 0))
+	if a.skills.document != nil || a.page != "skills" || len(a.choices) == 0 || !strings.Contains(a.choices[a.choice], "review") {
+		t.Fatal("Esc did not restore skill list")
+	}
 }
 
 func TestSkillsCompletionPreservesDraftWithoutSubmission(t *testing.T) {

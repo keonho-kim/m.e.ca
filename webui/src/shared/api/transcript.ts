@@ -62,7 +62,7 @@ function presentation(value: unknown) {
   if (sequence === 0n || sequence > 18446744073709551615n) throw failure('invalid_response');
 }
 function assignments(rows: unknown, replace = true) {
-  if (!Array.isArray(rows) || rows.length > 8 || !rows.length) throw failure('invalid_response');
+  if (!Array.isArray(rows) || rows.length > 48 || !rows.length) throw failure('invalid_response');
   for (const row of rows) {
     object(row);
     if (
@@ -77,8 +77,20 @@ function assignments(rows: unknown, replace = true) {
       )
     )
       throw failure('invalid_response');
+    if (
+      row.attempt !== undefined &&
+      (!Number.isSafeInteger(row.attempt) || Number(row.attempt) < 1 || Number(row.attempt) > 3)
+    )
+      throw failure('invalid_response');
+    if (
+      row.sourceTask !== undefined &&
+      (!Number.isSafeInteger(row.sourceTask) ||
+        Number(row.sourceTask) < 1 ||
+        Number(row.sourceTask) > 48)
+    )
+      throw failure('invalid_response');
     text(row.title, 8192);
-    for (const key of ['id', 'time', 'tool', 'progress', 'phase', 'status', 'mode'])
+    for (const key of ['id', 'time', 'updated', 'tool', 'progress', 'phase', 'status', 'mode'])
       text(row[key], 256);
   }
 }
@@ -211,7 +223,7 @@ export function parseHistory(value: unknown) {
   if (BigInt(String(value.through ?? '0')) < through) throw failure('invalid_response');
 }
 function concurrency(limit: unknown) {
-  if (limit !== undefined && (!Number.isInteger(limit) || Number(limit) < 1 || Number(limit) > 8))
+  if (limit !== undefined && (!Number.isInteger(limit) || Number(limit) < 1 || Number(limit) > 16))
     throw failure('invalid_response');
 }
 export function parseSnapshot(value: unknown) {

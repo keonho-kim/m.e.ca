@@ -60,6 +60,8 @@ type app struct {
 	scrollbar                   scrollbarState
 	inputRegion, selectionInput inputRegion
 	footerRows                  int
+	keyHelp                     bool
+	keyOffset                   int
 	selectionSources            map[int]textlayout.Fragment
 	clipboardBusy               bool
 	imagePasteBusy              bool

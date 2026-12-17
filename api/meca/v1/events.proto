@@ -107,6 +107,9 @@ message SwarmAssignment {
   string phase = 7;
   string tool = 8;
   string progress = 9;
+  string updated = 10;
+  uint32 attempt = 11;
+  uint32 source_task = 12;
 }
 message AssignmentUpdate {
   bool replace = 1;

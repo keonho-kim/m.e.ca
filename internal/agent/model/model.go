@@ -48,6 +48,7 @@ type Message struct {
 
 type Request struct {
 	Tools           []toolapi.Definition
+	RequireTool     bool
 	Temperature     *float64
 	IdleTimeout     time.Duration
 	ReasoningEffort string

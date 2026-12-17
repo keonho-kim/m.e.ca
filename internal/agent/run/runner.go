@@ -21,9 +21,16 @@ import (
 	"github.com/keonho-kim/meca/internal/skills/instruction"
 )
 
-// Delegation owns the Swarm parent's single batch and child guidance.
+// Delegation owns the Swarm parent's bounded delegation and child guidance.
 type Delegation interface {
 	Submitted() bool
+	Pending() bool
+	ReserveDecision() bool
+	CanInvestigate() bool
+	Definitions() []toolapi.Definition
+	Await(context.Context) (string, error)
+	Close()
+	Prepare(context.Context, policy.Scope, toolapi.Call) (toolapi.Execution, error)
 	CheckAnswer() error
 	ForwardSkill(instruction.Document)
 }

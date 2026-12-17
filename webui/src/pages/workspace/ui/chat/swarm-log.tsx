@@ -1,5 +1,5 @@
-// Purpose: Keep public updates ordered within a dedicated scroll viewport.
-// Pattern: Follow the tail until the reader scrolls away or inspects an assignment.
+// Purpose: Keep one activity per assignment within a dedicated scroll viewport.
+// Pattern: Follow the latest active row until the reader scrolls away or inspects an assignment.
 // Usage: SwarmBoard owns the selected detail. The log scrolls only itself.
 // Related: webui/src/pages/workspace/model/swarm.ts, webui/src/pages/workspace/ui/chat/swarm-board.tsx.
 import { Icon } from '@astryxdesign/core/Icon';
@@ -12,14 +12,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { Radio } from 'lucide-react';
 import { type ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
-import { useWorkspaceStore } from '@/pages/workspace/model/store';
-import {
-  type Entry,
-  initialActivity,
-  type Job,
-  phases,
-  states,
-} from '@/pages/workspace/model/swarm';
+import { type Entry, type Job, phases, states } from '@/pages/workspace/model/swarm';
 import { type CopyKey, useLocale } from '@/shared/i18n';
 
 function stateLabel(row: Job, t: (key: CopyKey) => string) {
@@ -88,15 +81,21 @@ export function BoardRow({
         align="center"
         width={narrow ? 'auto' : '9rem'}
       >
+        {roster && !!row.sourceTask && (
+          <Text type="supporting" color="secondary">
+            ←#{row.sourceTask}
+          </Text>
+        )}
         {!narrow && <StatusDot variant={variant} label={t(name)} />}
         <Text type="supporting" color="primary" weight="medium" maxLines={1}>
+          {(row.attempt ?? 1) > 1 && `↻${String(row.attempt)} `}
           {stateLabel(row, t)}
         </Text>
       </HStack>
       {!narrow && (
         <VStack data-slot="swarm-value">
           <Text type={roster ? 'body' : 'supporting'} color="primary" maxLines={1}>
-            <BoardPreview text={roster ? preview(row) : row.progress || preview(row)} />
+            <BoardPreview text={roster ? preview(row) : (row.progress ?? '')} />
           </Text>
         </VStack>
       )}
@@ -120,31 +119,51 @@ export function SwarmLog({
   onFollow: (v: boolean) => void;
 }) {
   const t = useLocale();
-  const log = useWorkspaceStore((s) => s.swarmLog);
-  const entries = log && log.batch === jobs[0]?.id ? log.entries : initialActivity(jobs);
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement | HTMLOListElement>(null);
-  const tail = useRef(0);
-  const followTail = useCallback(() => {
+  const previous = useRef<Job[]>([]);
+  const latest = useRef(0);
+  const autoTop = useRef(0);
+  const reveal = useCallback(() => {
     const el = viewport.current;
-    if (!el || !follow) return;
-    tail.current = el.scrollHeight - el.clientHeight;
-    if (Math.abs(el.scrollTop - tail.current) > 1) el.scrollTop = tail.current;
-  }, [follow]);
-  useLayoutEffect(followTail, [followTail, entries]);
+    const item = list.current?.children[latest.current];
+    if (!el || !item || el.scrollHeight <= el.clientHeight) return;
+    const frame = el.getBoundingClientRect();
+    const row = item.getBoundingClientRect();
+    const delta =
+      row.top < frame.top ? row.top - frame.top : Math.max(0, row.bottom - frame.bottom);
+    if (Math.abs(delta) > 1) {
+      el.scrollTop += delta;
+      autoTop.current = el.scrollTop;
+    }
+  }, []);
   useLayoutEffect(() => {
-    const el = viewport.current;
-    if (!el || !follow) return;
-    const observer = new ResizeObserver(followTail);
-    observer.observe(el);
-    if (list.current) observer.observe(list.current);
-    return () => observer.disconnect();
-  }, [follow, followTail]);
+    jobs.forEach((job, i) => {
+      if (previous.current[i]?.revision !== job.revision) latest.current = i;
+    });
+    previous.current = jobs;
+  }, [jobs]);
+  // One pending scroll per burst. Reading or closing the board cancels it.
+  const timer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!follow) return;
+    return () => {
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
+    };
+  }, [follow]);
+  useLayoutEffect(() => {
+    if (!follow || jobs.length === 0 || timer.current !== undefined) return;
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      reveal();
+    }, 250);
+  }, [follow, jobs, reveal]);
   return (
     <>
       <HStack data-slot="swarm-section" paddingBlock={2} align="center" justify="between" gap={1}>
         <Text type="label" weight="semibold">
-          {t('swarmActivity')} · {entries.length}
+          {t('swarmActivity')} · {jobs.length}
         </Text>
         <ToggleButton
           icon={<Icon icon={Radio} />}
@@ -161,29 +180,29 @@ export function SwarmLog({
           label={t('swarmActivity')}
           overscroll="contain"
           onScroll={(event) => {
-            if (selected) return;
-            const el = event.currentTarget;
-            // Reflow can fire scroll before ResizeObserver has pinned the new tail.
-            const end = el.scrollHeight - el.clientHeight;
-            if (follow && end !== tail.current) return;
-            const bottom = end - el.scrollTop <= 2;
-            if (bottom !== follow) onFollow(bottom);
+            if (
+              follow &&
+              !selected &&
+              Math.abs(event.currentTarget.scrollTop - autoTop.current) > 1
+            )
+              onFollow(false);
           }}
         >
           <List ref={list} density="compact" edge="flush">
-            {entries.map((entry) => (
-              <ListItem
-                key={`${entry.row.id}-${entry.row.revision}`}
-                isSelected={selected === entry || (follow && entry === entries.at(-1))}
-                label={<BoardRow entry={entry} narrow={narrow} />}
-                description={
-                  narrow ? (
-                    <BoardPreview text={entry.row.progress || preview(entry.row)} />
-                  ) : undefined
-                }
-                onClick={() => onSelect(entry)}
-              />
-            ))}
+            {jobs.map((row, slot) => {
+              const entry = { row, slot, time: row.updated ?? row.time ?? '—' };
+              return (
+                <ListItem
+                  key={row.id}
+                  isSelected={selected?.row.id === row.id}
+                  label={<BoardRow entry={entry} narrow={narrow} />}
+                  description={
+                    narrow ? <BoardPreview text={entry.row.progress ?? ''} /> : undefined
+                  }
+                  onClick={() => onSelect(entry)}
+                />
+              );
+            })}
           </List>
         </ScrollableArea>
       </VStack>

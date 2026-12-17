@@ -38,16 +38,41 @@ func (c *coordinator) caption(value string, limit int) string {
 }
 
 func (b *batch) publishBatch() {
+	c := b.owner
+	c.publishing.Lock()
+	defer c.publishing.Unlock()
+	s := c.service
+	rows := s.Assignments()
 	batchID := rand.Text()
 	at := time.Now().Format("15:04:05")
-	rows := make([]work.Assignment, len(b.Tasks))
-	for i, t := range b.Tasks {
-		rows[i] = work.Assignment{ID: batchID + "-" + strconv.Itoa(i+1), Revision: 1, Status: "queued", Time: at, Mode: t.Mode, Title: b.owner.base.Vault.Redact(t.Objective)}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.slot < 0 {
+			t.slot = len(rows)
+			rows = append(rows, work.Assignment{ID: batchID + "-" + strconv.Itoa(t.slot+1), Time: at, Mode: t.Mode, Title: c.base.Vault.Redact(t.Objective)})
+			c.jobs = append(c.jobs, job{session: t.Session, objective: strings.Join(strings.Fields(t.Objective), " "), mode: t.Mode})
+		}
+		j := &c.jobs[t.slot]
+		j.attempts++
+		j.task = *t
+		j.status = "queued"
+		j.predecessor = -1
 		if t.After > 0 {
-			rows[i].Phase = "dependency"
+			j.predecessor = b.Tasks[t.After-1].slot
+		}
+		c.pending++
+		row := &rows[t.slot]
+		if t.From != 0 {
+			row.SourceTask = uint32(t.From)
+		}
+		row.Revision++
+		row.Attempt = uint32(j.attempts)
+		row.Updated = at
+		row.Status, row.Phase, row.Tool, row.Progress = "queued", "", "", ""
+		if t.After > 0 {
+			row.Phase = "dependency"
 		}
 	}
-	s := b.owner.service
 	s.mu.Lock()
 	s.assignments = rows
 	s.mu.Unlock()
@@ -67,6 +92,9 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 	switch phase {
 	case "completed", "blocked", "failed", "cancelled", "running":
 		row.Status = phase
+		if progress != "" {
+			row.Progress = progress
+		}
 		row.Phase, row.Tool = "", ""
 	case "progress":
 		row.Progress = progress
@@ -78,6 +106,7 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 		return
 	}
 	row.Revision++
+	row.Updated = time.Now().Format("15:04:05")
 	updated := *row
 	// The immutable parent objective travels once per batch or full snapshot.
 	updated.Title = ""

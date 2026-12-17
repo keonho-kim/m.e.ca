@@ -3,7 +3,6 @@
 // Usage: Workspace model slices and presentation use these types.
 // Related: webui/src/pages/workspace/model/store.ts.
 
-import type { SwarmLog } from '@/pages/workspace/model/swarm';
 import type { EventJson, HistoryPageJson, SnapshotJson, StatisticsJson } from '@/shared/api';
 import type { TextEdit } from '@/shared/lib/utf8';
 export type InputEdit = TextEdit & { revision: number };
@@ -54,7 +53,6 @@ export interface WorkspaceState {
   drafts: Record<string, Draft>;
   tasks: Record<string, TaskView>;
   events: EventJson[];
-  swarmLog?: SwarmLog;
   fileDirty: boolean;
   set: (value: Partial<WorkspaceState>) => void;
   patchInput: (target: Target, patch: Partial<Input>, edit?: InputEdit) => boolean;

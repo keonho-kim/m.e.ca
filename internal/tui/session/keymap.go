@@ -10,7 +10,7 @@ import (
 )
 
 func (a *app) shortcuts() []view.Shortcut {
-	keys := a.screenShortcuts()
+	keys := append(a.screenShortcuts(), view.Shortcut{Key: "F1", Label: "Shortcuts"})
 	for i := range keys {
 		keys[i].Label = a.language.Text(keys[i].Label)
 	}
@@ -25,6 +25,22 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			keys = append(keys, view.Shortcut{Key: "Backspace/Delete", Label: "Delete selection"})
 		}
 		return keys
+	}
+	if a.page == "chat" && a.team.hud.BoardFocused() {
+		return a.team.hud.BoardShortcuts()
+	}
+	if a.page == "mcp" {
+		keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}}
+		if a.mcp.cancel != nil {
+			return append(keys, view.Shortcut{Key: "Esc", Label: "Cancel"})
+		}
+		if a.mcp.level == "output" {
+			return append(keys, view.Shortcut{Key: "Esc/←", Label: "Back"}, view.Shortcut{Key: "↑/↓", Label: "Scroll"}, view.Shortcut{Key: "PgUp/PgDn", Label: "Page"}, view.Shortcut{Key: "Home/End", Label: "Start/end"})
+		}
+		if a.mcp.editing {
+			return append(keys, view.Shortcut{Key: "Enter", Label: "Apply"}, view.Shortcut{Key: "Esc", Label: "Cancel"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear before cursor"})
+		}
+		return append(keys, view.Shortcut{Key: "↑/↓", Label: "Select"}, view.Shortcut{Key: "Enter/→", Label: "Open"}, view.Shortcut{Key: "Esc/←", Label: "Back"}, view.Shortcut{Key: "PgUp/PgDn", Label: "Page"}, view.Shortcut{Key: "Home/End", Label: "Start/end"})
 	}
 	if focus == focusModel {
 		return a.modelSettingsShortcuts()
@@ -77,7 +93,7 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			}
 		} else {
 			controls = a.inputShortcuts()
-			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "Scroll"}, view.Shortcut{Key: "!", Label: "Commands"})
+			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "Scroll"}, view.Shortcut{Key: "!", Label: "Commands"}, view.Shortcut{Key: "#", Label: "Skills"})
 		}
 	case focusFileInput, focusFileNavigation:
 		if focus == focusFileInput {
@@ -86,13 +102,14 @@ func (a *app) screenShortcuts() []view.Shortcut {
 		} else {
 			controls = []view.Shortcut{{Key: "Esc", Label: "Close"}, {Key: "Shift+Tab", Label: "Input"}}
 			if a.files.directoryLoading {
+				controls = []view.Shortcut{{Key: "Esc", Label: "Close"}, {Key: "←", Label: "Cancel"}}
 				break
 			}
 			path, directory := a.files.browser.Target()
 			if path != "" {
 				controls = append(controls, view.Shortcut{Key: "↑/↓", Label: "Move"}, view.Shortcut{Key: "Space", Label: "Toggle selection"})
 				if directory {
-					controls = append(controls, view.Shortcut{Key: "→", Label: "Open"})
+					controls = append(controls, view.Shortcut{Key: "Enter/→", Label: "Open"})
 				} else {
 					controls = append(controls, view.Shortcut{Key: "Tab", Label: "Split preview"}, view.Shortcut{Key: "Enter", Label: "Fullscreen"})
 				}
@@ -100,14 +117,23 @@ func (a *app) screenShortcuts() []view.Shortcut {
 			if a.files.browser.Active > 0 {
 				controls = append(controls, view.Shortcut{Key: "←", Label: "Parent"})
 			}
+			if c := a.files.browser.Current(); c != nil && len(c.Entries) > 0 {
+				controls = append(controls, view.Shortcut{Key: "Home/End", Label: "Start/end"})
+				if c.More {
+					controls = append(controls, view.Shortcut{Key: "PgDn", Label: "Next"})
+				}
+			}
 			if c := a.files.browser.Current(); c != nil && c.Offset > 0 {
 				controls = append(controls, view.Shortcut{Key: "PgUp", Label: "Previous page"})
 			}
 		}
 	default:
 		controls = []view.Shortcut{{Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Confirm"}, {Key: "Esc", Label: "Close"}}
+		if a.page == "skills" && a.skills.document == nil && len(a.choices) > 1 {
+			controls = append(controls, view.Shortcut{Key: "Home/End", Label: "Start/end"})
+		}
 		if a.page == "skills" && a.skills.document != nil {
-			controls = append(controls, view.Shortcut{Key: "PgUp/PgDn", Label: "Scroll"})
+			controls = []view.Shortcut{{Key: "↑/↓", Label: "Scroll"}, {Key: "PgUp/PgDn", Label: "Page"}, {Key: "Home/End", Label: "Start/end"}, {Key: "Enter", Label: "Back"}, {Key: "Esc/←", Label: "Back"}}
 		}
 	}
 	if focus == focusChat && a.compose.fileSubmission != nil {
@@ -126,12 +152,18 @@ func (a *app) screenShortcuts() []view.Shortcut {
 		}
 		controls = filtered
 	}
+	if focus == focusChat && a.team.hud.HasAssignments() {
+		controls = append(controls, view.Shortcut{Key: "F2", Label: "Board"})
+	}
 	if a.hasToolDetails() && (focus == focusChat || focus == focusFileInput) {
 		label := "Fold tools"
 		if a.chat.output.Collapsed {
 			label = "Expand tools"
 		}
 		controls = append(controls, view.Shortcut{Key: "Ctrl+O", Label: label})
+		if !a.chat.output.Collapsed {
+			controls = append(controls, view.Shortcut{Key: "Ctrl+PgUp/PgDn", Label: "Page"})
+		}
 	}
 	if a.canEditPending() {
 		controls = append(controls, view.Shortcut{Key: "Shift+↑/←", Label: "Edit queue"})

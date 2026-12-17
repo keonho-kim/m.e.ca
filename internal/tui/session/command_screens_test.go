@@ -20,7 +20,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 	a := screenFixture(t)
 	a.language = locale.English
 	a.openLanguage()
-	if labels := keymapLabels(t, a); labels["→"] != "Next value" || labels["←"] != "Previous value" || labels["↑/↓"] != "" {
+	if labels := keymapLabels(t, a); labels["→"] != "Next value" || labels["←"] != "Previous value" || labels["↑/↓"] != "Select" {
 		t.Fatal(labels)
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyLeft, "", 0))
@@ -28,7 +28,7 @@ func TestLanguageScreenStagesAndConfirms(t *testing.T) {
 		t.Fatal("left did not select the previous language")
 	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
-	a.keyEvent(tcell.NewEventKey(tcell.KeyRight, "", 0))
+	a.keyEvent(tcell.NewEventKey(tcell.KeyDown, "", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
 	if a.page != "language" || a.opts.Config.Language != config.LanguageAuto || !strings.Contains(modelScreen(a), "Save current settings?") {
 		t.Fatal("language changed before save confirmation")

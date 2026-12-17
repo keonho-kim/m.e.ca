@@ -114,9 +114,5 @@ func (a *app) renderMCP(w, h int) {
 	if m.level == "detail" || m.level == "output" {
 		a.headerTitle += " / " + m.server.Name
 	}
-	status := m.message
-	if status == "" {
-		status = "↑ ↓   → Enter   ← Esc    PgUp PgDn"
-	}
-	view.Menu(a.screen, view.MenuDisplay{Title: a.headerTitle, Selected: i, Choices: rows, Status: status, Usage: a.chat.displayTokens(), Activity: a.activity()}, w, h)
+	view.Menu(a.screen, view.MenuDisplay{Title: a.headerTitle, Selected: i, Choices: rows, Status: m.message, Usage: a.chat.displayTokens(), Activity: a.activity()}, w, h)
 }

@@ -12,6 +12,23 @@ import (
 func (a *app) menuKey(e *tcell.EventKey) {
 	if a.page == "skills" && a.skills.document != nil {
 		switch e.Key() {
+		case tcell.KeyEscape, tcell.KeyLeft:
+			a.chooseSkill()
+			return
+		case tcell.KeyUp:
+			a.previewOffset = max(0, a.previewOffset-1)
+			return
+		case tcell.KeyDown:
+			a.previewOffset++
+			return
+		case tcell.KeyHome:
+			a.previewOffset = 0
+			return
+		case tcell.KeyEnd:
+			if a.skills.preview != nil {
+				a.previewOffset = a.skills.preview.Count()
+			}
+			return
 		case tcell.KeyPgDn:
 			a.previewOffset += 8
 			return
@@ -27,6 +44,10 @@ func (a *app) menuKey(e *tcell.EventKey) {
 		return
 	}
 	switch e.Key() {
+	case tcell.KeyHome:
+		a.choice = 0
+	case tcell.KeyEnd:
+		a.choice = max(0, len(a.choices)-1)
 	case tcell.KeyUp:
 		a.choice = max(0, a.choice-1)
 	case tcell.KeyDown:

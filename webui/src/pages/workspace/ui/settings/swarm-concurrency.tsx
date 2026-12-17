@@ -25,14 +25,14 @@ export function SwarmConcurrency({
 }) {
   const t = useLocale();
   return (
-    <VStack gap={2}>
+    <VStack gap={3}>
       <Text type="label" weight="semibold">
         {t('swarmConcurrency')}
       </Text>
       <Text type="supporting" color="secondary">
         {t('swarmConcurrencyHelp')}
       </Text>
-      <HStack gap={1} align="center">
+      <HStack gap={2} align="center">
         <IconButton
           label={t('swarmDecrease')}
           icon={<Icon icon={Minus} />}
@@ -44,7 +44,7 @@ export function SwarmConcurrency({
           isLabelHidden
           width={80}
           min={1}
-          max={8}
+          max={16}
           step={1}
           value={value}
           onChange={onChange}
@@ -58,7 +58,7 @@ export function SwarmConcurrency({
         <IconButton
           label={t('swarmIncrease')}
           icon={<Icon icon={Plus} />}
-          isDisabled={disabled || value >= 8}
+          isDisabled={disabled || value >= 16}
           onClick={() => onChange(value + 1)}
         />
       </HStack>

@@ -41,7 +41,7 @@ func (a *app) modelSettingsShortcuts() []view.Shortcut {
 		}
 		return append(keys, view.Shortcut{Key: "↑/↓", Label: move}, view.Shortcut{Key: "Tab", Label: tab}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear field"}, view.Shortcut{Key: "Esc", Label: escape})
 	}
-	keys = append(keys, view.Shortcut{Key: "↑/↓", Label: "Move"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
+	keys = append(keys, view.Shortcut{Key: "↑/↓", Label: "Move"}, view.Shortcut{Key: "Tab/Shift+Tab", Label: "Move"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
 	if f == nil {
 		return keys
 	}

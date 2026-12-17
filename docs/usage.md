@@ -9,8 +9,8 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 | Command | Action | WebUI location |
 | --- | --- | --- |
 | `!model` | Connect a model and configure reasoning | Settings → Model |
-| `!mode` | Choose Single, Team or Swarm | Settings → Execution |
-| `!config` | Inspect the session, choose a mode and adjust Swarm concurrency | Settings → Execution |
+| `!mode` | Choose Single, Team or Swarm and set the Swarm limit | Settings → Execution |
+| `!config` | Inspect session and runtime information | Settings → Execution |
 | `!mcp` | [Manage MCP servers](configuration.md#mcp-servers) | Settings → MCP servers |
 | `!language` | Choose the interface language | Header language menu |
 | `!dir [path]` | Browse files and choose references | Files tab |
@@ -21,7 +21,7 @@ Type `!` for commands or `#` for [skills](skills.md). In the terminal, move thro
 
 ## Execution modes
 
-Each conversation has one mode. In the terminal, open `!mode`, choose with the arrows and press Enter to apply or Esc to cancel. In the WebUI, the status line below the composer shows the mode beside memory usage. Open **Settings → Execution**, `!mode` or `!config`, select a mode and choose **Save**. Before your first message, saving a mode change from the sidebar settings creates a conversation and keeps your draft.
+Each conversation has one mode. In the terminal, open `!mode` and select with Up or Down. On Swarm, press Tab or Right to focus the session limit. Up increases it and Down decreases it. Tab or Left returns to the mode list. Press Enter to save or Esc to cancel. In the WebUI, the status line below the composer shows the mode beside memory usage. Open **Settings → Execution**, `!mode` or `!config`, select a mode and choose **Save**. Before your first message, saving a mode change from the sidebar settings creates a conversation and keeps your draft.
 
 | Mode | Who handles the request | When to use it |
 | --- | --- | --- |
@@ -37,17 +37,20 @@ Switching between Single and Team during a task affects the next request. Peers 
 
 Choose Swarm while the conversation is idle. The parent leaves Team mode. Each child independently runs in Single or Team mode.
 
-- Turning on Swarm or entering a local command starts no child sessions. Each message sent to the model, including a short question, requires at least two child sessions. This uses additional model calls.
-- Describe the outcome and any ordering constraints. The parent chooses the assignments and their modes. Children receive skills named with `#` in your request and can look up more guidance. The parent can continue a child session for follow-up work.
-- The parent delegates two to eight assignments in one batch per request. After all children finish, it reports the results. Send a new request for follow-up work. Each Single or Team assignment uses one session slot. Up to four run at once by default. Adjust [Swarm concurrency](configuration.md#resource-limits) to match available resources. A failed prerequisite blocks its dependents.
+- Each message delegates at least one task. Entering the mode and running local commands do not start children.
+- The parent chooses Single or Team for each task. A child can use skills named with `#` in your request. A failed prerequisite blocks its dependents.
+- Running and queued assignments each occupy one slot. The [global limit](configuration.md#resource-limits) is 1–16, with a default of four. The parent can fill free slots while other children continue. The limit applies to new requests.
+- The parent can share intermediate findings, stop an individual child or assign a follow-up. Nearby completions can share an update. The parent waits for a model slot when all are busy. If every assignment fails, the parent can still explain the outcome.
+- A handoff starts a new session and shows the previous assignment number, such as `← #2`. Switching a task between Single and Team uses a handoff. A stopped child's changes remain in the workspace.
 - The board shows up to five assignments and five activity entries at a time. Scroll each list independently. The remaining space below the board shows the parent conversation. Completed assignments fold into a count. Select the count to show them. Select a row to read the parent's original assignment in Markdown. **Collapse** returns to the list.
-- Activity follows new updates within its own viewport. Scrolling back pauses following. Each view keeps the latest 48 observed updates for this batch. Reloading the browser starts from the latest snapshot. Select **Follow latest** to return to the newest activity.
+- Activity keeps one row per assignment in number order. Updates replace its time, state and latest progress. A retry keeps the original number and shows the attempt count (for example, `↻2`). A new assignment gets a new number. Select a row for its original instructions and current progress or failure.
+- Activity follows changes within its own viewport. Manual scrolling or inspection pauses following. Select **Follow latest** to resume. Reconnecting restores the current rows.
 - In the terminal, use F2 to focus activity and Tab to switch between activity and all assignments. Use Up and Down to select, Enter to expand and Esc to collapse. End resumes following in the activity list. Esc or F2 returns focus from the list to the draft.
 - To leave during a task, stop the request with Esc in the terminal or Stop in the WebUI. Wait for the parent and children to finish stopping, then use `!mode` to choose Single or Team. Files already changed remain changed.
 
 ## Session information
 
-In the terminal, `!config` shows the session ID, mode, provider and model, input and output tokens, cache reads and writes, reported cost, time to first output (TTFT), throughput when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Use Left and Right to select a mode. With Swarm selected, use Up, Down or Tab to move between mode and `swarm_concurrency`. Press Left or Right to adjust the selected value. Press Enter to save or Esc to discard changes.
+In the terminal, `!config` is read-only. It shows the session ID, provider and model, input and output tokens, cache reads and writes, reported cost, time to first output (TTFT), throughput when available, process memory, reserved memory, session database usage, browser availability and enabled MCP servers. Press Esc or Enter to close it.
 
 In the WebUI, `!config` opens execution settings. Select Swarm to enable the minus and plus buttons and numeric field. Select **Save** at the bottom right to apply the execution settings. In both interfaces, the [global limit](configuration.md#resource-limits) applies to new requests and leaves active sessions unchanged. The composer status line shows usage and current work. Cache counts describe provider-reported activity. [Resource limits](configuration.md#resource-limits) explains the separate memory budget.
 
@@ -62,16 +65,20 @@ The terminal header and the WebUI composer show conversation totals. The complet
 
 ## During a task
 
+Press F1 in the active session to see the shortcuts available at the current focus. Scroll with the arrows or Page Up and Page Down. F1 or Esc closes help and preserves your draft.
+
 In the terminal, press Enter to send or Shift+Enter for a new line. During execution, Enter steers the current request at the next safe point. Tab queues a follow-up. Messages with images join the queue.
 
 - Shift+Up or Shift+Left edits the last queued request. Enter saves, Esc cancels the edit and Ctrl+Backspace removes the item.
 - Esc closes a foreground menu or stops active work. Check for partial effects before retrying.
 - Ctrl+G toggles **Fold thinking** in a single-agent conversation. Use `!model` for reasoning settings.
-- Ctrl+O toggles tool output. Page Up and Page Down scroll the conversation. Large originals load in pages.
+- Ctrl+O toggles tool output. Page Up and Page Down scroll the conversation. Use Ctrl+Page Up and Ctrl+Page Down to page through expanded output.
+
+Use Up and Down to navigate lists. In `!model`, Tab moves to the next field or accepts a highlighted model suggestion. Shift+Tab returns to the previous field. In `!skills`, Esc or Left returns from a document to its list. In `!mcp`, Enter or Right opens an item and Left or Esc returns one level.
 
 ## Files and images
 
-In `!dir`, navigate with the arrow keys, select with Space and switch focus with Shift+Tab. References supply paths. The agent reads the content it needs.
+In `!dir`, use Enter or Right to open a folder and Left to return. Space selects a path. Home and End move within the current page. Page Up and Page Down switch pages. Shift+Tab switches between files and the draft. On a file, Tab opens a split preview and Enter opens it full screen. Esc closes the preview. Shift+R switches Markdown between rendered and raw text. References supply paths. The agent reads the content it needs.
 
 Paste an image with Alt+V or Ctrl+V on macOS. Image input requires a compatible model. Review attachments before sending them to a remote provider.
 

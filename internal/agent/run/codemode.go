@@ -65,7 +65,7 @@ func (s *execution) executeModelCalls(ctx context.Context, reply modelapi.Respon
 			return err
 		}
 	}
-	if len(calls) == 1 && calls[0].call.Name == "delegate" {
+	if len(calls) == 1 && s.runner.Delegation != nil && calls[0].definition.Native {
 		s.acknowledgeObservations(observedThrough)
 		return s.delegate(ctx, calls)
 	}

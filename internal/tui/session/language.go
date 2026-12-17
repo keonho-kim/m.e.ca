@@ -60,9 +60,9 @@ func (a *app) languageKey(e *tcell.EventKey) {
 		return
 	}
 	switch e.Key() {
-	case tcell.KeyRight, tcell.KeyLeft:
+	case tcell.KeyRight, tcell.KeyLeft, tcell.KeyUp, tcell.KeyDown:
 		delta := 1
-		if e.Key() == tcell.KeyLeft {
+		if e.Key() == tcell.KeyLeft || e.Key() == tcell.KeyUp {
 			delta = -1
 		}
 		a.choice = (a.choice + delta + len(languageChoices)) % len(languageChoices)
@@ -84,5 +84,5 @@ func (a *app) languageShortcuts() []view.Shortcut {
 		}
 		return append(keys, view.Shortcut{Key: "Esc", Label: "Cancel"}, view.Shortcut{Key: "Ctrl+U", Label: "Clear before cursor"})
 	}
-	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
+	return append(keys, view.Shortcut{Key: "→", Label: "Next value"}, view.Shortcut{Key: "↑/↓", Label: "Select"}, view.Shortcut{Key: "←", Label: "Previous value"}, view.Shortcut{Key: "Enter", Label: "Review save"}, view.Shortcut{Key: "Esc", Label: "Close"})
 }

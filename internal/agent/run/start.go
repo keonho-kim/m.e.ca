@@ -66,6 +66,17 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 	}
 	release := r.scopeGenerator()
 	definitions := imageDefinitions(r.Tools.Definitions(), r.ImageInput)
+	if r.Delegation != nil {
+		allowed := definitions[:0]
+		for _, def := range definitions {
+			switch def.Name {
+			case "execute_command", "list_command_runs", "wait_command", "cancel_command", "write_file", "edit_file", "create_directory", "view_image":
+				allowed = append(allowed, def)
+			}
+		}
+		clear(definitions[len(allowed):])
+		definitions = allowed
+	}
 	setSkillImageInput(r.Tools, r.ImageInput)
 	s := r.newExecution(ctx, limits, emit, started)
 	s.context.system, s.context.definitions = system, definitions

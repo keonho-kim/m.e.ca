@@ -9,7 +9,7 @@ import "github.com/keonho-kim/meca/internal/tui/view"
 func (a *app) renderHeader() {
 	sampled := a.chat.sampleUsage()
 	w, h := a.screen.Size()
-	if w < 12 || h < 4 || a.question != nil {
+	if w < 12 || h < 4 || a.keyHelp || a.question != nil {
 		return
 	}
 	if a.configPanel != nil {

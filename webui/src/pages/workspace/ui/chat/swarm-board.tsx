@@ -45,6 +45,7 @@ export default function SwarmBoard({ target }: { target: Target }) {
   const summary = total
     ? [
         `${String(completed)}/${String(total)} ${t('swarmCompleted')}`,
+        active && !running && !queued ? t('swarmReviewing') : '',
         running ? `${t('running')} ${String(running)}` : '',
         queued ? `${t('swarmQueued')} ${String(queued)}` : '',
         incomplete ? `${t('swarmIncomplete')} ${String(incomplete)}` : '',
@@ -99,12 +100,17 @@ export default function SwarmBoard({ target }: { target: Target }) {
 function Activity({ jobs, narrow }: { jobs: Job[]; narrow: boolean }) {
   const t = useLocale();
   const [showDone, setShowDone] = useState(false);
-  const [detail, setDetail] = useState<Entry>();
+  const [slotIndex, setDetail] = useState<number>();
+  const current = slotIndex === undefined ? undefined : jobs[slotIndex];
+  const detail =
+    current && slotIndex !== undefined
+      ? { slot: slotIndex, row: current, time: current.time ?? '' }
+      : undefined;
   const [follow, setFollow] = useState(true);
   const done = jobs.filter((row) => row.status === 'completed').length;
   const inspect = (entry: Entry) => {
     setFollow(false);
-    setDetail(entry);
+    setDetail(entry.slot);
   };
   return (
     <VStack data-slot="swarm-body" gap={0}>

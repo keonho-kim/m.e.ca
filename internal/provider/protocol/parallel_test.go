@@ -36,3 +36,40 @@ func TestParallelNativeRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestRequiredDelegation(t *testing.T) {
+	for _, kind := range []connection.ProviderKind{connection.OpenAI, connection.OpenRouter, connection.Claude, connection.Gemini} {
+		request := modelapi.Request{ModelID: "m", MaxOutput: 100, RequireTool: true, Tools: []toolapi.Definition{{Name: "delegate", Description: "Assign work"}}}
+		_, body, err := Encode(kind, "http://localhost", nil, request, []Message{{Role: "user", Content: "inspect"}}, Controls{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wire struct {
+			Choice   json.RawMessage `json:"tool_choice"`
+			Parallel bool            `json:"parallel_tool_calls"`
+			Config   struct {
+				Call struct {
+					Mode string `json:"mode"`
+				} `json:"functionCallingConfig"`
+			} `json:"toolConfig"`
+		}
+		if err := json.Unmarshal(body, &wire); err != nil {
+			t.Fatal(err)
+		}
+		switch kind {
+		case connection.Gemini:
+			if wire.Config.Call.Mode != "ANY" {
+				t.Fatal(string(body))
+			}
+		case connection.Claude:
+			var choice struct{ Type string }
+			if json.Unmarshal(wire.Choice, &choice) != nil || choice.Type != "any" {
+				t.Fatal(string(body))
+			}
+		default:
+			if string(wire.Choice) != `"required"` || wire.Parallel {
+				t.Fatal(string(body))
+			}
+		}
+	}
+}

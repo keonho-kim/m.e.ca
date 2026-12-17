@@ -18,7 +18,7 @@ import (
 	"github.com/keonho-kim/meca/internal/tui/preview"
 )
 
-func TestFilePreviewModesAndFolderNoOp(t *testing.T) {
+func TestFilePreviewModesAndFolderNavigation(t *testing.T) {
 	a := fixture(t)
 	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
 	a.ctx = ctx
@@ -37,12 +37,12 @@ func TestFilePreviewModesAndFolderNoOp(t *testing.T) {
 	if !strings.Contains(screenLine(a.screen, 3, 80), "[ ] sub/") || !strings.Contains(screenLine(a.screen, 4, 80), "[ ] a.txt") {
 		t.Fatal("file types not visible")
 	}
-	for _, key := range []tcell.Key{tcell.KeyEnter, tcell.KeyTab} {
-		a.keyEvent(tcell.NewEventKey(key, "", 0))
-		if a.files.filePreview != nil || len(a.files.browser.Columns) != 1 || a.status != "" {
-			t.Fatal("folder preview key had side effects")
-		}
+	a.keyEvent(tcell.NewEventKey(tcell.KeyEnter, "", 0))
+	finishBrowserIO(t, a)
+	if a.files.filePreview != nil || a.files.browser.Active != 1 {
+		t.Fatal("Enter did not open the folder")
 	}
+	a.keyEvent(tcell.NewEventKey(tcell.KeyLeft, "", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyDown, "", 0))
 	a.keyEvent(tcell.NewEventKey(tcell.KeyRune, " ", 0))
 	finishBrowserIO(t, a)

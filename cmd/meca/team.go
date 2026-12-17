@@ -35,13 +35,17 @@ func teamService(root *sqlite.Store, home, state string, vault *credentials.Vaul
 			}
 			service := teamService(child, home, state, vault, web, executionHost, connections)
 			return teamrequest.Worker{Service: service, Store: child, Session: child.Session(), Finish: func(status string) error {
+				// A slow ledger read must not exhaust the separate deadline for publishing the outcome.
+				read, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				usage, readErr := child.TokenUsage(read, child.Session().ID)
+				cancel()
+				balance := &usage
+				if readErr != nil {
+					balance = nil
+				}
 				flush, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 				defer cancel()
-				usage, readErr := child.TokenUsage(flush, child.Session().ID)
-				if readErr != nil {
-					return errors.Join(readErr, root.FinishSwarmChild(flush, child.Session().ID, generation, "failed", nil), child.Close(), lease.Close())
-				}
-				return errors.Join(root.FinishSwarmChild(flush, child.Session().ID, generation, status, &usage), child.Close(), lease.Close())
+				return errors.Join(readErr, root.FinishSwarmChild(flush, child.Session().ID, generation, status, balance), child.Close(), lease.Close())
 			}}, nil
 		},
 		Open: func(ctx context.Context, id string) (teamrequest.Child, error) {

@@ -4,7 +4,6 @@
 // Related: webui/src/pages/workspace/api/event-cache.ts.
 import { expect, test } from 'bun:test';
 import { projectEventCache } from '@/pages/workspace/api/event-cache';
-import { useWorkspaceStore } from '@/pages/workspace/model/store';
 import { queries } from '@/shared/api';
 
 test('remote conversation creation and closure refresh project listings without invalidating unrelated bodies', () => {
@@ -62,8 +61,6 @@ test('new durable records invalidate only the newest history window', () => {
 
 test('Swarm activity updates one row and recovers a missing revision', () => {
   const key = ['state', 'alpha', 'one'];
-  const previous = useWorkspaceStore.getState();
-  useWorkspaceStore.setState({ selection: { workspace: 'alpha', session: 'one' } });
   const frame = { kind: 'swarm_changed', workspaceId: 'alpha', sessionId: 'one' };
   const rows = [
     { id: 'a', revision: 1, status: 'running' },
@@ -84,13 +81,12 @@ test('Swarm activity updates one row and recovers a missing revision', () => {
     });
     expect(queries.getQueryState(key)?.isInvalidated).toBe(false);
     update(3);
-    expect(useWorkspaceStore.getState().swarmLog?.entries.map((e) => e.row.revision)).toEqual([
-      1, 1, 2, 3,
-    ]);
+    expect(queries.getQueryData(key)).toMatchObject({
+      assignments: [{ ...rows[0], revision: 3, phase: 'model' }, rows[1]],
+    });
     update(5);
     expect(queries.getQueryState(key)?.isInvalidated).toBe(true);
   } finally {
-    useWorkspaceStore.setState(previous, true);
     queries.clear();
   }
 });

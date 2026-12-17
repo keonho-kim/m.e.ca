@@ -26,8 +26,10 @@ type KeymapLayout struct {
 // MaxKeymapRows applies to both session screens and the conversation picker.
 const MaxKeymapRows = 2
 
-var primaryKeys = []string{"Ctrl+C", "Esc", "Enter", "Y", "Shift+N", "Ctrl+Backspace", "Tab", "Shift+R", "Shift+↑/↓/←/→", "Shift+↑/←", "↑/↓", "←/→", "←", "→", "Space", "Shift+Tab", "!", ":q"}
-var supportingKeys = []string{"Backspace/Delete", "Ctrl+U", "Shift+Enter", "Ctrl+↑/↓", "Ctrl+G", "Ctrl+O", "PgUp/PgDn", "PgUp", "Home/End"}
+// Prefer the actions at the current focus. Global exit remains available
+// without crowding out the main action on narrow terminals.
+var primaryKeys = []string{"Enter", "Enter/→", "Y", "Esc", "Esc/←", "Shift+N", "Tab", "Shift+Tab", "Tab/Shift+Tab", "F2", "↑/↓", "←/→", "←", "→", "Space", "Ctrl+C", "F1", "Shift+R", "Ctrl+Backspace", "Shift+↑/↓/←/→", "Shift+↑/←", "!", "#", ":q"}
+var supportingKeys = []string{"Backspace/Delete", "Ctrl+U", "Shift+Enter", "Ctrl+↑/↓", "Ctrl+G", "Ctrl+O", "PgUp/PgDn", "PgUp", "PgDn", "Home/End"}
 
 func LayoutKeymap(shortcuts []Shortcut, width, maxRows int) KeymapLayout {
 	return KeymapLayout{rows: keymapLines(shortcuts, width, maxRows), width: width}

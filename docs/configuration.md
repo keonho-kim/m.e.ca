@@ -66,7 +66,7 @@ The WebUI can open a self-contained MCP App from a `text/html;profile=mcp-app` r
 
 ## Resource limits
 
-With Swarm enabled, use [`!config`](usage.md#session-information) to adjust concurrency without restarting. For manual changes, edit `~/.meca/config.toml` while MECA is stopped. These examples show the defaults.
+With Swarm selected, use [`!mode`](usage.md#execution-modes) in the terminal or **Settings → Execution** in the WebUI to adjust concurrency without restarting. For manual changes, edit `~/.meca/config.toml` while MECA is stopped. These examples show the defaults.
 
 ```toml
 context_length = 262144
@@ -80,7 +80,7 @@ The context includes both input and output. Zero selects automatic output sizing
 
 | Setting | Default | Controls |
 | --- | --- | --- |
-| `swarm_concurrency` | 4 | Simultaneous child sessions per Swarm batch, from 1 to 8. Single and Team each use one slot. |
+| `swarm_concurrency` | 4 | Maximum outstanding Swarm assignments across all delegations, from 1 to 16. Single and Team each use one slot. |
 | `loop.max_model_calls` | 1,024 | Model calls available to one request, shared by its Swarm children |
 | `loop.max_seconds` | 14,400 | Total request time in seconds |
 | `loop.max_model_seconds` | 600 | Model receive inactivity in seconds |

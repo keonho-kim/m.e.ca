@@ -21,6 +21,9 @@ func Base(request modelapi.Request, system string, thinking any, effort string, 
 		body.OutputConfig = map[string]string{"effort": effort}
 	}
 	body.System, body.Tools = system, tools
+	if request.RequireTool && (request.Thinking == nil || !*request.Thinking) && len(tools) > 0 {
+		body.ToolChoice = map[string]string{"type": "any"}
+	}
 	return body, NewPrefix(system, tools)
 }
 

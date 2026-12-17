@@ -12,21 +12,34 @@ import (
 )
 
 func (s *execution) validateModelCalls(calls []toolapi.Call) ([]validatedCall, []error) {
-	if len(calls) > 0 && s.runner.Delegation != nil {
-		if len(calls) != 1 || (calls[0].Name != codemode.Name && calls[0].Name != "delegate") {
+	if d := s.runner.Delegation; len(calls) > 0 && d != nil {
+		var def toolapi.Definition
+		for _, candidate := range d.Definitions() {
+			if calls[0].Name == candidate.Name {
+				def = candidate
+				break
+			}
+		}
+		native := def.Name != ""
+		code := calls[0].Name == codemode.Name && d.Submitted() && !d.Pending()
+		if len(calls) != 1 || (!native && !code) {
 			problems := make([]error, len(calls))
 			problems[0] = faults.New(diag.InvalidArgument, diag.SwarmSingleCall)
 			return nil, problems
 		}
-		if calls[0].Name == "delegate" {
+		if native {
 			call := calls[0]
 			call.ParentExecutionID = ""
-			v, err := s.validateCall(call)
-			if err != nil {
+			if err := call.CheckIdentity(); err != nil {
 				return nil, []error{err}
 			}
-			v.call = s.identifyCall(call)
-			return []validatedCall{v}, nil
+			if len(call.Arguments) > s.limits.MaxArgumentBytes {
+				return nil, []error{faults.Errorf(diag.RunArgumentsExceedTheConfiguredByteLimitNarrow)}
+			}
+			if _, err := toolapi.ValidateArguments(def, call.Arguments); err != nil {
+				return nil, []error{err}
+			}
+			return []validatedCall{{s.identifyCall(call), def}}, nil
 		}
 	}
 	definition := s.context.codeDefinition

@@ -20,6 +20,12 @@ var errEmptyReply = faults.Errorf(diagcatalog.RunEmptyReply)
 func (s *execution) drive(ctx context.Context) (resultErr error) {
 	var err error
 	var draft replyDraft
+	if d := s.runner.Delegation; d != nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, s.usage.deadline)
+		defer d.Close()
+		defer cancel()
+	}
 	defer s.releaseModel()
 	defer func() {
 		if resultErr != nil && draft.output.bytes() != 0 {
@@ -38,6 +44,12 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 		}
 		if _, err = s.admitInstructions(ctx); err != nil {
 			return err
+		}
+		if d := s.runner.Delegation; d != nil && d.Pending() && !d.ReserveDecision() {
+			if err := s.awaitChildren(ctx); err != nil {
+				return err
+			}
+			continue
 		}
 		if correctionRevision != s.instructionRevision {
 			correctionRevision = s.instructionRevision
@@ -157,6 +169,18 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 			if pending, pendingErr := s.pendingCommands(ctx); pendingErr != nil {
 				return pendingErr
 			} else if pending {
+				continue
+			}
+			if d := s.runner.Delegation; d != nil && d.Pending() {
+				if err := s.saveDecision(ctx, reply, decision.supplied); err != nil {
+					return err
+				}
+				if err := s.emit(runrecord.Event{Kind: "progress", Text: reply.Text}); err != nil {
+					return err
+				}
+				if err := s.awaitChildren(ctx); err != nil {
+					return err
+				}
 				continue
 			}
 			if err := s.finish(ctx, reply, decision.supplied); err != nil {

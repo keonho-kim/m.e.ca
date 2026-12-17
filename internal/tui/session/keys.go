@@ -25,15 +25,18 @@ func (a *app) keyEvent(e *tcell.EventKey) {
 		a.inputMCPKey(e)
 		return
 	}
+	if a.helpKey(e) {
+		return
+	}
 	if a.configPanel != nil {
 		a.configKey(e.Key())
 		return
 	}
-	if a.page == "chat" && !input.ExitKey(e) && a.team.hud.BoardKey(e.Key()) {
-		a.clearSelection()
+	if a.pendingDeleteKey(e) || a.selectionKey(e) {
 		return
 	}
-	if a.pendingDeleteKey(e) || a.selectionKey(e) {
+	if a.page == "chat" && (a.team.hud.BoardFocused() || a.focus() == focusChat) && !input.ExitKey(e) && a.team.hud.BoardKey(e.Key()) {
+		a.clearSelection()
 		return
 	}
 	a.stopNotice = ""

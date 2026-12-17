@@ -20,11 +20,6 @@ func SizedDefinition(tools []toolapi.Definition, size int64) toolapi.Definition 
 	return definition(description.String())
 }
 
-// DelegationDefinition shares the direct tool schema already supplied to the model.
-func DelegationDefinition() toolapi.Definition {
-	return definition("Optional JS/TS calculation in an isolated function. Only tools.delegate is available. Use return await tools.delegate({tasks}) with the same inputs as delegate. One batch total.")
-}
-
 func definition(description string) toolapi.Definition {
 	return toolapi.Definition{Name: Name, Description: description, Effect: policy.Command,
 		Parameters: []toolapi.Parameter{{Name: "code", Description: fmt.Sprintf("JS/TS function body. Use return await tools.<name>({...}). Required, nonblank UTF-8 text; max %d UTF-8 bytes.", MaxCodeBytes), Kind: toolapi.Text, Required: true, MaxBytes: MaxCodeBytes}}}

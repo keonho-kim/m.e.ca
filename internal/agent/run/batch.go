@@ -26,6 +26,10 @@ func (s *execution) planWave(ctx context.Context, active, calls []validatedCall)
 	if len(calls) == 0 || len(active) >= maxParallelTools {
 		return idle, nil
 	}
+	// Native delegation runs alone. Its child operations acquire their own workspace leases.
+	if s.runner.Delegation != nil && len(active) == 0 && len(calls) == 1 && calls[0].definition.Native {
+		return toolapi.BatchPlan{Count: 1, PreparationConcurrency: 1}, nil
+	}
 	planner, ok := s.runner.Tools.(parallelExecutor)
 	if !ok {
 		if len(active) != 0 {

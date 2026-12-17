@@ -30,8 +30,7 @@ func (e *Encoder) header(kind connection.ProviderKind, baseURL string, info *con
 	if connection.UsesResponses(kind) {
 		base := responseHeader(kind, request, controls)
 		if len(tools) > 0 {
-			parallel := true
-			base.Parallel, base.ToolChoice = &parallel, "auto"
+			base.ToolChoice, base.Parallel = toolPolicy(kind, request.RequireTool)
 		}
 		body, err := wireJSON.Marshal(base)
 		return baseURL + "/responses", requestHeader{controls: body, tools: tools}, err
@@ -43,8 +42,7 @@ func (e *Encoder) header(kind connection.ProviderKind, baseURL string, info *con
 	}
 	endpoint, base := chatPayload(kind, baseURL, request, controls)
 	if len(tools) > 0 && kind != connection.Ollama {
-		parallel := true
-		base.ToolChoice, base.ParallelCalls = "auto", &parallel
+		base.ToolChoice, base.ParallelCalls = toolPolicy(kind, request.RequireTool)
 	}
 	body, err := wireJSON.Marshal(base)
 	return endpoint, requestHeader{controls: body, tools: tools}, err

@@ -60,16 +60,15 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 	if err != nil {
 		return sessionstate.Session{}, false, err
 	}
-	shortcuts := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "↑/↓", Label: "Select"}, {Key: "Enter", Label: "Select"}, {Key: "Esc", Label: "Cancel"}}
-	if len(catalog) != 0 {
-		shortcuts = append(shortcuts, view.Shortcut{Key: "Ctrl+F", Label: "Search"}, view.Shortcut{Key: "Ctrl+R", Label: "Rename"}, view.Shortcut{Key: "Ctrl+P", Label: "Pin"}, view.Shortcut{Key: "Ctrl+B", Label: "Branch"})
-	}
-	for i := range shortcuts {
-		shortcuts[i].Label = lang.Text(shortcuts[i].Label)
+	var actions Catalog
+	if len(catalog) > 0 {
+		actions = catalog[0]
 	}
 	for {
 		screen.Clear()
 		w, totalHeight := screen.Size()
+		selected := index >= 0 && index < len(conversations) && conversations[index].Unavailable == ""
+		shortcuts := pickerKeys(lang, actions, selected, renaming, branchBack >= 0)
 		footer := view.LayoutKeymap(shortcuts, w, min(view.MaxKeymapRows, max(0, totalHeight-5)))
 		h := totalHeight - footer.Rows()
 		view.Text(screen, 0, 0, w, lang.Text("Choose conversation"), tcell.StyleDefault)
@@ -123,10 +122,14 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 			case *tcell.EventResize:
 				screen.Sync()
 			case *tcell.EventKey:
+				if !e.Pressed() {
+					continue
+				}
+				e = input.NormalizeKey(e)
 				if input.ExitKey(e) {
 					return sessionstate.Session{}, false, nil
 				}
-				if len(catalog) > 0 && index >= 0 && index < len(conversations) && conversations[index].Unavailable == "" {
+				if selected {
 					row := conversations[index]
 					if branchBack >= 0 {
 						status = ""
@@ -138,7 +141,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						case tcell.KeyDown:
 							branchBack = max(0, branchBack-1)
 						case tcell.KeyEnter:
-							selected, err := catalog[0].Branch(ctx, row, branchBack)
+							selected, err := actions.Branch(ctx, row, branchBack)
 							if err == nil {
 								return selected, true, nil
 							}
@@ -146,12 +149,12 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						}
 						continue
 					}
-					if catalog[0].Branch != nil && !renaming && input.ControlKey(e, tcell.KeyCtrlB) {
+					if actions.Branch != nil && !renaming && input.ControlKey(e, tcell.KeyCtrlB) {
 						branchBack = 0
 						status = ""
 						continue
 					}
-					if !renaming && input.ControlKey(e, tcell.KeyCtrlR) {
+					if actions.Save != nil && !renaming && input.ControlKey(e, tcell.KeyCtrlR) {
 						renaming = true
 						titleEditor.Set("")
 						status = ""
@@ -167,7 +170,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						}
 						continue
 					}
-					if renaming || input.ControlKey(e, tcell.KeyCtrlP) {
+					if renaming || actions.Save != nil && input.ControlKey(e, tcell.KeyCtrlP) {
 						if renaming {
 							row.Summary = strings.TrimSpace(titleEditor.String())
 						} else {
@@ -177,7 +180,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 								row.Summary = lang.Text("New conversation")
 							}
 						}
-						if err := catalog[0].Save(ctx, row); err != nil {
+						if err := actions.Save(ctx, row); err != nil {
 							status = err.Error()
 							continue
 						}
@@ -187,7 +190,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						continue
 					}
 				}
-				if len(catalog) != 0 && input.ControlKey(e, tcell.KeyCtrlF) {
+				if actions.Find != nil && input.ControlKey(e, tcell.KeyCtrlF) {
 					searching = true
 					typed = ""
 					index = 0
@@ -203,7 +206,7 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 						if e.Key() != tcell.KeyRune || filter.Len() < 128 {
 							input.EditKey(&filter, e)
 						}
-						rows, filterErr := catalog[0].Find(ctx, filter.String())
+						rows, filterErr := actions.Find(ctx, filter.String())
 						if filterErr != nil {
 							return sessionstate.Session{}, false, filterErr
 						}
@@ -229,6 +232,10 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 					if !strings.HasPrefix(":q", typed) && len(commands.Suggestions(typed, lang.Text)) == 0 {
 						typed = ""
 					}
+				case tcell.KeyHome:
+					index = first
+				case tcell.KeyEnd:
+					index = max(first, len(conversations)-1)
 				case tcell.KeyUp:
 					if index > first {
 						index--
@@ -289,4 +296,29 @@ func Select(ctx context.Context, screen tcell.Screen, load Conversations, newCon
 			}
 		}
 	}
+}
+
+func pickerKeys(lang locale.Language, actions Catalog, selected, renaming, branching bool) []view.Shortcut {
+	keys := []view.Shortcut{{Key: "Ctrl+C", Label: "Exit"}, {Key: "Esc", Label: "Cancel"}}
+	switch {
+	case renaming:
+		keys = append(keys, view.Shortcut{Key: "Enter", Label: "Save"})
+	case branching:
+		keys = append(keys, view.Shortcut{Key: "Enter", Label: "Branch"}, view.Shortcut{Key: "↑/↓", Label: "Select"})
+	default:
+		keys = append(keys, view.Shortcut{Key: "Enter", Label: "Select"}, view.Shortcut{Key: "↑/↓", Label: "Select"})
+		if actions.Find != nil {
+			keys = append(keys, view.Shortcut{Key: "Ctrl+F", Label: "Search"})
+		}
+		if selected && actions.Save != nil {
+			keys = append(keys, view.Shortcut{Key: "Ctrl+R", Label: "Rename"}, view.Shortcut{Key: "Ctrl+P", Label: "Pin"})
+		}
+		if selected && actions.Branch != nil {
+			keys = append(keys, view.Shortcut{Key: "Ctrl+B", Label: "Branch"})
+		}
+	}
+	for i := range keys {
+		keys[i].Label = lang.Text(keys[i].Label)
+	}
+	return keys
 }

@@ -42,9 +42,8 @@ func (a *app) fileKey(e *tcell.EventKey) {
 	if a.files.directoryLoading {
 		if e.Key() == tcell.KeyLeft {
 			a.files.cancelDirectory()
-		} else {
-			return
 		}
+		return
 	}
 	switch e.Key() {
 	case tcell.KeyBacktab:
@@ -56,7 +55,11 @@ func (a *app) fileKey(e *tcell.EventKey) {
 			a.openFilePreview(false)
 		}
 	case tcell.KeyEnter:
-		a.openFilePreview(true)
+		if path, dir := a.files.browser.Target(); dir {
+			a.requestDirectory("push", path, 0)
+		} else {
+			a.openFilePreview(true)
+		}
 	case tcell.KeyUp:
 		a.files.browser.Move(-1)
 	case tcell.KeyDown:
@@ -65,6 +68,18 @@ func (a *app) fileKey(e *tcell.EventKey) {
 			a.requestDirectory("page", c.Path, c.Offset+1000)
 		} else {
 			a.files.browser.Move(1)
+		}
+	case tcell.KeyHome, tcell.KeyEnd:
+		if c := a.files.browser.Current(); c != nil {
+			index := 0
+			if e.Key() == tcell.KeyEnd {
+				index = len(c.Entries) - 1
+			}
+			a.files.browser.Move(index - c.Index)
+		}
+	case tcell.KeyPgDn:
+		if c := a.files.browser.Current(); c != nil && c.More {
+			a.requestDirectory("page", c.Path, c.Offset+1000)
 		}
 	case tcell.KeyPgUp:
 		c := a.files.browser.Current()

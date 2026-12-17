@@ -19,7 +19,7 @@ import (
 
 const (
 	DefaultSwarmConcurrency = 4
-	MaxSwarmConcurrency     = 8
+	MaxSwarmConcurrency     = 16
 )
 
 type Config struct {
