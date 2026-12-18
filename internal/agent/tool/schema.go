@@ -31,7 +31,8 @@ type Parameter struct {
 	Name, Description    string
 	Kind                 ParameterKind
 	Required, AllowEmpty bool
-	// Max is the numeric, item or character limit for the parameter kind.
+	// Min bounds native integers. Max limits the number, item count or character count.
+	Min      int `json:"-"`
 	Max      int
 	MaxBytes int
 	MinItems int `json:"-"`

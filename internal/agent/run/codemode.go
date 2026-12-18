@@ -33,6 +33,7 @@ type codeObservation struct {
 }
 
 type codeExecution struct {
+	written             []string
 	completed           int
 	problem             *codemode.Problem
 	awaitIndex          int
@@ -112,7 +113,11 @@ func (s *execution) executeCode(ctx context.Context, call toolapi.Call, observed
 	state.problem = result.Problem
 	state.toolRejected = result.ToolRejected
 	if state.observed == 0 && err != nil && !errors.Is(err, errCodeBoundary) && state.terminal == nil {
-		state.signature = callSignature(call.Name, call.Arguments, []byte(err.Error()))
+		if state.problem != nil && state.problem.Correction != "" {
+			state.signature = callSignature(call.Name, nil, []byte(state.problem.Correction))
+		} else {
+			state.signature = callSignature(call.Name, call.Arguments, []byte(err.Error()))
+		}
 	} else if state.observed != 1 {
 		state.signature = [32]byte{}
 	}
@@ -178,10 +183,13 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 		fallback = &state.fallback
 	}
 	advice := ""
-	if state.repeated >= 3 {
+	if state.repeated >= 2 && state.problem != nil && state.problem.Correction != "" {
+		advice = "Repeated compiler error. " + state.problem.Correction
+	} else if state.repeated >= 3 {
 		advice = "The same operation returned the same result. Use the available result or change strategy."
 	}
 	body, err := json.Marshal(struct {
+		Written         []string          `json:"written_files,omitempty"`
 		Completed       int               `json:"completed_calls,omitempty"`
 		Problem         *codemode.Problem `json:"problem,omitempty"`
 		Advice          string            `json:"advice,omitempty"`
@@ -194,7 +202,7 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 		Observations    []codeObservation `json:"observations,omitempty"`
 		LastToolFailure *codeObservation  `json:"last_tool_failure,omitempty"`
 		Fallback        *codeFallback     `json:"fallback,omitempty"`
-	}{state.completed, state.problem, advice, status, state.returnStatus, value, failure, state.calls, state.notExecuted, state.observations, state.lastFailure, fallback})
+	}{state.written, state.completed, state.problem, advice, status, state.returnStatus, value, failure, state.calls, state.notExecuted, state.observations, state.lastFailure, fallback})
 	if err != nil {
 		return errors.Join(errRuntimeRecord, err)
 	}
@@ -213,6 +221,7 @@ func (s *execution) finishCode(ctx context.Context, state *codeExecution, value 
 	message := modelapi.Message{ID: state.messageID, Role: "tool", ToolCallID: state.call.ID, ToolName: codemode.Name, Content: string(body), Images: state.images}
 	message.TransientObservation = state.transient && !state.stable && cause == nil
 	message.AcknowledgesInput = cause == nil
+	message.CompactScript = status == "completed" && cause == nil && len(state.written) > 0 && state.lastFailure == nil
 	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	if err := s.save(recordCtx, message, event, checkpoint); err != nil {

@@ -6,6 +6,7 @@ package prompt
 
 import (
 	_ "embed"
+	"slices"
 
 	"strings"
 	"unicode/utf8"
@@ -26,6 +27,9 @@ var compactionDefault string
 //go:embed defaults/team.md
 var teamSupplement string
 
+//go:embed defaults/swarm.md
+var swarmDefault string
+
 var teamDefault = systemDefault + "\n" + teamSupplement
 
 type Profile string
@@ -33,9 +37,11 @@ type Profile string
 const (
 	Single Profile = "single"
 	Team   Profile = "team"
+	Swarm  Profile = "swarm"
 )
 
-func (p Profile) Valid() bool { return p == Single || p == Team }
+func Profiles() []Profile     { return []Profile{Single, Team, Swarm} }
+func (p Profile) Valid() bool { return slices.Contains(Profiles(), p) }
 
 type Templates struct {
 	System, Compaction string
@@ -47,6 +53,8 @@ func DefaultsFor(profile Profile) Templates {
 	system := systemDefault
 	if profile == Team {
 		system = teamDefault
+	} else if profile == Swarm {
+		system = swarmDefault
 	}
 	return Templates{System: system, Compaction: compactionDefault}
 }

@@ -9,9 +9,6 @@ import (
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
-	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
-
-	// admitInstructions merges the mode-specific inputs on the serial runtime owner.
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
@@ -58,9 +55,6 @@ func (s *execution) steer(ctx context.Context) (bool, error) {
 
 func (s *execution) applyInstructions(ctx context.Context, messages []string) error {
 	for _, text := range messages {
-		if len(text) > 64*1024*1024 {
-			return faults.Errorf(diagcatalog.RunUserInstructionExceedsMiB)
-		}
 		position := s.order.Next()
 		if err := s.save(ctx, modelapi.Message{Presentation: position, Role: "user", Content: text}); err != nil {
 			return err

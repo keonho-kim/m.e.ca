@@ -97,7 +97,7 @@ Set `MECA_MEMORY_BUDGET_MIB` to adjust the process reservation budget. The defau
 | Path relative to `~/.meca` | Contents |
 | --- | --- |
 | `config.toml` | Language, default model, role inference, loop/compaction budgets and TUI preferences |
-| `prompts/single/`, `prompts/team/` | Execution-profile instructions |
+| `prompts/single/`, `prompts/team/`, `prompts/swarm/` | Each profile owns `system.md` and `compaction.md`. Swarm uses its own parent profile and loads Single or Team for each child. |
 | `sessions/` | Project conversations, private workers and disposable project metadata snapshots |
 | `credentials.db` | Encrypted provider credentials and MCP secrets |
 | `credential-keys/keys.db` | Versioned encryption keys |

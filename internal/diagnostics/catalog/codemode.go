@@ -9,7 +9,6 @@ const (
 	CompilerExecution    Message = "TypeScript compiler failed: %w"
 	CompilerIntegrity    Message = "The installed TypeScript compiler failed integrity checks."
 	CodePreflight        Message = "No operations ran. %s"
-	CodeNotCallable      Message = "code execution failed: %s. Check the receiver type and exact callable path with catalog.search or catalog.describe. Inspect completed calls before retrying."
 	CodeInvalidInput     Message = "code must be nonempty UTF-8 and no larger than %d bytes"
 	CodeToolReference    Message = "code execution failed: %s. Use return await %s inside codemode. Do not repeat completed calls."
 	CodeLookupReference  Message = "code execution failed: %s. Use catalog.%s inside codemode."

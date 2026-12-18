@@ -1,7 +1,7 @@
 // Purpose: Parse complete local arguments under the catalog's execution acceptance rules.
 // Pattern: Native tool input boundary.
 // Usage: Executor preparation and parallel-wave classification call Parse.
-// Related: internal/tools/local/catalog/catalog.go, internal/tools/local/catalog/reason.go, internal/agent/tool/arguments.go.
+// Related: internal/tools/local/catalog/catalog.go, internal/agent/tool/arguments.go.
 package catalog
 
 import (
@@ -39,13 +39,13 @@ type Arguments struct {
 	CommandID          string          `json:"command_id"`
 	WaitSeconds        *int            `json:"wait_seconds,omitempty"`
 	FormatPolicy       string          `json:"format_policy,omitempty"`
-	Reason             string          `json:"reason"`
-	Path               string          `json:"path"`
-	Content            string          `json:"content"`
-	OldText            string          `json:"old_text"`
-	NewText            string          `json:"new_text"`
-	Command            string          `json:"command"`
-	Stdin              string          `json:"stdin"`
+
+	Path    string `json:"path"`
+	Content string `json:"content"`
+	OldText string `json:"old_text"`
+	NewText string `json:"new_text"`
+	Command string `json:"command"`
+	Stdin   string `json:"stdin"`
 }
 
 func specification(name string) Specification {
@@ -71,7 +71,9 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 	if spec.Name == "" {
 		return spec, Arguments{}, faults.Errorf(diagcatalog.CatalogUnknownTool, call.Name)
 	}
-	values, err := validateLocalArguments(spec, call.Arguments)
+	values, err := toolapi.ValidateRelated(toolapi.Definition{Name: spec.Name, Parameters: spec.fields}, call.Arguments, func(values toolapi.Values) toolapi.ArgumentError {
+		return checkSelection(spec.Name, values)
+	})
 	if err != nil {
 		return spec, Arguments{}, err
 	}
@@ -114,7 +116,7 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 			input.Revision = value.(string)
 		case "skill":
 			selector := value.(string)
-			if strings.Contains(selector, "/") || selector == "SKILL.md" || selector == "." || selector == ".." || selector == "~" {
+			if isSkillPath(selector) {
 				input.Path = selector
 			} else {
 				input.SkillID = selector
@@ -138,8 +140,6 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 			input.WaitSeconds = &n
 		case "format_policy":
 			input.FormatPolicy = value.(string)
-		case "reason":
-			input.Reason = value.(string)
 		case "path":
 			input.Path = value.(string)
 		case "content":
@@ -156,27 +156,85 @@ func Parse(call toolapi.Call) (Specification, Arguments, error) {
 			return spec, Arguments{}, faults.Errorf(diagcatalog.ToolUnexpectedArgument, spec.Name, name)
 		}
 	}
-	switch spec.Name {
+	return spec, input, nil
+}
+
+func isSkillPath(selector string) bool {
+	return strings.Contains(selector, "/") || selector == "SKILL.md" || selector == "." || selector == ".." || selector == "~"
+}
+
+// Check presence separately from type so a bad field is never also reported missing.
+func checkSelection(name string, v toolapi.Values) toolapi.ArgumentError {
+	var issues toolapi.ArgumentError
+	require := func(field, expected string) {
+		value, ok := v[field]
+		if !ok {
+			issues.Add(field, expected, "missing")
+		} else if value == "" {
+			issues.Add(field, expected, "empty")
+		}
+	}
+	omit := func(field, reason string) {
+		if v[field] != nil {
+			issues.Add(field, reason, "present")
+		}
+	}
+	switch name {
 	case "read_file":
-		if values["start_line"] == 0 || values["end_line"] == 0 ||
-			input.Offset != nil && input.StartLine != 0 || input.EndLine > 0 && input.EndLine < input.StartLine {
-			return spec, input, faults.Errorf(diagcatalog.InvalidFileSelection)
+		start, _ := v["start_line"].(int)
+		end, _ := v["end_line"].(int)
+		if v["offset"] != nil {
+			omit("start_line", "omit when using offset")
+		}
+		if end > 0 && end < start {
+			issues.Add("end_line", "at or after start_line", "before start_line")
+		}
+	case "load_skill":
+		if skill, ok := v["skill"].(string); ok && isSkillPath(skill) {
+			omit("topic", "omit when loading a path")
+		}
+	case "mcp":
+		if v["action"] == "list" {
+			omit("server", "omit for list")
+			omit("params", "omit for list")
+		} else if v["action"] != nil {
+			require("server", "an enabled MCP server")
+			if v["action"] == "tools/call" || v["action"] == "tools/search" {
+				require("params", "parameters for this action")
+			}
 		}
 	case toolapi.BrowserAction:
-		if (input.Action == "fill" || input.Action == "select") && values["value"] == nil {
-			return spec, input, faults.Errorf(diagcatalog.ToolMissingArgument, "value")
+		switch v["action"] {
+		case "open":
+			require("url", "an HTTP(S) URL")
+		case "press":
+			require("value", "a keyboard key")
+		case "scroll":
+			require("direction", "up | down | left | right")
+		case "fill", "select", "click", "check", "uncheck", "hover", "wait":
+			require("target", "an element reference or selector")
+			if _, given := v["value"]; !given && (v["action"] == "fill" || v["action"] == "select") {
+				issues.Add("value", "a string (empty allowed)", "missing")
+			}
+		case "viewport":
+			require("width", "a viewport width")
+			require("height", "a viewport height")
+		}
+	case toolapi.WebFetch, toolapi.BrowserInspect:
+		_, hasID := v["result_id"]
+		_, hasOffset := v["offset"]
+		_, hasRevision := v["revision"]
+		if hasID || hasOffset || hasRevision {
+			omit("url", "omit on continuation")
+			omit("view", "omit on continuation")
+			require("result_id", "the page result ID")
+			require("revision", "the page revision")
+			require("offset", "the returned next_offset")
+		} else if name == toolapi.WebFetch {
+			require("url", "a URL or a continuation with result_id")
+		} else {
+			require("view", "an inspection view or a continuation with result_id")
 		}
 	}
-	if input.Topic != "" && input.SkillID == "" {
-		return spec, input, faults.Errorf(diagcatalog.CatalogTopicRequiresID)
-	}
-	if input.Reason == "" {
-		switch call.Name {
-		case "write_file", "edit_file":
-			input.Reason = spec.Name + " " + input.Path
-		case "execute_command":
-			input.Reason = "Run project command"
-		}
-	}
-	return spec, input, nil
+	return issues
 }

@@ -7,6 +7,7 @@ package run
 import (
 	"context"
 	"errors"
+	"time"
 
 	modelapi "github.com/keonho-kim/meca/internal/agent/model"
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
@@ -23,6 +24,9 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 	if d := s.runner.Delegation; d != nil {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, s.usage.deadline)
+		var release func()
+		ctx, release = d.BindParent(ctx)
+		defer release()
 		defer d.Close()
 		defer cancel()
 	}
@@ -43,7 +47,7 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 		if _, err = s.admitInstructions(ctx); err != nil {
 			return err
 		}
-		if d := s.runner.Delegation; d != nil && d.Pending() && !d.ReserveDecision() {
+		if d := s.runner.Delegation; d != nil && d.Pending() && (d.Ready() || !d.ReserveDecision()) {
 			if err := s.awaitChildren(ctx); err != nil {
 				return err
 			}
@@ -70,7 +74,9 @@ func (s *execution) drive(ctx context.Context) (resultErr error) {
 		if err = s.acquireModel(ctx); err != nil {
 			return err
 		}
+		started := time.Now()
 		decision, askErr := s.prepareAgentRequest(ctx, draft.continuation)
+		s.statistics.AddTiming(0, time.Since(started))
 		var reply modelapi.Response
 		if askErr == nil {
 			if current, err := s.preparedCurrent(ctx, decision); err != nil {

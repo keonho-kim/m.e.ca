@@ -64,7 +64,7 @@ Test a user action or public contract and its observable outcome. Include meanin
 
 ### Tool input acceptance
 
-The owning catalog defines arguments and execution limits. Code Mode exposes these contracts to the model. Keep the advertised 64-character reason limit and the parser's 128-character tolerance distinct. Test invalid inputs before effects and preserve exact JSON values across display and transport.
+The owning catalog defines arguments and execution limits. Code Mode exposes these contracts to the model. Use the same bounds for schemas and runtime checks. Report rejected fields together without quoting their values. Test invalid inputs before effects and preserve exact JSON values across display and transport.
 
 ### MCP discovery and inspection
 

@@ -176,7 +176,16 @@ function Activity({ jobs, narrow }: { jobs: Job[]; narrow: boolean }) {
                         />
                       }
                       description={narrow ? <BoardPreview text={preview(row)} /> : undefined}
-                      endContent={<Icon icon={ChevronRight} size="sm" color="secondary" />}
+                      endContent={
+                        <HStack align="center" gap={1}>
+                          {!!row.sourceTask && (
+                            <Text type="supporting" color="secondary" hasTabularNumbers>
+                              ←#{row.sourceTask}
+                            </Text>
+                          )}
+                          <Icon icon={ChevronRight} size="sm" color="secondary" />
+                        </HStack>
+                      }
                     />
                   )
                 )}

@@ -41,6 +41,7 @@ export const layoutComponents = {
         borderTop: '1px solid var(--color-border)',
         flexShrink: '0',
       },
+      ':is([data-slot="swarm-column"])': { flexShrink: '0', whiteSpace: 'nowrap' },
       ':is([data-slot="swarm-value"])': { flex: '1 1 0%' },
       ':is([data-slot="swarm-detail"])': { borderInlineStart: '2px solid var(--meca-run)' },
       ':is([data-slot="swarm-summary"])': { flexShrink: '0' },

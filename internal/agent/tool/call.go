@@ -20,6 +20,9 @@ const (
 	MaxCalls          = 32
 )
 
+// LargeScriptBytes controls only replay of successful file mutations.
+const LargeScriptBytes = 8 << 10
+
 type Call struct {
 	// ExecutionID is assigned by the runtime, separately from the provider's ID.
 	ExecutionID string `json:"execution_id,omitempty"`
@@ -69,7 +72,7 @@ func (call Call) Check() error {
 	if err := call.CheckIdentity(); err != nil {
 		return err
 	}
-	if _, err := decodeObject(nil, call.Arguments); err != nil {
+	if _, err := decodeObject(nil, call.Arguments, nil); err != nil {
 		return err
 	}
 	return nil

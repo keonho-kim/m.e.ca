@@ -38,8 +38,8 @@ func browserSpecifications() []Specification {
 				action, text("url", "HTTP(S) URL for open; credentials in URLs are rejected.", 8192), text("target", "Current @ref or selector for click/fill/hover/select/check/uncheck/wait.", 4096), text("value", "Text for fill/select or keyboard key for press, such as Enter.", 8192),
 				{Name: "direction", Description: "Scroll direction.", Kind: tool.Text, MaxBytes: 5, Values: []string{"up", "down", "left", "right"}},
 				{Name: "pixels", Description: "Scroll distance, default 500, maximum 10000.", Kind: tool.Integer, Max: 10000},
-				{Name: "width", Description: "Viewport width for viewport, 320–2560.", Kind: tool.Integer, Max: 2560},
-				{Name: "height", Description: "Viewport height for viewport, 240–1600.", Kind: tool.Integer, Max: 1600},
+				{Name: "width", Description: "Viewport width for viewport, 320–2560.", Kind: tool.Integer, Min: 320, Max: 2560},
+				{Name: "height", Description: "Viewport height for viewport, 240–1600.", Kind: tool.Integer, Min: 240, Max: 1600},
 			}, policy.Command},
 		{tool.BrowserInspect, "Inspecting browser",
 			"Inspect the current state of an open browser. " +
@@ -56,8 +56,8 @@ func browserSpecifications() []Specification {
 				{Name: "depth", Description: "Snapshot depth, default 5, maximum 12.", Kind: tool.Integer, Max: 12},
 				text("result_id", "Use with revision and the latest next_offset as offset to read the next text page. Omit view.", 64),
 				text("revision", "Required with result_id; use the exact revision from the first page.", 64),
-				{Name: "offset", Description: "Use next_offset from the previous page; do not guess byte boundaries.", Kind: tool.Integer, Max: 4 << 20},
-				{Name: "limit", Description: "Text bytes per page: default 2048 for a new observation and 8192 for a stored result; minimum 4, maximum 16384.", Kind: tool.Integer, Max: 16384},
+				{Name: "offset", Description: "Use next_offset from the previous page; do not guess byte boundaries.", Kind: tool.Integer, Min: 1, Max: 4 << 20},
+				{Name: "limit", Description: "Text bytes per page: default 2048 for a new observation and 8192 for a stored result; minimum 4, maximum 16384.", Kind: tool.Integer, Min: 4, Max: 16384},
 			}, policy.Command},
 		{tool.WebFetch, diag.Text(diag.WebFetchReading),
 			"Read a URL including JavaScript-rendered text in one call; reuse this result without opening a second browser. Returns a page of body text (text). HTML main content is returned as Markdown. " +
@@ -69,8 +69,8 @@ func browserSpecifications() []Specification {
 				{Name: "url", Description: "HTTP(S) document URL without embedded credentials. Omit on continuation.", Kind: tool.Text, MaxBytes: webfetch.MaxURLBytes},
 				{Name: "result_id", Description: "Result identifier from a page with next_offset.", Kind: tool.Text, MaxBytes: 64},
 				{Name: "revision", Description: "Exact revision from the preceding page.", Kind: tool.Text, MaxBytes: 64},
-				{Name: "offset", Description: "The current next_offset. Omit with url.", Kind: tool.Integer, Max: webfetch.MaxDocumentBytes},
-				{Name: "limit", Description: "Requested UTF-8 bytes per page, at least 4. The runtime can return a smaller page to fit its context budget.", Kind: tool.Integer, Max: webfetch.MaxPageBytes},
+				{Name: "offset", Description: "The current next_offset. Omit with url.", Kind: tool.Integer, Min: 1, Max: webfetch.MaxDocumentBytes - 1},
+				{Name: "limit", Description: "Requested UTF-8 bytes per page, at least 4. The runtime can return a smaller page to fit its context budget.", Kind: tool.Integer, Min: 4, Max: webfetch.MaxPageBytes},
 			}, policy.Read},
 	}
 }

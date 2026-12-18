@@ -14,7 +14,7 @@ import (
 )
 
 func TestRefreshReplacesEditsAndSkipsIdenticalFiles(t *testing.T) {
-	for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+	for _, profile := range prompt.Profiles() {
 		t.Run(string(profile), func(t *testing.T) {
 			root := promptRoot(t)
 			path := filepath.Join(root.Name(), "prompts", string(profile), "system.md")

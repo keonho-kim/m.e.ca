@@ -9,7 +9,6 @@ import "time"
 type State struct {
 	ExecutionID       string `json:"-"`
 	ParentExecutionID string `json:"-"`
-	Reason            string `json:"-"`
 	BatchID           string `json:"-"`
 	ID                string "json:\"command_id\""
 	CallID            string "json:\"-\""
@@ -24,7 +23,7 @@ type State struct {
 }
 
 // CallIdentity keeps the runtime execution separate from a provider's reusable call ID.
-type CallIdentity struct{ CallID, ExecutionID, ParentExecutionID, BatchID, Reason string }
+type CallIdentity struct{ CallID, ExecutionID, ParentExecutionID, BatchID string }
 
 func (j *job) snapshot() State {
 	j.mu.Lock()

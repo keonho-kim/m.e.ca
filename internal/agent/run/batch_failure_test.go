@@ -17,7 +17,7 @@ import (
 func TestBatchFailureHasOneEventPerCall(t *testing.T) {
 	calls := []toolapi.Call{
 		batchCall("missing", "edit_file", map[string]any{"path": "missing", "old_text": "before", "new_text": "after"}),
-		batchCall("other", "write_file", map[string]any{"reason": "Exercise batch outcome handling", "path": "other", "content": "new"}),
+		batchCall("other", "write_file", map[string]any{"path": "other", "content": "new"}),
 	}
 	r, _, _, j, _ := realBatchRunner(t, calls)
 	if _, err := r.Run(context.Background(), "inspect files", emit); err != nil {
@@ -33,7 +33,7 @@ func TestAppliedEffectSurvivesResultDeliveryFailure(t *testing.T) {
 	for _, interrupt := range []bool{false, true} {
 		ctx, cancel := context.WithCancel(context.Background())
 		r, _, _, _, _ := realBatchRunner(t, nil)
-		r.Generator = &generator{replies: []string{nativeCall("write_file", map[string]any{"reason": "Write fixture file", "path": "a", "content": "written"})}}
+		r.Generator = &generator{replies: []string{nativeCall("write_file", map[string]any{"path": "a", "content": "written"})}}
 		sentinel := errors.New("display failed")
 		result, err := r.Run(ctx, "write a", func(e runrecord.Event) error {
 			if e.Kind == "tool_succeeded" {

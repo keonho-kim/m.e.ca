@@ -73,7 +73,7 @@ func TestInvalidEditReturnsPairedFeedback(t *testing.T) {
 	}
 	for _, message := range g.requests[1].Messages {
 		if message.Role == "tool" && message.ToolCallID == "call_1" {
-			if !strings.Contains(message.Content, "tools.edit(") {
+			if !strings.Contains(message.Content, "tools.edit(") || !strings.Contains(message.Content, "newText") || !strings.Contains(message.Content, "boolean") {
 				t.Fatalf("unexpected edit correction: %s", message.Content)
 			}
 			if got, err := os.ReadFile(path); err != nil || string(got) != "status: done\n" {

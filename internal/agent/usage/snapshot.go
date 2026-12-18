@@ -23,6 +23,8 @@ func (r *Request) Snapshot(final bool) record.Statistics {
 	now := time.Now()
 	s := record.Statistics{ElapsedMillis: now.Sub(r.started).Milliseconds(), Concurrent: r.concurrent,
 		CodeExecutions: r.code, ToolExecutions: r.tools, GenerationMillis: r.measured.Milliseconds()}
+	s.ModelWaitMillis = r.queue.Milliseconds()
+	s.PreparationMillis = r.preparation.Milliseconds()
 	if !r.first.IsZero() {
 		s.FirstOutputMillis = new(max(0, r.first.Sub(r.started).Milliseconds()))
 	}
@@ -40,6 +42,9 @@ func (r *Request) Snapshot(final bool) record.Statistics {
 		s.AverageTPS = new(float64(s.SettledOutput) / r.measured.Seconds())
 	}
 	for a := range r.active {
+		if !final && a.owner == r {
+			s.ReceivedBytes += a.received
+		}
 		if len(r.active) == 1 && !a.produced && !a.reported {
 			s.WaitingSince = a.started
 		}

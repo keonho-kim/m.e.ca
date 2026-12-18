@@ -21,11 +21,22 @@ func Replace(path string, current []byte, oldText, newText string) ([]byte, []to
 	}
 	start := bytes.Index(current, []byte(oldText))
 	if start < 0 {
-		return nil, nil, &faults.Failure{Code: diagcatalog.TextNotFound, Detail: diagcatalog.Text(diagcatalog.EditFailure, path, diagcatalog.Text(diagcatalog.TexteditOldTextDoesNotOccurInThe)), Next: diagcatalog.Text(diagcatalog.TexteditReadTheAffectedSourceAndProvideIts)}
+		next := diagcatalog.Text(diagcatalog.TexteditReadTheAffectedSourceAndProvideIts)
+		// Locate a unique first line for rereading. Never use an approximate edit.
+		if line, _, ok := strings.Cut(oldText, "\n"); ok && len(line) > 0 {
+			anchor := []byte(line + "\n")
+			if i := bytes.Index(current, anchor); i >= 0 && (i == 0 || current[i-1] == '\n') && !bytes.Contains(current[i+len(anchor):], anchor) {
+				next = diagcatalog.Text(diagcatalog.EditFirstLine, 1+bytes.Count(current[:i], []byte("\n"))) + " " + next
+			}
+		}
+		return nil, nil, &faults.Failure{Code: diagcatalog.TextNotFound, Detail: diagcatalog.Text(diagcatalog.EditFailure, path, diagcatalog.Text(diagcatalog.TexteditOldTextDoesNotOccurInThe)), Next: next}
 	}
 	// Starting one byte later also detects overlapping duplicate matches.
-	if bytes.Contains(current[start+1:], []byte(oldText)) {
-		return nil, nil, &faults.Failure{Code: diagcatalog.AmbiguousText, Detail: diagcatalog.Text(diagcatalog.EditFailure, path, diagcatalog.Text(diagcatalog.TexteditOldTextOccursMoreThanOnce)), Next: diagcatalog.Text(diagcatalog.TexteditIncludeEnoughUnchangedSurroundingSourceToIdentify)}
+	if next := bytes.Index(current[start+1:], []byte(oldText)); next >= 0 {
+		second := start + 1 + next
+		firstLine := 1 + bytes.Count(current[:start], []byte("\n"))
+		secondLine := firstLine + bytes.Count(current[start:second], []byte("\n"))
+		return nil, nil, &faults.Failure{Code: diagcatalog.AmbiguousText, Detail: diagcatalog.Text(diagcatalog.EditFailure, path, diagcatalog.Text(diagcatalog.TexteditOldTextOccursMoreThanOnce, firstLine, secondLine)), Next: diagcatalog.Text(diagcatalog.TexteditIncludeEnoughUnchangedSurroundingSourceToIdentify)}
 	}
 	text := newText
 

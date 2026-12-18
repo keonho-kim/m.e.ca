@@ -17,6 +17,7 @@ import { type CopyKey, useLocale } from '@/shared/i18n';
 
 function stateLabel(row: Job, t: (key: CopyKey) => string) {
   const { phase, status } = row;
+  if (phase === 'receiving' && row.tool) return `${row.tool} · ${t('swarmModel')}`;
   if (phase && Object.hasOwn(phases, phase)) return t(phases[phase as keyof typeof phases]);
   if (row.tool) return row.tool;
   return status && Object.hasOwn(states, status)
@@ -58,40 +59,36 @@ export function BoardRow({
   const [name, variant] = states[row.status as keyof typeof states];
   return (
     <HStack gap={narrow ? 1 : 3} align="center" width="100%">
-      <VStack width="4.5rem">
+      <VStack data-slot="swarm-column" width="4.5rem">
         <Text type="supporting" color="secondary" hasTabularNumbers>
           {time}
         </Text>
       </VStack>
-      <VStack width="2rem">
+      <VStack data-slot="swarm-column" width="2rem">
         <Text type="supporting" color="accent" weight="semibold" hasTabularNumbers>
           #{slot + 1}
         </Text>
       </VStack>
-      {roster && (
-        <VStack width="3.5rem">
+      {roster ? (
+        <VStack data-slot="swarm-column" width="3.5rem">
           <Text type="supporting" weight="medium">
             {row.mode === 'team' ? 'Team' : 'Single'}
           </Text>
         </VStack>
-      )}
-      <HStack
-        data-swarm-status={row.status}
-        gap={1.5}
-        align="center"
-        width={narrow ? 'auto' : '9rem'}
-      >
-        {roster && !!row.sourceTask && (
-          <Text type="supporting" color="secondary">
-            ←#{row.sourceTask}
+      ) : (
+        <HStack
+          data-swarm-status={row.status}
+          gap={1.5}
+          align="center"
+          width={narrow ? '100%' : 'min(11rem, 36%)'}
+        >
+          {!narrow && <StatusDot variant={variant} label={t(name)} />}
+          <Text type="supporting" color="primary" weight="medium" maxLines={1} textWrap="nowrap">
+            {(row.attempt ?? 1) > 1 && `↻${String(row.attempt)} `}
+            {stateLabel(row, t)}
           </Text>
-        )}
-        {!narrow && <StatusDot variant={variant} label={t(name)} />}
-        <Text type="supporting" color="primary" weight="medium" maxLines={1}>
-          {(row.attempt ?? 1) > 1 && `↻${String(row.attempt)} `}
-          {stateLabel(row, t)}
-        </Text>
-      </HStack>
+        </HStack>
+      )}
       {!narrow && (
         <VStack data-slot="swarm-value">
           <Text type={roster ? 'body' : 'supporting'} color="primary" maxLines={1}>

@@ -85,7 +85,9 @@ func (s *execution) acquireModel(ctx context.Context) error {
 	}
 	wait, cancel := context.WithDeadline(ctx, s.usage.deadline)
 	defer cancel()
+	start := time.Now()
 	release, err := s.runner.AcquireModel(wait)
+	s.statistics.AddTiming(time.Since(start), 0)
 	if err != nil {
 		return err
 	}

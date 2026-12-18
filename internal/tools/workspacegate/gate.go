@@ -1,6 +1,6 @@
 // Purpose: Serialize overlapping file effects and unrestricted subprocesses with cancellable ownership.
 // Pattern: Cohort leases with FIFO admission among conflicting scopes.
-// Usage: Server binds canonical file scopes; agent preparation and processes use unrestricted cohorts.
+// Usage: Scoped Single workers bind a directory for file changes. Shell processes use the broad lease.
 // Related: internal/tools/local/prepare.go, internal/tools/local/process/command_start.go.
 package workspacegate
 
@@ -12,6 +12,7 @@ import (
 )
 
 type key struct{}
+type directoryKey struct{}
 type Gate struct {
 	mu      sync.Mutex
 	owners  map[*lease]struct{}
@@ -163,4 +164,22 @@ func Fork(ctx context.Context, fallback *Gate) (context.Context, func()) {
 		return Bind(ctx, owner.gate)
 	}
 	return Bind(ctx, fallback)
+}
+
+// BindDirectory keeps one reentrant file lease across a scoped worker's
+// preparation wave. Commands continue to use the unrestricted lease.
+func BindDirectory(ctx context.Context, directory string) (context.Context, func()) {
+	owner, ok := ctx.Value(key{}).(*lease)
+	if !ok {
+		return ctx, func() {}
+	}
+	files, closeFiles := BindPaths(ctx, owner.gate, []string{directory})
+	return context.WithValue(ctx, directoryKey{}, files.Value(key{})), closeFiles
+}
+
+func AcquireFile(ctx context.Context) (func(), error) {
+	if files, ok := ctx.Value(directoryKey{}).(*lease); ok {
+		ctx = context.WithValue(ctx, key{}, files)
+	}
+	return Acquire(ctx)
 }

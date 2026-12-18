@@ -7,6 +7,8 @@ package local
 import (
 	"context"
 	"os"
+	"path/filepath"
+	"strings"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
@@ -20,6 +22,13 @@ type commandOperation struct {
 func (op *commandOperation) Execute(ctx context.Context) (toolapi.Result, error) {
 	if err := op.claim(ctx); err != nil {
 		return toolapi.Result{}, err
+	}
+	if strings.Contains(op.input.Command, "MECA_SCRATCH") || strings.Contains(op.input.Stdin, "MECA_SCRATCH") {
+		dir := filepath.Join(op.executor.artifacts, "scratch")
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			return toolapi.Result{}, err
+		}
+		op.environment = append(op.environment, "MECA_SCRATCH="+dir)
 	}
 	return op.command(ctx)
 }
@@ -40,4 +49,10 @@ func (op *commandOperation) prepareCommand() {
 		}
 	}
 	op.environment = os.Environ()
+	for i, item := range op.environment {
+		if strings.HasPrefix(item, "MECA_SCRATCH=") {
+			op.environment = append(op.environment[:i], op.environment[i+1:]...)
+			break
+		}
+	}
 }

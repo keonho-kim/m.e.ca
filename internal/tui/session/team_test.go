@@ -194,7 +194,7 @@ func TestSwarmChatKeepsDraftAndModeDuringAssignments(t *testing.T) {
 	for _, width := range []int{80, 38} {
 		a.screen.SetSize(width, 18)
 		text := shown()
-		if !strings.Contains(text, "Inspect API") || !strings.Contains(text, "Review tests") || !strings.Contains(text, "follow-up") || !strings.Contains(text, "read_file") || !strings.Contains(text, "Checking routes") {
+		if !strings.Contains(text, "Inspect API") || !strings.Contains(text, "Review tests") || !strings.Contains(text, "follow-up") || strings.Count(text, "read_file") != 1 || !strings.Contains(text, "Checking routes") {
 			t.Fatal(text)
 		}
 	}

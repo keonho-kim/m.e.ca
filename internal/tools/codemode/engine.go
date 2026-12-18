@@ -24,15 +24,15 @@ func (p Program) Run(ctx context.Context, definitions []toolapi.Definition, disp
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
+	compiled, problem, err := compile(ctx, p.Code, definitions)
+	if err != nil {
+		return Result{Problem: problem}, err
+	}
 	release, err := processmemory.AcquireCode(ctx, HeapBytes)
 	if err != nil {
 		return result, err
 	}
 	defer release()
-	compiled, problem, err := compile(ctx, p.Code, definitions)
-	if err != nil {
-		return Result{Problem: problem}, err
-	}
 	vm, err := quickjs.NewVM()
 	if err != nil {
 		return result, runtimeError(err)
@@ -197,9 +197,6 @@ func (r *runtime) step(fn func() error) error {
 // Never rewrite a program or repeat an operation that might have taken effect.
 func (r *runtime) programError(err error) error {
 	ex, ok := err.(*quickjs.Error)
-	if ok && ex.Name == "TypeError" && ex.Message == "not a function" {
-		return faults.New(diag.ExecutionFailed, diag.CodeNotCallable, ex.Error())
-	}
 	if !ok || ex.Name != "ReferenceError" || len(ex.Error()) > MaxErrorBytes {
 		return runtimeError(err)
 	}

@@ -16,7 +16,7 @@ func (op *commandOperation) command(ctx context.Context) (toolapi.Result, error)
 	var id string
 	var err error
 	command := process.Command{Directory: op.executor.project, Text: op.input.Command, Stdin: op.input.Stdin, Env: op.environment}
-	identity := process.CallIdentity{CallID: op.callID, ExecutionID: op.executionID, ParentExecutionID: op.parentExecutionID, BatchID: op.batchID, Reason: op.input.Reason}
+	identity := process.CallIdentity{CallID: op.callID, ExecutionID: op.executionID, ParentExecutionID: op.parentExecutionID, BatchID: op.batchID}
 	if op.admit == nil {
 		if _, err = op.admitCommand(ctx); err != nil {
 			return toolapi.Result{}, err

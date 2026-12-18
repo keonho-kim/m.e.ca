@@ -23,13 +23,13 @@ func fileRevision() tool.Parameter {
 func inspectionSpecifications() []Specification {
 	path := filePath()
 	path.Required, path.AllowEmpty = false, true
-	number := func(name string, max int) tool.Parameter {
-		return tool.Parameter{Name: name, Kind: tool.Integer, Max: max}
+	number := func(name string, min, max int) tool.Parameter {
+		return tool.Parameter{Name: name, Kind: tool.Integer, Min: min, Max: max}
 	}
 	return []Specification{
 		{"read_file", "Reading", "Read one UTF-8 file by path. Use start_line (1-based) or offset, never both. Continue with next_offset as offset and revision.", []tool.Parameter{
-			filePath(), number("offset", 1<<53-1), number("start_line", 1<<31-1), number("end_line", 1<<31-1), fileRevision(),
+			filePath(), number("offset", 0, 1<<53-1), number("start_line", 1, 1<<31-1), number("end_line", 1, 1<<31-1), fileRevision(),
 		}, policy.Read},
-		{"list_directory", "Listing", "List project entries, an omitted or empty path selects the project root. Continue with next_offset as offset and revision.", []tool.Parameter{path, number("offset", 100000), number("limit", 1000), fileRevision()}, policy.Read},
+		{"list_directory", "Listing", "List project entries, an omitted or empty path selects the project root. Continue with next_offset as offset and revision.", []tool.Parameter{path, number("offset", 0, 100000), number("limit", 0, 1000), fileRevision()}, policy.Read},
 	}
 }

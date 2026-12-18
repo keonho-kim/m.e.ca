@@ -58,7 +58,7 @@ func (c Checkpoint) Check() error {
 	if c.ChangeRevision < 0 {
 		return faults.Errorf(diagcatalog.RecordInvalidChangeRevision)
 	}
-	if c.ID == "" || len(c.ID) > 128 || len(c.Objective) > 64*1024*1024 || c.Iteration < 0 || c.ModelCalls < 0 || len(c.Observation) > 256*1024*1024 || (c.InstructionsDigest != "" && len(c.InstructionsDigest) != 64) {
+	if c.ID == "" || len(c.ID) > 128 || c.Iteration < 0 || c.ModelCalls < 0 || len(c.Observation) > 256*1024*1024 || (c.InstructionsDigest != "" && len(c.InstructionsDigest) != 64) {
 		return faults.Errorf(diagcatalog.RecordInvalidExecutionCheckpoint)
 	}
 	switch c.Status {

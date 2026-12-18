@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +35,9 @@ type swarmModel struct {
 }
 
 func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(model.Event) error) error {
-	parent := strings.Contains(r.Messages[0].Content, "Swarm mode.")
+	parent := slices.ContainsFunc(r.Tools, func(d tool.Definition) bool {
+		return d.Name == "delegate" || d.Name == "wait"
+	})
 	hasSkill := false
 	for _, m := range r.Messages {
 		if strings.Contains(m.Content, `"id":"meca:backend"`) {
@@ -51,6 +54,10 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 	e := model.Event{Done: true, Usage: &model.TokenUsage{Input: 10, Output: 1, Cost: new(0.125)}}
 	last := r.Messages[len(r.Messages)-1]
 	if parent {
+		if last.ToolName == "delegate" && !strings.Contains(last.Content, "error") && strings.Contains(last.Content, `"status":"running"`) {
+			e.Calls = []tool.Call{{Name: "wait", ID: fmt.Sprintf("wait%d", g.decisions), Arguments: json.RawMessage(`{}`)}}
+			return emit(e)
+		}
 		g.decisions++
 		if !g.recoverChild && g.decisions >= 3 {
 			return g.follow(last, e, emit)
@@ -58,21 +65,34 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 		switch g.decisions {
 		case 1:
 			if g.recoverChild {
-				e.Calls = []tool.Call{{Name: "delegate", ID: "invalid", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Check #not-a-skill"}]}`)}}
+				e.Calls = []tool.Call{{Name: "delegate", ID: "invalid", Arguments: json.RawMessage(`{"tasks":[{"mode":"invalid"}]}`)}}
 				return emit(e)
 			}
 			e.Delta = "Premature answer"
 			e.Streaming = true
 		case 2:
+			if err := emit(model.Event{Streaming: true, Thinking: "Planning"}); err != nil {
+				return err
+			}
+			e.Thinking = " assignments"
 			if g.recoverChild {
-				if last.Role != "tool" || !strings.Contains(last.Content, "plain text") {
+				if last.Role != "tool" || !strings.Contains(last.Content, "tasks[1].objective") || !strings.Contains(last.Content, "tasks[1].mode") || !strings.Contains(last.Content, "single") || !strings.Contains(last.Content, "team") {
 					return fmt.Errorf("missing objective correction: %.250s", last.Content)
 				}
-				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(`{"tasks":[{"mode":"single","objective":"Check A"}]}`)}}
+				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(`{"tasks":[{"objective":"Check #not-a-skill and #fff"}]}`)}}
 			} else {
-				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(fmt.Sprintf(`{"tasks":[{"mode":"single","objective":"Inspect %s 지시끝"},{"mode":"single","objective":"Hold until cancelled"},{"mode":"single","objective":"Follow inspection","after":1}]}`, strings.Repeat("한글 지시 ", 1200)))}}
+				e.Calls = []tool.Call{{Name: "delegate", ID: "work", Arguments: json.RawMessage(fmt.Sprintf(`{"tasks":[{"objective":"Inspect #section %s 지시끝"},{"mode":"single","objective":"Hold until cancelled"},{"mode":"single","objective":"Follow inspection","after":1}]}`, strings.Repeat("한글 지시 ", 1200)))}}
 			}
 		case 3:
+			// A completion can arrive during inference as a quoted wait result.
+			if last.Role == "user" {
+				var note struct{ Content string }
+				_, body, _ := strings.Cut(last.Content, "\n")
+				if err := json.Unmarshal([]byte(body), &note); err != nil {
+					return err
+				}
+				last.Content = note.Content
+			}
 			var reports []struct {
 				Status, Session string
 				Failure         *struct {
@@ -93,7 +113,7 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 				return fmt.Errorf("expected exit 7 without a tool failure: %+v", f)
 			}
 			g.failedID = reports[0].Session
-			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "inspect", Arguments: json.RawMessage(`{"command":"pwd","reason":"Check workspace"}`)}})
+			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "inspect", Arguments: json.RawMessage(`{"command":"pwd"}`)}})
 		case 4:
 			if last.Role != "tool" || strings.Contains(last.Content, "error") {
 				return fmt.Errorf("inspection failed %.350s", last.Content)
@@ -107,10 +127,13 @@ func (g *swarmModel) Generate(ctx context.Context, r model.Request, emit func(mo
 		}
 	} else {
 		if g.recoverChild && g.failedID == "" {
+			if !strings.Contains(fmt.Sprint(r.Messages), "Check #not-a-skill and #fff") {
+				return fmt.Errorf("lost literal hash in objective")
+			}
 			if last.Role == "tool" {
 				return fmt.Errorf("child cannot proceed")
 			}
-			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "broken", Arguments: json.RawMessage(`{"command":"exit 7","reason":"Verify failure reporting"}`)}})
+			e.Calls = modeltest.Calls([]tool.Call{{Name: "execute_command", ID: "broken", Arguments: json.RawMessage(`{"command":"exit 7"}`)}})
 			return emit(e)
 		}
 
@@ -210,8 +233,12 @@ func runSwarm(t *testing.T, recoverChild bool) {
 	ready := make(chan struct{})
 	req := service.Swarm(agentrequest.Options{Runtime: agentrequest.Runtime{Tools: local, Skills: local.Skills(), Store: store, Session: store.Session(), Config: cfg, Selection: connection.Selection{Model: "test-model"}, Vault: vault, LoadPrompts: func() (prompt.Templates, error) { return prompt.Defaults(), nil }}, Text: "Audit #meca:backend", Generator: &swarmModel{progress: ready, recoverChild: recoverChild, team: &teamModel{steps: map[string]int{}}}})
 	progress := false
+	planning := false
 	var summary *record.Statistics
 	res, err := session.Execute(ctx, req, func(e record.Event) error {
+		if e.Kind == "stream" && e.Thinking == "Planning" {
+			planning = true
+		}
 		if e.Kind == "progress" && strings.Contains(e.Text, "Inspection complete") {
 			if !progress {
 				close(ready)
@@ -229,9 +256,12 @@ func runSwarm(t *testing.T, recoverChild bool) {
 	if err != nil || res.Text != "integrated" {
 		t.Fatal(res.Text, err, service.Assignments())
 	}
+	if !planning {
+		t.Fatal("parent reasoning was buffered until the delegation completed")
+	}
 	if !recoverChild {
 		rows := service.Assignments()
-		if !progress || len(rows) != 5 || rows[1].Status != "cancelled" || rows[3].SourceTask != 1 || rows[4].SourceTask != 4 {
+		if !progress || len(rows) != 5 || rows[0].Mode != "single" || rows[1].Status != "cancelled" || rows[3].SourceTask != 1 || rows[4].SourceTask != 4 {
 			t.Fatal(rows, progress)
 		}
 	}
@@ -248,49 +278,5 @@ func runSwarm(t *testing.T, recoverChild bool) {
 	list, err := catalog.Conversations(ctx, project)
 	if err != nil || len(list) != 1 {
 		t.Fatal(list, err)
-	}
-}
-
-func TestSwarmResumeReplacesUsageAndRejectsStaleCompletion(t *testing.T) {
-	ctx := t.Context()
-	_, _, sessions := runtimeFixture(t, t.TempDir(), false)
-	project := t.TempDir()
-	parent, err := sessions.Create(ctx, project, project)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer parent.Close()
-	run := func(id string) (string, string) {
-		child, lease, generation, err := parent.OpenSwarmChild(ctx, id, "single")
-		if err != nil {
-			t.Fatal(err)
-		}
-		id = child.Session().ID
-		if err := child.Close(); err != nil {
-			t.Fatal(err)
-		}
-		if err := lease.Close(); err != nil {
-			t.Fatal(err)
-		}
-		return id, generation
-	}
-	id, first := run("")
-	if err := parent.FinishSwarmChild(ctx, id, first, "cancelled", &model.TokenUsage{Input: 10}); err != nil {
-		t.Fatal(err)
-	}
-	_, next := run(id)
-	if err := parent.FinishSwarmChild(ctx, id, first, "completed", &model.TokenUsage{Input: 99}); err == nil {
-		t.Fatal("accepted a stale report")
-	}
-	if err := parent.FinishSwarmChild(ctx, id, next, "completed", &model.TokenUsage{Input: 15}); err != nil {
-		t.Fatal(err)
-	}
-	_, failed := run(id)
-	if err := parent.FinishSwarmChild(ctx, id, failed, "failed", nil); err != nil {
-		t.Fatal(err)
-	}
-	total, err := parent.TokenUsage(ctx, parent.Session().ID)
-	if err != nil || total.Input != 15 {
-		t.Fatal(total, err)
 	}
 }

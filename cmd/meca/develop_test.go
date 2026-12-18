@@ -96,7 +96,7 @@ func checkDevelopAgentCommand(t *testing.T, home string) {
 		return result
 	}
 	result := execute("execute_command", map[string]any{
-		"reason": "Find development guidance", "command": `meca develop "delayed task queue"`,
+		"command": `meca develop "delayed task queue"`,
 	})
 	for result.Process != nil && toolapi.CommandActive(result.Process.Status) {
 		result = execute("wait_command", map[string]any{"command_id": result.Process.CommandID, "wait_seconds": 1})

@@ -36,7 +36,13 @@ func (s *execution) validateModelCall(calls []toolapi.Call, offered []toolapi.De
 	if len(call.Arguments) > s.limits.MaxArgumentBytes {
 		return validatedCall{}, faults.Errorf(diag.RunArgumentsExceedTheConfiguredByteLimitNarrow, s.limits.MaxArgumentBytes)
 	}
-	if _, err := toolapi.ValidateArguments(*def, call.Arguments); err != nil {
+	var err error
+	if s.runner.Delegation != nil && def.Native {
+		err = s.runner.Delegation.ValidateCallArguments(call, *def)
+	} else {
+		_, err = toolapi.ValidateArguments(*def, call.Arguments)
+	}
+	if err != nil {
 		return validatedCall{}, err
 	}
 	return validatedCall{s.identifyCall(call), *def}, nil

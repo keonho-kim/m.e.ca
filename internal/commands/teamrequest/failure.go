@@ -5,11 +5,18 @@
 package teamrequest
 
 import (
-	"strings"
+	"fmt"
 
 	"github.com/keonho-kim/meca/internal/agent/record"
 	diag "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 )
+
+type issues struct {
+	ToolFailures int `json:"tool_failures,omitempty"`
+	CommandExits int `json:"nonzero_exits,omitempty"`
+
+	Last string `json:"last_issue"`
+}
 
 type failure struct {
 	Code            string `json:"code"`
@@ -38,7 +45,7 @@ func (r *report) observe(e record.Event, c *coordinator) {
 					r.seenPaths = make(map[string]bool)
 				}
 				r.seenPaths[path] = true
-				r.paths = append(r.paths, path)
+				r.Paths = append(r.Paths, path)
 			}
 		}
 		if process := op.Process; process != nil && process.Status == "exited" {
@@ -48,7 +55,31 @@ func (r *report) observe(e record.Event, c *coordinator) {
 			f.EffectsPossible = true
 		}
 	}
-	if e.Call == nil || e.ToolPhase() != record.ToolFailed || e.ErrorCode == diag.BatchNotExecuted {
+	if e.ErrorCode == diag.BatchNotExecuted {
+		return
+	}
+	name := ""
+	if e.Call != nil {
+		name = e.Call.Name
+	}
+	if e.Kind == "command_finished" {
+		name = "execute_command"
+	}
+	failed := e.ToolPhase() == record.ToolFailed
+	exited := e.Operation != nil && e.Operation.Process != nil && e.Operation.Process.Status == "exited" && e.Operation.Process.ExitCode != 0
+	if failed || exited {
+		if r.Issues == nil {
+			r.Issues = &issues{}
+		}
+		if exited {
+			r.Issues.CommandExits++
+			r.Issues.Last = fmt.Sprintf("command exited %d", e.Operation.Process.ExitCode)
+		} else {
+			r.Issues.ToolFailures++
+			r.Issues.Last = c.base.Vault.Redact(name + " " + e.ErrorCode)
+		}
+	}
+	if e.Call == nil || !failed {
 		return
 	}
 	f.Failures++
@@ -59,14 +90,4 @@ func (r *report) observe(e record.Event, c *coordinator) {
 		f.ToolCode = op.Failure.Code
 		f.LastIssue = c.base.Vault.Redact(op.Failure.Error())
 	}
-}
-
-// Direct file receipts are evidence, not a complete inventory of shell effects.
-func (r *report) includeChanges() {
-	if len(r.paths) == 0 {
-		return
-	}
-	r.Report = r.Report + "\nObserved file changes (partial): " + strings.Join(r.paths, ", ")
-	r.paths = nil
-	r.seenPaths = nil
 }

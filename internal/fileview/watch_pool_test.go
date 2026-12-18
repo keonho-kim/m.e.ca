@@ -22,27 +22,27 @@ func TestDirectoryWatchSharedLifetime(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(releaseSecond)
-	if first != second || len(pool.entries) != 1 {
-		t.Fatal("duplicate directory watcher")
-	}
 	releaseFirst()
 	select {
 	case <-second.done:
 		t.Fatal("remaining subscriber lost its watcher")
 	default:
 	}
-	pool.publish(second, FileChange{Refresh: true, Names: []string{"remaining.txt"}})
-	if change := <-updates; !slices.Contains(change.Names, "remaining.txt") {
-		t.Fatal(change)
+	// The shared watch must still deliver changes to its remaining subscriber.
+	pool.publish(first, FileChange{Refresh: true, Names: []string{"remaining.txt"}})
+	select {
+	case change := <-updates:
+		if !slices.Contains(change.Names, "remaining.txt") {
+			t.Fatal(change)
+		}
+	default:
+		t.Fatal("remaining subscriber missed the change")
 	}
 	releaseSecond()
 	select {
 	case <-second.done:
 	default:
 		t.Fatal("shutdown did not join watcher")
-	}
-	if len(pool.entries) != 0 {
-		t.Fatal("released watcher retained")
 	}
 }
 

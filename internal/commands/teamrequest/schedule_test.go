@@ -9,6 +9,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -18,7 +21,118 @@ import (
 	"github.com/keonho-kim/meca/internal/agent/tool"
 	"github.com/keonho-kim/meca/internal/config/credentials"
 	"github.com/keonho-kim/meca/internal/policy"
+	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 )
+
+func TestDelegationAllocatesIndependentDirectories(t *testing.T) {
+	root := t.TempDir()
+	home := t.TempDir()
+	s := &Service{Workspace: func() (*filesystem.Boundary, error) { return filesystem.New(root, home, filepath.Join(home, ".meca")) }, Spawn: func(context.Context, string, string) (Worker, error) {
+		return Worker{}, errors.New("stop after directory setup")
+	}}
+	c := &coordinator{service: s}
+	c.base.Vault = &credentials.Vault{}
+	c.base.Config.SwarmConcurrency = 2
+	c.budget.Store(10)
+	prepare := func(second string) (tool.Execution, error) {
+		body := fmt.Sprintf(`{"root":"course","tasks":[{"scope":"api","objective":"Build"},{"scope":%q,"objective":"Teach"}]}`, second)
+		return c.Prepare(t.Context(), policy.System, tool.Call{Name: "delegate", Arguments: json.RawMessage(body)})
+	}
+	if _, err := prepare("../outside"); err == nil {
+		t.Fatal("allowed scope outside root")
+	}
+	if _, err := c.Prepare(t.Context(), policy.System, tool.Call{Name: "delegate", Arguments: json.RawMessage(`{"root":" /Users/me","tasks":[{"objective":"Teach"}]}`)}); err == nil || !strings.Contains(err.Error(), "root") {
+		t.Fatal("missed malformed root", err)
+	}
+	op, err := prepare("web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "course")); !os.IsNotExist(err) {
+		t.Fatal("preparation created output")
+	}
+	if _, err := op.Execute(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+	for _, name := range []string{"api", "web"} {
+		info, err := os.Stat(filepath.Join(root, "course", name))
+		if err != nil || !info.IsDir() {
+			t.Fatal(name, err)
+		}
+	}
+}
+
+func TestSwarmRootWaitsForActiveSubdirectory(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		free := make(chan struct{})
+		s := &Service{Spawn: func(ctx context.Context, _, mode string) (Worker, error) {
+			if mode == "single" {
+				select {
+				case <-ctx.Done():
+					return Worker{}, ctx.Err()
+				case <-free:
+				}
+			}
+			return Worker{}, errors.New("no worker")
+		}}
+		c := &coordinator{service: s}
+		c.base.Vault = &credentials.Vault{}
+		c.base.Config.SwarmConcurrency = 2
+		c.budget.Store(8)
+		root, home := t.TempDir(), t.TempDir()
+		s.Workspace = func() (*filesystem.Boundary, error) { return filesystem.New(root, home, filepath.Join(home, ".meca")) }
+		op, err := c.Prepare(t.Context(), policy.System, tool.Call{Name: "delegate", Arguments: json.RawMessage(`{"root":"study-with-go","tasks":[{"scope":"projects/api","objective":"Prepare API"}]}`)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = op.Execute(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		project := filepath.Dir(filepath.Dir(c.jobs[0].directory))
+		write := func(path string) error {
+			return c.CheckParent(tool.Call{Name: "write_file"}, tool.Preparation{Paths: []string{filepath.Join(project, path)}})
+		}
+		if !c.CanInvestigate() || write("index.html") != nil || write("projects/api/main.go") == nil || c.CheckParent(tool.Call{Name: "execute_command"}, tool.Preparation{}) == nil {
+			close(free)
+			c.Close()
+			t.Fatal("parent workspace ownership not enforced")
+		}
+		b, err := c.Prepare(t.Context(), policy.System, tool.Call{Name: "delegate", Arguments: json.RawMessage(`{"root":"study-with-go","tasks":[{"mode":"team","objective":"Integrate the site"}]}`)})
+		if err != nil {
+			close(free)
+			c.Close()
+			t.Fatal(err)
+		}
+		if _, err := b.Execute(t.Context()); err != nil {
+			close(free)
+			c.Close()
+			t.Fatal(err)
+		}
+		defer c.Close()
+		synctest.Wait()
+		row := s.Assignments()[1]
+		shared := c.CanInvestigate()
+		close(free)
+		synctest.Wait()
+		if shared || row.Status != "queued" || row.Phase != "dependency" || s.Assignments()[1].Status != "failed" || !c.Ready() || write("projects/api/main.go") != nil {
+			t.Fatal(row, s.Assignments())
+		}
+		stop := tool.Call{Name: "stop", Arguments: json.RawMessage(`{"task":1}`)}
+		op, err = c.Prepare(t.Context(), policy.System, stop)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := op.Execute(t.Context())
+		var reports []report
+		if err != nil || json.Unmarshal(result.Content, &reports) != nil || len(reports) != 2 || reports[0].Status != "failed" || c.Pending() {
+			t.Fatal("late stop lost the original reports", string(result.Content), err)
+		}
+		if _, err := c.Prepare(t.Context(), policy.System, stop); err == nil {
+			t.Fatal("accepted a stop for an already delivered result")
+		}
+	})
+}
 
 func TestSwarmAdmission(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -40,8 +154,10 @@ func TestSwarmAdmission(t *testing.T) {
 		}
 		recoverAt := time.Now().Add(time.Second)
 		c.pressure = func() (bool, error) { return time.Now().Before(recoverAt), nil }
-		done := make(chan error, 1)
-		go func() { _, err := b.Execute(ctx); c.Close(); done <- err }()
+		if _, err := b.Execute(ctx); err != nil {
+			t.Fatal(err)
+		}
+		c.phase(0, "model", "", "")
 		synctest.Wait()
 		if len(started) != 1 || <-started != "team" || service.Assignments()[1].Phase != "memory" {
 			t.Fatal(service.Assignments())
@@ -52,10 +168,13 @@ func TestSwarmAdmission(t *testing.T) {
 		if len(started) != 4 || service.Assignments()[4].Status != "running" {
 			t.Fatal(service.Assignments())
 		}
-		cancel()
-		if err := <-done; err != context.Canceled {
-			t.Fatal(err)
+		time.Sleep(35 * time.Second)
+		synctest.Wait()
+		if service.Assignments()[0].Phase != "quiet" {
+			t.Fatal("silent model remained active")
 		}
+		cancel()
+		c.Close()
 		for _, a := range service.Assignments() {
 			if a.Status != "cancelled" {
 				t.Fatal(a)
@@ -94,11 +213,17 @@ func TestSwarmReportsFailuresAndRejectsStaleDelegation(t *testing.T) {
 	c.base.Vault = &credentials.Vault{}
 	c.base.Config.SwarmConcurrency = 2
 	c.budget.Store(12)
+	defer c.Close()
 	tasks := []assignment{{Mode: "single", Objective: "inspect", slot: -1}, {Mode: "single", Objective: "review", slot: -1}}
 	first, second := batch{owner: c, Tasks: tasks}, batch{owner: c, Tasks: tasks}
 	result, err := first.Execute(t.Context())
 	if err != nil || !result.Started || c.CheckAnswer() != nil {
 		t.Fatal("parent cannot report failures", err)
+	}
+	for c.Pending() {
+		if _, err = c.Await(t.Context()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	result, err = second.Execute(t.Context())
 	if err == nil || result.Started || starts.Load() != 2 {
@@ -113,6 +238,7 @@ func TestSwarmBatchLimitAndSelectiveRetry(t *testing.T) {
 	c.base.Vault = &credentials.Vault{}
 	c.base.Config.SwarmConcurrency = 16
 	c.budget.Store(20)
+	defer c.Close()
 	prepare := func(first, count int) (tool.Execution, error) {
 		tasks := make([]map[string]string, count)
 		for i := range tasks {
@@ -124,6 +250,11 @@ func TestSwarmBatchLimitAndSelectiveRetry(t *testing.T) {
 		}
 		return c.Prepare(t.Context(), policy.System, tool.Call{Name: "delegate", Arguments: body})
 	}
+	invalid := tool.Call{Name: "delegate", Arguments: json.RawMessage(`{"tasks":[{"objective":"first","after":1},{"mode":"invalid","after":2,"session":"bogus"}]}`)}
+	_, err := c.Prepare(t.Context(), policy.System, invalid)
+	if err == nil || !strings.Contains(err.Error(), "tasks[1].after") || !strings.Contains(err.Error(), "tasks[2].session") || !strings.Contains(err.Error(), "tasks[2].objective") || len(c.service.Assignments()) != 0 {
+		t.Fatal("incomplete or partially executed task list", err)
+	}
 	if _, err := prepare(1, 17); err == nil {
 		t.Fatal("exceeded the configured limit")
 	}
@@ -134,6 +265,11 @@ func TestSwarmBatchLimitAndSelectiveRetry(t *testing.T) {
 		}
 		if _, err := op.Execute(t.Context()); err != nil {
 			t.Fatal(err)
+		}
+		for c.Pending() {
+			if _, err = c.Await(t.Context()); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	submit(1, 16)

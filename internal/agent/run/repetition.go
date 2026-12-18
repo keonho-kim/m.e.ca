@@ -1,4 +1,4 @@
-// Purpose: Detect unproductive repeated observations between independent model turns.
+// Purpose: Detect repeated observations and compiler corrections across model turns.
 // Pattern: Fixed-size request-local signatures.
 // Usage: acceptCodeResult observes nested calls and finishCode delivers bounded corrective feedback.
 // Related: internal/agent/run/code_result.go, internal/agent/run/codemode.go.

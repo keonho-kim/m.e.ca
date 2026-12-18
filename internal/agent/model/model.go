@@ -34,13 +34,15 @@ type Message struct {
 	// PreserveObservations marks assistant records that do not consume input observations.
 	PreserveObservations bool `json:"preserve_observations,omitempty"`
 	// AcknowledgesInput marks a completed code result that consumed its decision's observations.
-	AcknowledgesInput bool           `json:"acknowledges_input,omitempty"`
-	Calls             []toolapi.Call `json:"calls,omitempty"`
-	ToolCallID        string         `json:"tool_call_id,omitempty"`
-	ToolName          string         `json:"tool_name,omitempty"`
-	ProviderID        string         `json:"provider_id,omitempty"`
-	ModelID           string         `json:"model_id,omitempty"`
-	Thinking          *bool          `json:"thinking,omitempty"`
+	AcknowledgesInput bool `json:"acknowledges_input,omitempty"`
+	// CompactScript marks a successful large mutation whose result carries its file receipts.
+	CompactScript bool           `json:"compact_script,omitempty"`
+	Calls         []toolapi.Call `json:"calls,omitempty"`
+	ToolCallID    string         `json:"tool_call_id,omitempty"`
+	ToolName      string         `json:"tool_name,omitempty"`
+	ProviderID    string         `json:"provider_id,omitempty"`
+	ModelID       string         `json:"model_id,omitempty"`
+	Thinking      *bool          `json:"thinking,omitempty"`
 
 	// TransientObservation supplies detailed evidence for the next completed model decision.
 	TransientObservation bool `json:"transient_observation,omitempty"`
@@ -82,6 +84,8 @@ type Event struct {
 	ReplaceOutput bool
 	// Progress marks validated non-display tool or continuation bytes, never a keepalive.
 	Progress bool
+	// ToolBytes counts only newly received argument bytes, never tokens.
+	ToolBytes int
 	// InputBytes is transient text-request size from the transport, never token usage.
 	InputBytes     int64
 	InputBudget    *InputBudget

@@ -62,7 +62,7 @@ func TestHeadlessExecutable(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if calls.Load() == 1 {
-			tools := modeltest.ChatCalls([]toolapi.Call{{ID: "write", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Document the project","path":"README.md","content":"# Example\n"}`)}})
+			tools := modeltest.ChatCalls([]toolapi.Call{{ID: "write", Name: "write_file", Arguments: json.RawMessage(`{"path":"README.md","content":"# Example\n"}`)}})
 			if err := json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"tool_calls": tools}, "finish_reason": "tool_calls"}}}); err != nil {
 				t.Error(err)
 			}

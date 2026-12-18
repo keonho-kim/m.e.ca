@@ -54,6 +54,8 @@ func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Respo
 		feedback := detail
 		kind := "tool_skipped"
 		var field, expected, actual string
+		var issues []toolapi.ArgumentIssue
+		var truncated bool
 		// Report one rejected decision and pair every unexecuted call with its reason.
 		if problem != nil && i == 0 {
 			kind = "tool_failed"
@@ -61,24 +63,42 @@ func (s *execution) returnToolFeedback(ctx context.Context, reply modelapi.Respo
 			feedback = problem.Error()
 			var invalid *toolapi.ArgumentError
 			if errors.As(problem, &invalid) {
-				field, expected, actual = invalid.Name, invalid.Expected, invalid.Actual
+				if len(invalid.Issues) == 1 {
+					issue := invalid.Issues[0]
+					field, expected, actual = issue.Field, issue.Expected, issue.Actual
+				} else {
+					truncated = invalid.Truncated
+					issues = make([]toolapi.ArgumentIssue, 0, len(invalid.Issues))
+					for _, issue := range invalid.Issues {
+						issue.Field = s.runner.Redact(issue.Field)
+						issue.Expected = s.runner.Redact(issue.Expected)
+						issue.Actual = s.runner.Redact(issue.Actual)
+						issues = append(issues, issue)
+					}
+				}
 			}
 		}
 		feedback = s.runner.Redact(feedback)
+		visible := feedback
+		if len(issues) > 0 {
+			feedback = diagcatalog.Text(diagcatalog.ToolCorrectArguments)
+		}
 		body, err := json.Marshal(struct {
-			CallID   string `json:"call_id"`
-			Tool     string `json:"tool"`
-			Field    string `json:"field,omitempty"`
-			Expected string `json:"expected,omitempty"`
-			Actual   string `json:"actual,omitempty"`
-			Feedback string `json:"feedback"`
-			Executed bool   `json:"executed"`
-		}{CallID: call.ID, Tool: call.Name, Field: s.runner.Redact(field), Expected: s.runner.Redact(expected), Actual: actual, Feedback: feedback})
+			CallID    string                  `json:"call_id"`
+			Tool      string                  `json:"tool"`
+			Field     string                  `json:"field,omitempty"`
+			Expected  string                  `json:"expected,omitempty"`
+			Actual    string                  `json:"actual,omitempty"`
+			Issues    []toolapi.ArgumentIssue `json:"issues,omitempty"`
+			Truncated bool                    `json:"truncated,omitempty"`
+			Feedback  string                  `json:"feedback"`
+			Executed  bool                    `json:"executed"`
+		}{CallID: call.ID, Tool: call.Name, Field: s.runner.Redact(field), Expected: s.runner.Redact(expected), Actual: s.runner.Redact(actual), Issues: issues, Truncated: truncated, Feedback: feedback})
 		if err != nil {
 			return err
 		}
 		message := modelapi.Message{Role: "tool", Content: string(body), ToolCallID: call.ID, ToolName: call.Name}
-		events[i] = runrecord.Event{Kind: kind, Text: "Not executed: " + feedback, CallID: call.ID, Call: &calls[i], Output: body}
+		events[i] = runrecord.Event{Kind: kind, Text: "Not executed: " + visible, CallID: call.ID, Call: &calls[i], Output: body}
 		if kind == "tool_failed" {
 			events[i].ErrorCode = diagcatalog.InvalidArgument
 		}

@@ -42,10 +42,11 @@ Choose Swarm while the conversation is idle. The parent leaves Team mode. Each c
 - Each message delegates at least one task. Entering the mode and running local commands do not start children.
 - The parent chooses Single or Team for each task. A child can use skills named with `#` in your request. A failed prerequisite blocks its dependents.
 - Running and queued assignments each occupy one slot. The [global limit](configuration.md#resource-limits) is 1–16, with a default of four. The parent can fill free slots while other children continue. The limit applies to new requests.
-- The parent can share intermediate findings, stop an individual child or assign a follow-up. Nearby completions can share an update. The parent waits for a model slot when all are busy. If every assignment fails, the parent can still explain the outcome.
-- A handoff starts a new session and shows the previous assignment number, such as `← #2`. Switching a task between Single and Team uses a handoff. A stopped child's changes remain in the workspace.
+- When every active task has its own scope, the parent can work on common files outside those directories. It can share intermediate findings, stop a child or assign a follow-up. The scheduler releases completed assignments and starts ready work even while the parent is generating a response. Nearby completions can share an update. The parent waits for a model slot when all are busy. If every assignment fails, the parent can still explain the outcome.
+- A handoff starts a new session and shows the previous assignment number, such as `← #2`. Switching a task between Single and Team uses a handoff. A stopped child's changes remain in the workspace. If a child finishes before the stop arrives, the parent receives its pending result unchanged.
 - The board shows up to five assignments and five activity entries at a time. Scroll each list independently. The remaining space below the board shows the parent conversation. Completed assignments fold into a count. Select the count to show them. Select a row to read the parent's original assignment in Markdown. **Collapse** returns to the list.
-- Activity keeps one row per assignment in number order. Updates replace its time, state and latest progress. A retry keeps the original number and shows the attempt count (for example, `↻2`). A new assignment gets a new number. Select a row for its original instructions and current progress or failure.
+- The Assignments list shows the original time, number, mode and objective. Activity shows the update time, current state or tool and latest progress. Each assignment updates in place under its original number. A retry keeps the original number and shows the attempt count (for example, `↻2`). A new assignment gets a new number. Select a row for its original instructions and current progress or failure.
+- During generation, the parent status (↓) and each Activity row show their own streamed text and tool input sizes when available. This is per model response. Token totals update when the provider reports usage. A quiet stream for 30 seconds is a status indication. It does not cancel the task. Active work takes priority over a waiting teammate.
 - Activity follows changes within its own viewport. Manual scrolling or inspection pauses following. Select **Follow latest** to resume. Reconnecting restores the current rows.
 - In the terminal, use F2 to focus activity and Tab to switch between activity and all assignments. Use Up and Down to select, Enter to expand and Esc to collapse. End resumes following in the activity list. Esc or F2 returns focus from the list to the draft.
 - To leave during a task, stop the request with Esc in the terminal or Stop in the WebUI. Wait for the parent and children to finish stopping, then use `!mode` to choose Single or Team. Files already changed remain changed.
@@ -60,6 +61,7 @@ In the WebUI, `!config` opens execution settings. Select Swarm to enable the min
 
 The terminal header and the WebUI composer show conversation totals. The completion line covers one request, including Team peers, Swarm children, retries and context compaction. Resuming a child counts only its new calls toward the current request.
 
+- **Model queue** measures time spent acquiring generation slots. **Request prep** includes context assembly and provider request preparation. The terminal configuration and WebUI execution details sum these intervals across calls. Parallel calls can overlap, so their sum may exceed elapsed time.
 - **Memory** shows the current RSS of the MECA process plus its TypeScript compiler when active at sampling time. Short compilations can finish between samples. Model servers, browsers and shell commands are excluded.
 - Live **TPS** is the arithmetic mean of fresh per-call rates. **Throughput** sums those rates. A call with no recent reading is excluded from both.
 - Final TPS divides the request’s reported output tokens by the sum of the individual measured generation intervals. Final throughput divides them by the time at least one model call was active. Overlapping calls count once for throughput. Tool-only work, waiting for slots and retry backoff are excluded.
@@ -76,7 +78,7 @@ In the terminal, press Enter to send or Shift+Enter for a new line. During execu
 
 - Shift+Up or Shift+Left edits the last queued request. Enter saves, Esc cancels the edit and Ctrl+Backspace removes the item.
 - Esc closes a foreground menu or stops active work. Check for partial effects before retrying.
-- Ctrl+G toggles **Fold thinking** in a single-agent conversation. Use `!model` for reasoning settings.
+- Ctrl+G toggles **Fold thinking** in Single and Swarm. When folding is off, the Swarm parent's reasoning appears as the provider streams it, including before the first assignment. Use `!model` for reasoning settings.
 - Ctrl+O toggles tool output. Page Up and Page Down scroll the conversation. Use Ctrl+Page Up and Ctrl+Page Down to page through expanded output.
 
 Use Up and Down to navigate lists. In `!model`, Tab moves to the next field or accepts a highlighted model suggestion. Shift+Tab returns to the previous field. In `!skills`, Esc or Left returns from a document to its list. In `!mcp`, Enter or Right opens an item and Left or Esc returns one level.

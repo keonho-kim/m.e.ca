@@ -21,7 +21,7 @@ func Bootstrap(root *os.Root) error {
 	if err := prepareDirectory(root); err != nil {
 		return err
 	}
-	for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+	for _, profile := range prompt.Profiles() {
 		if err := prepareProfile(root, profile); err != nil {
 			return err
 		}

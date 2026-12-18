@@ -19,6 +19,7 @@ type Activity struct {
 	Elapsed              time.Duration
 	TPS, AverageTPS      *float64
 	PendingUsage         int
+	ReceivedBytes        int64
 	Measuring            bool
 	WaitingSince         time.Time
 	Running, Compressing bool
@@ -40,6 +41,13 @@ func (a Activity) Label() string {
 	if a.Running {
 		seconds := int64(max(0, a.Elapsed) / time.Second)
 		label += fmt.Sprintf(" %02d : %02d : %02d", seconds/3600, seconds/60%60, seconds%60)
+	}
+	if a.Swarm && a.Running && a.ReceivedBytes > 0 {
+		if a.ReceivedBytes < 1024 {
+			label += fmt.Sprintf(" · ↓ %d B", a.ReceivedBytes)
+		} else {
+			label += fmt.Sprintf(" · ↓ %.1f KiB", float64(a.ReceivedBytes)/1024)
+		}
 	}
 	if a.Compressing {
 		label += " · " + a.indicatorLabel()

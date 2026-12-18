@@ -99,7 +99,7 @@ func TestReinstallRefreshesEditedPromptsAndPreservesConfig(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+			for _, profile := range prompt.Profiles() {
 				defaults := prompt.DefaultsFor(profile)
 				for filename := range defaults.Files() {
 					if err := os.WriteFile(filepath.Join(o.Home, ".meca/prompts", string(profile), filename), []byte("Custom prompt"), 0600); err != nil {
@@ -110,7 +110,7 @@ func TestReinstallRefreshesEditedPromptsAndPreservesConfig(t *testing.T) {
 			if _, err := Install(t.Context(), o); err != nil {
 				t.Fatal(err)
 			}
-			for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+			for _, profile := range prompt.Profiles() {
 				defaults := prompt.DefaultsFor(profile)
 				for filename, expected := range defaults.Files() {
 					body, err := os.ReadFile(filepath.Join(o.Home, ".meca/prompts", string(profile), filename))

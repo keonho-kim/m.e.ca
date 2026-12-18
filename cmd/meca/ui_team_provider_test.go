@@ -27,12 +27,16 @@ func stringMustMessages(messages []uiFixtureMessage) string {
 }
 
 // Let one child finish, then report progress while another survives reload.
-func uiSwarmReply(w http.ResponseWriter, first bool) {
+func uiSwarmReply(w http.ResponseWriter, first bool, messages []uiFixtureMessage) {
 	args := `{"tasks":[{"mode":"single","objective":"Inspect the API. Verify routes HOLD_FIXTURE\n\n` + strings.Repeat("가", 3000) + `\n\nEnd of assignment"},{"mode":"single","objective":"Review the tests"}]}`
 	name := "delegate"
 	if !first {
 		name, args = "wait", "{}"
-		fmt.Fprint(w, `data: {"choices":[{"delta":{"content":"Tests checked. Other checks are running."}}]}`+"\n\n")
+		// Admission is not completion. Wait silently until the first actual report.
+		last := messages[len(messages)-1]
+		if (last.Role == "tool" || last.Role == "user") && strings.Contains(string(last.Content), "completed") {
+			fmt.Fprint(w, `data: {"choices":[{"delta":{"content":"Tests checked. Other checks are running."}}]}`+"\n\n")
+		}
 	}
 	call := map[string]any{"index": 0, "id": "fixture-swarm-" + name, "type": "function", "function": map[string]string{"name": name, "arguments": args}}
 	data, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"tool_calls": []any{call}}, "finish_reason": "tool_calls"}}})

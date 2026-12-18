@@ -30,6 +30,13 @@ func (s *execution) acceptCodeResult(v validatedCall, outcome toolapi.Result, ca
 	if state != nil {
 		if !outcome.Failed && cause == nil {
 			state.completed++
+			if len(state.call.Arguments) > toolapi.LargeScriptBytes {
+				for _, change := range outcome.Changes {
+					if change.Action == "write_file" || change.Action == "edit_file" {
+						state.written = append(state.written, s.runner.Redact(change.Path))
+					}
+				}
+			}
 		}
 		if toolapi.IsPagedObservation(v.call.Name) {
 			state.transient = true

@@ -134,7 +134,7 @@ func (state *streamState) consume(content []byte, single bool, emit func(modelap
 	}
 	progress := state.Calls.Bytes() > beforeCalls || opaqueProgress
 	if message.Content != "" || reason != "" || observed != nil || progress {
-		return emit(modelapi.Event{DecodeDuration: frame.DecodeDuration, Progress: progress, Delta: message.Content, Thinking: reason, Streaming: state.Streaming, Usage: observed})
+		return emit(modelapi.Event{DecodeDuration: frame.DecodeDuration, Progress: progress, ToolBytes: max(0, state.Calls.Bytes()-beforeCalls), Delta: message.Content, Thinking: reason, Streaming: state.Streaming, Usage: observed})
 	}
 	return nil
 }

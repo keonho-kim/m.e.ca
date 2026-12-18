@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/work"
 )
 
@@ -63,6 +62,7 @@ func (b *batch) publishBatch() {
 		j := &c.jobs[t.slot]
 		j.attempts++
 		j.task = *t
+		j.directory = t.Directory
 		j.status = "queued"
 		j.predecessor = -1
 		if t.After > 0 {
@@ -93,6 +93,15 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 	// Serialize notices without holding the service lock across callbacks.
 	c.publishing.Lock()
 	defer c.publishing.Unlock()
+	c.publishPhase(i, phase, tool, progress)
+}
+
+func (c *coordinator) publishPhase(i int, phase, tool, progress string) {
+	if phase == "model" || phase == "receiving" {
+		c.receiving[i] = time.Now()
+	} else if phase != "progress" {
+		c.receiving[i] = time.Time{}
+	}
 	s := c.service
 	s.mu.Lock()
 	row := &s.assignments[i]
@@ -121,33 +130,5 @@ func (c *coordinator) phase(i int, phase, tool, progress string) {
 	s.mu.Unlock()
 	if send := c.base.AssignmentsChanged; send != nil {
 		send(work.AssignmentUpdate{Rows: []work.Assignment{updated}})
-	}
-}
-
-func (c *coordinator) observe(i int, e record.Event) {
-	switch e.Kind {
-	case "usage_progress", "usage", "generation_finished":
-		if notify := c.base.ChildUsageChanged; notify != nil {
-			notify(e.Kind != "usage_progress")
-		}
-	case "model_activity":
-		if e.Activity != nil && !e.Activity.Finished && e.Activity.FirstOutput.IsZero() {
-			c.phase(i, "model", "", "")
-			if notify := c.base.ChildUsageChanged; notify != nil {
-				notify(true)
-			}
-		}
-	case "tool_started":
-		if e.Call != nil {
-			c.phase(i, "tool", c.base.Vault.Redact(e.Call.Name), "")
-		}
-	case "progress", "team_progress", "team_discussion", "team_message":
-		text := c.base.Vault.Redact(e.Text)
-		if text != "" && e.Agent != "" {
-			text = c.base.Vault.Redact(e.Agent) + " · " + text
-		}
-		if text != "" {
-			c.phase(i, "progress", "", text)
-		}
 	}
 }

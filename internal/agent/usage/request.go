@@ -14,14 +14,14 @@ import (
 
 // Request owns the lifetime of its active calls. No journal, prompt or stream is retained.
 type Request struct {
-	mu                        *sync.Mutex
-	parent                    *Request
-	started, busySince, first time.Time
-	active                    map[*Attempt]struct{}
-	busy, measured            time.Duration
-	done                      totals
-	code, tools               int64
-	concurrent                bool
+	mu                                 *sync.Mutex
+	parent                             *Request
+	started, busySince, first          time.Time
+	active                             map[*Attempt]struct{}
+	busy, measured, queue, preparation time.Duration
+	done                               totals
+	code, tools                        int64
+	concurrent                         bool
 }
 
 type totals struct {
@@ -57,6 +57,17 @@ func (r *Request) Child() *Request {
 	return &Request{parent: r, mu: r.mu, started: time.Now()}
 }
 
+// AddTiming sums per-call intervals including overlapping child calls.
+// Neither interval contributes to the generation time used for throughput.
+func (r *Request) AddTiming(queue, preparation time.Duration) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for p := r; p != nil; p = p.parent {
+		p.queue += queue
+		p.preparation += preparation
+	}
+}
+
 func (r *Request) CountTools(code, tools int64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -70,6 +81,7 @@ func (r *Request) CountTools(code, tools int64) {
 type Attempt struct {
 	started          time.Time
 	produced         bool
+	received         int64
 	owner            *Request
 	current          model.TokenUsage
 	cost             float64
@@ -117,6 +129,7 @@ func (a *Attempt) Observe(u *model.TokenUsage, activity record.ModelActivity) {
 		}
 		a.reported = true
 	}
+	a.received = activity.ReceivedBytes
 	if !activity.FirstOutput.IsZero() {
 		a.produced = true
 		for p := r; p != nil; p = p.parent {

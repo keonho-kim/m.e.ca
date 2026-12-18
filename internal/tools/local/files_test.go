@@ -65,6 +65,29 @@ func TestExternalWriteExecutesDirectlyAndCannotReplay(t *testing.T) {
 		t.Fatal("prepared effect replayed")
 	}
 }
+func TestAssignedDirectoryLimitsWritesButAllowsReadingSharedFiles(t *testing.T) {
+	e, _ := testExecutor(t)
+	e.scoped = true
+	path := filepath.Join(t.TempDir(), "shared")
+	if err := os.WriteFile(path, []byte("contract"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args, _ := json.Marshal(map[string]string{"path": path})
+	read, err := e.Prepare(t.Context(), policy.System, call("read_file", string(args)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer toolapi.Release(read)
+	if _, err = read.Execute(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	args, _ = json.Marshal(map[string]string{"path": path, "content": "overwrite"})
+	if op, err := e.Prepare(t.Context(), policy.System, call("write_file", string(args))); err == nil {
+		toolapi.Release(op)
+		t.Fatal("assigned writer could overwrite another directory")
+	}
+}
+
 func TestPreparationUsesLineDiff(t *testing.T) {
 	executor, project := testExecutor(t)
 	path := filepath.Join(project, "file.txt")
@@ -131,7 +154,7 @@ func TestFileToolsRejectEscapesSecretsAndInvalidArguments(t *testing.T) {
 		call("write_file", `{"path":"linked","content":"unsafe"}`),
 		call("write_file", `{"path":"auth.go","content":"new","unknown_field":true}`),
 		call("write_file", `{"path":"auth.go","content":"provider-secret"}`),
-		call("write_file", `{"reason":"provider-secret","path":"auth.go","content":"new"}`),
+		call("write_file", `{"path":"auth.go","content":"provider-secret"}`),
 	} {
 		if _, err := executor.Prepare(context.Background(), settings, invocation); err == nil {
 			t.Errorf("accepted unsafe call: %+v", invocation)

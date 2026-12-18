@@ -6,62 +6,20 @@ package local
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 	"time"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
-	catalogtest "github.com/keonho-kim/meca/internal/tools/local/catalogtest"
 )
-
-func TestArgumentAdmissionRechecksChangedCatalogLimits(t *testing.T) {
-	e := &Executor{}
-	definition := catalogtest.Only("write_file")[0]
-	call := toolapi.Call{ID: "call_one", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Update local fixture","path":"a","content":"old"}`)}
-	if err := e.ValidateCallArguments(call, definition); err != nil {
-		t.Fatal(err)
-	}
-	_, parsed, err := e.parsedCall(call)
-	if err != nil || parsed.Reason != "Update local fixture" {
-		t.Fatalf("preparation changed the accepted reason: %+v %v", parsed, err)
-	}
-	definition.Parameters[0].Max = 5
-	if err := e.ValidateCallArguments(call, definition); err == nil {
-		t.Fatal("cached local arguments bypassed the advertised reason limit")
-	}
-}
-
-func TestReasonToleranceBeyondArgumentCache(t *testing.T) {
-	e := &Executor{}
-	definition := catalogtest.Only("write_file")[0]
-	body, err := json.Marshal(map[string]string{
-		"reason": strings.Repeat("r", 65), "path": "note.txt",
-		// The cache charges both raw and parsed bytes. The envelope pushes this over its budget.
-		"content": strings.Repeat("x", argumentCacheBytes/2),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	call := toolapi.Call{ID: "large_call", Name: "write_file", Arguments: body}
-	if argumentWeight(call) <= argumentCacheBytes || len(body) > toolapi.MaxArgumentsBytes {
-		t.Fatal("fixture must fit the input budget and exceed cache admission")
-	}
-	if err := e.ValidateCallArguments(call, definition); err != nil {
-		t.Fatal("uncached admission lost private reason tolerance:", err)
-	}
-	if len(e.arguments.values) != 0 {
-		t.Fatal("oversized call was retained in the argument cache")
-	}
-}
 
 func TestParsedArgumentsRecheckChangedBytes(t *testing.T) {
 	e := &Executor{}
-	call := toolapi.Call{ID: "call_one", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Replace fixture data","path":"a","content":"old"}`)}
+	call := toolapi.Call{ID: "call_one", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"old"}`)}
 	_, first, err := e.parsedCall(call)
 	if err != nil {
 		t.Fatal(err)
 	}
-	copy(call.Arguments, json.RawMessage(`{"reason":"Replace fixture data","path":"b","content":"new"}`))
+	copy(call.Arguments, json.RawMessage(`{"path":"b","content":"new"}`))
 	_, second, err := e.parsedCall(call)
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +36,7 @@ func TestParsedArgumentsRecheckChangedBytes(t *testing.T) {
 func TestParsedArgumentsReleasedWhenRequestStops(t *testing.T) {
 	e := &Executor{}
 	e.BeginCommands(t.Context(), time.Now().Add(time.Minute))
-	call := toolapi.Call{ID: "call_request", Name: "write_file", Arguments: json.RawMessage(`{"reason":"Create temporary fixture","path":"a","content":"temporary request source"}`)}
+	call := toolapi.Call{ID: "call_request", Name: "write_file", Arguments: json.RawMessage(`{"path":"a","content":"temporary request source"}`)}
 	if _, _, err := e.parsedCall(call); err != nil {
 		t.Fatal(err)
 	}

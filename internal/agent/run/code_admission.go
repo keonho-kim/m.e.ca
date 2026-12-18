@@ -55,11 +55,18 @@ func (d *codeDispatcher) admit(inputs []codemode.Call) error {
 		d.pending = append(d.pending, tasks...)
 		return nil
 	}
+	// Keep earlier rejections in the same wave visible even if Promise.all
+	// exposes only the first rejection and last_tool_failure holds the last.
+	var previous *codeObservation
 	for i, task := range tasks {
 		var err error
 		if problems[i] != nil {
-			failure := &faults.Failure{Code: diag.InvalidArgument, Detail: problems[i].Error(), Cause: problems[i]}
+			failure := invalidArguments(problems[i])
 			err = s.recordRejected(d.ctx, task.call, toolapi.Result{Failure: failure}, problems[i], s.emit)
+			if previous != nil {
+				s.code.observations = append(s.code.observations, *previous)
+			}
+			previous = s.code.lastFailure
 		} else {
 			err = s.skipCalls(d.ctx, []validatedCall{task.call}, skipAfterFailure, "Another call in this wave has invalid arguments; no operation in this wave executed.")
 		}

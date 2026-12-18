@@ -98,7 +98,7 @@ func (client *Client) sendPrepared(ctx context.Context, prepared preparedRequest
 					generationStarted = true
 					progress.Activity()
 				}
-				if event.Progress && !output && event.Usage == nil && !firstOutput {
+				if event.Progress && event.ToolBytes == 0 && !output && event.Usage == nil && !firstOutput {
 					return nil
 				}
 				if event.Progress || output {

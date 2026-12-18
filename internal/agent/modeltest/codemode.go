@@ -42,7 +42,7 @@ func expression(call tool.Call) string {
 	case "edit_file":
 		name, fields = "edit", []string{"path", "old_text", "new_text"}
 	case "execute_command":
-		name, fields = "shell", []string{"command"}
+		name, fields = "shell", []string{"command", "stdin"}
 	case "load_skill":
 		name, fields = call.Name, []string{"skill", "topic"}
 	case "read_skill_file":

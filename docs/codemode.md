@@ -14,9 +14,15 @@ MECA checks arguments, current instructions, target state and resources before e
 
 A timeout or cancellation can leave changes in place. Inspect the target before retrying an operation that writes files or contacts another service.
 
-Invalid tool arguments return feedback with execution status and, when available, the field, expected input and actual type. Correct the input or choose another approach. Repeating the same failed operation without progress can stop the run. An unexecuted sibling is marked `skipped`. A rejected call does not undo earlier effects. The time and model call limits apply to corrections.
+Invalid arguments stop the submitted group before execution. Feedback groups field corrections from the same validation pass. Positions in a submitted list start at 1, so `tasks[1].mode` identifies the first task's mode. A missing field, a blank string, a wrong type and an unsupported choice have distinct corrections. Malformed JSON and resource limits can stop validation early. Feedback is bounded to 96 field corrections or 16 compiler diagnostics per pass. State-dependent conflicts may surface after the fields are valid.
 
-Microsoft TypeScript 7 checks every script against the current tool signatures before QuickJS starts. A compilation error returns a diagnostic with source coordinates when available. No host calls run on that attempt. Runtime checks still enforce argument values, workspace ownership and resource limits. `completed_calls` counts successful calls before a runtime failure.
+Correct the rejected fields together. An unexecuted sibling is marked `skipped`. Earlier effects remain in place. Repeating a failed operation without progress can stop the run.
+
+Use `tools.shell("go test ./...")` for a command or pass standard input as the second string. Use `JSON.stringify` for structured data containing code and take unique edit spans from the current file. A failed ambiguous edit reports the first two matching lines.
+
+Microsoft TypeScript 7 checks every script against the current tool signatures before QuickJS starts. Inline callback parameters may omit annotations when the input has no inferred type, as in `JSON.parse(page.content).map(item => item.name)`. Check the shape of dynamic input before using it. Other strict diagnostics, including tool argument errors, still block execution.
+
+The one-shot compiler runs before the QuickJS heap reservation. Compilation failures report related diagnostics from the same pass with source coordinates when available. Repeating the same syntax or type mistake can trigger a simpler correction hint even if the script changes. No host calls run on that attempt. Runtime checks still enforce argument values, workspace ownership and resource limits. `completed_calls` counts successful calls before a runtime failure.
 
 The compiler and ES2022 library declarations ship with MECA. First use extracts the compiler under `~/.meca/runtime/`. The compiler sees only an in-memory program and declarations. Project files and packages are accessible through the runtime tools, outside the compiler.
 
@@ -34,9 +40,13 @@ Call every operation through `tools`. File operations take one path per call. Us
 
 The only Code Mode argument is `code`. OpenAI GPT-5 and GPT-6 Responses tools accept the same body as raw source. Other connections send a JSON object. Keep literal text in the script and pass it through `stdin` when running an interpreter.
 
+Save large files in separate calls. For a successful file change with more than 8 KiB of script arguments, MECA can replay a short call and the file receipts in model context. The journal retains the original. Inspect current files before editing. This threshold does not limit accepted input.
+
+For temporary shell files, reference `"$MECA_SCRATCH"` in the command. MECA creates the directory on demand, isolates it per executor and removes it when the run ends. Keep deliverables in the working directory.
+
 ```json
 {
-  "code": "const script = 'print(\"hello\")\\n'; return await tools.shell('python3 -', {stdin: script})"
+  "code": "const script = 'print(\"hello\")\\n'; return await tools.shell('python3 -', script)"
 }
 ```
 
@@ -47,10 +57,10 @@ The only Code Mode argument is `code`. OpenAI GPT-5 and GPT-6 Responses tools ac
 - Skill text is available in the same script. Use `skill.reference?.text` or `await tools.read_skill_file(skill.id, path)`. Continue a file with `{offset: page.next_offset, revision: page.revision}`. The model receives the instructions even when the script returns a summary.
 - Images and pending waits require another model turn. Check completed results before continuing.
 - The compiler rejects bare calls such as `load_skill(...)`. Use `tools.load_skill(...)`. A failed host call rejects with an error. Check `error.output` in a catch block or `last_tool_failure` in the model result. An uncaught tool rejection interrupts the enclosing script and counts once. An independent JavaScript exception is a separate failure.
-- `tools.write(path, content, options?)` writes a whole file. The optional object accepts `revision`, `format_policy` and `reason`.
+- `tools.write(path, content, options?)` writes a whole file. The optional object accepts `revision` and `format_policy`.
 - `tools.edit(path, oldText, newText)` replaces exactly one nonempty literal match. Read the file first. Missing or ambiguous matches leave the file untouched. Pass an empty replacement to delete the match.
 - `tools.create_directory(path)` creates one directory with missing parents. The result includes the requested path and the directories actually created.
-- `tools.shell(command, options?)` starts a POSIX shell in the project root. Options include a short `reason` and UTF-8 `stdin`. The command receives the supplied text on standard input without an added newline. A normal exit resolves with `status: "exited"`, `exit_code`, `stdout` and `stderr` even when the exit code is nonzero. Check the code and output before proceeding. MECA stops remaining processes in the command's group on exit or cancellation. Launch, interruption, cleanup and output capture failures remain errors.
+- `tools.shell(command, stdin?)` starts a POSIX shell in the project root. Both arguments are UTF-8 strings. The command receives the supplied text on standard input without an added newline. A normal exit resolves with `status: "exited"`, `exit_code`, `stdout` and `stderr` even when the exit code is nonzero. Check the code and output before proceeding. MECA stops remaining processes in the command's group on exit or cancellation. Launch, interruption, cleanup and output capture failures remain errors.
 - Code Mode provides no JavaScript timers or `sleep`. Use `tools.wait_command` with your own pending command ID.
 
 ## Available host functions
@@ -70,7 +80,7 @@ Use the returned `command_id` to inspect or stop a running command. If the model
 
 ## Reading files
 
-Use `tools.read("inventory/display.py")` for a single file. Call it separately for each file. Each page contains up to 128 KiB. Use one-based inclusive `start_line` and `end_line` for a selection. Continue a single page with `offset: page.next_offset` and `revision: page.revision`. Use the revision option on `tools.write` to reject a stale target. An edit checks the exact match and rechecks the prepared target before changing it.
+Use `tools.read("inventory/display.py")` for a single file. Call it separately for each file. The returned `path` preserves the requested path, including relative paths, subject to credential redaction. Each page contains up to 128 KiB. Use one-based inclusive `start_line` and `end_line` for a selection. Continue a single page with `offset: page.next_offset` and `revision: page.revision`. Use the revision option on `tools.write` to reject a stale target. An edit checks the exact match and rechecks the prepared target before changing it.
 
 A page reports `ok`, `missing`, `binary`, `not_file` or `changed`. A missing file owned by a teammate can report `pending` with its owner and work number. Use `tools.list(".")` to list entries. Pass `next_offset` as `offset` and reuse the directory revision for later pages.
 
@@ -101,14 +111,22 @@ The overview shows active commands and recent passive results. Failures reach te
 
 ## Swarm delegation
 
-A [Swarm parent](usage.md#swarm-mode) starts with the native `delegate` tool. Supply one to the configured number of distinct objectives (default four, maximum 16). Write each `objective` in concise plain text without Markdown. MECA rejects the entire batch before launch if any objective contains `#`, which is reserved for skill mentions. Children inherit skills selected by the user. Handoff reports cannot trigger skill lookups.
+A [Swarm parent](usage.md#swarm-mode) starts with the native `delegate` tool. Supply one to the configured number of distinct objectives (default four, maximum 16). Give each task a nonblank `objective`. Objectives have no separate length limit. The complete request still has to fit the model, tool and memory budgets. Literal `#` characters in assignments and handoff reports never trigger skill lookups. Children inherit skills selected by the user.
 
-Use `single` for focused work and `team` for substantial independent contributions within a child.
+For a new project, set `root` to its relative directory. Give independent writers separate `scope` subdirectories relative to that root. MECA prepares them before starting the children. Each child sees its directory as `project_root`, including for shell commands. Dedicated file changes stay within that directory. Shell commands retain the host user's permissions.
+
+```json
+{"root":"course","tasks":[{"scope":"api","objective":"Write the API lessons."},{"scope":"cli","objective":"Write the CLI lessons."}]}
+```
+
+Scoped Single children can prepare and write files concurrently in separate directories. Overlapping assigned directories wait for the active writer. Unrestricted commands still reserve the full workspace. Use `after` when a task also requires its predecessor to succeed. Omit both directory fields for ordinary shared work. A resumed assignment on this board keeps its directory by default. Reports include `changed_files` for observed file writes and `issues` for failures or nonzero exits. Use the last issue and actual check results to assess recovery. Shell changes may require separate inspection.
+
+New tasks default to `single`. Use `team` for substantial independent contributions within a child. When resuming a child from the current request, omitting `mode` preserves its original mode. Specify the original mode for older sessions.
 
 ```json
 {
   "tasks": [
-    {"mode": "single", "objective": "Identify the API contract and affected callers."},
+    {"objective": "Identify the API contract and affected callers for issue #42."},
     {"mode": "team", "objective": "Update the endpoint and its callers, then verify the contract.", "after": 1}
   ]
 }
@@ -118,13 +136,13 @@ Submit one native call per decision. A request allows up to 48 assignment attemp
 
 | Action | Behavior |
 | --- | --- |
-| `delegate` | Assign work in the available slots. Use `after` for an earlier task in this call. A failed prerequisite blocks dependent work. |
+| `delegate` | Admit tasks and return immediately with assignment numbers. Use a relative project name for `root` and separate relative `scope` directories for independent writers. Use `after` for an earlier task in this call, counting from 1. Use `from` for a settled board assignment. A failed prerequisite blocks dependent work. |
 | `wait` | Wait for new results or a user instruction without holding a model slot. A text response while children remain also waits after publishing the text as progress. |
 | `stop` | Pass `task` with a one-based board number. Cancel only that assignment and wait for its resources to be released. |
-| `codemode` | Inspect or repair the workspace after all children settle. Only children receive skill tools. |
+| `codemode` | Read files and work on common files outside every reserved child directory. If any task omits `scope`, Code Mode becomes available after that task settles. Use shell and external tools after all children settle. Only children receive skill tools. |
 
 - A result identifies each task by `task`, `session`, `mode`, `status` and `report`. A pending task may have no session ID yet. A `failure` carries the session error and `tool_failures` count when available. The latest tool failure includes `last_failed_tool`, `last_tool_code` and `last_tool_error`. The separate `last_exit_code` records the most recent completed command. A `warning` describes cleanup or accounting issues separately.
-- For a handoff, omit `session` and set `from` to a settled board number. This starts a new session with the prior objective and report as untrusted data. The report includes observed file paths. Assignment text and reports have no separate Swarm length limit. Common request, memory, storage and transport limits still apply. The board shortens previews and keeps the original text for inspection. Shell changes may require separate inspection. Include any specific constraints or outstanding checks in the new objective.
+- For a handoff, omit `session` and set `from` to a settled board number. This starts a new session with the prior objective and report as untrusted data. Assignment text and reports have no separate Swarm length limit. Common request, memory, storage and transport limits still apply. The board shortens previews and keeps the original text for inspection. Include any specific constraints or outstanding checks in the new objective.
 - Use `session` with the same mode to resume a failed child or continue a completed child with a new objective. Check partial effects before retrying. A missing observation does not prove no changes occurred.
 
 ## MCP tools

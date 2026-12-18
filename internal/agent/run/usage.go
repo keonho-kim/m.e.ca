@@ -60,8 +60,10 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 	var outputBytes, inputBytes int64
 	var budget modelapi.InputBudget
 	var metrics attemptMetrics
+	var lastUpdate time.Time
 	startAttempt := func() error {
 		attempt = s.statistics.Begin()
+		lastUpdate = time.Time{}
 		metrics = attemptMetrics{activity: runrecord.ModelActivity{Started: started, Role: role}}
 		copy := metrics.activity
 		return s.emit(runrecord.Event{Kind: "model_activity", Activity: &copy})
@@ -152,9 +154,15 @@ func (s *execution) generate(ctx context.Context, request modelapi.Request, role
 			}
 		}
 		var now time.Time
-		if metrics.activity.FirstOutput.IsZero() || event.Usage != nil {
+		n := event.ToolBytes + len(event.Delta) + len(event.Thinking)
+		live := (s.runner.Delegated || s.runner.Delegation != nil) && n > 0
+		if metrics.activity.FirstOutput.IsZero() || event.Usage != nil || live {
 			now = time.Now()
-			if metrics.observe(event, now) {
+			if live {
+				metrics.activity.ReceivedBytes += int64(n)
+			}
+			if metrics.observe(event, now) || live && now.Sub(lastUpdate) >= time.Second {
+				lastUpdate = now
 				attempt.Observe(nil, metrics.activity)
 				copy := metrics.activity
 				if err := s.emit(runrecord.Event{Kind: "model_activity", Activity: &copy}); err != nil {

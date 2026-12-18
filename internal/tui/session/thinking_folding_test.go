@@ -12,15 +12,21 @@ import (
 	"github.com/gdamore/tcell/v3"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
+	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/tui/viewport"
 )
 
 func TestThinkingFold(t *testing.T) {
 	a := fixture(t)
+	a.team.mode = work.Swarm
 	a.screen.SetSize(180, 32)
 	a.work.state = workerAgent
 	const thought = "Reasoning source that must remain available."
 	a.receiveRuntime(&runrecord.Event{Kind: "stream", Thinking: thought})
+	a.render()
+	if !strings.Contains(strings.Join(screenRows(a, 32), "\n"), thought) {
+		t.Fatal("the Swarm board hid the live parent reasoning")
+	}
 	a.keyEvent(tcell.NewEventKey(tcell.KeyCtrlG, "", 0))
 	if keymapLabels(t, a)["Ctrl+G"] != "추론 접기: 켜짐" {
 		t.Fatal("Ctrl+G did not enable and advertise thinking folding")

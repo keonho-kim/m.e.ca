@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -65,19 +66,19 @@ func compile(code, types string) response {
 	})
 	task := p.GetSourceFile(source)
 	if errs := p.GetSyntacticDiagnostics(ctx, nil); len(errs) > 0 {
-		return diagnostic(errs[0], code)
+		return diagnostics(errs, code)
 	}
 	if task == nil || len(task.Statements.Nodes) != 1 || task.Statements.Nodes[0].Kind != ast.KindFunctionDeclaration || len(task.CommentDirectives) > 0 {
 		return response{Message: "Send only the function body without TypeScript suppression directives."}
 	}
 	if errs := p.GetProgramDiagnostics(); len(errs) > 0 {
-		return diagnostic(errs[0], code)
+		return diagnostics(errs, code)
 	}
 	if errs := p.GetGlobalDiagnostics(ctx); len(errs) > 0 {
-		return diagnostic(errs[0], code)
+		return diagnostics(errs, code)
 	}
-	if errs := p.GetSemanticDiagnostics(ctx, nil); len(errs) > 0 {
-		return diagnostic(errs[0], code)
+	if errs := blockingDiagnostics(task, p.GetSemanticDiagnostics(ctx, nil)); len(errs) > 0 {
+		return diagnostics(errs, code)
 	}
 	var js string
 	result := p.Emit(ctx, compiler.EmitOptions{WriteFile: func(name, text string, _ *compiler.WriteFileData) error {
@@ -87,7 +88,7 @@ func compile(code, types string) response {
 		return nil
 	}})
 	if len(result.Diagnostics) > 0 {
-		return diagnostic(result.Diagnostics[0], code)
+		return diagnostics(result.Diagnostics, code)
 	}
 	if result.EmitSkipped || js == "" {
 		return response{Message: "No JavaScript was emitted."}
@@ -95,8 +96,54 @@ func compile(code, types string) response {
 	return response{JS: js + "\n__meca"}
 }
 
+// Preserve strict array inference and property checks. Dynamic values like
+// JSON.parse lack contextual types for inline callbacks. Only their parameter
+// annotations are optional, never errors in the body or the tool declarations.
+func blockingDiagnostics(task *ast.SourceFile, items []*ast.Diagnostic) []*ast.Diagnostic {
+	var kept []*ast.Diagnostic
+	for _, d := range items {
+		if d.Code() == 7006 && d.File() == task {
+			token := astnav.FindPrecedingToken(task, d.Pos()+1)
+			if token != nil && token.Parent != nil && token.Parent.Kind == ast.KindParameter {
+				fn := token.Parent.Parent
+				if fn != nil && (fn.Kind == ast.KindArrowFunction || fn.Kind == ast.KindFunctionExpression) && fn.Parent != nil && fn.Parent.Kind == ast.KindCallExpression {
+					continue
+				}
+			}
+		}
+		kept = append(kept, d)
+	}
+	return kept
+}
+
+// Preserve the first location for the UI and report other errors from the same pass.
+func diagnostics(items []*ast.Diagnostic, code string) response {
+	first := diagnostic(items[0], code)
+	if len(items) == 1 {
+		return first
+	}
+	var text strings.Builder
+	text.WriteString(first.Message)
+	for i, d := range items[1:] {
+		if i >= 15 || text.Len() >= 16<<10 {
+			text.WriteString("\nAdditional diagnostics omitted.")
+			break
+		}
+		r := diagnostic(d, code)
+		text.WriteByte('\n')
+		if r.Line > 0 {
+			fmt.Fprintf(&text, "%d:%d ", r.Line, r.Column)
+		}
+		fmt.Fprintf(&text, "TS%d: %s", r.Code, r.Message)
+	}
+	first.Message = text.String()
+	return first
+}
+
 func diagnostic(d *ast.Diagnostic, code string) response {
 	r := response{Code: d.Code(), Message: d.String()}
+	// Package installation cannot supply globals in the isolated compiler.
+	r.Message, _, _ = strings.Cut(r.Message, " Do you need")
 	if f := d.File(); f != nil && f.FileName() == source {
 		pos := min(d.Pos(), len(f.Text()))
 		if d.Code() == 1160 || d.Code() == 1002 {

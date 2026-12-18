@@ -200,7 +200,7 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 				return err
 			}
 			if frame.Delta != "" {
-				return emit(modelapi.Event{Progress: true})
+				return emit(modelapi.Event{Progress: true, ToolBytes: len(frame.Delta)})
 			}
 			return nil
 		}
@@ -212,7 +212,7 @@ func (s *Decoder) Consume(content []byte, single bool, state *native.State, emit
 			return err
 		}
 		if draft.Arguments.Len() > before {
-			return emit(modelapi.Event{Progress: true})
+			return emit(modelapi.Event{Progress: true, ToolBytes: draft.Arguments.Len() - before})
 		}
 		return nil
 	case "error":

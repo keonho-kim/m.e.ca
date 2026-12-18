@@ -51,6 +51,44 @@ func TestDisjointScopesDoNotBlockAndBroadWaitersKeepPriority(t *testing.T) {
 	})
 }
 
+func TestScopedFilesShareAccessButCommandsWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var g Gate
+		first, drop := Fork(t.Context(), &g)
+		defer drop()
+		first, unbind := BindDirectory(first, "/project/api")
+		defer unbind()
+		other, release := Fork(t.Context(), &g)
+		defer release()
+		other, clear := BindDirectory(other, "/project/web")
+		defer clear()
+		left, err := AcquireFile(first)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer left()
+		right, err := AcquireFile(other)
+		if err != nil {
+			t.Fatal(err)
+		}
+		right()
+		ctx, cancel := context.WithCancel(other)
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- hold(t, ctx) }()
+		synctest.Wait()
+		select {
+		case <-done:
+			t.Fatal("shell bypassed file writer")
+		default:
+		}
+		left()
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
 func TestAncestorAndChildScopesConflict(t *testing.T) {
 	for _, paths := range [][2]string{{"/project/a", "/project/a/child"}, {"/project/a/child", "/project/a"}} {
 		synctest.Test(t, func(t *testing.T) {

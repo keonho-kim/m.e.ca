@@ -1,7 +1,7 @@
 // Purpose: Freeze one operation and its target metadata before durable execution intent.
 // Pattern: Serial preparation boundary.
 // Usage: Tool waves prepare owned operations before launching their bounded workers.
-// Related: internal/agent/run/batch_prepare.go, internal/agent/run/execute.go.
+// Related: internal/agent/run/batch_prepare.go, internal/agent/run/execute.go, internal/commands/teamrequest/directories.go.
 package run
 
 import (
@@ -41,6 +41,13 @@ func (s *execution) freezeExecution(ctx context.Context, call toolapi.Call) (*re
 		return nil, outcome, err
 	}
 	metadata := op.Preparation()
+	if d := s.runner.Delegation; d != nil && d.Pending() {
+		if err := d.CheckParent(call, metadata); err != nil {
+			toolapi.Release(op)
+			outcome.Failure = faults.FailureOf(err)
+			return nil, outcome, err
+		}
+	}
 	outcome.Target = metadata.Target
 	return &readyExecution{call: call, operation: op, proposal: metadata}, outcome, nil
 }

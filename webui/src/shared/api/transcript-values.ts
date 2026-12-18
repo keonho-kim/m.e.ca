@@ -55,6 +55,9 @@ export function statistics(value: unknown) {
     'activeCalls',
     'pendingUsage',
     'firstOutputMillis',
+    'receivedBytes',
+    'modelWaitMillis',
+    'preparationMillis',
     'sessionUsage',
     'usage',
     'codeExecutions',
@@ -67,6 +70,9 @@ export function statistics(value: unknown) {
   integer(value.toolExecutions);
   integer(value.activeMillis);
   integer(value.firstOutputMillis);
+  integer(value.receivedBytes);
+  integer(value.modelWaitMillis);
+  integer(value.preparationMillis);
   nonnegative(value.tps);
   nonnegative(value.throughputTps);
   nonnegative(value.averageTps);

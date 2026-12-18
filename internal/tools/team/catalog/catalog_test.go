@@ -5,6 +5,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
@@ -39,6 +40,18 @@ func TestDiscussionAndContractArguments(t *testing.T) {
 	} {
 		if _, err := Parse(toolapi.Call{Name: "discuss", Arguments: []byte(arguments)}); err == nil {
 			t.Fatal("invalid discussion accepted:", arguments)
+		}
+	}
+}
+
+func TestTeamCorrectsAllArgumentsBeforeClaim(t *testing.T) {
+	_, err := Parse(toolapi.Call{Name: "set_work", Arguments: []byte(`{"summary":" ","paths":["ok",false],"domains":[{"domain":"ok"},{"work_ref":-1}],"depends_on":[1,0]}`)})
+	if err == nil {
+		t.Fatal("invalid claim accepted")
+	}
+	for _, path := range []string{"summary", "paths[2]", "domains[2].domain", "domains[2].work_ref", "depends_on[2]"} {
+		if !strings.Contains(err.Error(), path) {
+			t.Fatalf("missing %s in %v", path, err)
 		}
 	}
 }

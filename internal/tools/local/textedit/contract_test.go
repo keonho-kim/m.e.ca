@@ -5,6 +5,7 @@
 package textedit
 
 import (
+	"strings"
 	"testing"
 
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
@@ -13,11 +14,19 @@ import (
 func TestAmbiguousAndMissingSourceReturnSpecificFailures(t *testing.T) {
 	for _, tc := range []struct{ source, old, code string }{
 		{"aaaa", "aa", "ambiguous_text"},
+		{"a\nrepeat\nb\nrepeat", "repeat", "ambiguous_text"},
 		{"current", "previous", "text_not_found"},
+		{"one\ntwo\nthree", "two\nfour", "text_not_found"},
 	} {
 		after, _, err := Replace("/source", []byte(tc.source), tc.old, "new")
 		if err == nil || faults.FailureOf(err).Code != tc.code || after != nil {
 			t.Fatalf("%+v: result=%q err=%v", tc, after, err)
+		}
+		if tc.old == "two\nfour" && !strings.Contains(faults.FailureOf(err).Next, "line 2") {
+			t.Fatal(err)
+		}
+		if tc.old == "repeat" && !strings.Contains(err.Error(), "lines 2 and 4") {
+			t.Fatal(err)
 		}
 	}
 }

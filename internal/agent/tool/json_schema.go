@@ -49,7 +49,7 @@ func (p Parameter) jsonSchema() map[string]any {
 	case JSONObject:
 		value["type"] = "object"
 	case Integer:
-		value["type"], value["minimum"], value["maximum"] = "integer", 0, p.Max
+		value["type"], value["minimum"], value["maximum"] = "integer", p.Min, p.Max
 	case ObjectList:
 		value["type"], value["minItems"], value["maxItems"] = "array", p.MinimumItems(), p.Max
 		value["items"] = (Definition{Parameters: p.Fields}).JSONSchema()

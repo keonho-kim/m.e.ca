@@ -97,7 +97,9 @@ func TestCloudProviderStreamingAndSignedToolContinuation(t *testing.T) {
 			})
 			request := modelapi.Request{ModelID: "alias", MaxOutput: 128, Messages: []modelapi.Message{{Role: "system", Content: "policy"}, {Role: "user", Content: "read source"}}, Tools: []toolapi.Definition{{Name: "read_file", Description: "Read a file", Parameters: []toolapi.Parameter{{Name: "path", Kind: "string", Required: true}}}}}
 			var final modelapi.Event
+			var received int
 			err := client.Generate(ctx, request, func(event modelapi.Event) error {
+				received += event.ToolBytes
 				if event.Thinking == "internal" {
 					once.Do(func() { close(observed) })
 				}
@@ -111,6 +113,9 @@ func TestCloudProviderStreamingAndSignedToolContinuation(t *testing.T) {
 			})
 			if err != nil || len(final.Calls) != 1 || final.Calls[0].Name != "read_file" || len(final.ReasoningState) == 0 || final.Usage == nil || final.Usage.Input != 4 || final.Usage.Output != 2 {
 				t.Fatal("first cloud generation failed", final, err)
+			}
+			if kind == connection.OpenAI && received != len(`{"path":"source.txt"}`) {
+				t.Fatal("missing or duplicate tool progress", received)
 			}
 			call := final.Calls[0]
 			request.Messages = append(request.Messages, modelapi.Message{Role: "assistant", Calls: final.Calls, ReasoningState: final.ReasoningState, ProviderID: client.connection.ID, ModelID: "alias"}, modelapi.Message{Role: "tool", ToolCallID: call.ID, ToolName: call.Name, Content: "file output"})

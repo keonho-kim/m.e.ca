@@ -83,7 +83,7 @@ func (g *workTeamModel) Generate(ctx context.Context, request modelapi.Request, 
 			if err := wait(g.waiting); err != nil {
 				return err
 			}
-			name, args = "write_file", map[string]string{"reason": "Record team contribution", "path": "shared.txt", "content": "one implementation\n"}
+			name, args = "write_file", map[string]string{"path": "shared.txt", "content": "one implementation\n"}
 		case 2:
 			name, args = "finish_work", map[string]string{"status": "ready", "summary": "shared.txt is ready"}
 		}

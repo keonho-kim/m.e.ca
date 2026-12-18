@@ -12,7 +12,6 @@ import (
 
 	"github.com/keonho-kim/meca/internal/agent/work"
 	"github.com/keonho-kim/meca/internal/tui/markdown"
-	"github.com/keonho-kim/meca/internal/tui/textlayout"
 )
 
 // Preserve the user's terminal background and foreground. Glyphs carry the
@@ -132,6 +131,10 @@ func activityLabel(a Activity, row work.Assignment, fallback string) string {
 }
 func phaseLabel(a Activity, row work.Assignment, fallback string) string {
 	switch row.Phase {
+	case "quiet":
+		return a.Language.Text("Swarm quiet")
+	case "receiving":
+		return row.Tool + " · " + a.Language.Text("Swarm model")
 	case "model":
 		return a.Language.Text("Swarm model")
 	case "waiting":
@@ -228,10 +231,6 @@ func (h SwarmHUD) rosterCount() int {
 }
 
 func (h *SwarmHUD) drawRoster(screen tcell.Screen, width, y, count int, a Activity) int {
-	columns := 0
-	for _, row := range h.rows {
-		columns = max(columns, textlayout.Width(activityLabel(a, row, statusFor(row).key)))
-	}
 	b := &h.board
 	b.rosterEnd = y + count
 	b.rosterOverflow = max(0, h.rosterCount()-count)
@@ -241,7 +240,7 @@ func (h *SwarmHUD) drawRoster(screen tcell.Screen, width, y, count int, a Activi
 		first := max(0, selected-count)
 		for i := first; i < first+count; i++ {
 			row := h.rows[i]
-			h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, i+1 == selected)
+			h.drawSwarmRow(screen, a, y, width, boardEntry{slot: i, at: row.Time, row: row}, true, i+1 == selected)
 			y++
 		}
 		return y
@@ -270,7 +269,7 @@ func (h *SwarmHUD) drawRoster(screen tcell.Screen, width, y, count int, a Activi
 			skip--
 			continue
 		}
-		h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: row.Time, row: row}, true, false)
+		h.drawSwarmRow(screen, a, y, width, boardEntry{slot: i, at: row.Time, row: row}, true, false)
 		y++
 		count--
 	}

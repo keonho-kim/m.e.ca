@@ -6,6 +6,7 @@ package context
 
 import (
 	"bytes"
+	"encoding/json"
 
 	"slices"
 
@@ -86,12 +87,19 @@ func (p *Projection) appendHistory(input Input, messages []modelapi.Message, pre
 			remaining = count - 1
 		}
 		var entry projectedMessage
-		if i < common && previous[i].paired == paired {
+		if i < common && previous[i].paired == paired && !(i+1 == common && paired && len(message.Calls) > 0) {
 			entry = previous[i]
 		} else {
 			projected, err := conversationMessage(message, paired)
 			if err != nil {
 				return nil, 0, err
+			}
+			// A shortened call cannot reuse a continuation bound to original arguments.
+			if paired && len(message.Calls) == 1 && message.Calls[0].Name == "codemode" && input.Messages[i+1].CompactScript {
+				projected.ReasoningState = nil
+				projected.Reasoning = ""
+				projected.Calls = slices.Clone(message.Calls)
+				projected.Calls[0].Arguments = json.RawMessage(`{"code":"// Completed script omitted. See written_files in the result. Read current files before editing."}`)
 			}
 			projected.Images = slices.Clone(projected.Images)
 			for i := range projected.Images {
@@ -119,7 +127,7 @@ func (p *Projection) appendHistory(input Input, messages []modelapi.Message, pre
 }
 
 func sameMessage(a, b modelapi.Message) bool {
-	return samePublicSource(a, b) && sameImages(a.Images, b.Images) && a.ID == b.ID && a.Role == b.Role && a.Content == b.Content && a.TransientObservation == b.TransientObservation && a.Reasoning == b.Reasoning && a.Incomplete == b.Incomplete && a.ToolCallID == b.ToolCallID && a.ToolName == b.ToolName && a.ProviderID == b.ProviderID && a.ModelID == b.ModelID && bytes.Equal(a.ReasoningState, b.ReasoningState) && slices.EqualFunc(a.Calls, b.Calls, func(a, b toolapi.Call) bool {
+	return samePublicSource(a, b) && sameImages(a.Images, b.Images) && a.ID == b.ID && a.Role == b.Role && a.Content == b.Content && a.CompactScript == b.CompactScript && a.TransientObservation == b.TransientObservation && a.Reasoning == b.Reasoning && a.Incomplete == b.Incomplete && a.ToolCallID == b.ToolCallID && a.ToolName == b.ToolName && a.ProviderID == b.ProviderID && a.ModelID == b.ModelID && bytes.Equal(a.ReasoningState, b.ReasoningState) && slices.EqualFunc(a.Calls, b.Calls, func(a, b toolapi.Call) bool {
 		return a.ID == b.ID && a.Name == b.Name && bytes.Equal(a.Arguments, b.Arguments)
 	})
 }

@@ -8,7 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/keonho-kim/meca/internal/agent/record"
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
+	"github.com/keonho-kim/meca/internal/agent/work"
+	"github.com/keonho-kim/meca/internal/config/credentials"
 )
 
 type waitingCommandSource struct{ entered, release chan struct{} }
@@ -39,5 +42,37 @@ func TestCommandSourceReadDoesNotHoldRegistryLock(t *testing.T) {
 	<-done
 	if service.active != nil {
 		t.Fatal("removed source remained registered")
+	}
+}
+
+func TestTeamActivityAndRecovery(t *testing.T) {
+	s := &Service{assignments: []work.Assignment{{Status: "running"}}}
+	c := &coordinator{service: s}
+	c.base.Vault = &credentials.Vault{}
+	live := childActivity{owner: c}
+	live.observe(record.Event{Kind: "model_activity", Agent: "A", Activity: &record.ModelActivity{ReceivedBytes: 2048}})
+	live.observe(record.Event{Kind: "tool_started", Agent: "B", Call: &toolapi.Call{Name: "wait"}})
+	if row := s.Assignments()[0]; row.Phase != "receiving" || row.Tool != "2.0 KiB" {
+		t.Fatal(row)
+	}
+	c.checkSilence(time.Now().Add(time.Minute))
+	if s.Assignments()[0].Phase != "quiet" {
+		t.Fatal("quiet stream presented as active")
+	}
+	live.observe(record.Event{Kind: "model_activity", Agent: "A", Activity: &record.ModelActivity{ReceivedBytes: 4096}})
+	if s.Assignments()[0].Phase != "receiving" {
+		t.Fatal("stream did not resume")
+	}
+	live.observe(record.Event{Kind: "team_message", Agent: "A", Text: "Done"})
+	if row := s.Assignments()[0]; row.Tool != "wait" {
+		t.Fatal(row)
+	}
+
+	r := report{Status: "completed"}
+	for _, exit := range []int{1, 0} {
+		r.observe(record.Event{Kind: "tool_succeeded", Call: &toolapi.Call{Name: "execute_command"}, Operation: &toolapi.Operation{Process: &toolapi.ProcessOutcome{Status: "exited", ExitCode: exit}}}, c)
+	}
+	if r.Issues == nil || r.Issues.CommandExits != 1 || r.Issues.Last != "command exited 1" || r.Failure != nil {
+		t.Fatal(r.Issues)
 	}
 }

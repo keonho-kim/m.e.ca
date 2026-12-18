@@ -80,7 +80,7 @@ func writeParameterConstraints(out catalogWriter, p toolapi.Parameter) {
 	case toolapi.JSONObject:
 		fmt.Fprintf(out, "JSON object, max %d UTF-8 bytes", p.MaxBytes)
 	case toolapi.Integer:
-		fmt.Fprintf(out, "integer, 0..%d", p.Max)
+		fmt.Fprintf(out, "integer, %d..%d", p.Min, p.Max)
 	case toolapi.ObjectList, toolapi.TextList, toolapi.IntegerList:
 		fmt.Fprintf(out, "%d..%d items", p.MinimumItems(), p.Max)
 		if p.Kind == toolapi.TextList {

@@ -59,7 +59,12 @@ test('fixed notices reject free text and messages cannot masquerade as lifecycle
 test('history rejects hybrid rows, wrong numbers and incompatible terminal bodies', () => {
   const completion = {
     status: 'COMPLETED',
-    statistics: { elapsedMillis: '1000', usage: { input: '3', output: '4' } },
+    statistics: {
+      modelWaitMillis: '50',
+      preparationMillis: '120',
+      elapsedMillis: '1000',
+      usage: { input: '3', output: '4' },
+    },
   };
   const row = { sequence: '7', completion };
   const page = { through: '7', items: [row] };

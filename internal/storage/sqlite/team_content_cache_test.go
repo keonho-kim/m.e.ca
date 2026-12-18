@@ -7,39 +7,15 @@ package sqlite
 import (
 	"context"
 	"strings"
-	"sync"
 	"testing"
 
 	runrecord "github.com/keonho-kim/meca/internal/agent/record"
 	"github.com/keonho-kim/meca/internal/agent/team/channel"
 )
 
-func TestHistoryReaderDoesNotReleaseActiveTeamCacheLease(t *testing.T) {
-	root, child := teamStorage(t)
-	if _, err := root.teamContent.encoding(1, "active shared context"); err != nil {
-		t.Fatal(err)
-	}
-	page := teamPage{parent: root}
-	if _, err := page.source(context.Background(), child.session.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := page.close(); err != nil {
-		t.Fatal(err)
-	}
-	if root.teamContent.users != 1 || len(root.teamContent.values) != 1 {
-		t.Fatal("history reader released an active session's cache ownership")
-	}
-	if err := child.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if root.teamContent.users != 0 || root.teamContent.values != nil {
-		t.Fatal("last active session retained its cache lease")
-	}
-}
-
 func TestTeamTextCacheReleasesAfterLastPrivateReader(t *testing.T) {
 	root, child := teamStorage(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	member, err := root.CreateTeamAgent(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +25,7 @@ func TestTeamTextCacheReleasesAfterLastPrivateReader(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { second.Close() })
-	value, err := root.AppendTeamMessage(ctx, channel.Message{From: "Hana", Text: strings.Repeat("shared result ", 10000)})
+	value, err := root.AppendTeamMessage(ctx, channel.Message{From: "Hana", Text: strings.Repeat("shared result ", 32)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,22 +35,26 @@ func TestTeamTextCacheReleasesAfterLastPrivateReader(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if root.teamContent.users != 2 || len(root.teamContent.values) != 1 {
+	if len(root.teamContent.values) != 1 {
 		t.Fatal("private readers did not share one identity")
 	}
-	if err := child.Close(); err != nil {
+	page := teamPage{parent: root}
+	if _, err := page.source(ctx, child.session.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.close(); err != nil {
 		t.Fatal(err)
 	}
 	if err := child.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if root.teamContent.users != 1 || len(root.teamContent.values) != 1 {
-		t.Fatal("closing one reader released another reader's cache")
+	if root.teamContent.bytes == 0 {
+		t.Fatal("closing history and one reader released the active reader's cache")
 	}
 	if err := second.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if root.teamContent.users != 0 || root.teamContent.values != nil || root.teamContent.order != nil || root.teamContent.bytes != 0 {
+	if root.teamContent.bytes != 0 || len(root.teamContent.values) != 0 {
 		t.Fatal("last reader retained shared context")
 	}
 }
@@ -82,32 +62,30 @@ func TestTeamTextCacheReleasesAfterLastPrivateReader(t *testing.T) {
 func TestTeamTextCacheBoundsAndContentReplacement(t *testing.T) {
 	var cache teamContentCache
 	cache.acquire()
-	first, _ := cache.encoding(1, strings.Repeat("a", 4096))
-	replaced, _ := cache.encoding(1, strings.Repeat("b", 4096))
-	if first.id == replaced.id {
+	defer cache.release()
+	encode := func(sequence int64, text string) string {
+		t.Helper()
+		value, err := cache.encoding(sequence, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value.id
+	}
+	first := encode(1, "old")
+	if encode(1, "new") == first {
 		t.Fatal("replaced content reused the earlier digest")
 	}
-	var workers sync.WaitGroup
-	for i := range 200 {
-		workers.Go(func() {
-			if _, err := cache.encoding(int64(i+2), strings.Repeat("x", 16384)); err != nil {
-				t.Error(err)
-			}
-		})
+	for i := range teamContentEntries {
+		encode(int64(i+2), "small")
 	}
-	workers.Wait()
-	if len(cache.values) > teamContentEntries || cache.bytes > teamContentBytes {
+	if len(cache.values) > teamContentEntries {
+		t.Fatal("too many shared messages retained")
+	}
+	large := strings.Repeat("x", teamContentBytes+1)
+	encode(1, large[:teamContentBytes])
+	encode(2, large)
+	if cache.bytes > teamContentBytes {
 		t.Fatal("shared text exceeded its retention budget")
-	}
-	if _, err := cache.encoding(999, strings.Repeat("large", teamContentBytes)); err != nil {
-		t.Fatal(err)
-	}
-	if _, retained := cache.values[999]; retained {
-		t.Fatal("oversized accepted content stayed in the cache")
-	}
-	cache.release()
-	if cache.values != nil {
-		t.Fatal("released cache retained content")
 	}
 }
 

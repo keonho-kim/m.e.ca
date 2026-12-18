@@ -14,6 +14,9 @@ import (
 )
 
 type Statistics struct {
+	ReceivedBytes     int64                `json:"-"`
+	ModelWaitMillis   int64                `json:"model_wait_millis,omitempty"`
+	PreparationMillis int64                `json:"preparation_millis,omitempty"`
 	ThroughputTPS     *float64             `json:"throughput_tps,omitempty"`
 	AverageTPS        *float64             `json:"-"`
 	ActiveCalls       int                  `json:"-"`
@@ -63,7 +66,7 @@ func (s Statistics) check() error {
 	if rate := s.ThroughputTPS; rate != nil && (s.Usage == nil || *rate < 0 || math.IsNaN(*rate) || math.IsInf(*rate, 0)) {
 		return faults.Errorf(diagcatalog.RecordInvalidRequestMeasurementDuration)
 	}
-	if invalidFirst || invalidSpeed || s.ActiveMillis < 0 || s.ActiveMillis > s.ElapsedMillis ||
+	if s.ModelWaitMillis < 0 || s.PreparationMillis < 0 || invalidFirst || invalidSpeed || s.ActiveMillis < 0 || s.ActiveMillis > s.ElapsedMillis ||
 		s.CodeExecutions < 0 || s.ToolExecutions < 0 || s.ElapsedMillis < 0 || s.GenerationMillis < 0 ||
 		!s.Concurrent && s.GenerationMillis > s.ElapsedMillis {
 		return faults.Errorf(diagcatalog.RecordInvalidRequestMeasurementDuration)

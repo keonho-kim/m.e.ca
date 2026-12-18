@@ -1,7 +1,7 @@
 // Purpose: Own child lifetimes, resource leases and reports.
-// Pattern: Request-scoped execution with ordered results.
+// Pattern: Immediate batch admission and isolated child execution.
 // Usage: Only the Swarm parent exposes batch.Execute.
-// Related: internal/commands/teamrequest/schedule.go, cmd/meca/team.go.
+// Related: internal/commands/teamrequest/scheduler.go, internal/commands/teamrequest/schedule.go, cmd/meca/team.go.
 package teamrequest
 
 import (
@@ -27,15 +27,17 @@ type Worker struct {
 }
 
 type report struct {
-	Task      int      `json:"task"`
-	Session   string   `json:"session"`
-	Mode      string   `json:"mode"`
-	Status    string   `json:"status"`
-	Report    string   `json:"report"`
-	Failure   *failure `json:"failure,omitempty"`
-	Warning   string   `json:"warning,omitempty"`
+	Task    int      `json:"task"`
+	Session string   `json:"session"`
+	Mode    string   `json:"mode"`
+	Status  string   `json:"status"`
+	Report  string   `json:"report"`
+	Failure *failure `json:"failure,omitempty"`
+	Warning string   `json:"warning,omitempty"`
+	Issues  *issues  `json:"issues,omitempty"`
+
 	evidence  failure
-	paths     []string
+	Paths     []string `json:"changed_files,omitempty"`
 	seenPaths map[string]bool
 }
 
@@ -45,16 +47,29 @@ func (b *batch) Execute(ctx context.Context) (tool.Result, error) {
 	}
 	// Native calls run serially. Reject a stale operation even if it was prepared twice.
 	c := b.owner
-	if b.round != c.submitted || len(b.Tasks) > c.free() {
+	c.mu.Lock()
+	stale := b.round != c.submitted || len(b.Tasks) > c.free()
+	c.mu.Unlock()
+	if stale {
 		return tool.Result{}, fault.New(diag.FailedPrecondition, diag.SwarmBusy)
 	}
-	shareSkillPreview(ctx, &c.base)
+	if b.workspace != nil {
+		if err := b.prepareDirectories(ctx); err != nil {
+			return tool.Result{}, err
+		}
+	}
+	c.mu.Lock()
 	if c.done == nil {
-		c.done = make(chan completion, c.base.Config.SwarmConcurrency)
+		shareSkillPreview(ctx, &c.base)
+		c.start(ctx)
 	}
 	c.submitted += len(b.Tasks)
 	b.publishBatch()
-	return c.collect(ctx, -1)
+	c.schedule(ctx)
+	signal(c.admitted)
+	reports := c.takeReports()
+	c.mu.Unlock()
+	return encodeReports(reports)
 }
 
 func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, i int, t assignment, out *report) (err error) {
@@ -63,6 +78,11 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 	}
 	ctx, release := workspacegate.Fork(ctx, &c.gate)
 	defer release()
+	if t.Mode == "single" && t.Directory != "" {
+		var closeFiles func()
+		ctx, closeFiles = workspacegate.BindDirectory(ctx, t.Directory)
+		defer closeFiles()
+	}
 	o.Delegated = true
 	w, err := c.service.Spawn(ctx, t.Session, t.Mode)
 	if err != nil {
@@ -82,11 +102,17 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 	out.Session = w.Session.ID
 	ctx = host.PeerScope(ctx, w.Session.ID, w.Session.ID)
 	o.Session, o.Store, o.Text = w.Session, w.Store, t.Objective
+	if t.Directory != "" {
+		o.Session.ProjectRoot = t.Directory
+		o.WorkDirectory = t.Directory
+		o.Text = "Your working directory is already the assigned scope. Use paths relative to it (e.g. file.txt, not scope/file.txt). Leave outside changes to the parent.\n" + o.Text
+	}
 	o.Images, o.PollSteering, o.SteeringReady = nil, nil, nil
-	o.ModelWaiting = func() { c.phase(i, "waiting", "", "") }
+	live := childActivity{owner: c, slot: i}
+	o.ModelWaiting = func() { live.waiting() }
 	emit := func(e record.Event) error {
 		out.observe(e, c)
-		c.observe(i, e)
+		live.observe(e)
 		return ctx.Err()
 	}
 	var text string
@@ -97,7 +123,7 @@ func (c *coordinator) executeChild(ctx context.Context, o agentrequest.Options, 
 		})
 		text, status, err = res.Text, res.Status, cause
 	} else {
-		local, cause := w.Service.NewTools(LocalOptions{Host: o.Host, Skills: o.Skills, Images: make(chan struct{}, 1)})
+		local, cause := w.Service.NewTools(LocalOptions{Directory: t.Directory, Host: o.Host, Skills: o.Skills, Images: make(chan struct{}, 1)})
 		if cause != nil {
 			return cause
 		}

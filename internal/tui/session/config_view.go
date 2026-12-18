@@ -62,6 +62,7 @@ func (a *app) configLines(info *configDetails) []string {
 		fmt.Sprintf("Tokens   %d  ·  %d in  ·  %d out", tokens.Input+tokens.Output, tokens.Input, tokens.Output),
 		fmt.Sprintf("Cache    %d read  ·  %d written", tokens.CacheRead, tokens.CacheWrite),
 		rate,
+		fmt.Sprintf("%s %d ms  ·  %s %d ms", a.language.Text("Model queue"), stats.ModelWaitMillis, a.language.Text("Request prep"), stats.PreparationMillis),
 		a.language.Text("Throughput") + "  " + showRate(stats.ThroughputTPS) + " tok/s",
 		a.language.Text("Session TPS") + "  " + showRate(tokens.SessionTPS()),
 		fmt.Sprintf("%s  %d  ·  %s %d", a.language.Text("Active calls"), stats.ActiveCalls, a.language.Text("Pending usage"), stats.PendingUsage),

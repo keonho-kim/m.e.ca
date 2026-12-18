@@ -32,7 +32,7 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	}
 	defer func() { resultErr = errors.Join(resultErr, child.Close()) }()
 
-	local, err := r.service.NewTools(LocalOptions{Host: r.options.Host, Skills: r.options.Skills, Images: r.images})
+	local, err := r.service.NewTools(LocalOptions{Directory: r.options.WorkDirectory, Host: r.options.Host, Skills: r.options.Skills, Images: r.images})
 	if err != nil {
 		return result, err
 	}
@@ -50,6 +50,7 @@ func (r *request) execute(ctx context.Context, member identity.Member, input str
 	own := r.options
 	own.Meter = r.options.Meter.Child()
 	own.Session, own.Store, own.Tools, own.Text = child.Session, child.Store, tools, input
+	own.Session.ProjectRoot = r.options.Session.ProjectRoot
 	own.Images = nil // Public room owns user attachments; private journals retain its source.
 	own.Skills = local.Skills()
 	own.PollSteering, own.SteeringReady = nil, peer.Notifications()

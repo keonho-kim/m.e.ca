@@ -18,9 +18,9 @@ func buildDefinitions() []toolapi.Definition {
 	text := func(name, description string, required bool) toolapi.Parameter {
 		return toolapi.Parameter{Name: name, Description: description, Kind: toolapi.Text, Required: required, MaxBytes: 64 * 1024 * 1024}
 	}
-	reply := toolapi.Parameter{Name: "reply_to", Description: "Optional public sequence to reply to or follow up, including your earlier note. Links context, not permission or assignment.", Kind: toolapi.Integer, Max: 1<<53 - 1}
+	reply := toolapi.Parameter{Name: "reply_to", Description: "Optional public sequence to reply to or follow up, including your earlier note. Links context, not permission or assignment.", Kind: toolapi.Integer, Min: 1, Max: 1<<53 - 1}
 	domain := toolapi.Parameter{Name: "domain", Description: "Stable shared key for the independent work domain, such as api-compatibility. Reuse the same key for the same work.", Kind: toolapi.SingleLineText, Required: true, Max: source.MaxWorkDomainCharacters}
-	workRef := toolapi.Parameter{Name: "work_ref", Description: "Optional sequence of the public proposal from tools.discuss for this exact work. Reuse it across invitations and declarations even if the labels differ.", Kind: toolapi.Integer, Max: source.MaxWorkRef}
+	workRef := toolapi.Parameter{Name: "work_ref", Description: "Optional sequence of the public proposal from tools.discuss for this exact work. Reuse it across invitations and declarations even if the labels differ.", Kind: toolapi.Integer, Min: 1, Max: source.MaxWorkRef}
 	return []toolapi.Definition{
 		{
 			Name: "add_team_member",
@@ -57,7 +57,7 @@ func buildDefinitions() []toolapi.Definition {
 			text("summary", "Optional handoff details.", false),
 		}},
 		{Name: "wait", Description: "Wait alone on a peer input by path, member or work number. Pick exactly one. Pending work ends the script and resumes the model on readiness, failure or user input.", ArgumentType: `{path:string;member?:never;work_ref?:never}|{member:string;path?:never;work_ref?:never}|{work_ref:number;member?:never;path?:never}`, Parameters: []toolapi.Parameter{
-			{Name: "work_ref", Kind: toolapi.Integer, Max: source.MaxWorkRef, Description: "Work sequence from the overview."},
+			{Name: "work_ref", Kind: toolapi.Integer, Min: 1, Max: source.MaxWorkRef, Description: "Work sequence from the overview."},
 			{Name: "path", Kind: toolapi.LiteralPath, MaxBytes: 4096, Description: "Path owned by a teammate."},
 			text("member", "Name of the producer.", false),
 		}},

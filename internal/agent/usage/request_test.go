@@ -17,14 +17,23 @@ func TestParallelWorkSharesTimeAndPreservesChildBalances(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		root := New(time.Now())
 		team := root.Child()
+		team.AddTiming(2*time.Second, 300*time.Millisecond)
 		first := team.Child().Begin()
 		time.Sleep(time.Second)
 		second := root.Child().Begin()
 		speed := record.ModelActivity{FirstOutput: time.Now(), Speed: record.OutputSpeed{Throughput: record.Throughput{Output: 10, Duration: time.Second}}}
+		speed.ReceivedBytes = 100
 		first.Observe(&model.TokenUsage{Input: 20, Output: 3}, speed)
 		first.Observe(&model.TokenUsage{Input: 20, Output: 30, Cost: new(0.01)}, speed)
 		second.Observe(&model.TokenUsage{Input: 10, Output: 20}, speed)
 		live := root.Snapshot(false)
+		if live.ModelWaitMillis != 2000 || live.PreparationMillis != 300 || live.ReceivedBytes != 0 {
+			t.Fatal(live)
+		}
+		first.Observe(nil, record.ModelActivity{ReceivedBytes: 256})
+		if first.owner.Snapshot(false).ReceivedBytes != 256 {
+			t.Fatal("live output missing")
+		}
 		if live.TPS == nil || *live.TPS != 10 || live.ThroughputTPS == nil || *live.ThroughputTPS != 20 || live.ActiveCalls != 2 || live.Usage.Output != 50 {
 			t.Fatal(live)
 		}

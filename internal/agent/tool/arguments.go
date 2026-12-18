@@ -1,7 +1,7 @@
 // Purpose: Decode and validate complete native tool argument objects against the declared parameter contract.
 // Pattern: Pure parsing at the tool trust boundary.
 // Usage: Runtime candidates and local execution validate the same schema before I/O.
-// Related: internal/agent/tool/schema.go, internal/agent/tool/call.go, internal/tools/local/catalog/arguments.go.
+// Related: internal/agent/tool/schema.go, internal/agent/tool/argument_error.go, internal/agent/tool/call.go.
 package tool
 
 import (
@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
-	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -21,97 +20,97 @@ import (
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
 )
 
-// ArgumentError identifies a declared field that needs correction.
-type ArgumentError struct {
-	Name, Expected, Actual string
-	cause                  error
-}
-
-func (e *ArgumentError) Error() string { return e.cause.Error() }
-func (e *ArgumentError) Unwrap() error { return e.cause }
-
-// Describe rejected data without returning field values or echoing credentials.
-func invalidField(p Parameter, raw []byte, cause error) *ArgumentError {
-	var inner *ArgumentError
-	if errors.As(cause, &inner) {
-		return &ArgumentError{Name: p.Name + "." + inner.Name, Expected: inner.Expected, Actual: inner.Actual, cause: cause}
-	}
-	e := &ArgumentError{Name: p.Name, Expected: string(p.Kind), Actual: "missing", cause: cause}
-	switch p.Kind {
-	case Text, LiteralPath, SingleLineText:
-		e.Expected = "string"
-		if !p.AllowEmpty {
-			e.Expected = "nonblank string"
-		}
-		if p.Kind == SingleLineText {
-			e.Expected += fmt.Sprintf(", single line, max %d characters", p.Max)
-		} else if p.MaxBytes < MaxArgumentsBytes {
-			e.Expected += fmt.Sprintf(", max %d UTF-8 bytes", p.MaxBytes)
-		}
-	case ObjectList, TextList, IntegerList:
-		e.Expected = fmt.Sprintf("%s, %d..%d items", p.Kind, p.MinimumItems(), p.Max)
-	case Integer:
-		e.Expected = fmt.Sprintf("integer, 0..%d", p.Max)
-	}
-	if len(p.Values) > 0 {
-		e.Expected = strings.Join(p.Values, " | ")
-	}
-	if len(raw) > 0 {
-		e.Actual = jsontext.Value(raw).Kind().String()
-	}
-	return e
-}
-
 // Values contains only declared fields, decoded once and owned by the caller.
 type Values map[string]any
 
 func ValidateArguments(definition Definition, body json.RawMessage) (Values, error) {
-	return decodeObject(&definition, body)
+	return ValidateRelated(definition, body, nil)
 }
 
-func decodeObject(definition *Definition, body json.RawMessage) (Values, error) {
+// ValidateRelated adds cross-field checks to the same response. Invalid fields
+// are present with nil values. No partial arguments escape to execution.
+func ValidateRelated(definition Definition, body json.RawMessage, check func(Values) ArgumentError) (Values, error) {
+	return decodeObject(&definition, body, check)
+}
+
+func decodeObject(definition *Definition, body json.RawMessage, check func(Values) ArgumentError) (Values, error) {
 	if len(body) > MaxArgumentsBytes || !utf8.Valid(body) {
 		return nil, faults.Errorf(diagcatalog.ToolInvalidOrOversizedArguments)
 	}
-	// A bytes.Buffer lets jsontext scan the supplied slice without growing
-	// a second input buffer. Never keep a read view past the next token.
-	decoder := jsontext.NewDecoder(bytes.NewBuffer(body), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
+	var issues ArgumentError
+	values, err := issues.object(definition, body)
+	if err != nil {
+		return nil, err
+	}
+	if check != nil {
+		related := check(values)
+		for _, issue := range related.Issues {
+			issues.Add(issue.Field, issue.Expected, issue.Actual)
+		}
+		issues.Truncated = issues.Truncated || related.Truncated
+	}
+	if err := issues.Err(); err != nil {
+		return nil, err
+	}
+	return values, nil
+}
+
+// ReadValue borrows the original buffer. Never retain it past the next token.
+func argumentDecoder(body []byte) *jsontext.Decoder {
+	return jsontext.NewDecoder(bytes.NewBuffer(body), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
+}
+
+func (e *ArgumentError) object(def *Definition, body []byte) (Values, error) {
+	decoder := argumentDecoder(body)
 	if token, err := decoder.ReadToken(); err != nil || token.Kind() != '{' {
 		return nil, faults.Errorf(diagcatalog.ToolArgumentsMustBeAJSONObject)
 	}
 	fields := make(Values)
 	for decoder.PeekKind() != '}' {
 		token, err := decoder.ReadToken()
-		if err != nil {
-			return nil, err
-		}
-		if token.Kind() != '"' {
+		if err != nil || token.Kind() != '"' {
 			return nil, faults.Errorf(diagcatalog.ToolInvalidArgumentKey)
 		}
 		key := token.String()
 		if _, ok := fields[key]; ok {
-			return nil, faults.Errorf(diagcatalog.ToolDuplicateArgument, key)
+			return nil, faults.Errorf(diagcatalog.ToolDuplicateArgument, safeKey(key))
 		}
-		if definition == nil {
+		if def == nil {
 			if err := decoder.SkipValue(); err != nil {
 				return nil, err
 			}
 			fields[key] = nil
 			continue
 		}
-		i := slices.IndexFunc(definition.Parameters, func(p Parameter) bool { return p.Name == key })
+		i := slices.IndexFunc(def.Parameters, func(p Parameter) bool { return p.Name == key })
 		if i < 0 {
-			return nil, &ArgumentError{Name: key, Expected: "omit undeclared field", Actual: "present", cause: faults.Errorf(diagcatalog.ToolUnexpectedArgument, definition.Name, key)}
+			if err := decoder.SkipValue(); err != nil {
+				return nil, err
+			}
+			e.Add(safeKey(key), "declared fields only", "unexpected field")
+			if e.Truncated {
+				return nil, e.Err()
+			}
+			continue
 		}
 		raw, err := decoder.ReadValue()
 		if err != nil {
 			return nil, err
 		}
-		value, err := validateValue(definition.Parameters[i], json.RawMessage(raw))
-		if err != nil {
-			return nil, invalidField(definition.Parameters[i], raw, err)
+		p := def.Parameters[i]
+		// Keep even invalid fields present so they are not also reported missing.
+		if p.Kind == ObjectList || p.Kind == TextList || p.Kind == IntegerList {
+			fields[key], err = e.list(p, raw)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			v, actual := scalar(p, raw)
+			if actual != "" {
+				e.Add(key, p.Expected(), actual)
+			}
+			fields[key] = v
 		}
-		fields[key] = value
 	}
 	if _, err := decoder.ReadToken(); err != nil {
 		return nil, err
@@ -119,108 +118,158 @@ func decodeObject(definition *Definition, body json.RawMessage) (Values, error) 
 	if _, err := decoder.ReadToken(); err != io.EOF {
 		return nil, faults.Errorf(diagcatalog.ToolTrailingToolArguments)
 	}
-	if definition == nil {
-		return fields, nil
-	}
-	for _, p := range definition.Parameters {
-		if _, ok := fields[p.Name]; !ok && p.Required {
-			return nil, invalidField(p, nil, faults.Errorf(diagcatalog.ToolMissingArgument, p.Name))
+	if def != nil {
+		for _, p := range def.Parameters {
+			if _, ok := fields[p.Name]; !ok && p.Required {
+				e.Add(p.Name, p.Expected(), "missing")
+			}
 		}
 	}
 	return fields, nil
 }
 
-func validateValue(p Parameter, value json.RawMessage) (any, error) {
-	if string(value) == "null" {
-		return nil, faults.Errorf(diagcatalog.ToolCannotBeNull, p.Name)
+func safeKey(key string) string {
+	if key == "" || len(key) > 128 || strings.ContainsAny(key, "\r\n\x00") {
+		return "<unknown field>"
 	}
-	if p.Kind == JSONObject {
-		if len(value) == 0 || value[0] != '{' || len(value) > p.MaxBytes || !jsontext.Value(value).IsValid() {
-			return nil, faults.Errorf(diagcatalog.ToolInvalidOrOversizedArguments)
-		}
-		return json.RawMessage(bytes.Clone(value)), nil
+	return key
+}
+
+func (e *ArgumentError) list(p Parameter, raw jsontext.Value) (any, error) {
+	if raw.Kind() != '[' {
+		e.Add(p.Name, p.Expected(), inputKind(raw))
+		return nil, nil
 	}
-	if p.Kind == Integer {
-		var number int
-		if json.Unmarshal(value, &number) != nil || number < 0 || number > p.Max {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresAnIntegerFromTo, p.Name, p.Max)
-		}
-		return number, nil
+	d := argumentDecoder(raw)
+	if _, err := d.ReadToken(); err != nil {
+		return nil, err
 	}
-	if p.Kind == IntegerList {
-		var list []int64
-		if err := json.Unmarshal(value, &list); err != nil || len(list) < p.MinimumItems() || len(list) > p.Max {
-			return nil, faults.Errorf(diagcatalog.ToolInvalidReferences, p.Name, p.Max)
+	var objects []Values
+	texts := []string{}
+	numbers := []int64{}
+	n := 0
+	for d.PeekKind() != ']' {
+		if n >= p.Max {
+			e.Add(p.Name, p.Expected(), "too many items")
+			return nil, nil
 		}
-		for _, n := range list {
-			if n < 1 || n > 1<<53-1 {
-				return nil, faults.Errorf(diagcatalog.ToolInvalidReferences, p.Name, p.Max)
+		item, err := d.ReadValue()
+		if err != nil {
+			return nil, err
+		}
+		switch p.Kind {
+		case ObjectList:
+			if item.Kind() != '{' {
+				e.Add(ItemField(p.Name, n), "object", inputKind(item))
+				objects = append(objects, nil)
+				break
 			}
-		}
-		return list, nil
-	}
-	if p.Kind == ObjectList {
-		decoder := jsontext.NewDecoder(bytes.NewBuffer(value), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
-		minimum := p.MinimumItems()
-		if v, err := decoder.ReadToken(); err != nil || v.Kind() != '[' {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresToObjects, p.Name, minimum, p.Max)
-		}
-		var items []Values
-		for decoder.PeekKind() != ']' {
-			raw, err := decoder.ReadValue()
-			if err != nil || len(items) >= p.Max {
-				return nil, faults.Errorf(diagcatalog.ToolRequiresToObjects, p.Name, minimum, p.Max)
-			}
-			item, err := ValidateArguments(Definition{Name: p.Name, Parameters: p.Fields}, json.RawMessage(raw))
+			start := len(e.Issues)
+			fields, err := e.object(&Definition{Parameters: p.Fields}, item)
 			if err != nil {
-				return nil, faults.Errorf(diagcatalog.ToolWrappedCause, p.Name, len(items), err)
+				return nil, err
 			}
-			items = append(items, item)
+			if start < len(e.Issues) {
+				prefix := ItemField(p.Name, n) + "."
+				for i := start; i < len(e.Issues); i++ {
+					e.Issues[i].Field = prefix + e.Issues[i].Field
+				}
+			}
+			objects = append(objects, fields)
+		case TextList:
+			param := Parameter{Kind: Text, MaxBytes: p.MaxBytes}
+			value, actual := scalar(param, item)
+			if actual != "" {
+				e.Add(ItemField(p.Name, n), param.Expected(), actual)
+			} else {
+				texts = append(texts, value.(string))
+			}
+		case IntegerList:
+			var v int64
+			if item.Kind() != '0' || json.Unmarshal(item, &v) != nil {
+				e.Add(ItemField(p.Name, n), "positive integer", inputKind(item))
+			} else if v < 1 || v > 1<<53-1 {
+				e.Add(ItemField(p.Name, n), "integer 1..9007199254740991", "out of range")
+			} else {
+				numbers = append(numbers, v)
+			}
 		}
-		if len(items) < minimum {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresToObjects, p.Name, minimum, p.Max)
+		n++
+		if e.Truncated {
+			return nil, e.Err()
 		}
-		return items, nil
 	}
-	if p.Kind == TextList {
-		var values []string
-		if err := json.Unmarshal(value, &values); err != nil || len(values) < p.MinimumItems() || len(values) > p.Max {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresABoundedStringArray, p.Name)
+	if n < p.MinimumItems() {
+		e.Add(p.Name, p.Expected(), fmt.Sprintf("%d items", n))
+	}
+	switch p.Kind {
+	case TextList:
+		return texts, nil
+	case IntegerList:
+		return numbers, nil
+	default:
+		return objects, nil
+	}
+}
+
+func inputKind(raw jsontext.Value) string {
+	if k := raw.Kind(); k == 't' || k == 'f' {
+		return "boolean"
+	}
+	return raw.Kind().String()
+}
+
+// The second result describes a rejected input without exposing the value.
+func scalar(p Parameter, raw jsontext.Value) (any, string) {
+	switch p.Kind {
+	case JSONObject:
+		if raw.Kind() != '{' {
+			return nil, inputKind(raw)
 		}
-		for _, text := range values {
-			if strings.TrimSpace(text) == "" || len(text) > p.MaxBytes || strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
-				return nil, faults.Errorf(diagcatalog.ToolInvalidItem, p.Name)
-			}
+		if len(raw) > p.MaxBytes {
+			return nil, fmt.Sprintf("%d bytes", len(raw))
 		}
-		return values, nil
+		if !raw.IsValid() {
+			return nil, "invalid object"
+		}
+		return json.RawMessage(bytes.Clone(raw)), ""
+	case Integer:
+		var n int
+		if raw.Kind() != '0' || json.Unmarshal(raw, &n) != nil {
+			return nil, inputKind(raw)
+		}
+		if n < p.Min || n > p.Max {
+			return nil, "out of range"
+		}
+		return n, ""
+	case Text, LiteralPath, SingleLineText:
+		if raw.Kind() != '"' {
+			return nil, inputKind(raw)
+		}
+	default:
+		return nil, "unsupported parameter"
 	}
 	var text string
 	if p.Kind == SingleLineText {
-		// A supplementary code point can occupy two escaped UTF-16 code units.
-		if len(value) > 2+12*p.Max || jsonv2.Unmarshal(value, &text) != nil || !validShortLine(text, p.Max, p.AllowEmpty) {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresShortLine, p.Name, p.Max)
+		if len(raw) > 2+12*p.Max || jsonv2.Unmarshal(raw, &text) != nil || !validShortLine(text, p.Max, p.AllowEmpty) {
+			return nil, "invalid single line"
 		}
-	} else {
-		if err := json.Unmarshal(value, &text); err != nil || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresAValidString, p.Name)
-		}
-		if len(text) > p.MaxBytes || !p.AllowEmpty && strings.TrimSpace(text) == "" {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresTextWithinBytes, p.Name, p.MaxBytes)
-		}
+	} else if err := json.Unmarshal(raw, &text); err != nil || strings.ContainsRune(text, 0) {
+		return nil, "invalid string"
 	}
 	if len(p.Values) > 0 && !slices.Contains(p.Values, text) {
-		return nil, faults.Errorf(diagcatalog.ToolMustBeOneOf, p.Name, strings.Join(p.Values, ", "))
+		return nil, "unsupported choice"
 	}
-	switch p.Kind {
-	case Text, SingleLineText:
-	case LiteralPath:
-		if strings.ContainsAny(text, "\r\n") {
-			return nil, faults.Errorf(diagcatalog.ToolRequiresOneLiteralPathWithoutLineBreaks, p.Name)
-		}
-	default:
-		return nil, faults.Errorf(diagcatalog.ToolUnsupportedParameterKind)
+	if p.Kind != SingleLineText && len(text) > p.MaxBytes {
+		return nil, fmt.Sprintf("%d UTF-8 bytes", len(text))
 	}
-	return text, nil
+	if !p.AllowEmpty && strings.TrimSpace(text) == "" {
+		return nil, "blank string"
+	}
+	if p.Kind == LiteralPath && strings.ContainsAny(text, "\r\n") {
+		return nil, "line breaks"
+	}
+	return text, ""
 }
 
 func validShortLine(text string, maxCharacters int, allowEmpty bool) bool {

@@ -22,8 +22,8 @@ func (s *Service) emit(r *request, value record.Event) {
 		return
 	}
 	if value.Kind == "model_activity" {
-		if value.Activity != nil && value.Activity.FirstOutput.IsZero() {
-			s.progress(r, eventKind("usage_progress"), true)
+		if value.Activity != nil && (value.Activity.FirstOutput.IsZero() || value.Activity.ReceivedBytes > 0) {
+			s.progress(r, eventKind("usage_progress"), value.Activity.FirstOutput.IsZero())
 		}
 		return
 	}

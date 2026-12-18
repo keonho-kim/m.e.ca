@@ -21,6 +21,7 @@ import (
 	"github.com/keonho-kim/meca/internal/storage/sqlite"
 	"github.com/keonho-kim/meca/internal/tools/browser"
 	"github.com/keonho-kim/meca/internal/tools/local"
+	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	"github.com/keonho-kim/meca/internal/tools/routing"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
 )
@@ -28,6 +29,8 @@ import (
 func teamService(root *sqlite.Store, home, state string, vault *credentials.Vault, web *browser.Engine, executionHost *host.Registry, connections *mcp.Runtime) *teamrequest.Service {
 	return &teamrequest.Service{
 		Repository: root,
+		Workspace:  func() (*filesystem.Boundary, error) { return filesystem.New(root.Session().ProjectRoot, home, state) },
+		LoadSwarm:  func() (prompt.Templates, error) { return prompts.LoadProfile(state, prompt.Swarm) },
 		Spawn: func(ctx context.Context, id, mode string) (teamrequest.Worker, error) {
 			child, lease, generation, err := root.OpenSwarmChild(ctx, id, mode)
 			if err != nil {
@@ -60,7 +63,11 @@ func teamService(root *sqlite.Store, home, state string, vault *credentials.Vaul
 			return teamrequest.Child{Store: store, Session: store.Session(), Close: func() error { return errors.Join(store.Close(), lease.Close()) }}, nil
 		},
 		NewTools: func(options teamrequest.LocalOptions) (teamtools.Local, error) {
-			executor, err := local.NewExecutor(root.Session().ProjectRoot, home, state, vault.Redact, local.Options{MCP: connections, Browser: web, Skills: options.Skills, Images: options.Images, RedactRange: vault.RedactRange, RedactionVersion: vault.RedactionVersion, NewChunkMask: vault.NewChunkMask})
+			project := root.Session().ProjectRoot
+			if options.Directory != "" {
+				project = options.Directory
+			}
+			executor, err := local.NewExecutor(project, home, state, vault.Redact, local.Options{Scoped: options.Directory != "", MCP: connections, Browser: web, Skills: options.Skills, Images: options.Images, RedactRange: vault.RedactRange, RedactionVersion: vault.RedactionVersion, NewChunkMask: vault.NewChunkMask})
 			if err != nil {
 				return nil, err
 			}

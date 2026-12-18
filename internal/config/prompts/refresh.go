@@ -21,7 +21,7 @@ func Refresh(root *os.Root) (err error) {
 	if err := prepareDirectory(root); err != nil {
 		return err
 	}
-	for _, profile := range []prompt.Profile{prompt.Single, prompt.Team} {
+	for _, profile := range prompt.Profiles() {
 		if err := refreshProfile(root, profile); err != nil {
 			return err
 		}

@@ -1,12 +1,13 @@
 // Purpose: Yield completed assignments to the parent and block without consuming inference slots.
 // Pattern: Request-owned event loop.
-// Usage: Native delegation, explicit waiting and implicit waits on progress share collect.
+// Usage: Wait, stop and parent progress consume reports retained by the scheduler.
 // Related: internal/commands/teamrequest/schedule.go, internal/agent/run/delegate.go.
 package teamrequest
 
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/keonho-kim/meca/internal/agent/tool"
@@ -27,8 +28,12 @@ func (c *coordinator) control(call tool.Call) (tool.Execution, error) {
 		if err := json.Unmarshal(call.Arguments, &args); err != nil {
 			return nil, err
 		}
-		if args.Task < 1 || args.Task > len(c.jobs) || !c.jobs[args.Task-1].active() {
-			return nil, fault.Errorf(diag.SwarmPending)
+		if args.Task < 1 || args.Task > len(c.jobs) {
+			return nil, fault.New(diag.InvalidArgument, diag.SwarmPending)
+		}
+		// A child may finish while the parent is generating this stop call.
+		if !c.jobs[args.Task-1].active() && !slices.ContainsFunc(c.completed, func(r report) bool { return r.Task == args.Task }) {
+			return nil, fault.New(diag.InvalidArgument, diag.SwarmPending)
 		}
 		op.target = args.Task - 1
 	}
@@ -47,62 +52,70 @@ func (c *coordinator) Await(ctx context.Context) (string, error) {
 }
 
 func (c *coordinator) collect(ctx context.Context, stop int) (tool.Result, error) {
-	reports := make([]report, 0, c.pending)
-	if stop >= 0 {
-		j := &c.jobs[stop]
-		if j.cancel != nil {
-			j.cancel()
-		} else {
-			reports = append(reports, c.finish(stop, report{Task: stop + 1, Mode: j.mode, Status: "cancelled"}))
-		}
-	}
+	var flush <-chan time.Time
 	steering := c.base.SteeringReady
-	var flush, recheck <-chan time.Time
-	for c.pending > 0 {
+	for {
 		if err := ctx.Err(); err != nil {
 			return tool.Result{Started: true}, err
 		}
-		var pressure bool
-		reports, pressure = c.admit(ctx, reports)
+		c.mu.Lock()
+		if stop >= 0 {
+			j := &c.jobs[stop]
+			if j.status == "queued" {
+				c.completed = append(c.completed, c.finish(stop, report{Task: stop + 1, Mode: j.mode, Status: "cancelled"}))
+				c.schedule(ctx)
+			} else if j.cancel != nil {
+				j.cancel()
+			}
+			if !j.active() {
+				stop = -1
+			}
+		}
 		if c.pending == 0 {
-			break
+			reports := c.takeReports()
+			c.mu.Unlock()
+			return encodeReports(reports)
 		}
-		if pressure && recheck == nil {
-			recheck = time.After(time.Second)
-		}
-		// Briefly combine adjacent completions. Never wake the parent early
-		// when only the reserved reporting call is left.
-		if len(reports) > 0 && flush == nil && c.budget.Load() > 1 && (stop < 0 || !c.jobs[stop].active()) {
+		if len(c.completed) > 0 && flush == nil && stop < 0 && c.budget.Load() > 1 {
 			flush = time.After(120 * time.Millisecond)
 		}
+		c.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			return tool.Result{Started: true}, ctx.Err()
-		case <-recheck:
-			recheck = nil
+		case <-c.changed:
+			continue
 		case _, open := <-steering:
 			steering = nil
-			if open && stop < 0 && c.budget.Load() > 1 {
-				return c.reports(reports)
+			if !open || stop >= 0 {
+				continue
 			}
 		case <-flush:
 			flush = nil
-			if c.budget.Load() > 1 && len(c.done) == 0 {
-				return c.reports(reports)
-			}
-		case item := <-c.done:
-			reports = append(reports, c.finish(item.index, item.result))
+		}
+		if c.budget.Load() > 1 {
+			c.mu.Lock()
+			reports := c.takeReports()
+			c.mu.Unlock()
+			return encodeReports(reports)
 		}
 	}
-	return c.reports(reports)
 }
 
-func (c *coordinator) reports(results []report) (tool.Result, error) {
-	for i, j := range c.jobs {
+// Caller holds mu. Transfer ownership before encoding outside the lock.
+func (c *coordinator) takeReports() []report {
+	results := c.completed
+	c.completed = nil
+	for i := range c.jobs {
+		j := &c.jobs[i]
 		if j.active() {
 			results = append(results, report{Task: i + 1, Mode: j.mode, Status: j.status})
 		}
 	}
+	return results
+}
+
+func encodeReports(results []report) (tool.Result, error) {
 	data, err := json.Marshal(results)
 	return tool.Result{Started: true, Content: data, Summary: "Swarm reports"}, err
 }

@@ -70,13 +70,22 @@ func TestCodeStopsAfterUncertainResultCommit(t *testing.T) {
 }
 
 func TestCodeSyntaxFailureCanBeCorrectedWithoutEffects(t *testing.T) {
-	g := &generator{replies: []string{codeCall(`const = ;`), codeCall(`return await tools.inspect_fixture({path:"a"});`), "Done"}}
+	g := &generator{replies: []string{codeCall("const file = `code: String.raw`package main``;"), codeCall("const other = `example: String.raw`package api``;"), codeCall(`return await tools.inspect_fixture({path:"a"});`), "Done"}}
 	e, j := &executor{}, &journal{}
 	r := fixture(g, e, j)
 	result, err := r.Run(t.Context(), "read", emit)
 	if err != nil || result.Status != runrecord.Answered || e.executed != 1 {
 		t.Fatalf("%+v effects=%d err=%v", result, e.executed, err)
 	}
+	if len(g.requests) < 3 {
+		t.Fatal("missing correction")
+	}
+	for _, message := range g.requests[2].Messages {
+		if message.Role == "tool" && strings.Contains(message.Content, "nested backticks") && strings.Contains(message.Content, "Repeated compiler error") {
+			return
+		}
+	}
+	t.Fatal("no quoting guidance after template syntax error")
 }
 
 func TestCodeMissingToolPrefixCanBeCorrectedWithoutRepeatingWrites(t *testing.T) {

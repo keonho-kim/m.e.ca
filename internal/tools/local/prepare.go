@@ -39,6 +39,9 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 	if err := scope.Check(); err != nil {
 		return nil, err
 	}
+	if executor.scoped && spec.Effect == policy.Change {
+		scope = policy.Directory
+	}
 	var remote *mcpOperation
 	if spec.Name == "mcp" {
 		server, metadata, err := mcptool.Bind(executor.mcp, input.Action, input.Server)
@@ -51,7 +54,14 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 		}
 	}
 	if spec.Name == "execute_command" || spec.Effect == policy.Change {
-		release, err := workspacegate.Acquire(ctx)
+		acquire := workspacegate.Acquire
+		if executor.scoped && (spec.Name == "write_file" || spec.Name == "edit_file" || spec.Name == "create_directory") {
+			if executor.ActiveCommand() != "" {
+				return nil, faults.Errorf(diagcatalog.LocalCommandsAreStillRunningWaitCommandOr)
+			}
+			acquire = workspacegate.AcquireFile
+		}
+		release, err := acquire(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -63,7 +73,7 @@ func (executor *Executor) prepare(ctx context.Context, scope policy.Scope, call 
 			}
 		}()
 	}
-	for _, text := range []string{input.Content, input.OldText, input.NewText, input.Command, input.Stdin, input.Reason, input.URL, input.Value, input.Target, input.Selector, string(input.Params)} {
+	for _, text := range []string{input.Content, input.OldText, input.NewText, input.Command, input.Stdin, input.URL, input.Value, input.Target, input.Selector, string(input.Params)} {
 		if textformat.RedactSource(text, executor.redact) != text {
 			return nil, faults.Errorf(diagcatalog.LocalToolArgumentsContainAProtectedCredential)
 		}

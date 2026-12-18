@@ -52,9 +52,6 @@ func (r Runner) start(ctx context.Context, input string, emit func(runrecord.Eve
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(input) > 64*1024*1024 {
-		return nil, nil, faults.Errorf(diagcatalog.RunObjectiveExceedsMiB)
-	}
 	if support, ok := r.Generator.(interface{ ImageInputSupported() bool }); ok {
 		r.ImageInput = r.ImageInput && support.ImageInputSupported()
 	}

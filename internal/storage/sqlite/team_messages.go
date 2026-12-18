@@ -17,7 +17,7 @@ import (
 )
 
 func (s *Store) AppendTeamMessage(ctx context.Context, message teamchannel.Message) (teamchannel.Message, error) {
-	if message.Text == "" && len(message.Images) == 0 || len(message.Text) > 64*1024*1024 || len(message.Images) > 0 && message.From != "user" {
+	if message.Text == "" && len(message.Images) == 0 || message.From != "user" && (len(message.Text) > 64*1024*1024 || len(message.Images) > 0) {
 		return message, faults.Errorf(diagcatalog.SqliteInvalidPublicMessage)
 	}
 	if message.Passive && !message.Observation || message.Observation && (message.From == "user" || message.FromStream || message.Declaration || message.Discussion || message.Final) || message.Declaration && (message.From == "user" || message.FromStream || message.Discussion || message.Final) || message.Discussion && (message.From == "user" || message.FromStream || message.Final) || message.From == "user" && message.Note != nil {

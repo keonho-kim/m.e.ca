@@ -51,6 +51,9 @@ message Statistics {
   optional double average_tps = 12;
   int32 active_calls = 13;
   int32 pending_usage = 14;
+  int64 received_bytes = 15;
+  int64 model_wait_millis = 16;
+  int64 preparation_millis = 17;
 }
 message GenerationMeasurement {
   string id = 1;

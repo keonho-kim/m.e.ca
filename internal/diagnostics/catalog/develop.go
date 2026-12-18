@@ -5,7 +5,6 @@
 package catalog
 
 const (
-	CatalogTopicRequiresID        Message = "topic requires a skill id; omit topic when loading a path"
 	BootstrapInvalidSkillManifest Message = "invalid or unsupported skills-manifest.json; restore the recorded installation manifest before upgrading"
 	DevelopUsage                  Message = "usage: meca develop [--skill NAME] \"keywords\""
 	DevelopSearchUnavailable      Message = "development search is unavailable at %q; run meca install (%w)"

@@ -1,0 +1,54 @@
+// Purpose: Check resumed Swarm usage and late completion handling.
+// Pattern: Session lifecycle test.
+// Usage: go test ./cmd/meca -run TestSwarmResume
+// Related: internal/storage/sqlite/swarm.go.
+package main
+
+import (
+	"github.com/keonho-kim/meca/internal/agent/model"
+	"testing"
+)
+
+func TestSwarmResumeReplacesUsageAndRejectsStaleCompletion(t *testing.T) {
+	ctx := t.Context()
+	_, _, sessions := runtimeFixture(t, t.TempDir(), false)
+	project := t.TempDir()
+	parent, err := sessions.Create(ctx, project, project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parent.Close()
+	run := func(id string) (string, string) {
+		child, lease, generation, err := parent.OpenSwarmChild(ctx, id, "single")
+		if err != nil {
+			t.Fatal(err)
+		}
+		id = child.Session().ID
+		if err := child.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := lease.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return id, generation
+	}
+	id, first := run("")
+	if err := parent.FinishSwarmChild(ctx, id, first, "cancelled", &model.TokenUsage{Input: 10}); err != nil {
+		t.Fatal(err)
+	}
+	_, next := run(id)
+	if err := parent.FinishSwarmChild(ctx, id, first, "completed", &model.TokenUsage{Input: 99}); err == nil {
+		t.Fatal("accepted a stale report")
+	}
+	if err := parent.FinishSwarmChild(ctx, id, next, "completed", &model.TokenUsage{Input: 15}); err != nil {
+		t.Fatal(err)
+	}
+	_, failed := run(id)
+	if err := parent.FinishSwarmChild(ctx, id, failed, "failed", nil); err != nil {
+		t.Fatal(err)
+	}
+	total, err := parent.TokenUsage(ctx, parent.Session().ID)
+	if err != nil || total.Input != 15 {
+		t.Fatal(total, err)
+	}
+}

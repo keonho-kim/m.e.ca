@@ -6,6 +6,7 @@ package catalog
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/agent/tool"
@@ -17,9 +18,21 @@ func TestBrowserFillRequiresExplicitValue(t *testing.T) {
 	if _, _, err := Parse(call); err == nil {
 		t.Fatal("missing value would clear the field")
 	}
+	call.Arguments = json.RawMessage(`{"action":"fill"}`)
+	if _, _, err := Parse(call); err == nil || !strings.Contains(err.Error(), "target") || !strings.Contains(err.Error(), "value") {
+		t.Fatal("missing target and value must be reported together", err)
+	}
 	call.Arguments = json.RawMessage(`{"action":"fill","target":"#name","value":""}`)
 	if _, _, err := Parse(call); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestWebFetchContinuationFeedback(t *testing.T) {
+	call := tool.Call{ID: "page", Name: tool.WebFetch, Arguments: json.RawMessage(`{"result_id":"abc","offset":0,"limit":3}`)}
+	_, _, err := Parse(call)
+	if err == nil || !strings.Contains(err.Error(), "offset") || !strings.Contains(err.Error(), "revision") || !strings.Contains(err.Error(), "limit") {
+		t.Fatal("incomplete page correction", err)
 	}
 }
 

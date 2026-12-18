@@ -42,6 +42,7 @@ type Runtime struct {
 }
 
 type Options struct {
+	WorkDirectory      string
 	Meter              *usage.Request
 	EncodingBudget     run.EncodingBudget
 	SkillCatalog       func(*skills.Reader) string

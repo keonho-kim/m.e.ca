@@ -61,9 +61,14 @@ func compile(ctx context.Context, code string, defs []tool.Definition) (string, 
 	switch {
 	case r.Code >= 1000 && r.Code < 2000:
 		p.Phase, p.Kind = "parse", "syntax"
-	case r.Code == 2304 || r.Code == 2552 || r.Code == 2339 || r.Code == 2591 || r.Code == 2584 || r.Code == 2593:
-		// Installing packages cannot add globals to this isolated runtime.
-		message, _, _ = strings.Cut(message, " Do you need")
+		if r.Code == 1005 && sourceRune(code, p.Line, p.Column) == ':' {
+			p.Correction = "Call tools.shell(command) with one string. Pass stdin as a second string only when needed."
+			message = "Use positional arguments. For shell use tools.shell(command) or tools.shell(command, script). " + message
+		} else if strings.ContainsRune(code, '`') && (r.Code == 1127 || r.Code == 1005 || r.Code == 1160 || r.Code == 1434) {
+			p.Correction = "Avoid templates. Join double-quoted lines or serialize a data object with JSON.stringify."
+			message = "Check nested backticks and interpolation. String.raw still ends at a backtick. Use quoted lines joined with '\\n' or JSON.stringify an object. " + message
+		}
+	case r.Code == 2304 || r.Code == 2552 || r.Code == 2591 || r.Code == 2584 || r.Code == 2593:
 		p.Kind = "ReferenceError"
 		if _, tail, ok := strings.Cut(message, "'"); ok {
 			name, _, _ := strings.Cut(tail, "'")
@@ -73,8 +78,10 @@ func compile(ctx context.Context, code string, defs []tool.Definition) (string, 
 				message += " Use catalog." + name + "."
 			}
 		}
-	case r.Code == 2349:
-		message += " Check for unescaped backticks or a non-callable value."
+	case r.Code == 7006:
+		p.Kind = "TypeError"
+		p.Correction = "Use a typed collection or an explicitly typed loop instead of an untyped callback."
+		message += " Give the parsed collection an explicit element type or annotate the callback parameter."
 	case r.Code == 2345 || r.Code == 2554 || r.Code == 2353:
 		p.Kind = "invalid_argument"
 	}
@@ -88,4 +95,22 @@ func compile(ctx context.Context, code string, defs []tool.Definition) (string, 
 		message = strings.ToValidUTF8(message[:MaxErrorBytes], "")
 	}
 	return "", p, fault.New(diag.InvalidArgument, diag.CodePreflight, message)
+}
+
+// The bundled compiler reports one-based source coordinates in runes.
+func sourceRune(code string, line, column int) rune {
+	for row := range strings.SplitSeq(code, "\n") {
+		line--
+		if line != 0 {
+			continue
+		}
+		for _, r := range row {
+			column--
+			if column == 0 {
+				return r
+			}
+		}
+		break
+	}
+	return 0
 }

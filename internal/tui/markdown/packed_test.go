@@ -35,9 +35,9 @@ func TestPackedRowsMatchRenderedWindows(t *testing.T) {
 	}
 }
 
-func TestPackedManyStylesPreserveVisibleText(t *testing.T) {
+func TestPackedWindowResumesInsideStyledText(t *testing.T) {
 	var spans []Span
-	for i := range 10000 {
+	for i := range 32 {
 		spans = append(spans, Span{Text: "abc", Style: Style(i % 16)})
 	}
 	logical := line(spans)

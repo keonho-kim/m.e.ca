@@ -47,7 +47,7 @@ func TestParallelRechecksAliasesAfterPreparation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	calls := []tool.Call{batchCall("a", "write_file", map[string]any{"reason": "Update independent file", "path": first, "content": "changed"}), batchCall("b", "write_file", map[string]any{"reason": "Update independent file", "path": second, "content": "changed"})}
+	calls := []tool.Call{batchCall("a", "write_file", map[string]any{"path": first, "content": "changed"}), batchCall("b", "write_file", map[string]any{"path": second, "content": "changed"})}
 	r, native, _, _, _ := realBatchRunner(t, calls)
 	r.Tools = &aliasChangeTools{Executor: native, change: func() error {
 		if err := os.Remove(second); err != nil {

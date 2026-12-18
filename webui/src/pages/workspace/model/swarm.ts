@@ -14,6 +14,7 @@ export const states = {
 
 export const phases = {
   model: 'swarmModel',
+  quiet: 'swarmQuiet',
   waiting: 'swarmWaiting',
   dependency: 'swarmDependency',
   memory: 'swarmMemory',

@@ -113,11 +113,10 @@ func (h *SwarmHUD) BoardKey(key tcell.Key) bool {
 
 // Draw only visible columns. On smaller terminals omit the time before
 // shrinking the status column. Text handles wide glyphs and combining marks.
-func (h *SwarmHUD) drawSwarmRow(screen tcell.Screen, a Activity, y, width, columns int, item boardEntry, roster, selected bool) {
+func (h *SwarmHUD) drawSwarmRow(screen tcell.Screen, a Activity, y, width int, item boardEntry, roster, selected bool) {
 	h.board.targets[y] = item.slot + 1
 	row := item.row
 	state := statusFor(row)
-	label := activityLabel(a, row, state.key)
 	x := swarmInset(width)
 	width -= x
 	field := func(cells int, value string, style tcell.Style) {
@@ -128,6 +127,8 @@ func (h *SwarmHUD) drawSwarmRow(screen tcell.Screen, a Activity, y, width, colum
 	}
 	if selected {
 		field(1, "▸", swarmAccent)
+	} else if roster {
+		x += 2 // Reserve the selection marker without repeating the activity state.
 	} else {
 		field(1, state.mark, state.style)
 	}
@@ -135,17 +136,30 @@ func (h *SwarmHUD) drawSwarmRow(screen tcell.Screen, a Activity, y, width, colum
 		field(8, item.at, swarmMuted)
 	}
 	field(3, fmt.Sprintf("#%d", item.slot+1), tcell.StyleDefault.Bold(true))
-	if roster && width >= 34 {
-		field(6, childMode(row.Mode), tcell.StyleDefault)
-	}
-	statusWidth := min(columns, max(8, width/4), 20)
-	field(statusWidth, label, state.style)
-	if roster && row.SourceTask > 0 {
-		field(5, fmt.Sprintf("←#%d", row.SourceTask), swarmMuted)
-	}
-	body := h.previews[item.slot]
-	if !roster {
-		body = item.progress
+	body := item.progress
+	if roster {
+		if width >= 34 {
+			field(6, childMode(row.Mode), tcell.StyleDefault)
+		}
+		if row.SourceTask > 0 && width-x >= 10 {
+			width -= 6
+			Text(screen, width+1, y, 5, fmt.Sprintf("←#%d", row.SourceTask), swarmMuted)
+		}
+		body = h.previews[item.slot]
+	} else {
+		// Only the terminal size determines where progress starts.
+		cells := min(width-x, max(9, width/4), 24)
+		if cells <= 0 {
+			return
+		}
+		label := activityLabel(a, row, state.key)
+		if textlayout.Width(label) > cells {
+			Text(screen, x, y, cells-1, label, state.style)
+			Text(screen, x+cells-1, y, 1, "…", state.style)
+			x += cells + 1
+		} else {
+			field(cells, label, state.style)
+		}
 	}
 	if x < width {
 		styledText(screen, x, y, width-x, body, tcell.StyleDefault)
@@ -228,10 +242,6 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 	}
 	first = min(first, max(0, len(h.rows)-visible))
 	end := min(len(h.rows), first+visible)
-	columns := 0
-	for _, row := range h.rows[first:end] {
-		columns = max(columns, textlayout.Width(activityLabel(a, row, statusFor(row).key)))
-	}
 	b.activityStart, b.firstEntry = y, first
 	for i := first; i < end; i++ {
 		row := h.rows[i]
@@ -239,7 +249,7 @@ func (h *SwarmHUD) draw(screen tcell.Screen, width int, layout ComposerLayout, a
 		if at == "" {
 			at = row.Time
 		}
-		h.drawSwarmRow(screen, a, y, width, columns, boardEntry{slot: i, at: at, row: row, progress: b.progress[i]}, false, b.roster == 0 && i == selected)
+		h.drawSwarmRow(screen, a, y, width, boardEntry{slot: i, at: at, row: row, progress: b.progress[i]}, false, b.roster == 0 && i == selected)
 		y++
 	}
 }

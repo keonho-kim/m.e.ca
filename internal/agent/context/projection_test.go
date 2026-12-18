@@ -52,6 +52,27 @@ func TestProjectionPairsToolsAndRefreshesRedaction(t *testing.T) {
 	}
 }
 
+func TestSuccessfulLargeScriptKeepsReceiptsAndOriginal(t *testing.T) {
+	args := []byte(`{"code":"` + strings.Repeat("x", toolapi.LargeScriptBytes) + `"}`)
+	in := Input{MaxBytes: 1 << 20, Projection: &Projection{}, RedactionVersion: func() int { return 0 }, Redact: func(s string) string { return s }, Messages: []modelapi.Message{
+		{Role: "assistant", ReasoningState: []byte(`[{"type":"custom_tool_call"}]`), Calls: []toolapi.Call{{Name: "codemode", ID: "one", Arguments: args}}},
+		{Role: "tool", ToolName: "codemode", ToolCallID: "one", CompactScript: true, Content: `{"status":"completed","written_files":["app.js"]}`},
+	}}
+	req, err := Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(req.Messages[1].ReasoningState) > 0 || len(in.Messages[0].ReasoningState) == 0 || len(req.Messages[1].Calls[0].Arguments) >= len(args) || len(in.Messages[0].Calls[0].Arguments) != len(args) || req.Messages[2].Content != in.Messages[1].Content {
+		t.Fatal("receipt or original lost")
+	}
+	in.Messages[1].CompactScript = false
+	in.Messages[1].Content = `{"status":"error","written_files":["app.js"]}`
+	req, err = Build(in)
+	if err != nil || len(req.Messages[1].ReasoningState) == 0 || len(req.Messages[1].Calls[0].Arguments) != len(args) {
+		t.Fatal("failure needs original script", err)
+	}
+}
+
 func TestProjectionFailureAndCredentialChange(t *testing.T) {
 	var p Projection
 	version := 0

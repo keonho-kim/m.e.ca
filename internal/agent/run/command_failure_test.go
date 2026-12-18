@@ -54,7 +54,7 @@ func TestTypeScriptReusesOneStringForFileAndStdin(t *testing.T) {
 	literal, _ := json.Marshal(source)
 	code := "const text: string = " + string(literal) + `;
 		await tools.write("literal.txt", text, {format_policy:"literal"});
-		const result = await tools.shell("cat", {stdin:text});
+		const result = await tools.shell("cat", text);
 		if (result.stdout !== text || result.exit_code !== 0) throw Error("stdin changed");
 		return result;`
 	r.Generator = &generator{replies: []string{codeCall(code), "Done"}}
@@ -73,7 +73,7 @@ func TestNoMatchSearchFinishesWithoutCorrectionOrRetry(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "app.txt"), []byte("done\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	g := &generator{replies: []string{nativeCall("execute_command", map[string]any{"reason": "Verify command outcome", "command": "grep TODO app.txt"}), "No TODO matches were found; grep exited with code 1."}}
+	g := &generator{replies: []string{nativeCall("execute_command", map[string]any{"command": "grep TODO app.txt"}), "No TODO matches were found; grep exited with code 1."}}
 	r.Generator = g
 	result, err := r.Run(context.Background(), "Search app.txt for TODO and report whether it occurs", emit)
 	if err != nil || result.Status != runrecord.Answered || len(g.requests) != 2 {

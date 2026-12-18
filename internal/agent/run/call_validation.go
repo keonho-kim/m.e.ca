@@ -10,6 +10,7 @@ import (
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
+	"github.com/keonho-kim/meca/internal/tools/codemode"
 )
 
 type validatedCall struct {
@@ -45,16 +46,16 @@ func (s *execution) validateCall(original toolapi.Call) (validatedCall, error) {
 		_, err = toolapi.ValidateArguments(*definition, call.Arguments)
 	}
 	if err != nil {
-		hint := "Not executed. Use catalog.describe for the declared arguments."
 		var invalid *toolapi.ArgumentError
 		if errors.As(err, &invalid) {
-			hint = "Not executed. Expected " + invalid.Expected + ", received " + invalid.Actual + "."
+			codemode.DescribeArguments(definition, invalid)
 		}
-		if call.Name == "edit_file" {
-			hint = "Not executed. Use tools.edit(path, oldText, newText) with one unique match from the current file."
-		}
-		return validatedCall{}, faults.Errorf(diagcatalog.RunArgumentValidationFailed, err, hint)
+		return validatedCall{}, faults.Errorf(diagcatalog.RunArgumentValidationFailed, err)
 	}
 
 	return validatedCall{call, *definition}, nil
+}
+
+func invalidArguments(cause error) *faults.Failure {
+	return &faults.Failure{Code: diagcatalog.InvalidArgument, Detail: cause.Error(), Next: diagcatalog.Text(diagcatalog.ToolCorrectArguments), Cause: cause}
 }

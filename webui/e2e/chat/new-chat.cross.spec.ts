@@ -201,7 +201,8 @@ test('Swarm preserves parent progress and pending assignments across reload', as
   await expect(mode).toContainText('1/2');
   const board = page.getByRole('region', { name: 'Swarm 보드' });
   const log = board.getByRole('group', { name: '활동', exact: true });
-  await expect(log.getByText('응답 생성 중', { exact: true })).toHaveCount(1);
+  const receiving = log.getByRole('button').filter({ hasText: '응답 생성 중' });
+  await expect(receiving).toContainText(/\d\s*(?:B|KiB)\b/);
   const progress = page.getByText('Tests checked. Other checks are running.', { exact: true });
   await expect(progress).toBeVisible();
   const follow = board.getByRole('button', { name: '최신 활동 따라가기' });
@@ -211,7 +212,9 @@ test('Swarm preserves parent progress and pending assignments across reload', as
   await expect(follow).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   const roster = mode.getByRole('group', { name: '업무 배정', exact: true });
-  await expect(roster.getByText('응답 생성 중', { exact: true })).toHaveCount(1);
+  await expect(roster).toContainText('Inspect the API');
+  await expect(board.getByText(/응답 생성 중/)).toHaveCount(1);
+  await expect(receiving).toContainText(/\d\s*(?:B|KiB)\b/);
   await expect(log.getByRole('button')).toHaveCount(2);
   await expect(progress).toBeVisible();
   await roster.getByRole('button').first().click();

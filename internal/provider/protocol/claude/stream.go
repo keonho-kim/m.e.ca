@@ -140,7 +140,7 @@ func (d *Decoder) Consume(content []byte, single bool, state *native.State, emit
 				return err
 			}
 			if frame.Delta.Partial != "" {
-				return emit(modelapi.Event{Progress: true})
+				return emit(modelapi.Event{Progress: true, ToolBytes: len(frame.Delta.Partial)})
 			}
 			return nil
 		default:

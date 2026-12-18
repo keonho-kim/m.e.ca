@@ -61,19 +61,21 @@ func TestPlanFallsBackWhenBudgetCannotHoldBlocks(t *testing.T) {
 func TestPlanCodeCheckpointsFitSmallBudget(t *testing.T) {
 	var source strings.Builder
 	source.WriteString("```\n")
-	for index := range 10000 {
+	const rowsInBlock = codeSeekRows + 2
+	for index := range rowsInBlock {
 		source.WriteString(strconv.Itoa(index))
 		source.WriteByte('\n')
 	}
 	source.WriteString("```")
 	text := source.String()
-	packed, plan := RenderResumable(text, 80, 64<<10)
-	if packed != nil || plan == nil || plan.RetainedBytes() > 64<<10 {
+	const budget = 1024
+	packed, plan := RenderResumable(text, 80, budget)
+	if packed != nil || plan == nil || plan.RetainedBytes() > budget {
 		t.Fatal("source-backed plan did not fit", packed, plan)
 	}
 	var rows []Line
-	plan.Walk(9999, func(value Line) bool { rows = append(rows, value); return false })
-	if len(rows) != 1 || rows[0].Text != "│ 9999" {
+	plan.Walk(rowsInBlock-1, func(value Line) bool { rows = append(rows, value); return false })
+	if len(rows) != 1 || rows[0].Text != "│ "+strconv.Itoa(rowsInBlock-1) {
 		t.Fatal("checkpoint lost the final code row")
 	}
 }

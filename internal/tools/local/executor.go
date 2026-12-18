@@ -24,6 +24,7 @@ import (
 )
 
 type Executor struct {
+	scoped                  bool
 	mcp                     *mcp.Runtime
 	browser                 *browser.Session
 	arguments               argumentCache
@@ -47,6 +48,7 @@ type Executor struct {
 }
 
 type Options struct {
+	Scoped           bool
 	MCP              *mcp.Runtime
 	Browser          *browser.Engine
 	Skills           *skills.Reader
@@ -73,7 +75,7 @@ func NewExecutor(project, home, private string, redact func(string) string, opti
 	if err != nil {
 		return nil, errors.Join(err, root.Close())
 	}
-	executor := &Executor{mcp: options.MCP, imageReads: options.Images, project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
+	executor := &Executor{scoped: options.Scoped, mcp: options.MCP, imageReads: options.Images, project: project, home: home, projectRoot: root, systemRoot: system, redact: redact, boundary: boundary, commandWait: process.InitialWait}
 	if executor.imageReads == nil {
 		executor.imageReads = make(chan struct{}, 1)
 	}

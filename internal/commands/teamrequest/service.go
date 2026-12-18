@@ -16,6 +16,7 @@ import (
 	"github.com/keonho-kim/meca/internal/host"
 	"github.com/keonho-kim/meca/internal/skills"
 	sessionstate "github.com/keonho-kim/meca/internal/storage/session"
+	"github.com/keonho-kim/meca/internal/tools/local/filesystem"
 	teamtools "github.com/keonho-kim/meca/internal/tools/team"
 )
 
@@ -29,11 +30,14 @@ type Child struct {
 	Close   func() error
 }
 type LocalOptions struct {
-	Host   *host.Context
-	Skills *skills.Reader
-	Images chan struct{}
+	Directory string
+	Host      *host.Context
+	Skills    *skills.Reader
+	Images    chan struct{}
 }
 type Service struct {
+	LoadSwarm   func() (prompt.Templates, error)
+	Workspace   func() (*filesystem.Boundary, error)
 	Spawn       func(context.Context, string, string) (Worker, error)
 	assignments []work.Assignment
 	Repository  team.Repository

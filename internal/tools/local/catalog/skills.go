@@ -14,7 +14,7 @@ func skillSpecifications() []Specification {
 	return []Specification{
 		{"list_skills", "Listing skills", "List available skills. Follow next_cursor for more.", []toolapi.Parameter{
 			{Name: "cursor", Description: "The previous next_cursor. Omit to start.", Kind: toolapi.Text, AllowEmpty: true, MaxBytes: 64},
-			{Name: "limit", Description: "Page size, default 32.", Kind: toolapi.Integer, Max: 32},
+			{Name: "limit", Description: "Page size, default 32.", Kind: toolapi.Integer, Min: 1, Max: 32},
 		}, policy.Read},
 		{"load_skill", "Reading skill", "Load a skill by ID or path. Manual-only skills require a user #mention.", []toolapi.Parameter{
 			{Name: "skill", Description: "Skill ID, name, or path such as ./guide/SKILL.md.", Kind: toolapi.LiteralPath, Required: true, MaxBytes: 4096},
@@ -25,7 +25,7 @@ func skillSpecifications() []Specification {
 			{Name: "path", Description: "Resource path within the skill.", Kind: toolapi.LiteralPath, Required: true, MaxBytes: 4096},
 			{Name: "offset", Description: "Previous next_offset.", Kind: toolapi.Integer, Max: skills.MaxResourceFileBytes},
 			{Name: "revision", Description: "Resource revision for continuation.", Kind: toolapi.Text, MaxBytes: 64},
-			{Name: "limit", Description: "Page size in bytes.", Kind: toolapi.Integer, Max: skills.MaxResourceBytes},
+			{Name: "limit", Description: "Page size in bytes.", Kind: toolapi.Integer, Min: 1, Max: skills.MaxResourceBytes},
 		}, policy.Read},
 	}
 }

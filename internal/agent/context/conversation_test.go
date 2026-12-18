@@ -27,17 +27,18 @@ func TestNativeHistoryPreservesPairsAndQuotesOrphans(t *testing.T) {
 			t.Fatal(err)
 		}
 		projected := request.Messages[1:]
-		for i, message := range projected {
-			if len(history) == 2 {
-				if diff := cmp.Diff(history[i], message, cmpopts.IgnoreUnexported(modelapi.Message{})); diff != "" {
-					t.Fatalf("native history (-want +got):\n%s", diff)
-				}
-			} else if message.Role != "user" || len(message.Calls) != 0 || !strings.Contains(message.Content, "Earlier notes and observations") {
-				t.Fatalf("orphan replayed: %+v", message)
+		if len(history) == 2 {
+			if diff := cmp.Diff(history, projected, cmpopts.IgnoreUnexported(modelapi.Message{})); diff != "" {
+				t.Fatalf("native history (-want +got):\n%s", diff)
 			}
+			continue
 		}
-		if len(history) == 1 && len(history[0].Calls) > 0 && !strings.Contains(projected[0].Content, "inspect a") {
-			t.Fatal("orphan reasoning discarded")
+		if len(projected) != 1 || projected[0].Role != "user" || len(projected[0].Calls) != 0 {
+			t.Fatalf("orphan replayed: %+v", projected)
+		}
+		content := projected[0].Content
+		if !strings.Contains(content, call.Name) || !strings.Contains(content, history[0].Content+history[0].Reasoning) {
+			t.Fatal("orphan result or reasoning discarded")
 		}
 	}
 }

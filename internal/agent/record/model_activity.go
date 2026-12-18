@@ -16,6 +16,7 @@ type OutputSpeed struct {
 }
 
 type ModelActivity struct {
+	ReceivedBytes        int64
 	Role                 inference.Role
 	Started, FirstOutput time.Time
 	Finished             bool

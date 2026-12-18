@@ -23,7 +23,7 @@ func (g *batchGenerator) Generate(_ context.Context, request modelapi.Request, e
 		return emit(modelapi.Event{Delta: "Correct the invalid operation", Done: true})
 	}
 	// Exercise runtime validation on a value whose type is only known at execution.
-	args, _ := json.Marshal(map[string]string{"code": `const value=JSON.parse('{}'); return await Promise.all([tools.write("a","first"),tools.write("b",value.content)])`})
+	args, _ := json.Marshal(map[string]string{"code": `const value=JSON.parse('{}'); return await Promise.all([tools.write("a","first"),tools.write("b",value.content),tools.inspect_fixture({path:value})])`})
 	return emit(modelapi.Event{Done: true, Calls: []toolapi.Call{{ID: "pair", Name: "codemode", Arguments: args}}})
 }
 func TestNativeBatchRejectsInvalidArgumentsBeforeAnyPreparation(t *testing.T) {
@@ -36,10 +36,18 @@ func TestNativeBatchRejectsInvalidArgumentsBeforeAnyPreparation(t *testing.T) {
 	}
 	results := map[string]string{}
 	for _, event := range innerOutcomes(j) {
-		results[callText(*event.Call, "path")] = event.Text
+		if event.Call.Name == "write_file" {
+			results[callText(*event.Call, "path")] = event.Text
+		} else {
+			results[event.Call.Name] = event.Text
+		}
 	}
-	if len(results) != 2 || !strings.Contains(results["a"], "Another call in this wave") || !strings.Contains(results["b"], "missing content argument") {
+	if len(results) != 3 || !strings.Contains(results["a"], "Another call in this wave") || !strings.Contains(results["b"], "content") || !strings.Contains(results["b"], "missing") {
 		t.Fatalf("misattributed paired rejection: %v", results)
+	}
+	report := latestCodeOutput(g.requests[1])
+	if !strings.Contains(report, "tools.write(...) content") || !strings.Contains(report, "tools.inspect_fixture(...) path") {
+		t.Fatal("missing parallel correction", report)
 	}
 }
 

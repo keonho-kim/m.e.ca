@@ -53,7 +53,10 @@ func (s *execution) recordRejected(ctx context.Context, v validatedCall, outcome
 func (s *execution) rejectWave(ctx context.Context, calls []validatedCall, index int, outcome toolapi.Result, cause error) error {
 	v := calls[index]
 	outcome.Failed = true
-	if outcome.Failure == nil {
+	// A rejected preparation has no effects to inspect.
+	if faults.Code(cause) == diagcatalog.InvalidArgument {
+		outcome.Failure = invalidArguments(cause)
+	} else if outcome.Failure == nil {
 		outcome.Failure = faults.FailureOf(cause)
 	}
 	var result error

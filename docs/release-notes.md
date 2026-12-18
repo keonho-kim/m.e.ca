@@ -1,29 +1,30 @@
-# TypeScript Code Mode, Team coordination and usage counters
+# Swarm scheduling, live progress and Code Mode diagnostics
 
-MECA checks tool calls with Microsoft TypeScript 7 before QuickJS runs the script. A compilation error stops the entire script before it can change files or start commands. The model receives a diagnostic and source location when available. Runtime failures can still leave partial changes.
+Swarm starts ready assignments while the parent is still generating a response. The parent can work on shared files, report partial results and assign follow-up work as children finish.
 
 ## Upgrade
 
-Stop MECA, back up `~/.meca` and run `meca upgrade`. Keep at least 1 GiB free on the state filesystem. The installer updates the bundled prompts and skills and migrates supported sessions.
+Stop MECA, back up `~/.meca` and run `meca upgrade`. Keep at least 1 GiB free on the state filesystem. Installation refreshes bundled prompts and skills and migrates supported sessions. Save custom instructions before upgrading.
 
-All distributions include the compiler. First use requires write and execute access under `~/.meca/runtime/`. No separate Node.js or TypeScript installation is required. Source builds need the [compiler generation step](https://github.com/keonho-kim/m.e.ca/blob/main/docs/development.md#source-builds).
+All distributions include Microsoft TypeScript 7 and QuickJS. First use requires write and execute access under `~/.meca/runtime/`. No separate Node.js or TypeScript installation is required.
 
-## Update custom prompts and skills
+## Coordinate Swarm work
 
-- Submit one `codemode` call per model response with a single `code` argument. Run independent operations in parallel with `Promise.all`. If a response includes multiple Code Mode calls, none run.
-- Use `tools.read(path)`, `tools.list(path)`, `tools.write(path, content)` and `tools.edit(path, oldText, newText)`. Each file call targets one path. Pass interpreter input through `tools.shell(command, {stdin: text})`.
-- Discover skills with `tools.list_skills()`. Load a document with `const skill = await tools.load_skill("meca:backend", "cache")` and read a linked resource with `await tools.read_skill_file(skill.id, path)` in the same script. The topic is optional. A local path such as `"./guide"` also works as the first argument.
+- Customize the parent in `~/.meca/prompts/swarm/system.md`. Each child uses its own Single or Team profile.
+- Give `delegate` a relative project `root` and a separate `scope` for each writer. MECA creates those directories. Child paths are relative to the assigned scope. Independent Single sessions can write in parallel. Overlapping directories wait for their current owner.
+- Use `after` for dependencies within a batch and `from` to hand off a finished assignment. New assignments default to Single. Objectives and reports have no separate Swarm length limit. Shared request and resource limits still apply.
+- The parent can edit common files outside reserved scopes. If a child has no scope, the parent waits for it before using Code Mode. Parent shell commands and external tools wait until all children settle.
 
-## Coordinate work and inspect failures
+## Follow progress in the terminal and WebUI
 
-- Team peers have equal authority. They can claim files, wait for dependencies and hand off work with a plain reply. When peers split implementation and tests, the test author runs shared checks after handoff by default.
-- The terminal and WebUI distinguish skipped calls from failures. Swarm reports the originating tool and exit code when available. Check completed operations before retrying.
-- In the terminal, the shortcut bar follows focus. Press **F2** to focus the Swarm board or return to chat. Use **Tab** to switch lists and **End** to follow the latest activity.
+- Each assignment has one activity row that updates in place. The parent and children show their own streamed response sizes when available. A quiet stream is flagged after 30 seconds.
+- Turn off **Fold thinking** with **Ctrl+G** to see the parent's reasoning as it arrives. Press **F2** to focus the board or return to chat.
+- Terminal `!config` and WebUI execution details separate model-slot wait time from request preparation. These intervals can overlap across calls. API clients can read `receivedBytes`, `modelWaitMillis` and `preparationMillis` in request statistics.
 
-## Read usage counters
+## Update custom Code Mode calls
 
-- **TPS** shows the mean model rate. **Throughput** combines concurrent calls. The interfaces distinguish pending provider usage from measured averages.
-- **Memory** includes MECA and its TypeScript compiler when the compiler is running at sampling time. Short compilations can finish between samples.
-- API clients can read `throughputTps`, `averageTps`, `activeCalls` and `pendingUsage` from request statistics. Session totals include `sessionTps` when timing data is available.
+- Use `tools.shell(command, stdin)` with an optional second string. Replace calls that pass an options object. Remove `reason` from shell and file operations. Use `"$MECA_SCRATCH"` for temporary shell files. MECA creates it on demand and removes it at the end of the run.
+- TypeScript reports related errors together before any tool runs. Inline callbacks on dynamic values such as `JSON.parse(text).map(item => item.name)` can omit parameter annotations. Tool arguments remain checked.
+- Successful large file changes can appear in model context as short receipts. The journal retains the original script. Check completed effects before retrying a runtime failure.
 
-[Code Mode](https://github.com/keonho-kim/m.e.ca/blob/main/docs/codemode.md) · [Usage counters](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md#reading-the-counters) · [API](https://github.com/keonho-kim/m.e.ca/blob/main/docs/server.md#common-commands) · [Upgrade and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/cli.md#upgrade)
+[Swarm mode](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md#swarm-mode) · [Code Mode](https://github.com/keonho-kim/m.e.ca/blob/main/docs/codemode.md) · [Upgrade and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/cli.md#upgrade)

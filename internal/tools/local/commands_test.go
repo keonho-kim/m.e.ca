@@ -34,6 +34,23 @@ func commandTool(t *testing.T, e *Executor, name string, args any) toolapi.Resul
 	return result
 }
 
+func TestCommandScratchBelongsToRun(t *testing.T) {
+	e, _ := testExecutor(t)
+	e.BeginCommands(t.Context(), time.Now().Add(time.Minute))
+	defer e.StopCommands()
+	result := commandTool(t, e, "execute_command", map[string]any{"command": `test -n "$MECA_SCRATCH" && touch "$MECA_SCRATCH/file"`})
+	file := filepath.Join(e.artifacts, "scratch", "file")
+	if _, err := os.Stat(file); err != nil || result.Failed {
+		t.Fatal(err, result.Summary)
+	}
+	if err := e.EndObservations(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("scratch survived completion", err)
+	}
+}
+
 func TestOwnedCommandWaitAndCollect(t *testing.T) {
 	e, root := testExecutor(t)
 	e.commandWait = time.Millisecond

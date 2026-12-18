@@ -18,24 +18,18 @@ import (
 func TestPromptBootstrap(t *testing.T) {
 	root := promptRoot(t)
 	directory := root.Name()
-	entries, err := os.ReadDir(filepath.Join(directory, "prompts"))
-	if err != nil || len(entries) != 2 {
-		t.Fatalf("expected two prompt profiles: %v %v", entries, err)
-	}
-	defaults := prompt.Defaults()
-	files := defaults.Files()
-	for _, name := range []string{"system.md", "compaction.md"} {
-		path := filepath.Join(directory, "prompts", "single", name)
-		body, err := os.ReadFile(path)
-		if err != nil || len(body) == 0 {
-			t.Fatalf("%s: %v", name, err)
+	for _, profile := range []prompt.Profile{prompt.Single, prompt.Team, prompt.Swarm} {
+		defaults := prompt.DefaultsFor(profile)
+		got, err := prompts.LoadProfile(directory, profile)
+		if err != nil || got != defaults {
+			t.Fatalf("loading defaults for %s: %v", profile, err)
 		}
-		if string(body) != *files[name] {
-			t.Fatalf("%s did not publish the current embedded default", name)
-		}
-		info, err := os.Stat(path)
-		if err != nil || info.Mode().Perm() != 0600 {
-			t.Fatalf("prompt permissions: %v %v", info, err)
+		for name := range defaults.Files() {
+			path := filepath.Join(directory, "prompts", string(profile), name)
+			info, err := os.Stat(path)
+			if err != nil || info.Mode().Perm() != 0600 {
+				t.Fatalf("prompt permissions for %s: %v %v", path, info, err)
+			}
 		}
 	}
 	path := filepath.Join(directory, "prompts/single/system.md")
@@ -48,6 +42,12 @@ func TestPromptBootstrap(t *testing.T) {
 	templates, err := prompts.Load(directory)
 	if err != nil || !strings.Contains(templates.System, "My prompt") {
 		t.Fatalf("custom prompt lost: %+v %v", templates, err)
+	}
+	for _, profile := range []prompt.Profile{prompt.Team, prompt.Swarm} {
+		got, err := prompts.LoadProfile(directory, profile)
+		if err != nil || got != prompt.DefaultsFor(profile) {
+			t.Fatalf("single edit affected %s: %v", profile, err)
+		}
 	}
 }
 

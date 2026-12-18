@@ -46,9 +46,8 @@ func (s *execution) collectCommands(ctx context.Context) (bool, error) {
 			status = "tool_failed"
 		}
 		arguments, err := json.Marshal(struct {
-			Reason  string `json:"reason,omitempty"`
 			Command string `json:"command"`
-		}{Reason: s.runner.Redact(finished.Reason), Command: finished.Command})
+		}{Command: finished.Command})
 		if err != nil {
 			return false, errors.Join(errRuntimeRecord, err)
 		}

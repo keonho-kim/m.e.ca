@@ -131,10 +131,9 @@ func TestKeyDatabaseCrashRecovery(t *testing.T) {
 		if _, err := db.Exec("PRAGMA cache_size=1; PRAGMA cache_spill=ON; BEGIN IMMEDIATE; UPDATE keys SET material=zeroblob(32)"); err != nil {
 			t.Fatal(err)
 		}
-		for range 4096 {
-			if _, err := db.Exec("INSERT INTO keys(ref, material) VALUES (?, zeroblob(32))", "encryption_"+rand.Text()); err != nil {
-				t.Fatal(err)
-			}
+		// Force the uncommitted key update onto disk with one multi-page write.
+		if _, err := db.Exec("CREATE TABLE spill(data BLOB); INSERT INTO spill VALUES(zeroblob(16384))"); err != nil {
+			t.Fatal(err)
 		}
 		// Simulate process loss before commit or connection cleanup.
 		os.Exit(0)

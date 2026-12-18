@@ -74,15 +74,21 @@ export function ExecutionStatus({
   const sessionRate = rate(totals?.sessionTps);
   const resident = Number(resources.data?.residentBytes ?? 0);
   const mode = { single: 'Single', team: 'Team', swarm: 'Swarm' }[executionMode(data)];
+  const bytes = Number(stats?.receivedBytes ?? 0);
   const summary = [
     task
       ? `${t('elapsed')} ${duration(Number.isFinite(started) ? now - started : Number(stats?.elapsedMillis ?? 0))}`
+      : '',
+    task && bytes > 0
+      ? '↓ ' + (bytes < 1024 ? String(bytes) + ' B' : (bytes / 1024).toFixed(1) + ' KiB')
       : '',
     ...tokenSummary(totals, t),
     totals?.cacheRead ? `Cache ↓ ${totals.cacheRead}` : '',
     totals?.cacheWrite ? `Cache ↑ ${totals.cacheWrite}` : '',
     speed || (average ? `${t('averageRate')} ${average}` : task ? '— tok/s' : ''),
     task && stats?.pendingUsage ? `${t('pendingUsage')} ${stats.pendingUsage}` : '',
+    details && stats?.modelWaitMillis ? `${t('modelQueue')} ${stats.modelWaitMillis} ms` : '',
+    details && stats?.preparationMillis ? `${t('requestPrep')} ${stats.preparationMillis} ms` : '',
     details && combined ? `${t('totalThroughput')} ${combined}` : '',
     details && sessionRate ? `${t('sessionTPS')} ${sessionRate}` : '',
     details && task ? `${t('activeCalls')} ${stats?.activeCalls ?? 0}` : '',

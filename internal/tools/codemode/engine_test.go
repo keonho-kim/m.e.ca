@@ -41,6 +41,18 @@ func TestTypeScriptComposesAndFiltersToolResults(t *testing.T) {
 	}
 }
 
+func TestDynamicCallbackKeepsToolChecks(t *testing.T) {
+	defs := []toolapi.Definition{{Name: "execute_command", Native: true}}
+	result, err := (Program{Code: `const out=[];out.push("a");return JSON.parse('[{"x":1}]').map(s=>s.x);`}).Run(t.Context(), defs, nil)
+	if err != nil || string(result.Value) != "[1]" {
+		t.Fatal(err, string(result.Value))
+	}
+	result, err = (Program{Code: `return JSON.parse('[1]').map(s=>tools.shell(42))`}).Run(t.Context(), defs, nil)
+	if err == nil || result.Calls != 0 || result.Problem == nil || result.Problem.Kind != "invalid_argument" {
+		t.Fatal("missing shell type error", err)
+	}
+}
+
 func TestPromisesBatchIndependentCallsAndFreezeArguments(t *testing.T) {
 	result, err := (Program{Code: `
 		const args = {id: 1};
@@ -101,6 +113,27 @@ func TestToolFailureCanBeHandledButHostTerminationCannot(t *testing.T) {
 	}))
 	if !errors.Is(err, stopped) || calls != 1 {
 		t.Fatalf("calls=%d err=%v", calls, err)
+	}
+}
+
+func TestShellReceivesPositionalInput(t *testing.T) {
+	defs := []toolapi.Definition{{Name: "execute_command", Native: true}}
+	calls := 0
+	dispatch := replyScript(func(_ context.Context, batch []Call) ([]Reply, error) {
+		calls += len(batch)
+		var args struct{ Command, Stdin string }
+		if len(batch) != 1 || json.Unmarshal(batch[0].Arguments, &args) != nil || args.Command != "cat" || args.Stdin != "한글" {
+			t.Fatal("command or stdin changed", batch)
+		}
+		return []Reply{{Value: json.RawMessage(`{}`)}}, nil
+	})
+	result, err := (Program{Code: `return await tools.shell("cat","stdin":"한글");`}).Run(t.Context(), defs, dispatch)
+	if err == nil || calls != 0 || result.Problem == nil || result.Problem.Correction == "" {
+		t.Fatal(err, calls)
+	}
+	_, err = (Program{Code: `return await tools.shell("cat","한글");`}).Run(t.Context(), defs, dispatch)
+	if err != nil || calls != 1 {
+		t.Fatal(err, calls)
 	}
 }
 
@@ -235,6 +268,16 @@ func TestTypeErrorsPreventEarlierEffects(t *testing.T) {
 		if err == nil || result.Calls != 0 || result.Problem == nil {
 			t.Fatalf("%s: %+v %v", bad, result, err)
 		}
+	}
+}
+
+func TestIndependentTypeErrorsAreReportedTogether(t *testing.T) {
+	defs := []toolapi.Definition{{Name: "read_file", Native: true}, {Name: "write_file", Native: true}}
+	program := Program{Code: `await tools.read(12);
+await tools.write("x",false);`}
+	result, err := program.Run(t.Context(), defs, nil)
+	if err == nil || result.Calls != 0 || !strings.Contains(err.Error(), "1:") || !strings.Contains(err.Error(), "2:") || !strings.Contains(err.Error(), "boolean") || !strings.Contains(err.Error(), "number") {
+		t.Fatal("expected both call sites before execution", result, err)
 	}
 }
 

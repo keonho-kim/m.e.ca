@@ -6,14 +6,22 @@ package local
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
+
 	toolapi "github.com/keonho-kim/meca/internal/agent/tool"
 )
 
 func (e *Executor) EndObservations(ctx context.Context) error {
-	if e.browser == nil {
-		return nil
+	var err error
+	if e.browser != nil {
+		err = e.browser.Close(ctx)
 	}
-	return e.browser.Close(ctx)
+	if e.artifacts != "" {
+		err = errors.Join(err, os.RemoveAll(filepath.Join(e.artifacts, "scratch")))
+	}
+	return err
 }
 
 func (e *Executor) ObservationCursors(ctx context.Context) ([]toolapi.ObservationCursor, error) {
