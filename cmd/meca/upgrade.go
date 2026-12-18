@@ -11,17 +11,16 @@ import (
 
 	"github.com/keonho-kim/meca/internal/commands/upgrade"
 	"github.com/keonho-kim/meca/internal/diagnostics/catalog"
-	"github.com/keonho-kim/meca/internal/distribution"
 )
 
-func upgradeCurrent(ctx context.Context, home string, kind distribution.Kind) error {
-	fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeCheckingDistribution, kind))
+func upgradeCurrent(ctx context.Context, home string) error {
+	fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeCheckingDistribution))
 	client, err := upgrade.NewClient(upgrade.Credential(ctx))
 	if err != nil {
 		return err
 	}
 	defer client.Close()
-	result, err := upgrade.Run(ctx, home, client, kind)
+	result, err := upgrade.Run(ctx, home, client)
 	if err != nil {
 		return err
 	}
@@ -29,9 +28,9 @@ func upgradeCurrent(ctx context.Context, home string, kind distribution.Kind) er
 		fmt.Fprintln(os.Stdout, result.Report)
 	}
 	if result.AlreadyCurrent {
-		fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeDistributionCurrent, kind, result.Version))
+		fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeDistributionCurrent, result.Version))
 	} else {
-		fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeDistributionComplete, kind, result.Version))
+		fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradeDistributionComplete, result.Version))
 	}
 	fmt.Fprintln(os.Stdout, catalog.Text(catalog.UpgradePromptsRefreshed))
 	return nil

@@ -21,7 +21,7 @@ import (
 
 func maintenance(ctx context.Context, mode startup.Mode, home string) error {
 	if mode.Action == startup.Upgrade {
-		return upgradeCurrent(ctx, home, mode.UpgradeKind)
+		return upgradeCurrent(ctx, home)
 	}
 	if mode.Action == startup.Uninstall {
 		if err := install.Uninstall(ctx, home); err != nil {

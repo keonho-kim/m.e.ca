@@ -1,27 +1,20 @@
 # Releases
 
-Download a [release](https://github.com/keonho-kim/m.e.ca/releases/latest) for your platform. Check its SHA-256 against `checksums.txt` before extraction. Follow the [installation, upgrade and removal guide](cli.md#installation-upgrade-and-removal).
+Download a [release](https://github.com/keonho-kim/meca/releases/latest) for your platform. Check its SHA-256 against `checksums.txt` before extraction. Follow the [installation, upgrade and removal guide](cli.md#installation-upgrade-and-removal).
 
 ## Release archives
 
 Every archive contains the platform compiler inside `meca` and includes `TYPESCRIPT_LICENSE` and `TYPESCRIPT_NOTICE.txt` alongside MECA’s notices.
 
-[GoReleaser](../.goreleaser.yaml) produces `meca_<version>_<variant>_<platform>.tar.gz` for each distribution and platform. Download the matching archive and `checksums.txt`. Signed releases also include `checksums.txt.minisig`.
+[GoReleaser](../.goreleaser.yaml) produces three archives named `meca_<version>_<platform>.tar.gz`. Each includes the CLI, terminal, API, embedded WebUI and license notices.
 
-| Variant | Features |
+| Platform suffix | Target |
 | --- | --- |
-| `tui` | TUI/CLI and all providers, tools, skills and teams |
-| `server` | HTTP JSON/SSE/WebSocket/gRPC API and all providers, tools, skills and teams |
-| `full` | TUI/CLI, API and embedded WebUI |
+| `macos_arm64` | Apple Silicon Mac |
+| `linux_arm64` | Linux or WSL on ARM64 |
+| `linux_amd64` | Linux or WSL on AMD64 |
 
-| Suffix | Platform |
-| --- | --- |
-| `macos_arm64.tar.gz` | Apple Silicon Mac |
-| `macos_amd64.tar.gz` | Intel Mac |
-| `linux_arm64.tar.gz` | Linux arm64 |
-| `linux_amd64.tar.gz` | Linux/WSL x86-64 |
-
-Each archive contains `meca` and its notices. The full distribution includes WebUI notices. macOS binaries are unsigned by Apple Developer ID and are not notarized.
+macOS binaries are unsigned by Apple Developer ID and are not notarized.
 
 ## Signed checksums
 
@@ -38,7 +31,7 @@ Tags use `v<major>.<minor>.<YYYYMMDD>`. The [version file](../.release-version) 
 1. Update [release notes](release-notes.md) for the current capabilities and operating constraints. Check the diff, upstream branch and existing release.
 2. Run the [applicable checks](development.md#change-verification). A push to `main` starts the serialized [release workflow](../.github/workflows/release.yml). Use manual dispatch only when necessary.
 3. Monitor [contracts](../.github/workflows/contracts.yml), [integration](../.github/workflows/integration.yml), build and publication. Keep every required gate enabled.
-4. Verify public visibility, tag commit and notes. Confirm 12 archives, four per distribution, and `checksums.txt`. For signed builds, verify `checksums.txt.minisig` is present. Check the [archive verification](../scripts/release/artifacts.sh) result.
+4. Verify public visibility, tag commit and notes. Confirm all three platform archives and `checksums.txt`. For signed builds, verify `checksums.txt.minisig` is present. Check the [archive verification](../scripts/release/artifacts.sh) result.
 5. If publication stops, inspect the workflow, remote tag, draft and uploaded assets before retrying. A superseded run can skip publication. Verify that the public commit includes the intended changes before removing merged branches.
 
 ## Local verification

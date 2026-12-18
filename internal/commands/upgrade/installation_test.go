@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/commands/install"
-	"github.com/keonho-kim/meca/internal/distribution"
 )
 
 func TestUpgradeDistributionAcceptance(t *testing.T) {
@@ -21,7 +20,7 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 	}
 	ctx := t.Context()
 	binary := filepath.Join(t.TempDir(), "meca")
-	build := exec.CommandContext(ctx, "go", "build", "-tags=godbus_no_tcp,tui", "-o", binary, "../../../cmd/meca")
+	build := exec.CommandContext(ctx, "go", "build", "-tags=godbus_no_tcp", "-o", binary, "../../../cmd/meca")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, output)
 	}
@@ -32,14 +31,14 @@ func TestUpgradeDistributionAcceptance(t *testing.T) {
 	home := installedFixture(t)
 	t.Setenv("SHELL", "/bin/sh")
 	archive := tarball(t, archiveEntry{name: "meca", content: string(body)})
-	client := releaseFixture(t, distribution.TUI, archive, nil, nil)
-	if _, err := Run(ctx, home, client, distribution.TUI); err != nil {
+	client := releaseFixture(t, archive, nil, nil)
+	if _, err := Run(ctx, home, client); err != nil {
 		t.Fatal(err)
 	}
 	command := exec.CommandContext(ctx, install.BinaryPath(home), "--help")
 	command.Env = append(os.Environ(), "HOME="+home)
-	if output, err := command.CombinedOutput(); err != nil || !strings.Contains(string(output), "M.E.CA (tui)") {
-		t.Fatalf("installed TUI: %v\n%s", err, output)
+	if output, err := command.CombinedOutput(); err != nil || !strings.Contains(string(output), "--ui") || !strings.Contains(string(output), "--print") {
+		t.Fatalf("installed executable: %v\n%s", err, output)
 	}
 	assertNoStaging(t, home)
 }

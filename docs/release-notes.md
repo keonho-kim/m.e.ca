@@ -1,12 +1,20 @@
-# Swarm scheduling, live progress and Code Mode diagnostics
+# MECA — The Coding Agent
+
+The project lives at [keonho-kim/meca](https://github.com/keonho-kim/meca). The `meca` command and `~/.meca` state directory stay the same. For an existing HTTPS checkout, use `git remote set-url origin https://github.com/keonho-kim/meca.git`.
 
 Swarm starts ready assignments while the parent is still generating a response. The parent can work on shared files, report partial results and assign follow-up work as children finish.
 
-## Upgrade
+## Installation
 
-Stop MECA, back up `~/.meca` and run `meca upgrade`. Keep at least 1 GiB free on the state filesystem. Installation refreshes bundled prompts and skills and migrates supported sessions. Save custom instructions before upgrading.
+**Existing users must reinstall MECA from the new archive.** Stop MECA and back up `~/.meca`, including any custom prompts and skills. Download and [verify](https://github.com/keonho-kim/meca/blob/main/docs/releases.md#release-archives) the archive for macOS ARM64 or Linux ARM64/AMD64. Extract it and run the following command from the extracted directory.
 
-All distributions include Microsoft TypeScript 7 and QuickJS. First use requires write and execute access under `~/.meca/runtime/`. No separate Node.js or TypeScript installation is required.
+```sh
+./meca install --migrate-sessions
+```
+
+Keep at least 1 GiB free on the state filesystem. Installation refreshes bundled prompts and skills and migrates supported sessions. Use `meca upgrade` for subsequent releases.
+
+Each platform has one executable with the terminal, CLI, API and WebUI. Microsoft TypeScript 7 and QuickJS are included. First use requires write and execute access under `~/.meca/runtime/`.
 
 ## Coordinate Swarm work
 
@@ -27,4 +35,4 @@ All distributions include Microsoft TypeScript 7 and QuickJS. First use requires
 - TypeScript reports related errors together before any tool runs. Inline callbacks on dynamic values such as `JSON.parse(text).map(item => item.name)` can omit parameter annotations. Tool arguments remain checked.
 - Successful large file changes can appear in model context as short receipts. The journal retains the original script. Check completed effects before retrying a runtime failure.
 
-[Swarm mode](https://github.com/keonho-kim/m.e.ca/blob/main/docs/usage.md#swarm-mode) · [Code Mode](https://github.com/keonho-kim/m.e.ca/blob/main/docs/codemode.md) · [Upgrade and recovery](https://github.com/keonho-kim/m.e.ca/blob/main/docs/cli.md#upgrade)
+[Swarm mode](https://github.com/keonho-kim/meca/blob/main/docs/usage.md#swarm-mode) · [Code Mode](https://github.com/keonho-kim/meca/blob/main/docs/codemode.md) · [Upgrade and recovery](https://github.com/keonho-kim/meca/blob/main/docs/cli.md#upgrade)

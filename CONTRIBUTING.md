@@ -1,6 +1,6 @@
 # Contribution policy
 
-MECA welcomes [bug reports and feature requests](https://github.com/keonho-kim/m.e.ca/issues). Report [security issues](SECURITY.md) privately.
+MECA welcomes [bug reports and feature requests](https://github.com/keonho-kim/meca/issues). Report [security issues](SECURITY.md) privately.
 
 ## Bug reports
 

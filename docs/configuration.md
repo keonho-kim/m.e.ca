@@ -121,7 +121,7 @@ See [upgrade and cancellation](cli.md#upgrade) before replacing the executable o
 
 ## Troubleshooting
 
-- **Model unavailable** — Run `meca --diagnose` in `tui` or `full`. Check the endpoint, model ID and credentials.
+- **Model unavailable** — Run `meca --diagnose`. Check the endpoint, model ID and credentials.
 - **MCP connection failed** — Check the executable or URL and authentication. Reconnect after a transport failure. Inspect any partial effects before retrying.
 - **Storage error** — Check ownership, permissions and disk space. Preserve the original files before attempting recovery.
 - **Logs** — Server and CLI diagnostics go to stderr. Terminal logs live under `~/.meca/logs/run-<id>/current.jsonl`. Set `MECA_LOG_LEVEL=debug` for more detail. Remove private data before sharing reports.

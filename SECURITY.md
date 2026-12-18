@@ -4,7 +4,7 @@ Report vulnerabilities privately. Keep reproduction details, credentials and pri
 
 ## Private reports
 
-Use **Report a vulnerability** in the repository's [Security Advisories](https://github.com/keonho-kim/m.e.ca/security/advisories) when available. Otherwise, request a private contact through [Issues](https://github.com/keonho-kim/m.e.ca/issues) without disclosing the vulnerability.
+Use **Report a vulnerability** in the repository's [Security Advisories](https://github.com/keonho-kim/meca/security/advisories) when available. Otherwise, request a private contact through [Issues](https://github.com/keonho-kim/meca/issues) without disclosing the vulnerability.
 
 Include the MECA version, distribution, operating system, affected interface and minimal steps to reproduce the issue. Replace real keys, tokens, conversations and project data with sanitized examples. Use the [contribution policy](CONTRIBUTING.md) for ordinary bugs.
 

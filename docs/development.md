@@ -11,13 +11,6 @@ Use Go 1.27.5 or later. Building the embedded UI also requires Bun 1.4.4 or late
 go -C devtools run ./cmd/tsbundle
 mkdir -p bin
 
-# tui
-go build -tags=godbus_no_tcp,tui -trimpath -o bin/meca ./cmd/meca
-
-# server: no Bun or UI outputs
-go build -tags=godbus_no_tcp,server -trimpath -o bin/meca ./cmd/meca
-
-# full
 sh scripts/build-ui.sh
 go build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
 ```
@@ -26,9 +19,7 @@ The [compiler builder](../devtools/cmd/tsbundle/main.go) verifies the pinned [Mi
 
 The worker uses compiler internals. When updating the pin, verify the upstream license and notices, all target builds, diagnostic locations and tool signatures. The runtime uses a virtual filesystem and accepts no project configuration or plugins.
 
-### Distribution build boundaries
-
-Build `tui` and `server` separately. The first includes terminal and one-shot modes. The second accepts API requests without terminal or embedded UI dependencies. Build `full` after generating the WebUI assets. Keep generated output out of source control.
+The `tui` and `server` build tags isolate adapters for development checks without frontend assets. Release builds use `godbus_no_tcp` and embed the WebUI.
 
 ## Change verification
 
@@ -50,7 +41,7 @@ Use the smallest feature check that covers the behavior, then run the shared che
 | `sh scripts/test/check.sh browser` | Required Chromium smoke tests against the current embedded UI |
 | `sh scripts/test/check.sh browser files` | One [browser feature](../webui/e2e/). Use `all` for all behavior cases |
 
-For Go changes, format edited files and run the relevant builds. Run these checks against the server distribution from a source checkout.
+For Go changes, format edited files and run the relevant builds. Run these checks with the server build tag from a source checkout.
 
 ```sh
 GOFLAGS=-tags=godbus_no_tcp,server go vet ./...
@@ -77,7 +68,7 @@ go test -tags=godbus_no_tcp,tui ./internal/tui/session -run TestMCP
 
 ## Embedded WebUI
 
-Follow the [design contract](../webui/DESIGN.md). Edit theme and icon sources. The full build prepares the [runtime patches](../webui/patches/README.md), installs dependencies and embeds the generated assets.
+Follow the [design contract](../webui/DESIGN.md). Edit theme and icon sources. The build prepares the [runtime patches](../webui/patches/README.md), installs dependencies and embeds the generated assets.
 
 For frontend work, initialize dependencies before running checks or starting Vite. Repeat `deps` after a dependency or patch change.
 

@@ -25,7 +25,6 @@ type Mode struct {
 	Output, Prompt, Session string
 	Action                  Action
 	DevelopArgs             []string
-	UpgradeKind             distribution.Kind
 	Resume                  bool
 	Project, Display        string
 }
@@ -76,26 +75,13 @@ func Parse(args []string, cwd string) (Mode, error) {
 		return mode, nil
 	}
 	if len(args) > 0 && args[0] == string(Upgrade) {
-		mode := Mode{Action: Upgrade, UpgradeKind: distribution.Name}
 		if len(args) == 1 {
-			return mode, nil
+			return Mode{Action: Upgrade}, nil
 		}
-		if len(args) != 2 {
-			return Mode{}, faults.Errorf(diagcatalog.StartupUsageMecaUpgrade)
-		}
-		switch args[1] {
-		case "--tui":
-			mode.UpgradeKind = distribution.TUI
-		case "--server":
-			mode.UpgradeKind = distribution.Server
-		case "--full":
-			mode.UpgradeKind = distribution.Full
-		case "--help", "-h":
+		if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
 			return Mode{Action: Help}, nil
-		default:
-			return Mode{}, faults.Errorf(diagcatalog.StartupUsageMecaUpgrade)
 		}
-		return mode, nil
+		return Mode{}, faults.Errorf(diagcatalog.StartupUsageMecaUpgrade)
 	}
 	if len(args) == 1 && args[0] == string(Uninstall) {
 		return Mode{Action: Action(args[0])}, nil

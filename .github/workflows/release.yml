@@ -22,7 +22,7 @@ jobs:
 
   release:
     needs: contracts
-    if: github.repository == 'keonho-kim/m.e.ca' && github.ref == 'refs/heads/main'
+    if: github.repository == 'keonho-kim/meca' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -58,7 +58,7 @@ jobs:
             go tool -modfile=devtools/go.mod govulncheck -mode=binary "$worker"
           done
 
-      - name: Verify tui and server without frontend assets
+      - name: Verify isolated Go adapters without frontend assets
         run: |
           for variant in tui server; do
             GOFLAGS="-tags=godbus_no_tcp,$variant" go test ./cmd/meca ./internal/commands/startup
@@ -72,7 +72,7 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      - name: Embed the UI and recheck distribution boundaries
+      - name: Embed the UI and recheck adapter boundaries
         run: |
           sh scripts/build-ui.sh
           sh scripts/release/distributions.sh tui
@@ -125,5 +125,5 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          printf 'Published [M.E.CA %s](https://github.com/%s/releases/tag/%s): tui/server/full for macOS/Linux (amd64/arm64), twelve archives.\n' \
+          printf 'Published [MECA %s](https://github.com/%s/releases/tag/%s): macOS arm64 and Linux amd64/arm64, three archives.\n' \
             "$RELEASE_TAG" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"

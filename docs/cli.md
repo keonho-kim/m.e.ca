@@ -1,17 +1,16 @@
 # Command line
 
-Run `meca --help` to see the installed distribution and available options. Put the project path before flags and the prompt after them.
+Run `meca --help` to see the available commands and options. Put the project path before flags and the prompt after them.
 
 ## Supported commands
 
-| Command or option | `tui` | `server` | `full` |
-| --- | --- | --- | --- |
-| `meca [path]`, `resume` | TUI | Unavailable | TUI |
-| `--print`, `--mode json`, `--export`, `--diagnose` | Non-interactive | Unavailable | Non-interactive |
-| `meca [path] --server` | Unavailable | API | API |
-| `--server --ui` | Unavailable | Unavailable | Embedded WebUI |
-| `--server --external-host` | Unavailable | App models and tools | App models and tools |
-| `--help`, `develop`, `install`, `upgrade`, `uninstall` | Available | Available | Available |
+| Command or option | Purpose |
+| --- | --- |
+| `meca [path]`, `meca resume` | Start or resume a terminal conversation |
+| `--print`, `--mode json`, `--export`, `--diagnose` | Run non-interactive tasks |
+| `meca [path] --server` | Serve the API |
+| `--server --ui` | Serve the API and embedded WebUI |
+| `--server --external-host` | Use application models and tools |
 
 ## Projects and saved conversations
 
@@ -83,12 +82,9 @@ Stop MECA and [back up your state](configuration.md#api-key-encryption-and-recov
 
 ```sh
 meca upgrade
-meca upgrade --tui
-meca upgrade --server
-meca upgrade --full
 ```
 
-Omit the flag to keep the current distribution. Choose one flag to switch. MECA verifies the release, checks the target sessions and requires 1 GiB of free space on the state filesystem before installation. See [signed checksums](releases.md#signed-checksums) for verification requirements.
+MECA selects the archive for the current platform, verifies the release, checks the target sessions and requires 1 GiB of free space on the state filesystem before installation. See [signed checksums](releases.md#signed-checksums) for verification requirements.
 
 For authenticated GitHub downloads, MECA checks `GH_TOKEN`, then `GITHUB_TOKEN`, then the signed-in `gh` account.
 
@@ -104,7 +100,7 @@ The session migration preserves the selected execution mode, titles and pins. Co
 
 ## Server and embedded WebUI
 
-Use `meca [path] --server` for the API or add `--ui` in `full`. See [server startup](server.md#startup) for network and transport options.
+Use `meca [path] --server` for the API or add `--ui` for the WebUI. See [server startup](server.md#startup) for network and transport options.
 
 ## Exit status
 

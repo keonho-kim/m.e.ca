@@ -13,8 +13,8 @@ import (
 
 func TestTUIRejectsServer(t *testing.T) {
 	for _, args := range [][]string{{"--server"}, {"--server=false"}, {"--server", "--ui"}, {"--listen", "127.0.0.1:0"}} {
-		if _, err := Parse(args, t.TempDir()); err == nil || !strings.Contains(err.Error(), "full") {
-			t.Fatalf("tui accepted server input or omitted the full distribution: %v: %v", args, err)
+		if _, err := Parse(args, t.TempDir()); err == nil || !strings.Contains(err.Error(), "server") {
+			t.Fatalf("tui accepted server input: %v: %v", args, err)
 		}
 	}
 }

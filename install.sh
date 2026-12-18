@@ -1,30 +1,20 @@
 #!/bin/sh
-# Purpose: Build the selected MECA distribution with an existing or verified temporary Go toolchain.
+# Purpose: Build MECA with the embedded WebUI with an existing or verified temporary Go toolchain.
 # Pattern: Thin command entry point.
-# Usage: ./install.sh [tui|server|full]; full is the default.
+# Usage: ./install.sh
 # Related: scripts/install/go.sh, cmd/meca/install.go, internal/commands/install/install.go, README.md.
 
 set -eu
 
-if [ "$#" -gt 1 ]; then
-    printf '사용법: ./install.sh [tui|server|full]\n' >&2
+if [ "$#" -ne 0 ]; then
+    printf '사용법: ./install.sh\n' >&2
     exit 2
 fi
-meca_install_variant=${1:-full}
-case "$meca_install_variant" in
-    tui|server|full) ;;
-    *) printf '사용법: ./install.sh [tui|server|full]\n' >&2; exit 2 ;;
-esac
 
 meca_install_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 (
     cd "$meca_install_root"
-    meca_go_tags=godbus_no_tcp
-    if [ "$meca_install_variant" = full ]; then
-        sh "$meca_install_root/scripts/build-ui.sh"
-    else
-        meca_go_tags="$meca_go_tags,$meca_install_variant"
-    fi
+    sh "$meca_install_root/scripts/build-ui.sh"
     meca_go_stage=
     trap '[ -z "$meca_go_stage" ] || rm -rf -- "$meca_go_stage"' 0
     trap 'exit 129' HUP
@@ -40,7 +30,7 @@ meca_install_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 
     mkdir -p bin
     PATH="$(dirname "$meca_go_binary"):$PATH" "$meca_go_binary" -C devtools run ./cmd/tsbundle
-    CGO_ENABLED=0 "$meca_go_binary" build -tags="$meca_go_tags" -trimpath -o bin/meca ./cmd/meca
+    CGO_ENABLED=0 "$meca_go_binary" build -tags=godbus_no_tcp -trimpath -o bin/meca ./cmd/meca
 )
 
 exec "$meca_install_root/bin/meca" install

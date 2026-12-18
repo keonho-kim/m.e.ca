@@ -1,4 +1,4 @@
-# Purpose: Build tui, server and full MECA archives for four macOS/Linux platform targets.
+# Purpose: Build one MECA archive per supported macOS/Linux target.
 # Pattern: Release configuration.
 # Usage: go tool -modfile=devtools/go.mod goreleaser release --clean.
 # Related: devtools/go.mod, docs/releases.md, cmd/meca/main.go.
@@ -6,45 +6,7 @@ version: 2
 project_name: meca
 
 builds:
-  - id: tui
-    main: ./cmd/meca
-    binary: meca
-    env:
-      - CGO_ENABLED=0
-    tags:
-      - godbus_no_tcp
-      - tui
-    goos:
-      - darwin
-      - linux
-    goarch:
-      - amd64
-      - arm64
-    flags:
-      - -trimpath
-    ldflags:
-      - -s -w
-      - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
-  - id: server
-    main: ./cmd/meca
-    binary: meca
-    env:
-      - CGO_ENABLED=0
-    tags:
-      - godbus_no_tcp
-      - server
-    goos:
-      - darwin
-      - linux
-    goarch:
-      - amd64
-      - arm64
-    flags:
-      - -trimpath
-    ldflags:
-      - -s -w
-      - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
-  - id: full
+  - id: meca
     main: ./cmd/meca
     binary: meca
     env:
@@ -57,6 +19,9 @@ builds:
     goarch:
       - amd64
       - arm64
+    ignore:
+      - goos: darwin
+        goarch: amd64
     flags:
       - -trimpath
     ldflags:
@@ -64,40 +29,12 @@ builds:
       - '-X github.com/keonho-kim/meca/internal/commands/upgrade.releaseKey={{ index .Env "MECA_RELEASE_PUBLIC_KEY" }}'
 
 archives:
-  - id: tui
+  - id: meca
     ids:
-      - tui
+      - meca
     formats:
       - tar.gz
-    name_template: 'meca_{{ .Version }}_tui_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}'
-    files:
-      - LICENSE
-      - NOTICE
-      - THIRD_PARTY_NOTICES.md
-      - src: internal/tools/codemode/tscompiler/LICENSE
-        dst: TYPESCRIPT_LICENSE
-      - src: internal/tools/codemode/tscompiler/NOTICE.txt
-        dst: TYPESCRIPT_NOTICE.txt
-  - id: server
-    ids:
-      - server
-    formats:
-      - tar.gz
-    name_template: 'meca_{{ .Version }}_server_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}'
-    files:
-      - LICENSE
-      - NOTICE
-      - THIRD_PARTY_NOTICES.md
-      - src: internal/tools/codemode/tscompiler/LICENSE
-        dst: TYPESCRIPT_LICENSE
-      - src: internal/tools/codemode/tscompiler/NOTICE.txt
-        dst: TYPESCRIPT_NOTICE.txt
-  - id: full
-    ids:
-      - full
-    formats:
-      - tar.gz
-    name_template: 'meca_{{ .Version }}_full_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}'
+    name_template: 'meca_{{ .Version }}_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}'
     files:
       - LICENSE
       - NOTICE
@@ -121,7 +58,7 @@ changelog:
 release:
   github:
     owner: keonho-kim
-    name: m.e.ca
+    name: meca
   prerelease: auto
   mode: keep-existing
   header: '{{ readFile "docs/release-notes.md" }}'

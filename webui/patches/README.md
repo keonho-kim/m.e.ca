@@ -1,6 +1,6 @@
 # Runtime patches
 
-Run `bun run --cwd webui deps` from the repository root to install or refresh dependencies. The command assembles the Astryx patch before running Bun with `--frozen-lockfile --ignore-scripts`. The full build runs this step automatically. A bare install skips assembly.
+Run `bun run --cwd webui deps` from the repository root to install or refresh dependencies. The command assembles the Astryx patch before running Bun with `--frozen-lockfile --ignore-scripts`. The WebUI build runs this step automatically. A bare install skips assembly.
 
 ## Astryx Core
 

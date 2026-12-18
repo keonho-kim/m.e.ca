@@ -20,7 +20,6 @@ import (
 func TestSourceInstaller(t *testing.T) {
 	for _, tc := range []struct {
 		name, os, arch string
-		variant        string
 		existing       bool
 		corrupt        bool
 		failDownload   bool
@@ -28,11 +27,8 @@ func TestSourceInstaller(t *testing.T) {
 		wantError      string
 	}{
 		{name: "existing Go", existing: true},
-		{name: "explicit full", existing: true, variant: "full"},
-		{name: "tui without Bun", existing: true, variant: "tui"},
-		{name: "server without Bun", existing: true, variant: "server"},
 		{name: "mac arm64", os: "Darwin", arch: "arm64"},
-		{name: "mac amd64", os: "Darwin", arch: "x86_64"},
+		{name: "unsupported Mac", os: "Darwin", arch: "x86_64", wantError: "arm64"},
 		{name: "linux arm64", os: "Linux", arch: "aarch64"},
 		{name: "linux amd64", os: "Linux", arch: "x86_64"},
 		{name: "checksum mismatch", os: "Linux", arch: "x86_64", corrupt: true, wantError: "SHA-256"},
@@ -63,9 +59,7 @@ func TestSourceInstaller(t *testing.T) {
 				}
 				writeScriptFixture(t, filepath.Join(source, name), body)
 			}
-			if tc.variant != "tui" && tc.variant != "server" {
-				writeScriptFixture(t, filepath.Join(commands, "bun"), []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$MECA_TEST_UI_CALL\"\n"))
-			}
+			writeScriptFixture(t, filepath.Join(commands, "bun"), []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$MECA_TEST_UI_CALL\"\n"))
 			for _, command := range []string{"sh", "dirname", "mkdir", "mktemp", "rm", "awk", "tar", "gzip", "cp", "shasum"} {
 				path, err := exec.LookPath(command)
 				if err != nil {
@@ -125,9 +119,6 @@ done
 			call := filepath.Join(root, "go-call")
 			installCall := filepath.Join(root, "install-call")
 			command := exec.Command("/bin/sh", filepath.Join(source, "install.sh"))
-			if tc.variant != "" {
-				command.Args = append(command.Args, tc.variant)
-			}
 			command.Dir = root
 			command.Env = []string{
 				"MECA_TEST_UI_CALL=" + filepath.Join(root, "ui-call"),
@@ -137,11 +128,7 @@ done
 			}
 			output, err := command.CombinedOutput()
 			ui, uiErr := os.ReadFile(filepath.Join(root, "ui-call"))
-			if tc.variant == "tui" || tc.variant == "server" {
-				if !os.IsNotExist(uiErr) {
-					t.Fatalf("tui built the UI: %q %v", ui, uiErr)
-				}
-			} else if uiErr != nil || string(ui) != "run --cwd "+filepath.Join(source, "webui")+" deps\nrun --cwd "+filepath.Join(source, "webui")+" build\n" {
+			if uiErr != nil || string(ui) != "run --cwd "+filepath.Join(source, "webui")+" deps\nrun --cwd "+filepath.Join(source, "webui")+" build\n" {
 				t.Fatalf("UI build: %q %v", ui, uiErr)
 			}
 			if tc.wantError == "" && err != nil || tc.wantError != "" && (err == nil || !strings.Contains(string(output), tc.wantError)) {
@@ -154,9 +141,6 @@ done
 					goroot = "unrelated-go"
 				}
 				tags := "godbus_no_tcp"
-				if tc.variant == "tui" || tc.variant == "server" {
-					tags += "," + tc.variant
-				}
 				expected := source + "|-C devtools run ./cmd/tsbundle|" + goroot + "\n" + source + "|build -tags=" + tags + " -trimpath -o bin/meca ./cmd/meca|" + goroot + "\n"
 				if readErr != nil || string(invocation) != expected {
 					t.Fatalf("Go invocation = %q, %v", invocation, readErr)
@@ -177,20 +161,6 @@ done
 				t.Fatalf("temporary SDK remains: %v, %v", remaining, err)
 			}
 		})
-	}
-}
-
-func TestSourceInstallerRejectsUnsupportedDistribution(t *testing.T) {
-	script, err := filepath.Abs("../../install.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, args := range [][]string{{"minimum"}, {"unknown"}, {"tui", "full"}} {
-		command := exec.Command("/bin/sh", append([]string{script}, args...)...)
-		output, err := command.CombinedOutput()
-		if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 2 || !strings.Contains(string(output), "[tui|server|full]") {
-			t.Fatalf("invalid distribution %v: %q, %v", args, output, err)
-		}
 	}
 }
 

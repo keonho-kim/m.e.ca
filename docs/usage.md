@@ -104,7 +104,7 @@ Branching requires a completed answer. A branch carries the summary and visible 
 
 ## Web interface
 
-Start `meca /path/to/project --server --ui` with `full`. Open the printed URL, normally [the local WebUI](http://127.0.0.1:8787/ui/), and enter the current server token.
+Start `meca /path/to/project --server --ui`. Open the printed URL, normally [the local WebUI](http://127.0.0.1:8787/ui/), and enter the current server token.
 
 - Choose a workspace and conversation in the sidebar. The first request can create a conversation. Search saved messages from the chat header.
 - Use Enter to send or steer, Shift+Enter for a new line and Ctrl+Enter or Cmd+Enter to queue a follow-up while a task runs.

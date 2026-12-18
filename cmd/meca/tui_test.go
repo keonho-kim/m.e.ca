@@ -30,11 +30,11 @@ func TestTUIExecutable(t *testing.T) {
 		return string(output), err
 	}
 	help, err := run("--help")
-	if err != nil || !strings.Contains(help, "M.E.CA (tui)") || !strings.Contains(help, "--print") || !strings.Contains(help, "upgrade [--tui|--server|--full]") || strings.Contains(help, "--protocol") {
+	if err != nil || !strings.Contains(help, "MECA") || !strings.Contains(help, "--print") || !strings.Contains(help, "meca upgrade") || strings.Contains(help, "--protocol") {
 		t.Fatal(help, err)
 	}
 	output, err := run("--server", "--ui")
-	if err == nil || !strings.Contains(output, "full") {
+	if err == nil || !strings.Contains(output, "server") {
 		t.Fatal(output, err)
 	}
 	if _, err := os.Stat(filepath.Join(home, ".meca")); !os.IsNotExist(err) {

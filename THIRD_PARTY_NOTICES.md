@@ -1,21 +1,15 @@
 # Third-party notices
 
 These notices cover the Go runtime and the external modules selected for the
-macOS and Linux amd64/arm64 binaries built from cmd/meca with CGO_ENABLED=0
-and the godbus_no_tcp build tag. This is a combined notice set for the tui,
-server and full distributions, which share model-provider, tool, team, skill
-and storage implementations. The tui build adds the tui tag and includes
-terminal and noninteractive CLI adapters. The server build adds the server
-tag and includes API adapters while excluding terminal, desktop UI and
-embedded WebUI adapters, browser-cookie authentication and UI-only routes.
-The full build combines TUI, CLI, API and embedded WebUI support.
+macOS ARM64 and Linux ARM64/AMD64 binaries built from cmd/meca with
+CGO_ENABLED=0 and the godbus_no_tcp build tag.
 WebUI dependency notices are generated from the bundled modules and included as
-WEBUI_THIRD_PARTY_NOTICES.txt in full release archives and at /ui/THIRD_PARTY_NOTICES.txt
+WEBUI_THIRD_PARTY_NOTICES.txt in release archives and at /ui/THIRD_PARTY_NOTICES.txt
 when the embedded UI is enabled. The npm packages for Astryx Core and Neutral
 0.7.26 omit their root licenses. webui/licenses/astryx-0.7.26.LICENSE preserves
 the upstream MIT license retrieved from https://github.com/meta/astryx/blob/v0.7.26/LICENSE.
 Both packages declare MIT and the fallbacks are pinned to their release tag. Development tools and
-test-only clients are outside the product dependency set. M.E.CA's own license is in LICENSE.
+test-only clients are outside the product dependency set. MECA's own license is in LICENSE.
 Astryx Core 0.7.26 and react-simple-code-editor 0.14.1 include local patches
 documented in webui/patches/README.md. Browser notices include their MIT licenses.
 Selected MUI Material file glyphs are compiled to static SVG components. Their MIT
@@ -6501,6 +6495,6 @@ THE SOFTWARE.
 
 ## Microsoft TypeScript 7
 
-All distributions bundle a private compiler built from [Microsoft TypeScript](https://github.com/microsoft/TypeScript/tree/1272125ba92e818b48e0e8c1c6ee7f5aa597b929/tsc) (release-7.0 commit `1272125ba92e`, compiler version `7.0.3`) with MECA's own process entry point and an in-memory filesystem. Microsoft compiler sources and library declarations are unmodified. The compiler uses the versions of `golang.org/x/text` and `golang.org/x/sync` listed in this document.
+MECA bundles a private compiler built from [Microsoft TypeScript](https://github.com/microsoft/TypeScript/tree/1272125ba92e818b48e0e8c1c6ee7f5aa597b929/tsc) (release-7.0 commit `1272125ba92e`, compiler version `7.0.3`) with MECA's own process entry point and an in-memory filesystem. Microsoft compiler sources and library declarations are unmodified. The compiler uses the versions of `golang.org/x/text` and `golang.org/x/sync` listed in this document.
 
 The distribution includes the [Apache 2.0 license](internal/tools/codemode/tscompiler/LICENSE) as `TYPESCRIPT_LICENSE` and [upstream notices](internal/tools/codemode/tscompiler/NOTICE.txt) as `TYPESCRIPT_NOTICE.txt`. The embedded compiler installation also contains both files.

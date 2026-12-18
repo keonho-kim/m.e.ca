@@ -10,7 +10,7 @@ meca /path/to/project --server --ui
 meca /path/to/project --server --protocol grpc --listen 127.0.0.1:8788
 ```
 
-Use `server` or `full` for the API. Only `full` includes `--ui`. Pass the project path before the flags.
+Use `--server` for the API and add `--ui` for the embedded WebUI. Pass the project path before the flags.
 
 | Option | Behavior |
 | --- | --- |

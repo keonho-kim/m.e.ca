@@ -65,7 +65,7 @@ func TestMigrateIsNotAMaintenanceCommand(t *testing.T) {
 }
 
 func TestUpgradeRejectsArguments(t *testing.T) {
-	for _, args := range [][]string{{"upgrade", "extra"}, {"upgrade", "--print"}, {"upgrade", "--no-shell"}} {
+	for _, args := range [][]string{{"upgrade", "extra"}, {"upgrade", "--print"}, {"upgrade", "--no-shell"}, {"upgrade", "--server"}} {
 		if _, err := Parse(args, "/missing/project"); err == nil {
 			t.Fatalf("unsupported upgrade arguments accepted: %v", args)
 		}

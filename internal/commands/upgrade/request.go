@@ -43,7 +43,7 @@ func NewClient(token string) (*Client, error) {
 	transport.ResponseHeaderTimeout = 30 * time.Second
 	return &Client{
 		http:    &http.Client{Transport: transport, CheckRedirect: releaseRedirect},
-		baseURL: "https://api.github.com/repos/keonho-kim/m.e.ca", token: token, verificationKey: releaseKey,
+		baseURL: "https://api.github.com/repos/keonho-kim/meca", token: token, verificationKey: releaseKey,
 	}, nil
 }
 

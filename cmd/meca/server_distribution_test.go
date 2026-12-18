@@ -32,7 +32,7 @@ func TestServerDistributionExecutable(t *testing.T) {
 		return string(body), err
 	}
 	help, err := run("--help")
-	if err != nil || !strings.Contains(help, "M.E.CA (server)") || !strings.Contains(help, "--protocol sse|socket|grpc") {
+	if err != nil || !strings.Contains(help, "MECA (server)") || !strings.Contains(help, "--protocol sse|socket|grpc") {
 		t.Fatal("server help:", help, err)
 	}
 	for _, unavailable := range []string{"--print", "--ui", "meca resume", "--export", "--diagnose"} {

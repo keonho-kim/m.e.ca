@@ -15,6 +15,10 @@ meca_bootstrap_go() {
         x86_64|amd64) meca_go_arch=amd64 ;;
         *) printf '자동 설치는 arm64와 amd64를 지원합니다.\n' >&2; return 1 ;;
     esac
+    if [ "$meca_go_os" = darwin ] && [ "$meca_go_arch" != arm64 ]; then
+        printf 'macOS는 arm64만 지원합니다.\n' >&2
+        return 1
+    fi
     for meca_go_command in curl tar awk mktemp; do
         if ! command -v "$meca_go_command" >/dev/null 2>&1; then
             printf 'Go 자동 설치에 %s 명령이 필요합니다.\n' "$meca_go_command" >&2

@@ -109,14 +109,19 @@ func generate(all bool) error {
 	if err = os.WriteFile(filepath.Join(work, "worker.go"), worker, 0600); err != nil {
 		return err
 	}
-	for _, platform := range []string{"darwin", "linux"} {
-		for _, arch := range []string{"amd64", "arm64"} {
-			if all || platform == runtime.GOOS && arch == runtime.GOARCH {
-				if err := build(work, platform, arch); err != nil {
-					return err
-				}
+	for _, target := range []struct{ os, arch string }{{"darwin", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}} {
+		if !all {
+			if target.os == runtime.GOOS && target.arch == runtime.GOARCH {
+				return build(work, target.os, target.arch)
 			}
+			continue
 		}
+		if err := build(work, target.os, target.arch); err != nil {
+			return err
+		}
+	}
+	if !all {
+		return fmt.Errorf("unsupported compiler target %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 	return nil
 }

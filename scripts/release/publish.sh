@@ -63,18 +63,20 @@ fi
 git -c 'credential.helper=!gh auth git-credential' push \
     "--force-with-lease=refs/tags/$release_tag:$release_previous" origin "refs/tags/$release_tag:refs/tags/$release_tag"
 if [[ "$release_exists" == false ]]; then
-    gh release create "$release_tag" --draft --verify-tag --title "M.E.CA $release_tag" --notes-file docs/release-notes.md
+    gh release create "$release_tag" --draft --verify-tag --title "MECA $release_tag" --notes-file docs/release-notes.md
 fi
 gh release upload "$release_tag" "${release_assets[@]}" --clobber
-# Remove only the former names for this same tag, after all replacement files exist.
+# Replace same-day archives only after all new assets have uploaded.
 release_names=$(gh release view "$release_tag" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")
-for release_platform in linux_amd64 linux_arm64 macos_amd64 macos_arm64; do
-    for release_obsolete in "" "minimum_"; do
-        release_legacy="meca_${release_tag#v}_${release_obsolete}${release_platform}.tar.gz"
-        if grep -Fxq "$release_legacy" <<< "$release_names"; then
-            gh release delete-asset "$release_tag" "$release_legacy" --yes
-        fi
-    done
-done
-gh release edit "$release_tag" --draft=false --latest --title "M.E.CA $release_tag" --notes-file docs/release-notes.md
+while IFS= read -r release_name; do
+    case "$release_name" in
+        "meca_${release_tag#v}_"*) ;;
+        *) continue ;;
+    esac
+    suffix=${release_name#"meca_${release_tag#v}_"}
+    if [[ $suffix =~ ^(tui|server|full|minimum)_(linux|macos)_(amd64|arm64)\.tar\.gz$ || $suffix == macos_amd64.tar.gz ]]; then
+        gh release delete-asset "$release_tag" "$release_name" --yes
+    fi
+done <<< "$release_names"
+gh release edit "$release_tag" --draft=false --latest --title "MECA $release_tag" --notes-file docs/release-notes.md
 printf 'published=true\n' >> "$GITHUB_OUTPUT"

@@ -1,6 +1,6 @@
 # MECA guides
 
-Start with [installation and your first request](../README.md#quick-start). Run `meca --help` to see what your installed distribution supports.
+Start with [installation and your first request](../README.md#quick-start). Run `meca --help` to see the available commands.
 
 ## Use MECA
 

@@ -6,11 +6,8 @@ package release
 
 import "strings"
 
-func releaseMetadata(variant, platform, mode string) string {
+func releaseMetadata(platform, mode string) string {
 	tags := "godbus_no_tcp"
-	if variant != "full" {
-		tags += "," + variant
-	}
 	if mode == "extra build tags" {
 		tags = "first," + tags + ",last"
 	}
@@ -28,18 +25,8 @@ func releaseMetadata(variant, platform, mode string) string {
 			tags = "prefix_godbus_no_tcp,godbus_no_tcp_suffix"
 		case "unreadable build metadata":
 			return "invalid executable\n"
-		case "missing variant tag":
-			if variant == "tui" {
-				tags = "godbus_no_tcp"
-			}
-		case "missing server tag":
-			if variant == "server" {
-				tags = "godbus_no_tcp"
-			}
 		case "wrong variant tag":
-			if variant == "full" {
-				tags = "godbus_no_tcp,tui"
-			}
+			tags = "godbus_no_tcp,tui"
 		case "conflicting tags":
 			tags = "godbus_no_tcp,tui,server"
 		case "wrong platform":

@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/keonho-kim/meca/internal/commands/install"
-	"github.com/keonho-kim/meca/internal/distribution"
 )
 
 func TestUpgradeInstallerHandoff(t *testing.T) {
@@ -27,10 +26,10 @@ cp "$0" "$HOME/.local/bin/meca"
 `
 	archive := tarball(t, archiveEntry{name: "meca", content: executable})
 	home := installedFixture(t)
-	client := releaseFixture(t, distribution.Name, archive, nil, nil)
+	client := releaseFixture(t, archive, nil, nil)
 	for pass, name := range []string{"replacement", "identical"} {
 		t.Run(name, func(t *testing.T) {
-			result, err := Run(t.Context(), home, client, distribution.Name)
+			result, err := Run(t.Context(), home, client)
 			if err != nil || result.Version != "v0.0.20261026" || result.AlreadyCurrent != (pass > 0) {
 				t.Fatalf("handoff %d: %+v, %v", pass, result, err)
 			}

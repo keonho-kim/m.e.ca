@@ -1,4 +1,4 @@
-// Purpose: Select the requested distribution's latest platform archive and verify SHA-256 before extraction.
+// Purpose: Select the latest platform archive and verify SHA-256 before extraction.
 // Pattern: Release download use case.
 // Usage: Run passes a private staging root to fetch.
 // Related: internal/commands/upgrade/request.go, internal/commands/upgrade/archive.go, .goreleaser.yaml.
@@ -22,7 +22,6 @@ import (
 
 	diagcatalog "github.com/keonho-kim/meca/internal/diagnostics/catalog"
 	faults "github.com/keonho-kim/meca/internal/diagnostics/fault"
-	"github.com/keonho-kim/meca/internal/distribution"
 )
 
 const maxArchiveBytes = 256 * 1024 * 1024
@@ -42,10 +41,7 @@ type release struct {
 	Assets     []asset `json:"assets"`
 }
 
-func (c *Client) fetch(ctx context.Context, directory *os.Root, kind distribution.Kind) (string, error) {
-	if !kind.Valid() {
-		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedDistribution)
-	}
+func (c *Client) fetch(ctx context.Context, directory *os.Root) (string, error) {
 	var latest release
 	err := c.read(ctx, "/releases/latest", "application/vnd.github+json", func(reader io.Reader) error {
 		body, err := readInfo(reader)
@@ -61,7 +57,7 @@ func (c *Client) fetch(ctx context.Context, directory *os.Root, kind distributio
 	if err != nil {
 		return "", err
 	}
-	name, err := archiveName(latest.Version, kind, runtime.GOOS, runtime.GOARCH)
+	name, err := archiveName(latest.Version, runtime.GOOS, runtime.GOARCH)
 	if err != nil || latest.Draft || latest.Prerelease {
 		return "", faults.Errorf(diagcatalog.UpgradeLatestReleaseIsNotASupportedPublished)
 	}
@@ -166,10 +162,7 @@ func assetPath(asset asset) string {
 	return "/releases/assets/" + strconv.FormatInt(asset.ID, 10)
 }
 
-func archiveName(version string, kind distribution.Kind, system, architecture string) (string, error) {
-	if !kind.Valid() {
-		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedDistribution)
-	}
+func archiveName(version string, system, architecture string) (string, error) {
 	parts := releaseTag.FindStringSubmatch(version)
 	if len(parts) != 4 {
 		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedReleaseVersion)
@@ -180,10 +173,10 @@ func archiveName(version string, kind distribution.Kind, system, architecture st
 	if system == "darwin" {
 		system = "macos"
 	}
-	if system != "macos" && system != "linux" || architecture != "amd64" && architecture != "arm64" {
+	if !(system == "macos" && architecture == "arm64" || system == "linux" && (architecture == "amd64" || architecture == "arm64")) {
 		return "", faults.Errorf(diagcatalog.UpgradeUnsupportedReleasePlatform)
 	}
-	return "meca_" + strings.TrimPrefix(version, "v") + "_" + string(kind) + "_" + system + "_" + architecture + ".tar.gz", nil
+	return "meca_" + strings.TrimPrefix(version, "v") + "_" + system + "_" + architecture + ".tar.gz", nil
 }
 
 func archiveChecksum(manifest, name string) (string, error) {
